@@ -886,15 +886,17 @@
         "claude-haiku-5-5": {},
       },
     },
-    // A local model served by llama-server (bin/llama-serve), picked by hand
-    // in /models; no route names it. The server's LaunchAgent loads the model
-    // on the first request. modelID is the name of llama-serve's model preset,
-    // and the context limit is its ctx-size. llama-server streams thinking in
-    // reasoning_content and takes the output limit as max_tokens.
+    // Local models served by llama-server (bin/llama-serve), picked by hand
+    // in /models; no route names them. The server's LaunchAgent loads the
+    // model a request names, unloading the other one first. Each modelID is
+    // the name of one of llama-serve's model presets, and the context limit
+    // is its ctx-size. llama-server streams thinking in reasoning_content and
+    // takes the output limit as max_tokens.
     // After a load or a wake it reads the whole prompt again before it
-    // answers, at 300 to 650 tokens/s: past about 100k tokens that outlasts
-    // the default five-minute wait for response headers, and a timeout
-    // retries the same read up to three times. headerTimeout allows fifteen.
+    // answers, at 80 to 650 tokens/s: past about 100k tokens (60k on the
+    // dense 3.8) that outlasts the default five-minute wait for response
+    // headers, and a timeout retries the same read up to three times.
+    // headerTimeout allows fifteen.
     "llama-cpp": {
       "name": "llama.cpp (local)",
       "package": "@opencode/ai/providers/openai-compatible",
@@ -903,9 +905,10 @@
         "headerTimeout": 900000,
       },
       "models": {
-        "qwen3.6-35b-a3b-aggressive": {
-          "name": "Qwen3.6 35B-A3B Uncensored Aggressive (local)",
-          "modelID": "qwen3.6-35b-a3b-aggressive",
+        // The everyday local model: MoE, about 150 tokens/s with MTP.
+        "qwen3.6-35b-a3b": {
+          "name": "Qwen3.6 35B-A3B Heretic (local)",
+          "modelID": "qwen3.6-35b-a3b",
           "family": "qwen",
           "capabilities": {
             "tools": true,
@@ -931,6 +934,41 @@
           // edits: the chat template's enable_thinking switch, which the
           // request body passes to it. It shares the prompt cache with the
           // default.
+          "variants": [
+            {
+              "id": "none",
+              "body": {
+                "chat_template_kwargs": { "enable_thinking": false },
+              },
+            },
+          ],
+        },
+        // Dense and stronger on Qwen's own benchmarks, but several times
+        // slower here: for a hard task that must stay on this machine.
+        "qwen3.8-27b": {
+          "name": "Qwen3.8 27B Heretic (local)",
+          "modelID": "qwen3.8-27b",
+          "family": "qwen",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true },
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content",
+            "maxTokensField": "max_tokens",
+          },
+          "limit": {
+            "context": 131072,
+            "output": 32768,
+          },
+          "cost": [
+            {
+              "input": 0,
+              "output": 0,
+            },
+          ],
           "variants": [
             {
               "id": "none",
