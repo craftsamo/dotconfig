@@ -452,7 +452,6 @@ skills:
   external_dirs:
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/research
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/social-media
-    - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/duckduckgo-search
     - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/domain-intel
   create_dir: skills/learned
   template_vars: true
