@@ -452,7 +452,6 @@ skills:
   external_dirs:
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/research
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/social-media
-    - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/duckduckgo-search
     - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/domain-intel
   create_dir: skills/learned
   template_vars: true
@@ -616,7 +615,7 @@ secrets:
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 5
 paste_collapse_char_threshold: 2000
-_config_version: 51
+_config_version: 55
 platform_toolsets:
   cli:
     - connections

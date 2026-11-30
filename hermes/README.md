@@ -51,7 +51,8 @@ pinned upstream snapshot plus every local `fix/*` and `feat/*` branch, merged.
 remote and check out `local` before relying on this repo. Without the patches
 the configs still load, but some parts fail silently or not at all:
 
-- thinking and `tool_choice` handling for newer Claude models
+- the family plan-window cooldown, which benches only the model whose window
+  a 429 names, for the subscription provider plugin too
   ([`docs/models-auth.md`](docs/models-auth.md) "Fable and the Claude weekly pool");
 - real-profile browser isolation ([`docs/ops/browser.md`](docs/ops/browser.md));
 - scope-keyed audio handling ([`docs/hands/audio.md`](docs/hands/audio.md));
@@ -77,6 +78,9 @@ not what runs. The branches are kept this way:
 
 `local` is what the gateway runs, so it moves only by these two steps: a
 finished patch merged in, or a re-pin's reset to an already rebuilt result.
+Never run a bare `hermes update` that switches the checkout's branch (the root
+config sets `updates.auto_switch_parked_branch: false`): newer upstream enters
+as a re-pin.
 
 The branch list in the checkout is the ledger, not a list in these docs:
 `./scripts/check-local-patches.sh` fails on any `fix/*` / `feat/*` branch that
@@ -167,7 +171,7 @@ Run from `~/.config/hermes`.
 - `hermes doctor` — validate providers and model tiers.
 - `../bin/hermes-python scripts/claude-code-suppression.py [--fix]` — every
   home whose `auth.json` does not suppress the Claude Code Keychain row on
-  `anthropic-oauth`; `--fix` adds it, then restart the gateway
+  `anthropic` (the Console lane); `--fix` adds it, then restart the gateway
   ([`docs/models-auth.md`](docs/models-auth.md) "Authentication inheritance").
 - `../bin/hermes-python scripts/cron-sync.py [--check]` — derive every
   profile's `cron/jobs.json` from its `cron.d/` links (`install.sh` runs it

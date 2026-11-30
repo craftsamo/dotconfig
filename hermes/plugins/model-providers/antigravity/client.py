@@ -8,22 +8,44 @@ auxiliary path its async wrapper.
 
 from __future__ import annotations
 
+import importlib
 import json
 from typing import Any, Iterator, Optional
 from urllib.parse import urlparse
 
 import httpx
 
-from agent.gemini_native_adapter import (
-    GeminiAPIError,
-    GeminiNativeClient,
-    build_gemini_request,
-    gemini_http_error,
-    translate_gemini_response,
-    translate_stream_event,
-)
-
 from . import control, wire
+
+_NATIVE_ADAPTER = "plugins.model_providers.google.native_adapter"
+
+
+def _native_adapter():
+    """The runtime's Gemini native adapter: the bundled google plugin's module, else the old agent one.
+
+    The bundled plugin is importable only once provider discovery has registered it, so run
+    discovery first when this plugin loads before it.
+    """
+    try:
+        return importlib.import_module(_NATIVE_ADAPTER)
+    except ImportError:
+        pass
+    try:
+        from providers import list_providers
+
+        list_providers()
+        return importlib.import_module(_NATIVE_ADAPTER)
+    except ImportError:  # older runtimes
+        return importlib.import_module("agent.gemini_native_adapter")
+
+
+_adapter = _native_adapter()
+GeminiAPIError = _adapter.GeminiAPIError
+GeminiNativeClient = _adapter.GeminiNativeClient
+build_gemini_request = _adapter.build_gemini_request
+gemini_http_error = _adapter.gemini_http_error
+translate_gemini_response = _adapter.translate_gemini_response
+translate_stream_event = _adapter.translate_stream_event
 
 try:
     from agent.bounded_response import read_streaming_error_body

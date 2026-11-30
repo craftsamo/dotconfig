@@ -616,6 +616,8 @@ def runtime_child(sandbox, source, configured_external):
     from contextlib import ExitStack
     from unittest.mock import patch
 
+    from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
+
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     assert Path.home().resolve() == home
@@ -686,7 +688,7 @@ def runtime_child(sandbox, source, configured_external):
         prompt = pb.build_skills_system_prompt(
             available_tools={"skill_view", "skills_list", "read_file"}, available_toolsets={"skills", "file"}
         )
-        rows = dict(re.findall(r"^    - ([^: \n]+): (.*)$", prompt, re.M))
+        rows = dict(index_rows(prompt))
         assert set(rows) == names and len(set(rows.values())) == len(names)
         assert all(0 < len(desc) <= 60 for desc in rows.values())
         assert all(rows[name].lower().startswith(mode) for name, (mode, _) in STAGE_ENTRIES.items())
@@ -793,7 +795,7 @@ def runtime_child(sandbox, source, configured_external):
         visible = pb.build_skills_system_prompt(
             available_tools={"skill_view", "skills_list", "read_file"}, available_toolsets={"skills", "file"}
         )
-        assert names <= set(re.findall(r"^    - ([^: \n]+):", visible, re.M))
+        assert names <= {name for name, _ in index_rows(visible)}
         print(json.dumps({"names": sorted(names)}))
 
 

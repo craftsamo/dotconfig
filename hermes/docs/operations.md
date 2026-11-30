@@ -48,11 +48,11 @@ tracked, machine-agnostic files in `hermes/launchd/`:
   relaunch; `install` does the same when the job is loaded and the rendered
   plist is unchanged, because reloading SIGTERMs the gateway as an unplanned
   stop (no turn resume, replies in flight left for the next boot). The
-  gateway lets in-flight turns finish before it stops (up to
-  `agent.restart_after_turn_timeout`, 1800 s by default) and only then
-  drains, so the launcher waits that whole window, printing what the gateway
+  gateway waits for in-flight turns to finish with no cap
+  (`agent.restart_after_turn_timeout` only logs a warning) and only then
+  drains, so the launcher waits up to `RESTART_WAIT`, printing what the gateway
   is waiting on every 30 s, and exits 2 rather than forcing the stop when the
-  window passes: the restart is still pending inside the gateway. A quick
+  wait passes: the restart is still pending inside the gateway. A quick
   check can shorten the wait with `RESTART_WAIT=60`.
 
 **Telegram + Discord.** No synchronous SQLite in the gateway: gateway DB calls

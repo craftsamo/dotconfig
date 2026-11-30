@@ -179,16 +179,18 @@ skills.
   no `-p`). Running one in a worker writes that profile's `auth.json`, shadows
   the inherited creds, and for Anthropic forks a single-use refresh token so
   one copy dies at the next refresh.
-- **The Claude subscription is the `anthropic-oauth` pool's PKCE rows, never
-  the Keychain.** Keep the seeded `claude_code` row suppressed in every home,
-  root and each profile (`scripts/claude-code-suppression.py`), or a
-  `claude /login` silently changes which account Hermes bills. Mechanics:
+- **The Claude subscription is the provider plugin's `claude` CLI login; the
+  `anthropic` provider is the Console key lane only.** Keep the seeded
+  `claude_code` row suppressed under `anthropic` in every home, root and each
+  profile (`scripts/claude-code-suppression.py`), or the Console lane silently
+  spends the subscription. A `claude /login` changes which account the
+  subscription tiers bill. Mechanics:
   [docs/models-auth.md "Authentication inheritance"](docs/models-auth.md).
 - **Tracked configs say `provider: anthropic`; the real ones pick the lane.**
-  `config.example.yaml` must run on a stock runtime, which knows one Anthropic
-  provider (`test_example_configs.py` enforces it, and no duplicate tier). On
-  the patched runtime `anthropic` is the Console API key lane and
-  the subscription is `anthropic-oauth`, so the private `config.yaml` names
+  `config.example.yaml` must run without the overlay, which has the one
+  Anthropic provider (`test_example_configs.py` enforces it, and no duplicate
+  tier). In the private `config.yaml` a subscription tier names the plugin's
+  provider id and an `anthropic` tier is the Console lane, so the config names
   the lane per tier; a Claude tier on the wrong lane is silent (it bills
   credits, or with no key is skipped). Change a chain in the example and in
   the private config together. The credit keys' env
@@ -203,9 +205,11 @@ skills.
   That covers Hermes' own models; an OpenCode run the Assistant drives uses
   OpenCode's specialist routes, Antigravity steps included, by decision.
 - **A new Claude model is not covered until checked.** Before adopting one,
-  read its breaking changes against the mandatory-thinking and
-  no-forced-`tool_choice` substring lists (unknown ids default to "disable
-  accepted, forcing accepted"). See
+  read its breaking changes against the Anthropic adapter's model-id lists
+  (`agent/anthropic_adapter.py`: mandatory thinking, thinking off between
+  tools; they shape every Console-lane request, and an unknown id gets the
+  defaults) and try it on both lanes (a tier that fails every request is
+  skipped silently). See
   [docs/models-auth.md "Models and fallback chains"](docs/models-auth.md).
 
 ## Gateway and A2A
@@ -234,10 +238,10 @@ skills.
   restarts the same way when the plist is unchanged) or `/restart`; stop with
   `uninstall`. Never restart by unloading the job or `launchctl kickstart -k`:
   that SIGTERM reads as an unplanned kill, so interrupted turns are not resumed
-  and replies still being sent wait for the next boot. The launcher's wait
-  covers `agent.restart_after_turn_timeout` (the gateway lets running turns
-  finish first) and never falls back to a kill; keep it that way, and raise
-  `RESTART_WAIT` with that timeout.
+  and replies still being sent wait for the next boot. The gateway waits for
+  running turns with no cap, so the launcher's wait never falls back to a kill;
+  keep it that way. `RESTART_WAIT` only bounds the launcher, and its expiry is
+  reported as not a failure (the restart stays pending inside the gateway).
 - Changes to code that runs inside the gateway need a gateway restart: every
   plugin a resident turn calls, the OpenCode plugin and the Assistant-side
   `specialist_call` kind validation included, since resident turns run in the

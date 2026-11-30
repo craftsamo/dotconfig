@@ -520,7 +520,6 @@ skills:
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/note-taking
     - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/domain-intel
     - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/osint-investigation
-    - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/duckduckgo-search
   create_dir: skills/learned
   template_vars: true
   inline_shell: false
@@ -688,7 +687,7 @@ secrets:
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 5
 paste_collapse_char_threshold: 2000
-_config_version: 51
+_config_version: 55
 platform_toolsets:
   cli:
     - audio_analyze

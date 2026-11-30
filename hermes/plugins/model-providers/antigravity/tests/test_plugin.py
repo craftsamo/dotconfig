@@ -28,9 +28,9 @@ wire = sys.modules[f"{PACKAGE}.wire"]
 control = sys.modules[f"{PACKAGE}.control"]
 oauth = sys.modules[f"{PACKAGE}.oauth"]
 
-from agent.gemini_native_adapter import GeminiAPIError, build_gemini_request  # noqa: E402
-
 client_module = importlib.import_module(f"{PACKAGE}.client")
+GeminiAPIError = client_module.GeminiAPIError
+build_gemini_request = client_module.build_gemini_request
 
 TOOLS = [
     {"type": "function", "function": {
@@ -475,7 +475,7 @@ def test_a_streamed_rate_limit_is_raised_with_its_delay(monkeypatch):
 def test_the_async_wrapper_streams_through_this_client(monkeypatch):
     import asyncio
 
-    from agent.gemini_native_adapter import AsyncGeminiNativeClient
+    AsyncGeminiNativeClient = client_module._adapter.AsyncGeminiNativeClient
 
     event = {"response": {"candidates": [{"content": {"parts": [{"text": "ok"}]}, "finishReason": "STOP"}],
                           "usageMetadata": {"promptTokenCount": 1, "candidatesTokenCount": 1}}}

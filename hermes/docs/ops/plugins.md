@@ -50,7 +50,13 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   `plugins.entries`). `scripts/external-plugins.json` holds each pin and
   `scripts/external-plugins.py` installs (`install`, live checkout only) and
   compares (`status`) it; `install.sh` leaves the directory alone. Never
-  `hermes plugins install` one by hand at another commit. Current:
+  `hermes plugins install` one by hand at another commit. A plugin that lives
+  in a subdirectory of its repository adds `subdir` (a relative path, no `..`),
+  and the installer is given `<repo>#<subdir>`; the directory and the metadata
+  key stay the entry's name. A private plugin is pinned the same way in
+  `<HERMES_HOME>/plugin-data/external-plugins/local.json` (same schema, linked
+  from the private overlay, optional): the script merges it with the tracked
+  manifest, and a name in both is refused. Current:
   `git-tools` ([git-tools.md](../git-tools.md)),
   `github-tools` ([github-tools.md](../github-tools.md)),
   `signal-tools` ([signal-tools.md](../signal-tools.md)),

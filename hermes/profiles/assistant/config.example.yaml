@@ -576,6 +576,7 @@ voice:
   record_key: ctrl+b
   max_recording_seconds: 120
   auto_tts: true
+  auto_tts_mode: voice_only
   beep_enabled: true
   silence_threshold: 200
   silence_duration: 3.0
@@ -619,7 +620,6 @@ skills:
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/note-taking
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/productivity
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/research
-  - ~/ghq/github.com/NousResearch/hermes-agent/skills/smart-home
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/social-media
   - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/communication/one-three-one-rule
   - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/devops/watchers
@@ -937,7 +937,7 @@ secrets:
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 5
 paste_collapse_char_threshold: 2000
-_config_version: 29
+_config_version: 55
 platform_toolsets:
   cli:
   - media_inspect
