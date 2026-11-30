@@ -70,8 +70,11 @@ def run_script_text(rel: str) -> str:
 # ---------------------------------------------------------------------------
 
 def _runtime():
-    from tools import cronjob_job_args as job_args
-    from tools import cronjob_prompt_scan as scan
+    try:
+        from cron import job_args, prompt_scan as scan
+    except ImportError:  # older runtimes
+        from tools import cronjob_job_args as job_args
+        from tools import cronjob_prompt_scan as scan
     from tools import cronjob_tools as upstream
     return upstream, job_args, scan
 

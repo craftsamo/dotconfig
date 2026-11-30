@@ -15,7 +15,10 @@ HERMES_ROOT = ROOT.parents[2]
 
 jobs_api = pytest.importorskip("cron.jobs")
 upstream = pytest.importorskip("tools.cronjob_tools")
-job_args = pytest.importorskip("tools.cronjob_job_args")
+try:
+    from cron import job_args
+except ImportError:  # older runtimes
+    job_args = pytest.importorskip("tools.cronjob_job_args")
 
 
 def _load(name, path):
@@ -91,7 +94,9 @@ def test_the_schema_is_the_runtime_schema_plus_the_action_choices():
         if key == "action":
             continue
         assert ours[key] == value, key
-    assert set(upstream._HANDLER_FORWARDED_ARGS) <= set(theirs) | {"skill", "reason", "paused_reason"}
+    # grace_minutes is forwarded by the handler but kept out of the model-facing schema upstream.
+    assert set(upstream._HANDLER_FORWARDED_ARGS) <= set(theirs) | {
+        "skill", "reason", "paused_reason", "grace_minutes"}
 
 
 # ---------------------------------------------------------------------------
