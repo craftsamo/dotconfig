@@ -132,6 +132,62 @@ def test_a_plugin_names_its_guard_in_the_setting_that_requires_it(tmp_path):
     assert errors == []
 
 
+def _write_local(home: Path, data) -> None:
+    path = home / ep.LOCAL_MANIFEST
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+
+def test_private_manifest_is_merged(tmp_path):
+    _write_local(tmp_path, {"example-provider": _entry()})
+    merged = ep.load_merged_manifest(tmp_path)
+    assert set(merged) == set(MANIFEST) | {"example-provider"}
+
+
+def test_missing_private_manifest_is_fine(tmp_path):
+    assert ep.load_merged_manifest(tmp_path) == MANIFEST
+
+
+def test_a_name_in_both_manifests_is_refused(tmp_path):
+    _write_local(tmp_path, {next(iter(MANIFEST)): _entry()})
+    with pytest.raises(ep.ManifestError, match="both"):
+        ep.load_merged_manifest(tmp_path)
+
+
+def test_invalid_private_manifest_is_refused(tmp_path):
+    _write_local(tmp_path, {"example-provider": {"repo": "o/n"}})
+    with pytest.raises(ep.ManifestError):
+        ep.load_merged_manifest(tmp_path)
+    _write_local(tmp_path, "not json")
+    with pytest.raises(ValueError):
+        ep.load_merged_manifest(tmp_path)
+
+
+def test_main_exits_1_on_a_collision(tmp_path, capsys):
+    _write_local(tmp_path, {next(iter(MANIFEST)): _entry()})
+    assert ep.main(["--hermes-home", str(tmp_path), "status"]) == 1
+    assert "both" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("subdir", ["plugins/x", "x"])
+def test_subdir_accepts_a_relative_path(subdir):
+    ep.validate_manifest({"one": {**_entry(), "subdir": subdir}})
+
+
+@pytest.mark.parametrize("subdir", ["", "/abs", "../up", "a/../b", "a//b", ".", 3])
+def test_subdir_refuses_an_unsafe_path(subdir):
+    with pytest.raises(ep.ManifestError):
+        ep.validate_manifest({"one": {**_entry(), "subdir": subdir}})
+
+
+def test_install_command_names_the_subdir_only_when_set():
+    plain = ep.install_command(_entry())
+    assert plain[:4] == ["hermes", "plugins", "install", "o/n"]
+    nested = ep.install_command({**_entry(), "subdir": "plugins/x"})
+    assert nested[:4] == ["hermes", "plugins", "install", "o/n#plugins/x"]
+    assert nested[4:6] == ["--ref", PIN]
+
+
 def test_requires_setting_must_be_a_setting_name():
     with pytest.raises(ep.ManifestError):
         ep.validate_manifest({"one": {**_entry(), "requires_setting": ["require_plugins"]}})
