@@ -1,9 +1,9 @@
 """The tracked ``config.example.yaml`` files must run on a stock runtime.
 
-The real ``config.yaml`` files are private and may name providers that only the
-patched runtime knows. What the repo tracks is what a fresh machine, a task
-worktree and every other test reads, so it may name only providers a stock
-Hermes resolves, and it must not list a tier twice: Hermes skips an identical
+The real ``config.yaml`` files are private and may name providers a fresh
+machine does not have (a plugin provider). What the repo tracks is what a fresh
+machine, a task worktree and every other test reads, so it names the one
+Anthropic provider, ``anthropic``, and must not list a tier twice: Hermes skips an identical
 provider+model pair, so a duplicate is a silently dead tier.
 """
 
@@ -17,7 +17,7 @@ import pytest
 
 HERMES = Path(__file__).resolve().parents[2]
 CONFIGS = sorted(HERMES.glob("profiles/*/config.example.yaml")) + [HERMES / "config.example.yaml"]
-PATCH_ONLY_PROVIDERS = {"anthropic-oauth"}
+RETIRED_PROVIDERS = {"anthropic-oauth"}
 # A client Google's terms forbid, picked by hand only (docs/decisions/antigravity-provider.md).
 HAND_PICKED_PROVIDERS = {"antigravity", "google-antigravity"}
 
@@ -51,9 +51,9 @@ def test_every_profile_has_an_example():
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)
-def test_example_names_no_patch_only_provider(config):
-    found = [f"{where}: {name}" for where, name in _providers(_load(config)) if name in PATCH_ONLY_PROVIDERS]
-    assert not found, "a stock runtime does not know these providers; keep them in the private config: " + "; ".join(found)
+def test_example_names_no_retired_provider(config):
+    found = [f"{where}: {name}" for where, name in _providers(_load(config)) if name in RETIRED_PROVIDERS]
+    assert not found, "the runtime no longer knows these providers; say `anthropic`: " + "; ".join(found)
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)

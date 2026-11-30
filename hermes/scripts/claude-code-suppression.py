@@ -3,9 +3,12 @@
 
 Hermes reads ``suppressed_sources`` only from the ``auth.json`` of the active
 ``HERMES_HOME``; the root suppression does not cascade to profile directories.
-Without an explicit suppression of the ``claude_code`` source under ``anthropic-oauth``,
-a profile may seed local Claude Code Keychain credentials into its own pool.
-This script audits every home for the required suppression and optionally applies it.
+Upstream seeds a ``claude_code`` credential (the Claude Code Keychain login) into the
+``anthropic`` pool. ``anthropic`` is the Console API-key lane and must never draw on that
+login, or a ``claude /login`` would silently spend the subscription instead of credits.
+Without an explicit suppression of the ``claude_code`` source under ``anthropic``, a home
+may seed it into its own pool. This script audits every home for the required suppression
+and optionally applies it.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ def _load_sibling(name: str, filename: str):
 
 lib = _load_sibling("hermes_manifestlib", "manifestlib.py")
 
-PROVIDER = "anthropic-oauth"
+PROVIDER = "anthropic"
 SOURCE = "claude_code"
 
 
@@ -68,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--fix",
         action="store_true",
-        help="suppress claude_code for anthropic-oauth in homes missing it",
+        help="suppress claude_code for anthropic (the Console lane) in homes missing it",
     )
     args = parser.parse_args(argv)
     root = Path(args.root).expanduser() if args.root else lib.hermes_dir()

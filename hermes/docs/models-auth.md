@@ -72,10 +72,10 @@ last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
   `opencode.roles`; see [`opencode.md`](./opencode.md) "Models". A GPT-family
   alternate draws on the ChatGPT allowance below.
 
-The tracked examples name only `provider: anthropic` so they run on a stock
-runtime. In the private configs on the patched runtime, every `anthropic-oauth`
-tier is the subscription lane and the `anthropic` tiers on assistant, marketer
-and writer are the Console lane ("Console credit lanes").
+The tracked examples name only `provider: anthropic` so they run without the
+private overlay. In the private configs, every subscription tier names the
+provider plugin's id and the `anthropic` tiers on assistant, marketer and
+writer are the Console lane ("Console credit lanes").
 
 A `fallback_providers` entry carries no per-entry `reasoning_effort` or
 `api_mode`: on each fallback activation Hermes re-resolves both from provider /
@@ -86,9 +86,9 @@ in its chain.
 
 Provider facts:
 
-- **Anthropic native** — the subscription is one or more PKCE rows in the
-  root `anthropic-oauth` credential pool, inherited read-only by every profile
-  (see "Authentication inheritance"). **Fable is written straight into
+- **Anthropic native** — the subscription is the provider plugin's `claude`
+  CLI login, shared by every profile (see "Authentication inheritance").
+  **Fable is written straight into
   `config.yaml`**: the `hermes model` picker's curated Anthropic list lags a
   new Fable release.
 - **Codex** — **images, plus one last-resort chat tier**: GPT-6.1 Sol sits ahead
@@ -162,24 +162,26 @@ These facts govern the paired Claude tiers:
    tripped, both are dead and the chain continues to Sonnet 5.5 and then the
    OpenRouter tail. **That is why the second Claude model sits at T2**: the
    sub-cap case is the _long_ failure (until the week rolls over) and in exactly
-   that case the other Claude model is still alive. The same pool rows back
+   that case the other Claude model is still alive. The same login backs
    every profile, so a busy Creator week can drain an account for all of them.
-2. **A sub-cap 429 benches a model, a weekly 429 benches the account.** A 429
-   that carries a reset or retry signal becomes a model-scoped cooldown on the
-   row, so the same account's other models stay available and the T2 step
-   works. A `usage_limit_reached` 429 with no such signal is classified as
-   billing and benches the whole row for an hour; the pool would rotate to
-   another account's row, but the subscription is one row, so the walk skips
-   every later tier on that provider (`_candidate_pool_exhausted`) and
-   degrades to the next provider: a spent week ends the subscription tiers
-   until the row's bench or the week runs out. The first 429 on a row is
-   retried once after its Retry-After (capped at 600 s) before that, so a turn
-   can stall up to ten minutes. A model-scoped cooldown lasts until the reset time the 429 carried,
+2. **A family plan-window 429 benches a model, an account-wide window benches
+   the login.** A 429 for one family's plan window (Opus's weekly cap, say)
+   becomes a cooldown on that model only, so the login's other models stay
+   available and the T2 step works; a local runtime patch makes this apply to
+   the subscription provider plugin too. An account-wide window (the shared
+   weekly or the 5-hour session limit) benches the login: the subscription is
+   one login, so the walk skips every later tier on that provider
+   (`_candidate_pool_exhausted`) and degrades to the next provider until the
+   window runs out. Extra usage is turned off at the account, so a spent plan
+   window never bills overage. The first 429 is retried once after its
+   Retry-After (capped at 600 s) before that, so a turn can stall up to ten
+   minutes. A model cooldown lasts until the reset time the 429 carried,
    uncapped, which can be days ahead even when the account recovers sooner;
-   nothing probes it early. `hermes auth reset anthropic-oauth` clears it on
-   disk, but a running gateway honours a reset only for rows whose status is
-   exhausted or dead, so a row still `ok` keeps its model cooldown in every
-   cached session until `launchd/gateway-launchctl.sh restart`.
+   nothing probes it early. `hermes auth reset <subscription provider id>`
+   clears it on disk, but a running gateway honours a reset only for entries
+   whose status is exhausted or dead, so one still `ok` keeps its model
+   cooldown in every cached session until
+   `launchd/gateway-launchctl.sh restart`.
 3. **A cap that carries no reset is retried every hour.** The "included Fable
    usage for this week" message carries no reset, so a fixed 1-hour cooldown
    applies while the agent-level fallback cooldown is only 60 s: once such a
@@ -193,7 +195,7 @@ These facts govern the paired Claude tiers:
    `gateway_routing`), outranks `config.yaml` on every later turn and across
    gateway restarts, and becomes the session's primary, so fallback restores
    to it, never to T1. Undo it the same way, naming the profile's T1
-   (`/model claude-opus-5-5 --provider anthropic-oauth --session`), or start
+   (`/model claude-opus-5-5 --provider <subscription provider id> --session`), or start
    the topic over with `/new`. The override pins the provider id too, so one
    that names `anthropic` bills the Console lane. Clearing every route's
    override at once needs the gateway stopped (`uninstall`, edit, `install`):
@@ -203,25 +205,23 @@ These facts govern the paired Claude tiers:
    `budget_tokens` table does not apply. Prefer `high` over `xhigh` for long
    structured output, or Hermes can burn the whole output budget on reasoning;
    if that warning appears, drop to `medium` or raise `max_tokens`.
-5. **Some request shapes are refused per model.** Opus 5.5 and Fable thinking
-   cannot be disabled (HTTP 400), so a thinking-off request omits `thinking`.
-   Sonnet 5.5 has a real off (`thinking: {type: between_tools}` on
-   anthropic.com). Opus 5.5, Sonnet 5.5, Fable 5.2 and Mythos 5.1 reject forced
-   `tool_choice`, so the leaked-invoke-markup recovery resends the ordinary
-   request. The omissions and the recovery are mostly local patches in the Hermes checkout
-   (check `scripts/check-local-patches.sh`), decided from
-   `_MANDATORY_THINKING_CLAUDE_SUBSTRINGS`,
-   `_BETWEEN_TOOLS_OFF_CLAUDE_SUBSTRINGS` and
-   `_NO_FORCED_TOOL_CHOICE_CLAUDE_SUBSTRINGS`; an unknown Claude id defaults to
-   "disable accepted, forcing accepted", so a new Claude release is not covered
-   until its breaking changes are read against these lists.
+5. **A new Claude model is checked before it is adopted.** Models differ in
+   which request shapes they refuse (thinking cannot be disabled, forced
+   `tool_choice` is rejected), and a chain tier that fails on every request
+   is skipped silently. On the Console lane Hermes builds the request, from
+   the model-id lists in the runtime's `agent/anthropic_adapter.py`
+   (mandatory thinking, thinking off between tools; an unknown id gets the
+   defaults); on the subscription lane the `claude` CLI builds it, so an older
+   CLI refuses a model it does not know yet (`claude update`). Read the
+   release's breaking changes against both, and try the model on both lanes,
+   before it enters a chain.
 
 ### Console credit lanes
 
-On the patched runtime, Anthropic is two providers on one backend that bill
-different accounts: `anthropic-oauth` bills the Claude subscription, `anthropic`
-bills a Console API key (a stock runtime has the one `anthropic`). Each lane refuses the other's token shape (a Console key is `sk-ant-api…`,
-`sk-ant-usr…`, `sk-ant-svc…` or `sk-ant-admin…`), so one never bills the other. Max plans grant monthly API
+The `anthropic` provider is the Console API-key lane only; the Claude
+subscription runs through the provider plugin ("Authentication inheritance"),
+so the two bill different accounts and never each other (a Console key is
+`sk-ant-api…`, `sk-ant-usr…`, `sk-ant-svc…` or `sk-ant-admin…`). Max plans grant monthly API
 credits, one Console org per plan, spent before any purchased balance and lost
 at the end of the billing cycle; Claude Code and extra usage cannot spend them,
 only an API key can. OpenCode spends the same credits
@@ -398,41 +398,26 @@ falls back **read-only** to the default profile's `~/.hermes/auth.json`.
   the profile inherits default again. Prefer editing the file over
   `hermes auth logout`, which may revoke upstream and take the shared credential
   down with it.
-- **Anthropic subscription = one PKCE row in the `anthropic-oauth` pool.**
-  `hermes auth add anthropic-oauth --label <name>` (from `default`, in a
-  browser signed into that account) adds the row with its own refresh token;
-  the pool refreshes it before expiry and, on a 429 usage limit, a billing
-  error or a 401, benches it and rotates to the next row. The pool could hold
-  several Claude accounts that take over from each other inside a turn; this
-  setup keeps one. A `fallback_providers` tier cannot name an account (same
-  provider + same model counts as the same deployment and is skipped), so the
-  pool is the only place account order would live. **Order is `priority` among the manual rows
-  (`hermes auth priority anthropic-oauth <label> 0` + gateway restart to lead
-  with another one)**; manual rows always sort ahead of the seeded ones
-  (`ANTHROPIC_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, then the Claude Code Keychain
-  entry `claude_code`). Keep the Keychain row suppressed (`hermes auth remove
-anthropic-oauth claude_code`; `auth add` clears every suppression of the
-  provider, so remove it again after each login) so a `claude /login` can never
-  change which account Hermes bills. **The suppression is per home:** a
-  profile reads `suppressed_sources` from its own `auth.json` only, so one that
-  borrows the root rows still seeds the Keychain row until its own file
-  suppresses it; a dead Keychain login then fails every refresh and catches
-  turns whose PKCE rows are cooling down.
+- **Anthropic subscription = the `claude` CLI's login, through a provider
+  plugin.** The plugin (named and pinned in the private overlay, installed by
+  `scripts/external-plugins.py`) drives the official `claude` CLI, so the
+  subscription bills the account `claude` is logged into: a `claude /login`
+  changes which account the subscription tiers bill. Hermes holds no
+  subscription token of its own, so there is no row to add, refresh or fork.
+  Which account that is, and the provider id each tier names, is this
+  machine's layout and lives in the private overlay.
+- **The `anthropic` provider is the Console API-key lane only, so keep its
+  `claude_code` row suppressed.** Upstream seeds that row (the Claude Code
+  Keychain login) into the `anthropic` pool; left alone it would spend the
+  subscription from a lane that is meant to spend credits. `hermes auth remove
+anthropic claude_code` suppresses it, and `auth add` clears every suppression
+  of the provider, so remove it again after each add. **The suppression is per
+  home:** a profile reads `suppressed_sources` from its own `auth.json` only, so
+  one that borrows the root rows still seeds the row until its own file
+  suppresses it.
   `../bin/hermes-python scripts/claude-code-suppression.py` lists every home
   missing it (exit 1) and `--fix` adds it through the runtime, touching no
-  pool; restart the gateway afterwards. Which label is which account, and which
-  one leads, is this machine's layout and lives in the private overlay.
-  A `manual:hermes_pkce` row keeps its secrets in `auth.json`; a row whose
-  tokens are empty is skipped silently (`hermes auth refresh anthropic-oauth
-<label>` proves a row alive, `hermes auth list` shows a dead one).
-- **Refresh tokens are single-use, so never fork a row.** `-p <profile> auth
-add`, copying `auth.json` or re-adding a root row while a profile still holds
-  a copy gives two holders of one lineage; the first refresh wins and the other
-  copy dies (`invalid_grant`, status `dead`, pruned after a day). A profile with
-  its own `credential_pool["anthropic-oauth"]` no longer inherits the root
-  rows: `hermes -p <name> auth logout anthropic-oauth` deletes that copy (no
-  upstream revoke) and restores inheritance. The `claude_code` row cannot fork:
-  it is a secret-free reference re-read from the Keychain on every load.
+  pool; restart the gateway afterwards.
 - **OpenCode's Claude login is separate.** It lives in OpenCode's own
   database and never reads or writes the Claude Code Keychain entry
   ([`opencode/README.md`](../../opencode/README.md) "Accounts"). Hermes and
