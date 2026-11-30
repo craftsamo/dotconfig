@@ -7,10 +7,17 @@ profile validator accepts a ``skill_view`` naming them), the dotconfig plugins i
 (the validator refuses a profile that enables it without them), the package setting that refuses
 its writes while one of them is not loaded (``requires_setting``; the validator refuses a profile
 that does not name them there) and, when OpenCode loads the same
-release from npm, the ``npm`` package. install.sh cannot link these: their source is not in this
+release from npm, the ``npm`` package. A plugin that lives in a subdirectory of its repository names
+it in ``subdir`` (a relative path, no ``..``); the install identifier is then ``<repo>#<subdir>``.
+install.sh cannot link these: their source is not in this
 repository, so the runtime's own installer clones them at the pinned commit into
 ``<HERMES_HOME>/plugins/<name>`` (keeping ``.git``) and records the pin under the plugin's name in
 ``<HERMES_HOME>/plugins/.install-metadata.json``.
+
+Besides the tracked manifest, an optional private manifest of the same schema is read from
+``<HERMES_HOME>/plugin-data/external-plugins/local.json`` (the private overlay links it there) and
+merged in. A missing file is fine, an invalid one is an error, and a name in both manifests is an
+error.
 
   * ``status``  — print one line per plugin: ``ok``, ``missing``, ``unpinned`` (the metadata holds
     no pinned revision) or ``differs (installed <short>, pinned <short>)``; exit 0 only when all
@@ -47,6 +54,7 @@ COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 REQUIRED_KEYS = ("repo", "version", "commit")
+LOCAL_MANIFEST = Path("plugin-data") / "external-plugins" / "local.json"
 
 OK = "ok"
 MISSING = "missing"
@@ -85,11 +93,33 @@ def validate_manifest(data: Any) -> dict[str, dict[str, Any]]:
         setting = entry.get("requires_setting")
         if setting is not None and not (isinstance(setting, str) and NAME_RE.match(setting)):
             raise ManifestError(f"{name}: requires_setting must be a setting name")
+        subdir = entry.get("subdir")
+        if subdir is not None and not valid_subdir(subdir):
+            raise ManifestError(f"{name}: subdir must be a relative path inside the repo")
     return data
+
+
+def valid_subdir(subdir: Any) -> bool:
+    if not isinstance(subdir, str) or not subdir or subdir.startswith("/"):
+        return False
+    return all(part not in ("", ".", "..") for part in subdir.split("/"))
 
 
 def load_manifest(path: Path = MANIFEST) -> dict[str, dict[str, Any]]:
     return validate_manifest(json.loads(path.read_text(encoding="utf-8")))
+
+
+def load_merged_manifest(hermes_home: Path, path: Path = MANIFEST) -> dict[str, dict[str, Any]]:
+    """The tracked manifest plus the optional private one under ``hermes_home``."""
+    manifest = load_manifest(path)
+    local_path = hermes_home / LOCAL_MANIFEST
+    if not local_path.exists():
+        return manifest
+    local = load_manifest(local_path)
+    shared = sorted(set(manifest) & set(local))
+    if shared:
+        raise ManifestError(f"{', '.join(shared)}: in both the tracked and the private manifest")
+    return {**manifest, **local}
 
 
 def default_hermes_home() -> Path:
@@ -147,7 +177,8 @@ def is_live_checkout(script: Path, live: Path = LIVE_CHECKOUT) -> bool:
 
 
 def install_command(entry: dict[str, Any]) -> list[str]:
-    return ["hermes", "plugins", "install", entry["repo"], "--ref", entry["commit"],
+    identifier = f"{entry['repo']}#{entry['subdir']}" if entry.get("subdir") else entry["repo"]
+    return ["hermes", "plugins", "install", identifier, "--ref", entry["commit"],
             "--force", "--no-deps", "--no-enable"]
 
 
@@ -192,7 +223,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
     hermes_home = (args.hermes_home or default_hermes_home()).expanduser()
     try:
-        manifest = load_manifest()
+        manifest = load_merged_manifest(hermes_home)
     except (OSError, ValueError) as exc:
         print(f"manifest: {exc}", file=sys.stderr)
         return 1
