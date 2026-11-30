@@ -7,8 +7,8 @@
 # It starts with no model in memory, loads the one a request names, unloads
 # the other first (they do not fit side by side), and puts a model to sleep
 # after LLAMA_SERVE_IDLE seconds without a request, so an idle server holds
-# only a few hundred MB. A model's first load downloads its GGUF into
-# ~/.cache/huggingface/hub.
+# only a few hundred MB. The 3.6's first load downloads its GGUF into
+# ~/.cache/huggingface/hub; the 3.8's is downloaded once by hand (below).
 #
 #   llama-serve install     write the LaunchAgent with the current settings and start it
 #   llama-serve uninstall   stop it and remove the LaunchAgent
@@ -54,12 +54,15 @@ server_bin() {
   command -v llama-server 2>/dev/null || die "llama-server is not installed (brew install llama.cpp)"
 }
 
-# The models the router serves, named by OpenCode's modelIDs. Both are Heretic
-# builds (refusals removed with a small, measured shift from the base model)
-# with their multi-token-prediction layers, which draft-mtp uses to speed up
+# The models the router serves, named by OpenCode's modelIDs. Both have their
+# refusals removed with a small, measured shift from the base model and keep
+# their multi-token-prediction layers, which draft-mtp uses to speed up
 # generation. Sampling is Qwen's for each in thinking mode (coding for 3.6,
 # the model card's general setting for 3.8). The vision
 # projector stays off: OpenCode sends these models text only.
+# The 3.8's repository is gated (a logged-in account accepts its terms), and
+# the router holds no Hugging Face token, so its preset reads the cache only
+# (offline): download it once with a token, as opencode/README.md shows.
 write_preset() {
   mkdir -p "$STATE"
   cat > "$1" <<EOF
@@ -72,8 +75,9 @@ temp = 0.6
 $(common_preset)
 
 [qwen3.8-27b]
-hf-repo = mradermacher/Qwen3.8-27B-heretic-ara-GGUF
-hf-file = Qwen3.8-27B-heretic-ara.Q4_K_M.gguf
+hf-repo = orcarouter/Qwen3.8-27B-Uncensored-GGUF
+hf-file = Qwen3.8-27B-Uncensored-Q4_K_M.gguf
+offline = true
 spec-type = draft-mtp
 temp = 1.0
 $(common_preset)

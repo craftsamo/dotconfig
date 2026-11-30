@@ -946,7 +946,7 @@
         // Dense and stronger on Qwen's own benchmarks, but several times
         // slower here: for a hard task that must stay on this machine.
         "qwen3.8-27b": {
-          "name": "Qwen3.8 27B Heretic (local)",
+          "name": "Qwen3.8 27B Uncensored (local)",
           "modelID": "qwen3.8-27b",
           "family": "qwen",
           "capabilities": {
