@@ -10,9 +10,22 @@ builds the stub's value. The shape is read off the real function.
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
+
+_INDEX_ROW = re.compile(r"^(?: {2}| {4})- ([^: \n]+): (.*)$", re.MULTILINE)
+
+
+def index_rows(prompt: str) -> list[tuple[str, str]]:
+    """``(name, description)`` of every skill row in the rendered skills index, in order.
+
+    Rows sit at two depths: a category holding one skill prints as a top-level row
+    (two spaces) on newer runtimes, while a category of several keeps its header and
+    four-space rows. Category headers and ``[names only]`` lines are not rows.
+    """
+    return _INDEX_ROW.findall(prompt)
 
 
 def add_external_skill_dir(path: Path) -> None:
