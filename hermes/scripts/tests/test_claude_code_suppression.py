@@ -29,13 +29,13 @@ def temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("HERMES_DIR", str(root))
     monkeypatch.setenv("HERMES_HOME", str(root))
 
-    # Root auth.json suppressing anthropic-oauth: [claude_code]
+    # Root auth.json suppressing anthropic: [claude_code]
     (root / "auth.json").write_text(
         json.dumps({
             "version": 1,
             "providers": {},
             "suppressed_sources": {
-                "anthropic-oauth": ["claude_code"],
+                "anthropic": ["claude_code"],
             },
         }, indent=2),
         encoding="utf-8",
@@ -43,7 +43,7 @@ def temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     profiles = root / "profiles"
 
-    # Profile work: auth.json has anthropic suppression, custom providers, credential_pool
+    # Profile work: auth.json suppresses another provider's source, has custom providers, credential_pool
     work_dir = profiles / "work"
     work_dir.mkdir(parents=True)
     (work_dir / "config.yaml").write_text("model: test\n", encoding="utf-8")
@@ -52,14 +52,14 @@ def temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             "version": 1,
             "providers": INITIAL_WORK_PROVIDERS,
             "suppressed_sources": {
-                "anthropic": ["claude_code"],
+                "example-provider": ["claude_code"],
             },
             "credential_pool": INITIAL_WORK_POOL,
         }, indent=2),
         encoding="utf-8",
     )
 
-    # Profile personal: auth.json already suppresses anthropic-oauth: [claude_code]
+    # Profile personal: auth.json already suppresses anthropic: [claude_code]
     personal_dir = profiles / "personal"
     personal_dir.mkdir(parents=True)
     (personal_dir / "config.yaml").write_text("model: test\n", encoding="utf-8")
@@ -68,7 +68,7 @@ def temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             "version": 1,
             "providers": {},
             "suppressed_sources": {
-                "anthropic-oauth": ["claude_code"],
+                "anthropic": ["claude_code"],
             },
         }, indent=2),
         encoding="utf-8",
@@ -148,7 +148,7 @@ def test_fix_mode_resolves_and_check_passes(
     assert err_check == ""
 
 
-def test_fix_preserves_other_auth_and_no_anthropic_oauth_in_credential_pool(
+def test_fix_preserves_other_auth_and_adds_no_credential_pool(
     temp_root: Path,
 ):
     ret = CCS.main(["--root", str(temp_root), "--fix"])
@@ -158,15 +158,14 @@ def test_fix_preserves_other_auth_and_no_anthropic_oauth_in_credential_pool(
     fresh_auth = temp_root / "profiles" / "fresh" / "auth.json"
 
     work_data = json.loads(work_auth.read_text(encoding="utf-8"))
+    assert work_data["suppressed_sources"]["example-provider"] == ["claude_code"]
     assert work_data["suppressed_sources"]["anthropic"] == ["claude_code"]
-    assert work_data["suppressed_sources"]["anthropic-oauth"] == ["claude_code"]
     assert work_data["credential_pool"] == INITIAL_WORK_POOL
     assert work_data["providers"] == INITIAL_WORK_PROVIDERS
-    assert "anthropic-oauth" not in work_data.get("credential_pool", {})
 
     fresh_data = json.loads(fresh_auth.read_text(encoding="utf-8"))
-    assert fresh_data["suppressed_sources"]["anthropic-oauth"] == ["claude_code"]
-    assert "anthropic-oauth" not in fresh_data.get("credential_pool", {})
+    assert fresh_data["suppressed_sources"]["anthropic"] == ["claude_code"]
+    assert not fresh_data.get("credential_pool")
 
 
 def test_fix_twice_does_not_duplicate_entry(temp_root: Path):
@@ -180,10 +179,10 @@ def test_fix_twice_does_not_duplicate_entry(temp_root: Path):
     fresh_auth = temp_root / "profiles" / "fresh" / "auth.json"
 
     work_data = json.loads(work_auth.read_text(encoding="utf-8"))
-    assert work_data["suppressed_sources"]["anthropic-oauth"] == ["claude_code"]
+    assert work_data["suppressed_sources"]["anthropic"] == ["claude_code"]
 
     fresh_data = json.loads(fresh_auth.read_text(encoding="utf-8"))
-    assert fresh_data["suppressed_sources"]["anthropic-oauth"] == ["claude_code"]
+    assert fresh_data["suppressed_sources"]["anthropic"] == ["claude_code"]
 
 
 def test_homes_follow_the_runtime_profile_rules(temp_root: Path):
