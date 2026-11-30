@@ -113,6 +113,8 @@ def _child(case, sandbox, candidate_tree, source):
     from contextlib import ExitStack
     from unittest.mock import patch
 
+    from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
+
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     assert Path.home().resolve() == home
@@ -211,7 +213,7 @@ def _child(case, sandbox, candidate_tree, source):
             return pb.build_skills_system_prompt(available_tools=ALLOW, available_toolsets={"skills", "file"})
 
         def rows(prompt):
-            return dict(re.findall(r"^    - ([^: \n]+): (.*)$", prompt, re.MULTILINE))
+            return dict(index_rows(prompt))
 
         def view(name, file_path=None, task="entry-runtime"):
             assert registry.get_entry("skill_view").handler is st._skill_view_with_bump

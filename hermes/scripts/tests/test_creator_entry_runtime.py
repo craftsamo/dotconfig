@@ -73,6 +73,8 @@ def _child(case, sandbox, candidate, source):
     from contextlib import ExitStack
     from unittest.mock import patch
 
+    from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
+
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     assert Path.home().resolve() == home
@@ -236,7 +238,7 @@ def _child(case, sandbox, candidate, source):
                 prompt = pb.build_skills_system_prompt(
                     available_tools=ALLOW, available_toolsets={"skills", "file"},
                 )
-                rows = re.findall(r"^    - ([^: \n]+): (.*)$", prompt, re.MULTILINE)
+                rows = index_rows(prompt)
                 assert len(rows) == len(expected) and {n for n, _ in rows} == expected
                 visible = dict(rows)
                 assert not set(RETIRED) & set(visible)
