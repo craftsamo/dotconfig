@@ -620,7 +620,6 @@ skills:
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/note-taking
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/productivity
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/research
-  - ~/ghq/github.com/NousResearch/hermes-agent/skills/smart-home
   - ~/ghq/github.com/NousResearch/hermes-agent/skills/social-media
   - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/communication/one-three-one-rule
   - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/devops/watchers
