@@ -234,10 +234,10 @@ skills.
   restarts the same way when the plist is unchanged) or `/restart`; stop with
   `uninstall`. Never restart by unloading the job or `launchctl kickstart -k`:
   that SIGTERM reads as an unplanned kill, so interrupted turns are not resumed
-  and replies still being sent wait for the next boot. The launcher's wait
-  covers `agent.restart_after_turn_timeout` (the gateway lets running turns
-  finish first) and never falls back to a kill; keep it that way, and raise
-  `RESTART_WAIT` with that timeout.
+  and replies still being sent wait for the next boot. The gateway waits for
+  running turns with no cap, so the launcher's wait never falls back to a kill;
+  keep it that way. `RESTART_WAIT` only bounds the launcher, and its expiry is
+  reported as not a failure (the restart stays pending inside the gateway).
 - Changes to code that runs inside the gateway need a gateway restart: every
   plugin a resident turn calls, the OpenCode plugin and the Assistant-side
   `specialist_call` kind validation included, since resident turns run in the
