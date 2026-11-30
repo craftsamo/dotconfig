@@ -667,17 +667,29 @@ Two models with their refusals removed are served on this machine by
 | Model                       | Weights                                                                                                                                          | Use                                                           |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | `llama-cpp/qwen3.6-35b-a3b` | [llmfan46 Heretic, MTP preserved](https://huggingface.co/llmfan46/Qwen3.6-35B-A3B-uncensored-heretic-Native-MTP-Preserved-GGUF), Q4_K_M, 21.7 GB | everyday: MoE, 3B active, fast                                |
-| `llama-cpp/qwen3.8-27b`     | [trohrbaugh Heretic ARA](https://huggingface.co/mradermacher/Qwen3.8-27B-heretic-ara-GGUF) (mradermacher's quant), Q4_K_M, 16.8 GB               | a hard task that must stay local: dense, several times slower |
+| `llama-cpp/qwen3.8-27b`     | [orcarouter Uncensored](https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored-GGUF) (gated), Q4_K_M, 16.8 GB                                  | a hard task that must stay local: dense, several times slower |
 
-Both were made with [Heretic](https://github.com/p-e-w/heretic), which removes
-the refusal direction while keeping the output close to the base model: KL
-divergence 0.0015 for the 3.6 (MMLU −0.5 points, UGI leaderboard 50.9 against
-the base's 21.5) and about 0.06 for the 3.8 (independently measured by
-Abliterlitics, with HumanEval and IFEval no lower than the base). A
+Both keep the output close to the base model. The 3.6 was made with
+[Heretic](https://github.com/p-e-w/heretic), which removes the refusal
+direction: KL divergence 0.0015 (MMLU −0.5 points, UGI leaderboard 50.9
+against the base's 21.5). The 3.8 had the smallest capability loss of twelve
+uncensored Qwen3.8-27B builds independently compared by Abliterlitics (0.48
+points on average, HumanEval −0.6) and answered 82% of its harmful prompts. A
 LaunchAgent keeps the server running from login, set up once with:
 
 ```sh
 llama-serve install   # bin/llama-serve; also status, log, restart, uninstall
+```
+
+The 3.8's repository is gated: a logged-in Hugging Face account accepts its
+terms on the model page, which shares the account's username and email with
+its author. The server holds no token and reads that model from the cache
+only (`offline` in its preset), so download it once with a token of that
+account, stopping the server with Ctrl-C once it prints `listening`:
+
+```sh
+HF_TOKEN=… llama-server --hf-repo orcarouter/Qwen3.8-27B-Uncensored-GGUF \
+  --hf-file Qwen3.8-27B-Uncensored-Q4_K_M.gguf --no-mmproj --port 18083 -c 4096
 ```
 
 Then pick a model in `/models`, or `opencode run --model
@@ -689,8 +701,9 @@ session picked onto one is off its route.
   loads the one a request names, and keeps one at a time, so picking the other
   model unloads the first (they do not fit side by side). A model sleeps after
   30 minutes without a request, which frees its memory (the sleeping server
-  keeps under 100 MB); the next request wakes it in a few seconds. A model's
-  first load downloads its quant into `~/.cache/huggingface/hub`.
+  keeps under 100 MB); the next request wakes it in a few seconds. The 3.6's
+  first load downloads its quant into `~/.cache/huggingface/hub`, where the
+  3.8's must already be.
 - **Settings.** `install` writes the presets and the agent from
   `LLAMA_SERVE_CTX` (131072 for both, the `limit.context` of the `llama-cpp`
   models: change them together), `LLAMA_SERVE_PORT` (also the provider's
@@ -704,8 +717,8 @@ session picked onto one is off its route.
 - **Speed (M4 Max, Q4_K_M).** Both presets turn on `spec-type = draft-mtp`:
   the model's multi-token-prediction layers draft tokens that the model then
   checks, which took the 3.6 from 80 to 106 tokens/s to 150 to 160 (80 to 87%
-  of drafts accepted). The dense 3.8 gains less: about 9 tokens/s without it
-  and 8 to 16 with it, varying from run to run.
+  of drafts accepted). The dense 3.8 gains less, from about 9 tokens/s to 14
+  to 18 (71 to 79% accepted).
   OpenCode's system prompt and tools are about 33k tokens (8k with the private
   `local` agent); the first request after a load or a wake reads them at
   about 500 to 1,000 tokens/s on the 3.6 and about 80 to 110 on the 3.8 (seven
@@ -724,10 +737,12 @@ session picked onto one is off its route.
   give them small, concrete tasks.
 - **Warming** reaches this provider too: a keep-alive costs nothing but runs
   on the GPU, and it keeps the model awake for the twenty minutes it lasts.
-- **Refusals.** Heretic keeps some refusals (10 of 100 test prompts on the
-  3.6). If results look worse than expected, compare with the base models
+- **Refusals.** Both keep some refusals (10 of 100 test prompts on the 3.6,
+  18% of the harmful prompts on the 3.8). If results look worse than expected,
+  compare with the base models
   (`unsloth/Qwen3.6-35B-A3B-GGUF`, `unsloth/Qwen3.8-27B-GGUF`) by changing
-  `hf-repo` and `hf-file` in the preset and running `llama-serve restart`.
+  `hf-repo` and `hf-file` in the preset (and dropping `offline` for the 3.8)
+  and running `llama-serve install`.
 
 ## Accounts
 
