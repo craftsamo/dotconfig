@@ -70,6 +70,33 @@ def test_collect_status_reads_metadata_with_injected_head(tmp_path):
     assert result["three"] == "missing"
 
 
+def _subdir_status(home: Path, record, *, installed: bool) -> str:
+    manifest = {"sub-plugin": {**_entry(), "subdir": "plugins/x"}}
+    if record is not None:
+        _write_metadata(home, {"sub-plugin": record})
+    if installed:
+        (home / "plugins" / "sub-plugin").mkdir(parents=True)
+    return ep.collect_status(manifest, home, lambda d: None)["sub-plugin"]
+
+
+def test_subdir_plugin_is_ok_from_its_pinned_record(tmp_path):
+    assert _subdir_status(tmp_path, {"pinned": True, "revision": PIN}, installed=True) == "ok"
+
+
+def test_subdir_plugin_at_another_revision_differs(tmp_path):
+    status = _subdir_status(tmp_path, {"pinned": True, "revision": "b" * 40}, installed=True)
+    assert status == "differs (installed bbbbbbb, pinned aaaaaaa)"
+
+
+def test_subdir_plugin_without_a_directory_is_missing(tmp_path):
+    assert _subdir_status(tmp_path, {"pinned": True, "revision": PIN}, installed=False) == "missing"
+
+
+@pytest.mark.parametrize("record", [None, {"revision": PIN}, {"pinned": True}])
+def test_subdir_plugin_without_a_pinned_revision_is_unpinned(tmp_path, record):
+    assert _subdir_status(tmp_path, record, installed=True) == "unpinned"
+
+
 def test_live_checkout_check_false_under_temp_dir(tmp_path):
     script = tmp_path / "hermes" / "scripts" / "external-plugins.py"
     script.parent.mkdir(parents=True)

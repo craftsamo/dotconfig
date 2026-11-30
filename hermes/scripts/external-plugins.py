@@ -21,7 +21,8 @@ error.
 
   * ``status``  — print one line per plugin: ``ok``, ``missing``, ``unpinned`` (the metadata holds
     no pinned revision) or ``differs (installed <short>, pinned <short>)``; exit 0 only when all
-    are ok. Read-only.
+    are ok. Read-only. A ``subdir`` plugin has no ``.git``: it is installed when its directory
+    exists, and its revision is the metadata record's alone.
   * ``install [name ...]`` — run ``hermes plugins install <repo> --ref <commit> --force --no-deps
     --no-enable`` for every plugin (or the named ones) that is not ok, then re-check. ``--force``
     replaces the directory and accepts the scan's "caution" verdict (a prebuilt bundle over 1 MB).
@@ -158,6 +159,24 @@ def compute_status(entry: dict[str, Any], record: Any, head: Optional[str]) -> s
     return OK
 
 
+def installed_head(
+    entry: dict[str, Any],
+    record: Any,
+    plugin_dir: Path,
+    head_reader: Callable[[Path], Optional[str]],
+) -> Optional[str]:
+    """The installed revision, or None when the plugin is not installed.
+
+    A subdirectory install is copied without ``.git``, so its revision is the metadata record's
+    (empty when the record holds none, which ``compute_status`` reads as unpinned).
+    """
+    if not entry.get("subdir"):
+        return head_reader(plugin_dir)
+    if not plugin_dir.is_dir():
+        return None
+    return record.get("revision") or "" if isinstance(record, dict) else ""
+
+
 def collect_status(
     manifest: dict[str, dict[str, Any]],
     hermes_home: Path,
@@ -165,7 +184,11 @@ def collect_status(
 ) -> dict[str, str]:
     metadata = read_metadata(hermes_home)
     return {
-        name: compute_status(entry, metadata.get(name), head_reader(hermes_home / "plugins" / name))
+        name: compute_status(
+            entry,
+            metadata.get(name),
+            installed_head(entry, metadata.get(name), hermes_home / "plugins" / name, head_reader),
+        )
         for name, entry in manifest.items()
     }
 
