@@ -445,6 +445,7 @@ voice:
   record_key: ctrl+b
   max_recording_seconds: 120
   auto_tts: true
+  auto_tts_mode: voice_only
   beep_enabled: true
   silence_threshold: 200
   silence_duration: 3.0
@@ -634,6 +635,7 @@ updates:
   pre_update_backup: false
   backup_keep: 5
   non_interactive_local_changes: stash
+  auto_switch_parked_branch: false
 lsp:
   enabled: true
   wait_mode: document
@@ -659,7 +661,7 @@ secrets:
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 5
 paste_collapse_char_threshold: 2000
-_config_version: 51
+_config_version: 55
 platform_toolsets:
   cli:
     - browser
