@@ -333,6 +333,10 @@ def test_actual_config_is_a_read_only_advisor():
     assert x_settings["toolsets"] == ["account", "posts", "users", "lists", "communities", "trends"]
     assert x_settings["read_only"] is True
     assert x_settings["require_plugins"] == ["x-tools-guard"]
+    google_settings = config["plugins"]["entries"]["google-tools"]["settings"]
+    assert google_settings["toolsets"] == ["account", "youtube"]
+    assert google_settings["read_only"] is True
+    assert google_settings["require_plugins"] == ["google-tools-guard"]
     assert "clarify" in config["platform_toolsets"]["cli"]
     assert config["browser"]["use_real_profile"] is True
     assert config["browser"]["real_profile_pin"] == "Profile 13"
@@ -340,7 +344,7 @@ def test_actual_config_is_a_read_only_advisor():
     assert config["skills"]["external_dirs"] == [
         "~/ghq/github.com/craftsamo/private-dotconfig/hermes/skills/operations/hermes-browser-relaunch",
     ]
-    assert config["skills"]["disabled"] == []
+    assert config["skills"]["disabled"] == ["google-tools:youtube"]
     prompt = " ".join(config["agent"]["system_prompt"].split())
     for name in ENTRIES:
         assert name in prompt

@@ -111,6 +111,13 @@ def test_profile_selection_contract_and_unchanged_tool_surface():
         "require_plugins": ["x-tools-guard"],
         "language": "ja",
     }
+    assert config["plugins"]["entries"]["google-tools"]["settings"] == {
+        "toolsets": ["account", "youtube"],
+        "read_only": True,
+        "require_plugins": ["google-tools-guard"],
+        "language": "ja",
+    }
+    assert config["skills"]["disabled"] == ["google-tools:youtube"]
     assert "messaging" not in " ".join(config["toolsets"]) and not [t for t in config["toolsets"] if t.endswith("_account")]
     assert config["platform_toolsets"]["telegram"] == []
     assert config["platform_toolsets"]["discord"] == []

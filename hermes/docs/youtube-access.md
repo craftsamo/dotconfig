@@ -19,8 +19,9 @@ is its Chat reference's. The Assistant also has the YouTube toolset of
 reads, analytics and every channel change there, so the write actions above
 and `youtube-access:manage` are not its route while both are installed. This
 plugin stays the Assistant's route for what google-tools does not offer —
-transcripts, downloads and the Studio-only settings — and the only YouTube
-route of Marketer and Searcher.
+transcripts, downloads and the Studio-only settings. Marketer and Searcher read
+the YouTube API through google-tools' `google_youtube_read` and keep this plugin
+for transcripts (Marketer also downloads).
 
 ## Shape
 

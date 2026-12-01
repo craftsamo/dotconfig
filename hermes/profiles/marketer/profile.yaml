@@ -3,7 +3,7 @@ description: >-
   in a CLI session. Owns reader/offer discovery, positioning, campaigns,
   review findings, outcome analysis and the private strategy record; answers
   short questions over inbound A2A and multi-turn or browser work in resident
-  sessions. Read-only toward every service: x, substack, youtube and note tools
+  sessions. Read-only toward every service: x, substack, youtube (google_youtube_read) and note tools
   read, the existing browser profile reads under a lease. Never commissions
   Writer or the media hands, saves drafts, publishes, schedules or sends; clients do.
   Researcher and Searcher are its only peers. Never fabricates demand, evidence or metrics.

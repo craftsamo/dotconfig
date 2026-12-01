@@ -61,7 +61,7 @@ Per watched vendor, every source class, inside the window:
 1. Release notes, changelogs and the help centre's "what's new" pages.
 2. The official blog or newsroom.
 3. The vendor's official X account (`x_search` with `from:` and `since:`) and
-   its official YouTube channel's uploads in the window (`youtube`
+   its official YouTube channel's uploads in the window (`google_youtube_read`
    `playlist`), through the service references.
 4. News or community posts only to find an item the official pages missed;
    the candidate then rests on the vendor's own page, or is marked

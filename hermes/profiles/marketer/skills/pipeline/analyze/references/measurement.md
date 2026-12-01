@@ -20,14 +20,19 @@ Read the selected platform reference.
 - note: the `note` tool's `stats` (state its period) and public reads.
 - Substack: the `substack` tool's `published` (per-post numbers) and `stats`
   (subscribers, open rate), recorded with the period they were read.
-- YouTube: the `youtube` tool's `analytics` (views, watch time, average view
+- YouTube: `google_youtube_read` `analytics` (views, watch time, average view
   duration, subscribers gained/lost, by day, video, country, traffic
-  source…) and `my_videos` for the user's channels; name the channel when
-  several are authorized, record the period, and note that the newest two or
-  three days are not final and impressions/click-through rate are not exposed
-  there. Other channels' public counts come from `videos` / `channels` and
-  their captions from `transcript`; its searches share a small daily budget,
-  so search only for a stated question.
+  source…) and `my_videos` for the user's channel; `account` names the label
+  (one channel), required when several exist (pick from `google_account_read`
+  `list`, the labels whose toolsets include `youtube`; when several do,
+  `my_channel` on each tells which channel it is, and a request that names no
+  channel is asked about, not guessed). Record the period, and
+  note that the newest two or three days are not final and
+  impressions/click-through rate are not exposed there. Other channels' public
+  counts come from `videos` / `channels`, and their captions' text from
+  `youtube(action="transcript")`; searches share a small daily budget (about
+  100 a day per Cloud project, shared by every profile; `rate_limited` is a
+  budget stop), so search only for a stated question.
 
 Tool reads are paced and capped and shared with the Assistant: ask for what
 the question needs, never loop or poll. If a dashboard or metric is

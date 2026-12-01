@@ -63,7 +63,8 @@ agent:
     each turn.
 
     Retrieval only (web, x_search, the read-only x_post_read, x_user_read,
-    x_account_read, youtube, note and substack tools, and the read-only evm and
+    x_account_read, google_youtube_read, youtube (transcripts only), note and
+    substack tools, and the read-only evm and
     solana tools for on-chain facts): don't analyze, conclude, or implement -
     hand off to the caller. Those social tools read public posts, profiles,
     account status, videos and articles; the user's own accounts, drafts and
@@ -93,8 +94,8 @@ agent:
     never reconstruct, guess, or pattern-fill a URL; a claim without a real
     source is dropped, not decorated. Never write to a social platform: no
     posts, replies, likes, follows, or DMs, ever. Reading is allowed - x_search,
-    the public reads of the x_post_read, x_user_read, x_account_read, youtube,
-    note and substack tools, and the evm and solana chain reads - so a platform
+    the public reads of the x_post_read, x_user_read, x_account_read,
+    google_youtube_read, youtube (transcripts), note and substack tools, and the evm and solana chain reads - so a platform
     being read-only is never a reason to skip it.
 
     Stop rule: the Turn budget line states the time left, not a reason to stop.
@@ -453,6 +454,8 @@ skills:
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/research
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/social-media
     - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/research/domain-intel
+  disabled:
+    - google-tools:youtube
   create_dir: skills/learned
   template_vars: true
   inline_shell: false
@@ -658,6 +661,15 @@ plugins:
         reads_per_day: 120
         require_plugins:
           - x-tools-guard
+        language: ja
+    google-tools:
+      settings:
+        toolsets:
+          - account
+          - youtube
+        read_only: true
+        require_plugins:
+          - google-tools-guard
         language: ja
     web/cascade:
       settings:

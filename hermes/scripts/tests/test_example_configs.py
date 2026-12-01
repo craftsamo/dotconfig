@@ -20,6 +20,8 @@ CONFIGS = sorted(HERMES.glob("profiles/*/config.example.yaml")) + [HERMES / "con
 RETIRED_PROVIDERS = {"anthropic-oauth"}
 # A client Google's terms forbid, picked by hand only (docs/decisions/antigravity-provider.md).
 HAND_PICKED_PROVIDERS = {"antigravity", "google-antigravity"}
+# The package skill mixes reads with write procedures, so a read-only profile hides it.
+GOOGLE_WRITE_SKILL = "google-tools:youtube"
 
 
 def _load(config: Path) -> dict:
@@ -78,3 +80,13 @@ def test_example_chain_has_no_duplicate_tier(config):
     seen: set[tuple] = set()
     duplicates = [t for t in tiers if t in seen or seen.add(t)]
     assert not duplicates, f"duplicate provider+model tiers are skipped at runtime: {duplicates}"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_read_only_google_tools_hides_the_mixed_youtube_skill(config):
+    data = _load(config)
+    entry = (((data.get("plugins") or {}).get("entries") or {}).get("google-tools") or {})
+    if (entry.get("settings") or {}).get("read_only") is not True:
+        pytest.skip("google-tools is not read-only here")
+    disabled = (data.get("skills") or {}).get("disabled") or []
+    assert GOOGLE_WRITE_SKILL in disabled, f"a read-only google-tools profile must disable {GOOGLE_WRITE_SKILL}"

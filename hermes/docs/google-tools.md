@@ -27,7 +27,11 @@ for it: [decision](decisions/google-tools-plugin.md). Common rules:
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, which calls Google's APIs itself. Only the
-Assistant has the tools; no other profile holds a Google account.
+Assistant has the tools, bar the reads of two toolsets: the Marketer and the
+Searcher hold `google_youtube_read`, judged per profile by the guard
+([Guard](#guard)), and `google_account_read`, which lists every label in the
+shared state (address, scopes, toolsets; never a token) so they can pick one
+with the YouTube scopes. No other profile holds a Google account.
 
 ## Toolsets
 
@@ -200,7 +204,11 @@ npm version in `opencode.jsonc` together (a test keeps them equal), run
 3. Enable `google-tools` and `google-tools-guard` in the private
    `plugins.enabled` of the Assistant, with the `google-tools-*` toolsets in
    `toolsets` and the platform lists above; set `encrypt_dirs` and
-   `age_recipients` in its private config.
+   `age_recipients` in its private config. For the Marketer and the Searcher,
+   enable the same two plugins privately with `google-tools-account` and
+   `google-tools-youtube` in `toolsets` and their platform lists (the
+   Marketer's `a2a` too); their example configs already carry the read-only
+   settings and hide `google-tools:youtube`.
 4. The user logs in:
    `node ~/.hermes/plugins/google-tools/dist/cli.js login --account <label> --toolsets account,sheets,gmail,drive,comments,run,youtube --client <desktop-client.json>`.
 5. Restart the gateway (`launchd/gateway-launchctl.sh restart`);
