@@ -3,7 +3,10 @@ version: 1.0.0
 description: >-
   Guard for the third-party google-tools plugin. Blocks its writes (Sheets,
   Gmail, Drive, comments, Cloud Run, YouTube, grants) where no person can answer
-  an approval card and for inbound A2A requests, refuses an upload of a file in
+  an approval card and for inbound A2A requests, limits google_youtube_read per
+  profile (the Assistant and the Marketer read every method, any other profile
+  public YouTube only, an inbound A2A request only through the Marketer in its
+  own home), refuses an upload of a file in
   a sensitive Workspaces area that the profile's encryption settings do not
   cover and any mail attachment or YouTube file from such an area, and blocks
   the terminal and file tools from reaching Google around its tools (the

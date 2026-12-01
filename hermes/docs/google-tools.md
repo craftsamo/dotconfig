@@ -142,6 +142,17 @@ are not covered ([decision](decisions/drive-upload-encryption.md)).
   `google_youtube_read`, `google_grant_read`) is refused under YOLO, `approvals.mode: off`, cron, a
   single query and the unattended platforms (`plugins/_shared/human_gate.py`),
   and for an inbound A2A request. A new tool fails closed as a write.
+- **`google_youtube_read` by profile.** The reads above stay open, but this one
+  is judged by the profile of the turn's home (the folder under `profiles/`,
+  read at each call, because one multiplex gateway serves every profile). The
+  Assistant and the Marketer read every method; the Searcher, and any profile
+  the table does not name (the root home, or a home that cannot be told), read
+  public YouTube only: `search`, `videos`, `channels`, `playlist` and
+  `comments`, where `comments` with a `held` argument other than `false` (the
+  channel's own review queue) is refused. `my_channel`, `my_videos`, `captions`
+  and `analytics` are the channel's own and are refused them, as is a missing or
+  unknown `method`. An inbound A2A request reads it only through the Marketer,
+  in its own home. A check that fails blocks the call.
 - **The sensitive-file checks** above.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `google-tools-cli`, `gcloud`, `gsutil` or `bq` directly (a
