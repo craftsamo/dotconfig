@@ -3,7 +3,7 @@
 When a plugin's ``pre_tool_call`` hook returns an ``approve`` directive, Hermes stores "session"
 or "always" decisions under the returned ``rule_key``. Most calls hash their exact arguments so an
 approval never covers a different call. Standing rules coalesce similar calls to the same target
-(for example, edits to one YouTube video), so the human approves the target
+(for example, drafts in one Substack publication), so the human approves the target
 once.
 
 Shared by plugins that build approval keys (each loads this file by path; it is not a plugin and
@@ -61,22 +61,10 @@ class Rule:
             raise ValueError("DANGER cannot be in rule levels")
 
 
-# The video edit key predates the tiers (the user chose it; the video's edit history undoes it)
-# and is the only standing rule allowed at CAUTION.
-GRANDFATHERED = frozenset({SAFE, CAUTION})
-
 # A standing rule's name never equals an action's, so its key (name + target) cannot be read as an
-# exact key (action + digest). The rest of the table applies at SAFE only: the card's own level is
+# exact key (action + digest). The table applies at SAFE only: the card's own level is
 # read on each call, so a call that reaches others or cannot be undone keeps its exact key.
 TIERS: dict[str, dict[str, Rule]] = {
-    "youtube-access": {
-        "update": Rule(STANDING, "edit", "video", GRANDFATHERED),
-        "thumbnail": Rule(STANDING, "edit", "video", GRANDFATHERED),
-        "playlist_move": Rule(STANDING, "playlist-order", "channel"),
-        "playlist_remove": Rule(STANDING, "playlist-order", "channel"),
-        "watermark_remove": Rule(STANDING, "watermark-off", "channel"),
-        "moderate": Rule(STANDING, "moderate-hold", "channel"),
-    },
     "note-access": {"create_draft": Rule(STANDING, "new-draft", "account")},
     "substack-access": {
         "create_draft": Rule(STANDING, "private-draft", "publication"),

@@ -53,9 +53,11 @@ pipeline: the client applies the shared writing acceptance contract.
 
 Marketer's tools only read: `x_search`, the `x_*_read` tools
 ([x-tools.md](../x-tools.md)) and the `cloudflare_*` tools
-([cloudflare-tools.md](../cloudflare-tools.md)) run read-only there; `substack`
+([cloudflare-tools.md](../cloudflare-tools.md)) run read-only there; `google_youtube_read`
+([google-tools.md](../google-tools.md); the package's mixed `google-tools:youtube`
+skill is disabled), `substack`
 ([substack-access.md](../substack-access.md)), `youtube`
-([youtube-access.md](../youtube-access.md)) and `stripe`
+([youtube-access.md](../youtube-access.md), transcripts and downloads) and `stripe`
 ([stripe-access.md](../stripe-access.md)) have read-only Marketer schemas, and
 the `note` tool ([note-access.md](../note-access.md)) offers Marketer its reads
 and the offline `check`, never a save or preview. All of them also answer

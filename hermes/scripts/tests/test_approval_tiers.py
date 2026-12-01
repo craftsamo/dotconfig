@@ -22,19 +22,10 @@ sys.modules["approval_tier"] = approval_tier
 spec.loader.exec_module(approval_tier)
 
 SAFE_ONLY = ("safe",)
-AT_CAUTION_TOO = ("caution", "safe")
 
 # plugin -> action -> (tier, the name its key carries, the card levels it applies at). The target
 # each key binds is the rule's ``scope`` (account, channel, ...), checked below.
 EXPECTED = {
-    "youtube-access": {
-        "thumbnail": ("standing", "edit", AT_CAUTION_TOO),
-        "update": ("standing", "edit", AT_CAUTION_TOO),
-        "playlist_move": ("standing", "playlist-order", SAFE_ONLY),
-        "playlist_remove": ("standing", "playlist-order", SAFE_ONLY),
-        "watermark_remove": ("standing", "watermark-off", SAFE_ONLY),
-        "moderate": ("standing", "moderate-hold", SAFE_ONLY),
-    },
     "note-access": {"create_draft": ("standing", "new-draft", SAFE_ONLY)},
     "substack-access": {
         "create_draft": ("standing", "private-draft", SAFE_ONLY),
@@ -60,11 +51,6 @@ EXPECTED = {
     },
 }
 
-GRANDFATHERED_AT_CAUTION = {
-    ("youtube-access", "thumbnail"),
-    ("youtube-access", "update"),
-}
-
 
 def test_tiers_match_expected():
     flattened = {
@@ -85,14 +71,11 @@ def test_every_plugin_key_names_a_plugin_directory():
         assert len(matches) > 0, f"no plugin directory found for {plugin}"
 
 
-def test_danger_never_in_levels_and_caution_only_for_grandfathered():
+def test_danger_and_caution_never_in_levels():
     for plugin, actions in approval_tier.TIERS.items():
         for action, rule in actions.items():
             assert approval_tier.DANGER not in rule.levels, f"{plugin}:{action} has DANGER in levels"
-            if approval_tier.CAUTION in rule.levels:
-                assert (plugin, action) in GRANDFATHERED_AT_CAUTION, (
-                    f"{plugin}:{action} has CAUTION in levels but is not grandfathered"
-                )
+            assert approval_tier.CAUTION not in rule.levels, f"{plugin}:{action} has CAUTION in levels"
 
 
 def test_a_standing_name_is_never_an_action_and_its_rules_agree():

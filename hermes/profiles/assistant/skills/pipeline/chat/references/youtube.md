@@ -24,9 +24,8 @@ week's analytics and a transcript) uses each tool for its own part. Each
 plugin skill governs only its part: `google-tools:youtube`'s "do not look for
 another route" and `youtube-access:read`'s "only the `youtube` tool" do not
 forbid the transcript, download and Studio routes named here, which are
-intended, not fallbacks. Never use `youtube` for what `google_youtube_*` does
-(no `youtube-access:manage` writes), and never answer "not offered" for a
-transcript or a download.
+intended, not fallbacks. Never use `youtube` for what `google_youtube_*` does,
+and never answer "not offered" for a transcript or a download.
 
 ## What stays in Chat
 

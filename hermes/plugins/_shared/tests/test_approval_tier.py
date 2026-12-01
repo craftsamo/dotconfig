@@ -20,9 +20,9 @@ spec.loader.exec_module(approval_tier)
 def test_broad_key_shape_and_exact_key_shape():
     # Standing rule with matching level returns broad coalesced key
     broad = approval_tier.rule_key(
-        "youtube-access", "update", approval_tier.CAUTION, "digest1234567890", scope=("VID123",)
+        "substack-access", "create_draft", approval_tier.SAFE, "digest1234567890", scope=("PUB123",)
     )
-    assert broad == "youtube-access:edit:VID123"
+    assert broad == "substack-access:private-draft:PUB123"
 
     # Default/EACH rule returns exact payload key
     exact = approval_tier.rule_key(
@@ -33,9 +33,27 @@ def test_broad_key_shape_and_exact_key_shape():
 
 def test_danger_level_returns_exact_key():
     key = approval_tier.rule_key(
-        "youtube-access", "update", approval_tier.DANGER, "digest1234567890", scope=("VID123",)
+        "substack-access", "create_draft", approval_tier.DANGER, "digest1234567890", scope=("PUB123",)
     )
-    assert key == "youtube-access:update:digest1234567890"
+    assert key == "substack-access:create_draft:digest1234567890"
+
+
+def test_standing_rule_at_caution_returns_broad_key(monkeypatch):
+    synthetic_tiers = {
+        "test-plugin": {
+            "write": approval_tier.Rule(
+                tier=approval_tier.STANDING,
+                name="standing-write",
+                scope="target",
+                levels=frozenset({approval_tier.SAFE, approval_tier.CAUTION}),
+            ),
+        },
+    }
+    monkeypatch.setattr(approval_tier, "TIERS", synthetic_tiers)
+    key = approval_tier.rule_key(
+        "test-plugin", "write", approval_tier.CAUTION, "digest1234567890", scope=("target1",)
+    )
+    assert key == "test-plugin:standing-write:target1"
 
 
 def test_caution_level_on_rule_with_safe_only_returns_exact_key(monkeypatch):
@@ -58,35 +76,35 @@ def test_caution_level_on_rule_with_safe_only_returns_exact_key(monkeypatch):
 
 def test_eligible_false_returns_exact_key():
     key = approval_tier.rule_key(
-        "youtube-access", "update", approval_tier.CAUTION, "digest1234567890",
-        scope=("VID123",), eligible=False,
+        "substack-access", "create_draft", approval_tier.SAFE, "digest1234567890",
+        scope=("PUB123",), eligible=False,
     )
-    assert key == "youtube-access:update:digest1234567890"
+    assert key == "substack-access:create_draft:digest1234567890"
 
 
-@pytest.mark.parametrize("bad_scope", [(), ("",), ("VID123", ""), (None,), ("VID123", None)])
+@pytest.mark.parametrize("bad_scope", [(), ("",), ("PUB123", ""), (None,), ("PUB123", None)])
 def test_empty_scope_or_empty_scope_part_returns_exact_key(bad_scope):
     key = approval_tier.rule_key(
-        "youtube-access", "update", approval_tier.CAUTION, "digest1234567890", scope=bad_scope
+        "substack-access", "create_draft", approval_tier.SAFE, "digest1234567890", scope=bad_scope
     )
-    assert key == "youtube-access:update:digest1234567890"
+    assert key == "substack-access:create_draft:digest1234567890"
 
 
 def test_unknown_plugin_or_action_returns_exact_key():
     key1 = approval_tier.rule_key("unknown-plugin", "action", approval_tier.SAFE, "digest123")
     assert key1 == "unknown-plugin:action:digest123"
 
-    key2 = approval_tier.rule_key("youtube-access", "unknown_action", approval_tier.SAFE, "digest123")
-    assert key2 == "youtube-access:unknown_action:digest123"
+    key2 = approval_tier.rule_key("substack-access", "unknown_action", approval_tier.SAFE, "digest123")
+    assert key2 == "substack-access:unknown_action:digest123"
 
 
 def test_exact_overrides_action_segment_of_exact_key():
     # When falling through, exact= overrides the action segment
     key = approval_tier.rule_key(
-        "youtube-access", "clear", approval_tier.CAUTION, "digest1234567890",
-        scope=("VID123",), exact="youtube_video",
+        "substack-access", "create_draft", approval_tier.CAUTION, "digest1234567890",
+        scope=("PUB123",), exact="substack_draft",
     )
-    assert key == "youtube-access:youtube_video:digest1234567890"
+    assert key == "substack-access:substack_draft:digest1234567890"
 
 
 def test_each_key():

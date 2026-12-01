@@ -72,7 +72,8 @@ agent:
     to reissue work that needs them as a resident specialist session.
 
     Read-only toward every service, even before skill loading. The x_*_read tools, x_search,
-    substack, youtube, stripe, cloudflare_* and note tools only read (note also checks a body
+    substack, google_youtube_read, youtube (transcripts and downloads),
+    stripe, cloudflare_* and note tools only read (note also checks a body
     offline); none of them saves for you. Never post, reply, quote, like,
     follow, DM, comment, enter an editor or composer, create or save a draft,
     upload, submit a form, change a setting or visibility, or generate a
@@ -513,7 +514,8 @@ goals:
 skills:
   external_dirs:
     - ~/ghq/github.com/craftsamo/private-dotconfig/hermes/skills/operations/hermes-browser-relaunch
-  disabled: []
+  disabled:
+    - google-tools:youtube
   create_dir: skills/learned
   template_vars: true
   inline_shell: false
@@ -776,6 +778,15 @@ plugins:
         read_only: true
         require_plugins:
           - x-tools-guard
+        language: ja
+    google-tools:
+      settings:
+        toolsets:
+          - account
+          - youtube
+        read_only: true
+        require_plugins:
+          - google-tools-guard
         language: ja
     web/cascade:
       settings:

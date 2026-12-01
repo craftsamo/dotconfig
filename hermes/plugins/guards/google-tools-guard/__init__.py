@@ -10,8 +10,15 @@ that plugin does not do:
 
 - a ``google_*`` write is refused where nobody can answer a card (``human_gate``) and to an inbound A2A
   request; the reads stay open to both (a profile's ``platform_toolsets`` decide whether a specialist serves
-  them over A2A). The reads are named one by one, never by a ``_read`` suffix, and a ``google_*`` tool that is
-  not a named read counts as a write, so a tool the plugin adds later fails closed.
+  them over A2A), bar the YouTube read below. The reads are named one by one, never by a ``_read`` suffix,
+  and a ``google_*`` tool that is not a named read counts as a write, so a tool the plugin adds later fails
+  closed.
+- ``google_youtube_read`` is judged per profile, by the turn's home (the folder under ``profiles/``, read at each
+  call, since a multiplex gateway serves every profile in one process). The Assistant and the Marketer read
+  every method; the Searcher and any other profile, the root home and one whose home cannot be told included,
+  read public YouTube only (search, videos, channels, playlist, comments), and ``comments`` with a ``held``
+  argument other than ``false`` (the channel's own review queue) is refused them. A method outside the profile's
+  set, or no method, is refused. An inbound A2A request reads it only through the Marketer in its own home.
 - a file of a sensitive Workspaces area never leaves in the clear. ``google_drive_upload`` encrypts a file
   with age only when it lies under an ``encrypt_dirs`` directory of the profile's settings and sends anything
   else as it is; the Gmail tools carry ``attachments`` that are never encrypted, and the YouTube tools that take
@@ -44,7 +51,7 @@ that plugin does not do:
 Hermes collects every plugin's ``pre_tool_call`` result and a valid ``block`` from any of them wins over
 any ``approve``, with no card shown, so this guard needs no card of its own. A pattern match on a call's
 text and on the real paths it names, not a sandbox: a script file's contents are never seen. The hook never
-raises: where it cannot check a ``google_*`` write, the terminal or a file tool, it blocks.
+raises: where it cannot check a ``google_*`` write, ``google_youtube_read``, the terminal or a file tool, it blocks.
 """
 
 from __future__ import annotations
@@ -101,6 +108,21 @@ METHODS = {
     "google_youtube_read": ("search", "videos", "channels", "playlist", "comments", "my_channel", "my_videos",
                             "captions", "analytics"),
 }
+
+# `google_youtube_read` per profile: the Assistant and the Marketer read every method, the Searcher and any other
+# profile (the root home, one this table does not name, one whose home cannot be told) only the public ones.
+YOUTUBE_READ = "google_youtube_read"
+YOUTUBE_PUBLIC_READS = frozenset({"search", "videos", "channels", "playlist", "comments"})
+YOUTUBE_ALL_READS = frozenset(METHODS[YOUTUBE_READ])
+YOUTUBE_PROFILE_READS = {
+    "assistant": YOUTUBE_ALL_READS,
+    "marketer": YOUTUBE_ALL_READS,
+    "searcher": YOUTUBE_PUBLIC_READS,
+}
+YOUTUBE_A2A_PROFILE = "marketer"        # the one profile an inbound A2A request may read YouTube through
+PROFILES_DIR = "profiles"               # a named profile's home is <root>/profiles/<name>
+HELD_METHOD = "comments"                # the method whose `held` argument reads the channel's own review queue
+HELD_ARG = "held"
 LABELS = {
     "google_comments_read": "read comments",
     "google_sheets_edit": "edit sheet",
@@ -260,6 +282,19 @@ RESTART_MESSAGE = (
     "(`launchd/gateway-launchctl.sh restart`)."
 )
 UNCHECKED_MESSAGE = "The google-tools guard could not check this call, so it was not run."
+YOUTUBE_PUBLIC_MESSAGE = (
+    "This profile reads public YouTube only ({public}); {method} reads the channel's own data and is not "
+    "available here."
+)
+YOUTUBE_HELD_MESSAGE = (
+    "This profile reads public YouTube only: comments held for review are the channel's own and are not "
+    "available here."
+)
+YOUTUBE_UNKNOWN_MESSAGE = "google_youtube_read has no method {method!r} for this profile (methods: {allowed})."
+YOUTUBE_A2A_MESSAGE = (
+    "google_youtube_read is not available to inbound A2A requests here: only the Marketer serves them, and only "
+    "in its own home."
+)
 
 logger = logging.getLogger(__name__)
 
@@ -378,6 +413,43 @@ def _home_key() -> str:
     """The running profile's home as ``register`` keys its snapshot: the resolved ``get_hermes_home()``, which
     a multiplex gateway answers per turn (as ``specialist-call`` keys its registration)."""
     return str(_hermes_home().resolve())
+
+
+def _profile_name() -> str | None:
+    """The profile the running turn belongs to: the folder name of its home under ``profiles/`` (as
+    ``specialist-call`` reads it), taken per call from the same home ``_home_key`` uses, which a multiplex
+    gateway answers per turn. None for the root home, a home outside ``profiles/`` or one that cannot be read,
+    which no table names: such a turn is treated as an unknown profile, never as one with more rights."""
+    try:
+        home = _hermes_home().resolve()
+    except Exception as exc:  # noqa: BLE001 - an unknown profile gets the narrowest rules
+        logger.warning("google-tools-guard could not tell the profile of this turn: %s", exc)
+        return None
+    if home.parent.name == PROFILES_DIR and not home.name.startswith("."):
+        return home.name
+    return None
+
+
+def _youtube_read_refusal(args) -> str | None:
+    """Why this ``google_youtube_read`` may not run: a method outside the profile's set (a profile the table
+    does not name reads the public ones only), the review queue's ``held`` threads for a public-only profile,
+    or an inbound A2A request anywhere but in the Marketer's own home (the profile is the home's, so the
+    one comparison covers both)."""
+    profile = _profile_name()
+    if _inbound_peer() and profile != YOUTUBE_A2A_PROFILE:
+        return YOUTUBE_A2A_MESSAGE
+    args = args if isinstance(args, dict) else {}
+    method = args.get("method")
+    allowed = YOUTUBE_PROFILE_READS.get(profile, YOUTUBE_PUBLIC_READS)
+    if not isinstance(method, str) or method not in allowed:
+        if isinstance(method, str) and method in YOUTUBE_ALL_READS:
+            public = ", ".join(name for name in METHODS[YOUTUBE_READ] if name in YOUTUBE_PUBLIC_READS)
+            return YOUTUBE_PUBLIC_MESSAGE.format(public=public, method=method)
+        known = ", ".join(name for name in METHODS[YOUTUBE_READ] if name in allowed)
+        return YOUTUBE_UNKNOWN_MESSAGE.format(method=method, allowed=known)
+    if allowed <= YOUTUBE_PUBLIC_READS and method == HELD_METHOD and HELD_ARG in args and args[HELD_ARG] is not False:
+        return YOUTUBE_HELD_MESSAGE
+    return None
 
 
 def _take_snapshot() -> None:
@@ -695,6 +767,9 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
             return _block(human_gate.refusal(tool, reason))
         message = _local_files(tool, args, task_id, session_id)
         return _block(message) if message else None
+    if tool == YOUTUBE_READ:
+        message = _youtube_read_refusal(args)
+        return _block(message) if message else None
     if tool == "terminal" or tool in FILE_TOOLS:
         if tool == "terminal":
             cwd = _terminal_cwd(args, task_id, session_id) if isinstance(args, dict) else None
@@ -708,14 +783,15 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 def gate(tool_name="", args=None, **kwargs):
     """pre_tool_call: a block for a google_* write nobody can answer, for a write of an inbound A2A
-    request, for a file of a sensitive area sent in the clear, and for ways around the tools. Where the
-    check itself fails, a write, the terminal and the file tools are blocked and every other call goes on."""
+    request, for a file of a sensitive area sent in the clear, for a YouTube read the profile may not make,
+    and for ways around the tools. Where the check itself fails, a write, a YouTube read, the terminal and the
+    file tools are blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool, args, str(kwargs.get("task_id") or ""), str(kwargs.get("session_id") or ""))
     except Exception as exc:  # noqa: BLE001 - fail closed for what the guard protects
         logger.warning("google-tools-guard could not check %s: %s", tool, exc)
-        guarded = _is_write(tool) or tool == "terminal" or tool in FILE_TOOLS
+        guarded = _is_write(tool) or tool == YOUTUBE_READ or tool == "terminal" or tool in FILE_TOOLS
         return _block(UNCHECKED_MESSAGE) if guarded else None
 
 
