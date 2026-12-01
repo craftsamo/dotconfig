@@ -1087,6 +1087,11 @@
     },
     {
       "action": "read",
+      "resource": "*skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
       "resource": "*private-dotconfig/opencode/*",
       "effect": "deny"
     },
@@ -2558,6 +2563,31 @@
       "resource": "rg *skills/destructive*",
       "effect": "deny"
     },
+    {
+      "action": "shell",
+      "resource": "cat *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *skills/stealth*",
+      "effect": "deny"
+    },
     // Environment dumps (the service environment holds API keys), irreversible
     // GitHub deletion and token disclosure: the same as the policies below,
     // which Hermes does not copy.
@@ -2845,6 +2875,11 @@
     {
       "action": "skill",
       "resource": "destructive",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "stealth",
       "effect": "deny"
     },
     // Git tools (@craftsamo/git-tools): reads never ask; writes assert their
@@ -3182,6 +3217,11 @@
     },
     {
       "action": "tool.use",
+      "resource": "read:*skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
       "resource": "read:*private-dotconfig/opencode/*",
       "effect": "deny"
     },
@@ -3313,6 +3353,31 @@
     {
       "action": "tool.use",
       "resource": "shell:rg *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *skills/stealth*",
       "effect": "deny"
     },
   ],
