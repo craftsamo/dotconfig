@@ -525,12 +525,21 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
-  const googleWrites = ["google_sheets_edit", "google_gmail_send", "google_drive_upload", "google_run_service_deploy", "google_grant_create"]
+  const googleWrites = [
+    "google_sheets_edit",
+    "google_gmail_send",
+    "google_drive_upload",
+    "google_run_service_deploy",
+    "google_grant_create",
+    "google_youtube_video_upload",
+    "google_youtube_privacy_set",
+    "google_youtube_comment_reject",
+  ]
 
-  test("google-tools 0.1.1 is loaded with every toolset but grants", () => {
+  test("google-tools 0.2.0 is loaded with every toolset but grants", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/google-tools@"))
-    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/google-tools@0.1.1")
-    expect(typeof plugin === "object" && plugin.options?.toolsets).toEqual(["account", "sheets", "gmail", "drive", "comments", "run"])
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/google-tools@0.2.0")
+    expect(typeof plugin === "object" && plugin.options?.toolsets).toEqual(["account", "sheets", "gmail", "drive", "comments", "run", "youtube"])
   })
 
   test("a Google write asks in build and is denied in plan, where reads stay open", () => {
@@ -538,10 +547,12 @@ describe("agent rules over a project's catch-all", () => {
       expect([tool, decide("build", tool, "*")]).toEqual([tool, "ask"])
       expect([tool, decide("plan", tool, "*")]).toEqual([tool, "deny"])
     }
-    for (const tool of ["google_sheets_read", "google_gmail_read", "google_run_read"])
+    for (const tool of ["google_sheets_read", "google_gmail_read", "google_run_read", "google_youtube_read"])
       expect([tool, decide("plan", tool, "*")]).toEqual([tool, "allow"])
     expect(decide("build", "skill", "google-sheets")).toBe("allow")
     expect(decide("plan", "skill", "google-sheets")).toBe("allow")
+    expect(decide("build", "skill", "google-youtube")).toBe("allow")
+    expect(decide("plan", "skill", "google-youtube")).toBe("allow")
   })
 
   test("google_search stays denied for build and plan, whatever the google_* rules do", () => {
@@ -558,7 +569,7 @@ describe("agent rules over a project's catch-all", () => {
         for (const r of [...rules, ...own]) if (matches(r.action, tool, false) && matches(r.resource, "*", false)) result = r.effect
         return result
       }
-      for (const tool of ["google_sheets_read", "google_gmail_read", "google_run_read", "google_grant_read"])
+      for (const tool of ["google_sheets_read", "google_gmail_read", "google_run_read", "google_grant_read", "google_youtube_read"])
         expect([agent, tool, effect(tool)]).toEqual([agent, tool, "allow"])
       for (const tool of googleWrites)
         expect([agent, tool, effect(tool)]).toEqual([agent, tool, "deny"])
