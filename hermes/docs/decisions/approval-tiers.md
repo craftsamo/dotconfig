@@ -21,9 +21,8 @@ rule has one of four tiers:
 
 A standing key applies only when the card's own level is one the rule lists:
 ✅ unless the rule says otherwise, never 🚨. The level is read on each call, so
-the same action on a card that reaches others keeps its exact key. Two rules
-that predate the tiers (Sheets edits, YouTube detail edits) also list ⚠️; the
-snapshot test names them and nothing else may.
+the same action on a card that reaches others keeps its exact key. No rule
+lists ⚠️, and the snapshot test refuses one that does.
 
 The table is code, and `scripts/tests/test_approval_tiers.py` pins it. A
 standing rule has to name what it binds (its scope), and a call with no such

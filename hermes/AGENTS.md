@@ -601,7 +601,7 @@ Commands: [README "Commands"](README.md#commands).
   only in a gateway chat, where a person answers its card. A plugin that
   escalates writes to a card must itself refuse where no person can answer:
   through `plugins/_shared/human_gate.py` (or web3's `_no_human`), or, for
-  substack- and youtube-access, their own `_unattended()` and
+  substack-access, its own `_unattended()` and
   `is_approval_bypass_active()` checks. A new plugin that returns an `approve`
   directive needs one of these, and builds its card with
   `plugins/_shared/card.py`: a card of its own shape reads unlike every other

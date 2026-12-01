@@ -49,7 +49,7 @@ Each doc then holds only its own deltas.
 [Signal](./docs/signal-tools.md) · [Discord](./docs/discord-tools.md) ·
 [Telegram](./docs/telegram-tools.md) · [X](./docs/x-tools.md) ·
 [note](./docs/note-access.md) · [Substack](./docs/substack-access.md) ·
-[YouTube](./docs/youtube-access.md) · [Stripe](./docs/stripe-access.md) ·
+[YouTube transcripts](./docs/youtube-access.md) · [Stripe](./docs/stripe-access.md) ·
 [Cloudflare](./docs/cloudflare-tools.md) · [Web3](./docs/web3.md) ·
 [Hyperliquid](./docs/hyperliquid.md)
 

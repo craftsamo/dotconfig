@@ -117,9 +117,8 @@ secrets.
 - `scripts/substack-access.sh {install,status}` — the substack-access engine
   venv and the state of the account's cookies; see
   [docs/substack-access.md](../substack-access.md).
-- `scripts/youtube-access.sh {install,status}` — the youtube-access yt-dlp venv,
-  Deno/ffmpeg and the authorized channels; channels themselves are authorized
-  with `yaccess auth`; see [docs/youtube-access.md](../youtube-access.md).
+- `scripts/youtube-access.sh {install,status}` — the youtube-access yt-dlp venv
+  and Deno/ffmpeg; see [docs/youtube-access.md](../youtube-access.md).
 - `scripts/web3.sh {install,status,addresses,new-wallet}` — the web3 engine venv,
   stored wallet items and keys by name, and new Hermes wallets; see
   [docs/web3.md](../web3.md).

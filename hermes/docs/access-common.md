@@ -18,8 +18,9 @@ undocumented web endpoint or a browser session's cookies, which the service's
 terms forbid or do not cover; the account can be limited or suspended at any
 time. The user accepted that risk per service (each doc says what it is), so
 the designs stay low-volume and client-like — paced requests, no read receipts
-— rather than pretending the risk away. Google's, YouTube's, Stripe's and
-Cloudflare's own APIs are the exception.
+— rather than pretending the risk away. Google's (YouTube's included), Stripe's and
+Cloudflare's own APIs are the exception; YouTube's transcripts and downloads
+run yt-dlp and are not.
 
 ## Secret scoping
 
@@ -52,10 +53,9 @@ messaging plugins keep their mirror and outbox under
 - **Bridge process.** The code that holds a credential runs as a child process
   with a minimal environment (`HOME`, `PATH`, `LANG`, none of the gateway's
   keys), so the gateway's own Python does not hold the key or import the
-  client. YouTube's API calls are the exception: they use Google's
-  client libraries in Hermes' own Python, and keep access tokens in memory (its
-  doc says how). Where there is a venv it is hash-locked under `~/.hermes/local/<name>/venv`
-  and never Hermes' interpreter; note's and Stripe's bridges are
+  client. Where there is a venv it is hash-locked under `~/.hermes/local/<name>/venv`
+  and never Hermes' interpreter (YouTube's yt-dlp bridge holds no credential);
+  note's and Stripe's bridges are
   stdlib only and run under Hermes' interpreter in isolated mode (`-I`).
 
 ## Profile gating
@@ -88,8 +88,8 @@ was changed.
   [discord-tools.md](discord-tools.md), [whatsapp-tools.md](whatsapp-tools.md),
   [github-tools.md](github-tools.md),
   [git-tools.md](git-tools.md), [cloudflare-tools.md](cloudflare-tools.md),
-  [x-tools.md](x-tools.md), [google-tools.md](google-tools.md)); Substack and YouTube refuse through
-  their own `_unattended()` and `is_approval_bypass_active()`. A write
+  [x-tools.md](x-tools.md), [google-tools.md](google-tools.md)); Substack refuses through
+  its own `_unattended()` and `is_approval_bypass_active()`. A write
   inside a mandate (Hyperliquid) has no card to answer and runs also unattended; the mandate's bounds, checked at the
   write, take the card's place. A mandate is stored by the one shared store
   (`plugins/_shared/mandate_store.py`) and its MAC key is a Keychain item under a

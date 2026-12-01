@@ -47,8 +47,10 @@ Cloud work the Assistant does, through `google_run_*`.
 `youtube` is the package's opt-in toolset (`google-tools-youtube`, skill
 `google-tools:youtube`): `google_youtube_read` and 17 write tools. The
 Assistant uses it for YouTube searches, reads, analytics and every channel
-change; the [youtube-access](youtube-access.md) tool stays for transcripts and
-downloads, which this toolset does not offer, and for Studio-only settings.
+change; Marketer and Searcher read through `google_youtube_read` alone. The
+[youtube-access](youtube-access.md) tool is only for transcripts and
+downloads, which this toolset does not offer, and the Assistant's Studio-only
+settings.
 Uploads and new playlists are always private; changing a video's privacy and
 rejecting a comment ask every time. It reads with `youtube.readonly` and
 `yt-analytics.readonly` and writes with `youtube.force-ssl`; comment and caption
