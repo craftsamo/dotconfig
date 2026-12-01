@@ -1,4 +1,4 @@
 name: youtube-access
 version: 1.0.0
-description: The user's YouTube channels for the Assistant (read and approved writes) and Marketer (read) — Data and Analytics APIs with Keychain-held tokens, plus yt-dlp transcripts and downloads of public videos.
+description: Transcripts and downloads of public YouTube videos through yt-dlp, for the Assistant, Marketer and Searcher (the Searcher reads transcripts only). The YouTube APIs are google-tools'.
 kind: standalone
