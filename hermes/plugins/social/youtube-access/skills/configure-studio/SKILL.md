@@ -1,6 +1,6 @@
 ---
 name: configure-studio
-description: "Use only for a YouTube channel setting the youtube tool cannot change (name, handle, picture, banner, links, contact email, home tab, upload defaults): Studio in the browser, one setting per clarify yes."
+description: "Use only for a YouTube channel setting the YouTube API cannot change (name, handle, picture, banner, links, contact email, home tab, upload defaults): Studio in the browser, one setting per clarify yes."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -11,11 +11,11 @@ metadata:
 
 # Studio settings in the browser
 
-Only for what the `youtube` tool cannot change: the channel's name, handle,
+Only for what the YouTube API cannot change: the channel's name, handle,
 profile picture, banner, links, contact email, home-tab layout (featured
-video and sections) and upload defaults. Anything `channel_update`,
-`update`, `watermark` or the playlist actions can do goes through the tool,
-never Studio. Only in a live conversation with the user who asked — never in
+video and sections) and upload defaults. Anything `google_youtube_channel_edit`,
+`google_youtube_video_edit`, `google_youtube_watermark_set` or the
+`google_youtube_playlist_*` tools can do goes through them, never Studio. Only in a live conversation with the user who asked — never in
 cron, a single query, an inbound A2A request or a delegated task.
 
 There is no approval card on this path: the `clarify` answer is the

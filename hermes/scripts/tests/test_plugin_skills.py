@@ -22,7 +22,6 @@ ALL_READERS = {"assistant", "marketer", "searcher"}
 EXPECTED = {
     "social/youtube-access": {
         "read": ALL_READERS,
-        "manage": {"assistant"},
         "configure-studio": {"assistant"},
     },
     "social/note-access": {
