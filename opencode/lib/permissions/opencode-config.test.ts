@@ -527,9 +527,9 @@ describe("agent rules over a project's catch-all", () => {
 
   const googleWrites = ["google_sheets_edit", "google_gmail_send", "google_drive_upload", "google_run_service_deploy", "google_grant_create"]
 
-  test("google-tools 0.1.1 is loaded with every toolset but grants", () => {
+  test("google-tools 0.2.0 is loaded with every toolset but grants and YouTube", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/google-tools@"))
-    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/google-tools@0.1.1")
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/google-tools@0.2.0")
     expect(typeof plugin === "object" && plugin.options?.toolsets).toEqual(["account", "sheets", "gmail", "drive", "comments", "run"])
   })
 
