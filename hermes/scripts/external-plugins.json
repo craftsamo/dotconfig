@@ -73,10 +73,10 @@
   },
   "google-tools": {
     "repo": "craft-agent/google-tools",
-    "version": "0.1.1",
-    "commit": "4af7d994e30ed49d6cb41d72bf69864650a220b5",
+    "version": "0.2.0",
+    "commit": "acf90f32b36b1c7ee3dad5d888cf571d44c9515c",
     "npm": "@craftsamo/google-tools",
-    "skills": ["account", "sheets", "gmail", "drive", "comments", "run"],
+    "skills": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"],
     "requires": ["google-tools-guard"],
     "requires_setting": "require_plugins"
   }

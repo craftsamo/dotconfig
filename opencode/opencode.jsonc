@@ -95,10 +95,10 @@
     // (craft-agent/google-tools) on the person's own Google account, through
     // the credential `login` stores in its state directory. Reads never ask;
     // every write asserts its tool ID, so the google_* rule below asks. Every
-    // toolset but grants (no unattended writes); uploads and mail attachments
-    // stay off (no `upload_dirs`). Hermes pins the same release
+    // toolset but grants (no unattended writes) and YouTube (opt-in); uploads
+    // and mail attachments stay off (no `upload_dirs`). Hermes pins the same release
     // (hermes/scripts/external-plugins.json).
-    { "package": "@craftsamo/google-tools@0.1.1", "options": { "toolsets": ["account", "sheets", "gmail", "drive", "comments", "run"], "language": "ja" } },
+    { "package": "@craftsamo/google-tools@0.2.0", "options": { "toolsets": ["account", "sheets", "gmail", "drive", "comments", "run"], "language": "ja" } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
     // reports its window spent, its credit lane is known empty or its
