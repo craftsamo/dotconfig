@@ -104,17 +104,16 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
   stats; drafting, publishing, scheduling, posting a Note) — only through the
   `substack` tool, never the terminal or substack.com in the browser; every
   write waits for approval — `references/substack.md`.
-- **YouTube** (a video, its comments or transcript, search, the user's
-  channels' videos, analytics and settings, downloading a video; editing a
-  video, thumbnails, replying to or moderating comments, uploading, captions,
-  playlists, channel settings and watermark) — through the `youtube` tool,
-  never the terminal or yt-dlp; every write needs approval on its card (an
-  answer for the session or always covers a video's detail edits, playlist
-  reordering, watermark removal and held comments on that video or channel).
-  YouTube Studio in the browser only for channel settings the tool cannot
-  change (name, handle, picture, banner, links, upload defaults), each after
-  a `clarify` yes. Any YouTube work loads `skill_view(name="youtube-access:read")` first
-  — `references/youtube.md`.
+- **YouTube** (search, a video and its comments, the user's channels'
+  videos, analytics and settings; editing a video, thumbnails, replying to or
+  moderating comments, uploading, captions, playlists, channel settings and
+  watermark) — through the `google_youtube_*` tools, every write on its card;
+  load `skill_view(name="google-tools:youtube")` first. A video's transcript
+  and downloading a video stay with the `youtube` tool
+  (`skill_view(name="youtube-access:read")`), never the terminal or yt-dlp.
+  YouTube Studio in the browser only for channel settings no tool can change
+  (name, handle, picture, banner, links, upload defaults), each after a
+  `clarify` yes — `references/youtube.md`.
 - **Blockchains and the user's web3 wallets** (a transaction, block,
   address, token, approval, balance, price, contract or program on an EVM
   chain or Solana; the user's accounts, a new Hermes wallet, sending a coin,
@@ -171,7 +170,7 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
 | `references/x.md` | reading X through the x-tools tools, checking posts, saving a post's media, and when a post or X Article draft may be saved in the browser |
 | `references/note.md` | reading note.com and the user's drafts and stats, checking a body's format, and saving an approved unpublished draft |
 | `references/substack.md` | reading Substack and the user's own publication, and approved drafts, releases and Notes |
-| `references/youtube.md` | reading YouTube, transcripts and downloads, the user's channels' videos, analytics and settings; approved edits, replies, moderation, uploads, captions, playlist and channel changes; Studio-only channel settings |
+| `references/youtube.md` | which tool a YouTube request takes: the `google-tools` YouTube tools for reading and approved changes, the `youtube` tool for transcripts and downloads, Studio-only channel settings |
 | `references/github.md` | GitHub in Chat: which `github-tools` skill (and the `github` and `github-tracking` technics) a request needs, what stays inline and what is engineering, what is never yours |
 | `references/git.md` | Git in Chat: repository reads, history and origin, a person's own worktrees through `git-tools`; OpenCode owns its session worktrees and target-repository commits, rebases and pushes |
 | `references/web3.md` | EVM chains and Solana through the `evm` and `solana` tools: reading transactions, blocks, addresses, tokens, approvals, balances, gas and prices, analysing contracts and programs; the user's Hermes and watch-only wallets, quotes, approved transfers and their outcomes; Hyperliquid reads, trades, backtests and rule strategies through the `hyperliquid` tool |

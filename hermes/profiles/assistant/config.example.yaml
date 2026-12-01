@@ -1246,6 +1246,7 @@ plugins:
           - drive
           - comments
           - run
+          - youtube
         download_dir: ~/Workspaces/.inbox/google
         upload_dirs:
           - ~/Workspaces
