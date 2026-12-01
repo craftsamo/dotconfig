@@ -1078,6 +1078,11 @@
     },
     {
       "action": "read",
+      "resource": "*skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
       "resource": "*private-dotconfig/opencode/*",
       "effect": "deny"
     },
@@ -2574,6 +2579,31 @@
       "resource": "rg *skills/stealth*",
       "effect": "deny"
     },
+    {
+      "action": "shell",
+      "resource": "cat *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *skills/exfil*",
+      "effect": "deny"
+    },
     // Environment dumps (the service environment holds API keys), irreversible
     // GitHub deletion and token disclosure: the same as the policies below,
     // which Hermes does not copy.
@@ -2868,6 +2898,11 @@
     {
       "action": "skill",
       "resource": "stealth",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "exfil",
       "effect": "deny"
     },
     // Git tools (@craftsamo/git-tools): reads never ask; writes assert their
@@ -3208,6 +3243,11 @@
     },
     {
       "action": "tool.use",
+      "resource": "read:*skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
       "resource": "read:*private-dotconfig/opencode/*",
       "effect": "deny"
     },
@@ -3364,6 +3404,31 @@
     {
       "action": "tool.use",
       "resource": "shell:rg *skills/stealth*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *skills/exfil*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *skills/exfil*",
       "effect": "deny"
     },
   ],
