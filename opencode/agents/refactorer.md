@@ -13,6 +13,18 @@ permissions:
   - { action: read, resource: "*/.env.*", effect: deny }
   - { action: read, resource: "*.env.example", effect: allow }
   - { action: read, resource: "*.env.sample", effect: allow }
+  # Machine-local skills and agent file (private overlay): unreadable, like .env.
+  - { action: read, resource: "*agents/local.md", effect: deny }
+  - { action: read, resource: "*skills/recon*", effect: deny }
+  - { action: read, resource: "*skills/bruteforce*", effect: deny }
+  - { action: read, resource: "*skills/destructive*", effect: deny }
+  - { action: read, resource: "*private-dotconfig/opencode/*", effect: deny }
+  - { action: read, resource: "*private-dotconfig/opencode", effect: deny }
+  - { action: read, resource: "*private-dotconfig/opencode/agents", effect: deny }
+  - { action: read, resource: "*private-dotconfig/opencode/skills", effect: deny }
+  - { action: read, resource: "*/.config/opencode", effect: deny }
+  - { action: read, resource: "*/.config/opencode/agents", effect: deny }
+  - { action: read, resource: "*/.config/opencode/skills", effect: deny }
   - { action: edit, resource: "*", effect: allow }
   - { action: skill, resource: "code-hygiene", effect: allow }
   # Worktrees live outside the session directory. Known worktree homes are
