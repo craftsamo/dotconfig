@@ -147,6 +147,15 @@ session rulesets, and they still hold if a policy is skipped. Custom plugin
 tools pass through
 neither layer and enforce their own limits.
 
+Machine-local skills and agent files (private overlay) follow the same
+convention: a cloud agent must neither list them nor read them. The skills
+are denied for every agent and re-allowed only in the owning agent's own
+layer; the agent file and skill files are read-denied in the global rules and
+in every agent file (their `read *` allow would otherwise win); and the
+allowed shell dumpers are denied on their paths, best effort like the `.env`
+rules. The read and dumper denies are repeated as hard policies, so they hold
+even where an agent's own rules would lift them.
+
 Patterns are whole-value wildcards where `*` also matches `/`. A file at the
 Location root has no directory part, so match secrets with `*.env`, `.env.*`
 and `*/.env.*`, never `**/.env`. A shell rule sees each command as written:

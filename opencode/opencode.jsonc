@@ -1057,6 +1057,68 @@
       "resource": "*.env.sample",
       "effect": "allow"
     },
+    // Machine-local skills and agent file (private overlay): unreadable
+    // through the Read tool for every agent, like the .env rules above.
+    // Suffix patterns, so they hold at any Location depth, for both the
+    // private checkout and the ~/.config symlinks, files and the directories
+    // that list them. The agent .md files repeat these (their `read *` allow
+    // would otherwise win), and the policies below add the same denies as the
+    // hard layer that outranks all of them.
+    {
+      "action": "read",
+      "resource": "*agents/local.md",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*private-dotconfig/opencode/*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*private-dotconfig/opencode",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*private-dotconfig/opencode/agents",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*private-dotconfig/opencode/skills",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode/agents",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode/skills",
+      "effect": "deny"
+    },
     {
       "action": "shell",
       "resource": "*",
@@ -2391,6 +2453,110 @@
       "resource": "cat *.env.*",
       "effect": "deny"
     },
+    // Machine-local skills and agent file (private overlay): keep the allowed
+    // dumpers from printing them (best-effort, like the .env rules above). The
+    // policies below repeat these as hard denies; the agent .md files repeat
+    // the read ones.
+    {
+      "action": "shell",
+      "resource": "cat *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "cat *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "cat *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "cat *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *skills/destructive*",
+      "effect": "deny"
+    },
     // Environment dumps (the service environment holds API keys), irreversible
     // GitHub deletion and token disclosure: the same as the policies below,
     // which Hermes does not copy.
@@ -2660,6 +2826,24 @@
     {
       "action": "skill",
       "resource": "morning",
+      "effect": "deny"
+    },
+    // Machine-local skills (private overlay): hidden from every cloud agent's
+    // skill list and refused on load. The owning agent re-allows each one in
+    // its own layer (last match wins), so it keeps them; nobody else does.
+    {
+      "action": "skill",
+      "resource": "recon",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "bruteforce",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "destructive",
       "effect": "deny"
     },
     // Git tools (@craftsamo/git-tools): reads never ask; writes assert their
@@ -2967,6 +3151,167 @@
     {
       "action": "tool.use",
       "resource": "shell:gh auth status* -t*",
+      "effect": "deny"
+    },
+    // Machine-local skills and agent file (private overlay): hard denies that
+    // outrank every config layer, including the agent .md `read *` allows —
+    // and still apply to the owning agent, whose own file says so. The skill
+    // tool loads skills without a read assert, so that agent keeps using them
+    // through its own skill allows. The global section above carries the same
+    // rules for runtimes that do not copy these policies.
+    {
+      "action": "tool.use",
+      "resource": "read:*agents/local.md",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*private-dotconfig/opencode/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*private-dotconfig/opencode",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*private-dotconfig/opencode/agents",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*private-dotconfig/opencode/skills",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode/agents",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode/skills",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *agents/local.md*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *skills/recon*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *skills/bruteforce*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *skills/destructive*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *skills/destructive*",
       "effect": "deny"
     },
   ],
