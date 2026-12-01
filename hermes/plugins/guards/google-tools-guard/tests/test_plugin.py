@@ -14,7 +14,7 @@ spec.loader.exec_module(plugin)
 REAL_TRACKED_CWD = plugin._tracked_cwd
 READ_TOOLS = {
     "google_account_read", "google_sheets_read", "google_gmail_read", "google_drive_read", "google_comments_read",
-    "google_run_read", "google_grant_read",
+    "google_run_read", "google_grant_read", "google_youtube_read",
 }
 KNOWN_WRITES = (
     "google_sheets_edit", "google_sheets_append", "google_sheets_clear", "google_sheets_create",
@@ -28,10 +28,18 @@ KNOWN_WRITES = (
     "google_run_service_deploy", "google_run_job_deploy", "google_run_job_run", "google_run_execution_cancel",
     "google_run_job_delete", "google_run_revision_delete", "google_run_service_delete", "google_run_traffic_set",
     "google_grant_create", "google_grant_revoke",
+    "google_youtube_video_upload", "google_youtube_caption_add", "google_youtube_caption_update",
+    "google_youtube_video_edit", "google_youtube_thumbnail_set", "google_youtube_privacy_set",
+    "google_youtube_comment_reply", "google_youtube_comment_moderate", "google_youtube_comment_reject",
+    "google_youtube_playlist_create", "google_youtube_playlist_edit", "google_youtube_playlist_add",
+    "google_youtube_playlist_move", "google_youtube_playlist_remove", "google_youtube_channel_edit",
+    "google_youtube_watermark_set", "google_youtube_watermark_remove",
 )
 WRITES = (*KNOWN_WRITES, "google_future_write", "google_future_read", "google_sheets_read_all", "google_unread",
           "google_")
 MAIL_TOOLS = ("google_gmail_send", "google_gmail_draft_create", "google_gmail_draft_edit")
+YOUTUBE_FILE_TOOLS = ("google_youtube_video_upload", "google_youtube_caption_add", "google_youtube_caption_update",
+                      "google_youtube_thumbnail_set", "google_youtube_watermark_set")
 ENV_NAMES = ("GOOGLE_TOOLS_STATE_DIR", "GOOGLE_TOOLS_GRANTS_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME",
              "TERMINAL_CWD", "WORKSPACES_LAYOUT", "WORKSPACES_ROOT")
 
@@ -95,9 +103,10 @@ def configure(isolated, **settings):
     plugin._take_snapshot()
 
 
-def test_the_reads_are_exactly_the_seven_named_ones():
+def test_the_reads_are_exactly_the_eight_named_ones():
     assert plugin.READS == READ_TOOLS
-    assert len(READ_TOOLS) == 7
+    assert len(READ_TOOLS) == 8
+    assert set(YOUTUBE_FILE_TOOLS) == plugin.YOUTUBE_FILE_TOOLS
 
 
 def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
@@ -713,6 +722,10 @@ def upload(path, **args):
     return gate("google_drive_upload", path=str(path), **args)
 
 
+def send_to_youtube(tool, path, **args):
+    return gate(tool, path=str(path), **args)
+
+
 def test_an_upload_from_a_sensitive_area_is_refused_when_nothing_covers_it(workspaces, isolated):
     _, files = workspaces
     configure(isolated)
@@ -825,6 +838,9 @@ def test_other_writes_and_reads_are_not_judged_by_a_path(workspaces, isolated):
     assert gate("google_drive_folder_create", path=str(files["personal"])) is None
     assert gate("google_sheets_edit", path=str(files["personal"]), attachments=[str(files["personal"])]) is None
     assert gate("google_drive_read", method="download", path=str(files["personal"])) is None
+    assert gate("google_youtube_video_edit", video="abc", path=str(files["personal"])) is None
+    assert gate("google_youtube_playlist_add", playlist="abc", video="def", path=str(files["personal"])) is None
+    assert gate("google_youtube_read", method="captions", path=str(files["personal"])) is None
     assert gate("google_drive_upload") is None               # nothing to judge: the tool refuses it itself
     assert gate("google_drive_upload", path="") is None
     assert gate("google_drive_upload", path=5) is None
@@ -837,10 +853,13 @@ def test_an_unreadable_layout_blocks_an_upload_and_an_attachment(workspaces, iso
     layout.write_text("{ not json")
     monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
     for message in (upload(files["projects"]), upload(files["outside"]),
-                    gate("google_gmail_send", to=["a@example.com"], body="b", attachments=[str(files["outside"])])):
+                    gate("google_gmail_send", to=["a@example.com"], body="b", attachments=[str(files["outside"])]),
+                    *(send_to_youtube(tool, files["outside"]) for tool in YOUTUBE_FILE_TOOLS)):
         assert blocked(message) and "layout cannot be read" in message["message"]
     assert gate("google_gmail_send", to=["a@example.com"], body="b") is None      # no file, nothing to judge
     assert gate("google_drive_folder_create", name="x") is None
+    assert gate("google_youtube_caption_update", video="abc", caption="c", draft=False) is None
+    assert gate("google_youtube_video_edit", video="abc", title="x") is None
 
 
 def test_a_profile_with_no_snapshot_has_no_upload_from_a_sensitive_area(workspaces, isolated):
@@ -978,6 +997,90 @@ def test_an_attachment_path_that_cannot_be_resolved_blocks_the_call(workspaces):
     assert result == block_with(plugin.UNCHECKED_MESSAGE)
 
 
+@pytest.mark.parametrize("tool", YOUTUBE_FILE_TOOLS)
+def test_youtube_never_receives_a_file_of_a_sensitive_area(workspaces, isolated, tool):
+    root, files = workspaces
+    refused = block_with(plugin.YOUTUBE_MESSAGE)
+    configure(isolated)
+    assert send_to_youtube(tool, files["personal"], video="abc") == refused
+    covered(workspaces, isolated)       # encryption cannot help: YouTube would hold only ciphertext
+    assert send_to_youtube(tool, files["personal"], video="abc") == refused
+    assert send_to_youtube(tool, root / "Personal" / "family" / "not-yet-written.png") == refused
+    assert send_to_youtube(tool, files["projects"], video="abc") is None
+    assert send_to_youtube(tool, files["outside"], video="abc") is None
+    assert send_to_youtube(tool, root / "Personal", video="abc") is None        # the area folder itself is in no area
+    assert send_to_youtube(tool, root.parent / "Workspaces-notes" / "Personal" / "x.png") is None
+
+
+@pytest.mark.parametrize("tool", YOUTUBE_FILE_TOOLS)
+def test_youtube_judges_a_case_variant_a_differently_normalized_name_and_a_link_as_a_sensitive_file(
+        workspaces, isolated, monkeypatch, tool):
+    root, files = workspaces
+    refused = block_with(plugin.YOUTUBE_MESSAGE)
+    covered(workspaces, isolated)
+    assert send_to_youtube(tool, root / "personal" / "family" / "data" / "notes.csv") == refused
+    assert send_to_youtube(tool, root / "PERSONAL" / "family" / "x.png") == refused
+    assert send_to_youtube(tool, str(root).lower() + "/Personal/family/data/notes.csv") == refused
+    link = root / "Projects" / "shop" / "shortcut.png"
+    link.symlink_to(files["personal"])
+    assert send_to_youtube(tool, link) == refused
+    assert send_to_youtube(tool, root / "Projects" / ".." / "Personal" / "family" / "data" / "notes.csv") == refused
+    area = "Résumé"
+    layout = isolated / "layout.json"
+    layout.write_text(json.dumps({"root": str(isolated / "ws"), "areas": [
+        {"name": "Projects", "role": "projects"}, {"name": unicodedata.normalize("NFC", area), "role": "personal",
+                                                    "sensitive": True}]}))
+    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    assert send_to_youtube(tool, isolated / "ws" / unicodedata.normalize("NFD", area) / "cv.png") == refused
+    assert send_to_youtube(tool, isolated / "ws" / "Projects" / "cv.png") is None
+
+
+@pytest.mark.parametrize("tool", YOUTUBE_FILE_TOOLS)
+def test_a_youtube_file_path_is_judged_as_the_tool_resolves_it(workspaces, isolated, monkeypatch, tool):
+    root, _ = workspaces
+    configure(isolated)
+    tracked(monkeypatch, root / "Personal" / "family")
+    assert send_to_youtube(tool, "data/notes.csv") == block_with(plugin.YOUTUBE_MESSAGE)    # the session directory
+    assert send_to_youtube(tool, "~/Workspaces/Personal/family/data/notes.csv") == block_with(plugin.YOUTUBE_MESSAGE)
+    tracked(monkeypatch, root / "Projects")
+    assert send_to_youtube(tool, "shop/data/sales.csv") is None
+    tracked(monkeypatch, root / "Projects" / "shop")
+    monkeypatch.setenv("TERMINAL_CWD", str(root / "Personal" / "family"))      # another directory it may be
+    assert send_to_youtube(tool, "data/notes.csv") == block_with(plugin.YOUTUBE_MESSAGE)
+
+
+@pytest.mark.parametrize("tool", YOUTUBE_FILE_TOOLS)
+def test_the_youtube_file_check_runs_after_the_human_and_peer_checks(workspaces, isolated, monkeypatch, tool):
+    _, files = workspaces
+    configure(isolated)
+    no_human(monkeypatch)
+    assert send_to_youtube(tool, files["personal"]) == block_with(plugin.human_gate.refusal(tool, "yolo mode is on"))
+    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    assert send_to_youtube(tool, files["personal"]) == block_with(f"{tool} is not available to inbound A2A requests")
+
+
+@pytest.mark.parametrize("tool", YOUTUBE_FILE_TOOLS)
+def test_a_youtube_call_with_no_usable_file_has_nothing_to_judge(workspaces, isolated, tool):
+    _, files = workspaces
+    configure(isolated)
+    assert gate(tool, video="abc") is None
+    assert gate(tool, path="") is None
+    assert gate(tool, path="  ") is None
+    assert gate(tool, path=5) is None
+    assert gate(tool, path=None) is None
+    assert gate(tool, path=[str(files["personal"])]) is None        # a path is one string
+    assert gate(tool, path={"file": str(files["personal"])}) is None
+
+
+def test_a_caption_update_may_leave_its_file_out(workspaces, isolated):
+    configure(isolated)
+    assert gate("google_youtube_caption_update", video="abc", caption="c", draft=True) is None
+
+
+def test_an_unresolvable_youtube_path_blocks_the_call(workspaces):
+    assert gate("google_youtube_thumbnail_set", video="abc", path="/a\0b") == block_with(plugin.UNCHECKED_MESSAGE)
+
+
 # --- the hook itself --------------------------------------------------------------------------------
 
 
@@ -1009,6 +1112,9 @@ def test_a_failing_file_check_blocks_the_write(monkeypatch, workspaces, isolated
     monkeypatch.setattr(plugin.workspace_layout, "load", boom)
     assert upload(files["projects"]) == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("google_gmail_send", attachments=[str(files["outside"])]) == block_with(plugin.UNCHECKED_MESSAGE)
+    for tool in YOUTUBE_FILE_TOOLS:
+        assert send_to_youtube(tool, files["projects"]) == block_with(plugin.UNCHECKED_MESSAGE), tool
+        assert gate(tool, video="abc") is None, tool        # no file: the layout is never read
 
 
 def test_a_failing_command_reader_blocks_the_terminal(monkeypatch):
@@ -1046,7 +1152,12 @@ def test_the_progress_line_names_the_operation_only(monkeypatch):
     assert line("google_drive_read", method="download", file="private") == "download"
     assert line("google_run_read", method="iam", project="private") == "iam"
     assert line("google_grant_read", method="log", limit=5) == "log"
+    assert line("google_youtube_read", method="search", query="private") == "search"
+    assert line("google_youtube_read", method="analytics", channel="private") == "analytics"
+    assert line("google_youtube_video_upload", path="/private/dir/clip.mp4", title="private") == "upload video"
+    assert line("google_youtube_comment_reply", thread="private", text="a private reply") == "reply to comment"
     assert line("google_gmail_read", method="a private value", query="a private query") is None
+    assert line("google_youtube_read", method="a private value", query="private") is None
 
 
 def test_every_declared_label_and_method_has_a_progress_line(monkeypatch):

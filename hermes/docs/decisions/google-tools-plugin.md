@@ -33,7 +33,9 @@ dotconfig plugin google-access. The person's OpenCode loads the same release fro
   only under `encrypt_dirs` and never a mail attachment, while the old plugin
   judged sensitivity from the Workspaces layout itself. So the guard refuses an
   upload from a sensitive area `encrypt_dirs` and `age_recipients` do not cover,
-  and any attachment from one.
+  and any attachment from one. A file sent to YouTube from a sensitive area is
+  refused like an attachment, because YouTube takes the file as it is and could
+  not show an encrypted one.
 - **The credential sits in the package's state directory,** shared with
   OpenCode, not in the Keychain and not in the gateway's environment. The user
   runs login and remove.
@@ -44,7 +46,7 @@ dotconfig plugin google-access. The person's OpenCode loads the same release fro
 
 One implementation serves every harness the person uses, with more of Google
 than the old plugin covered (drafts, labels, trash, Drive copy and move,
-comments, Cloud Run). The package owns its tools, engine, card and skills;
+comments, Cloud Run, YouTube). The package owns its tools, engine, card and skills;
 this repository keeps only the guard and the settings.
 
 ## Consequences

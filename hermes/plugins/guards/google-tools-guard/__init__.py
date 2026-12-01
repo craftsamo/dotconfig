@@ -1,7 +1,8 @@
 """google-tools-guard: what the third-party ``google-tools`` plugin leaves to Hermes.
 
 ``google-tools`` (installed outside this repo, at ``~/.hermes/plugins/google-tools``) registers the ``google_*``
-tools that read and change Google Sheets, Gmail, Drive, comments and Cloud Run through the user's own account.
+tools that read and change Google Sheets, Gmail, Drive, comments, Cloud Run and YouTube through the user's own
+account.
 Its own ``pre_tool_call`` hook answers ``approve`` (its own card) for every write and leaves "is a person there
 to answer the card" to Hermes, which approves a card unasked under YOLO, ``approvals.mode: off``, cron and
 ``hermes -z``. This plugin stays separate so that a plugin update never touches the policy, and it adds what
@@ -13,9 +14,11 @@ that plugin does not do:
   not a named read counts as a write, so a tool the plugin adds later fails closed.
 - a file of a sensitive Workspaces area never leaves in the clear. ``google_drive_upload`` encrypts a file
   with age only when it lies under an ``encrypt_dirs`` directory of the profile's settings and sends anything
-  else as it is; the Gmail tools carry ``attachments`` that are never encrypted. So an upload of a file in a
-  sensitive area (``plugins/_shared/workspace_layout.py``) is refused unless ``encrypt_dirs`` covers it and
-  ``age_recipients`` names a key, and a mail never attaches such a file. Files are judged by their real path,
+  else as it is; the Gmail tools carry ``attachments`` that are never encrypted, and the YouTube tools that take
+  a file in ``path`` (a video, a caption file, a thumbnail, a watermark) send it as it is and could not show an
+  encrypted one. So an upload of a file in a sensitive area (``plugins/_shared/workspace_layout.py``) is
+  refused unless ``encrypt_dirs`` covers it and ``age_recipients`` names a key, and a mail never attaches such
+  a file nor YouTube receives one, whatever ``encrypt_dirs`` says. Files are judged by their real path,
   with case and Unicode form folded away (macOS folders ignore both); a layout that cannot be read refuses the
   call, and a path outside the Workspaces root is left to the package's own ``upload_dirs``. The package reads
   its settings once, when it registers, so cover is judged by the settings the profile had when this plugin
@@ -62,10 +65,15 @@ PLUGINS = Path(__file__).resolve().parents[2]
 PREFIX = "google_"
 READS = frozenset({
     "google_account_read", "google_sheets_read", "google_gmail_read", "google_drive_read", "google_comments_read",
-    "google_run_read", "google_grant_read",
+    "google_run_read", "google_grant_read", "google_youtube_read",
 })
 UPLOAD_TOOL = "google_drive_upload"
 MAIL_TOOLS = frozenset({"google_gmail_send", "google_gmail_draft_create", "google_gmail_draft_edit"})
+# The YouTube tools that take a local file in their `path` (a caption update may have none).
+YOUTUBE_FILE_TOOLS = frozenset({
+    "google_youtube_video_upload", "google_youtube_caption_add", "google_youtube_caption_update",
+    "google_youtube_thumbnail_set", "google_youtube_watermark_set",
+})
 FILE_TOOLS = frozenset({"read_file", "write_file", "patch", "search_files"})
 RESOLVE_MAX = 4096          # a longer argument is not a path worth resolving
 STATE_NAME = "google-tools"
@@ -90,6 +98,8 @@ METHODS = {
     "google_run_read": ("services", "service", "revisions", "revision", "jobs", "job", "executions", "execution",
                         "tasks", "iam", "operation"),
     "google_grant_read": ("list", "log"),
+    "google_youtube_read": ("search", "videos", "channels", "playlist", "comments", "my_channel", "my_videos",
+                            "captions", "analytics"),
 }
 LABELS = {
     "google_comments_read": "read comments",
@@ -131,6 +141,23 @@ LABELS = {
     "google_run_traffic_set": "set traffic",
     "google_grant_create": "create grant",
     "google_grant_revoke": "revoke grant",
+    "google_youtube_video_upload": "upload video",
+    "google_youtube_caption_add": "add caption",
+    "google_youtube_caption_update": "update caption",
+    "google_youtube_video_edit": "edit video",
+    "google_youtube_thumbnail_set": "set thumbnail",
+    "google_youtube_privacy_set": "set privacy",
+    "google_youtube_comment_reply": "reply to comment",
+    "google_youtube_comment_moderate": "moderate comments",
+    "google_youtube_comment_reject": "reject comments",
+    "google_youtube_playlist_create": "create playlist",
+    "google_youtube_playlist_edit": "edit playlist",
+    "google_youtube_playlist_add": "add to playlist",
+    "google_youtube_playlist_move": "move playlist item",
+    "google_youtube_playlist_remove": "remove from playlist",
+    "google_youtube_channel_edit": "edit channel",
+    "google_youtube_watermark_set": "set watermark",
+    "google_youtube_watermark_remove": "remove watermark",
 }
 
 # Ways around the tools. This plugin's CLI and the Google Cloud CLIs, where a command runs them: directly,
@@ -212,6 +239,10 @@ UPLOAD_MESSAGE = (
 ATTACHMENT_MESSAGE = (
     "Mail attachments go out in the clear, so a file in a sensitive Workspaces area is never attached. Upload "
     "it to Drive with google_drive_upload instead, which encrypts it where the profile's settings allow."
+)
+YOUTUBE_MESSAGE = (
+    "YouTube takes the file as it is and cannot hold an encrypted one, so a file in a sensitive Workspaces "
+    "area is never sent to it."
 )
 LAYOUT_MESSAGE = (
     "The Workspaces layout cannot be read, so whether a file lies in a sensitive area is unknown and the call "
@@ -605,16 +636,19 @@ def _encrypted(real: str, settings: dict) -> bool:
 def _local_files(tool: str, args, task_id: str, session_id: str) -> str | None:
     """A block message when a google-tools write sends a file of a sensitive Workspaces area in the clear:
     an upload not covered by the profile's ``encrypt_dirs`` and ``age_recipients`` as ``register`` read them
-    (``_SNAPSHOTS``), or any mail attachment. A layout that cannot be read, and a profile with no snapshot,
-    block; a file outside the Workspaces root is not judged here."""
+    (``_SNAPSHOTS``), or any mail attachment or YouTube file. A layout that cannot be read, and a profile with
+    no snapshot, block; a file outside the Workspaces root is not judged here."""
     args = args if isinstance(args, dict) else {}
     if tool == UPLOAD_TOOL:
-        key = "path"
+        value = args.get("path")
     elif tool in MAIL_TOOLS:
-        key = "attachments"
+        value = args.get("attachments")
+    elif tool in YOUTUBE_FILE_TOOLS:
+        path = args.get("path")
+        value = path if isinstance(path, str) else None
     else:
         return None
-    files = [text for text in _strings(args.get(key)) if text.strip()]
+    files = [text for text in _strings(value) if text.strip()]
     if not files:
         return None
     try:
@@ -630,6 +664,8 @@ def _local_files(tool: str, args, task_id: str, session_id: str) -> str | None:
         return None
     if tool in MAIL_TOOLS:
         return ATTACHMENT_MESSAGE
+    if tool in YOUTUBE_FILE_TOOLS:
+        return YOUTUBE_MESSAGE
     # The package encrypts by the settings it registered with, not by the file as it is now: only the
     # snapshot decides. Settings added since (and still in the file) are told apart, so the user knows the
     # fix is a restart.

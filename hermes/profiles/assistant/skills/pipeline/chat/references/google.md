@@ -12,8 +12,9 @@ never use a tool to replay a script's steps.
 Load `skill_view(name="google-tools:sheets")` before any sheet work, and
 `google-tools:gmail`, `google-tools:drive`, `google-tools:comments` or
 `google-tools:run` for those: the package's skills own the mechanics (which
-method to read with, guarded writes, read-back, formatting, recovery). This
-file holds only what is particular to Chat.
+method to read with, guarded writes, read-back, formatting, recovery). YouTube
+(`google-tools:youtube`) is in `references/youtube.md`. This file holds only
+what is particular to Chat.
 
 ## What stays in Chat
 

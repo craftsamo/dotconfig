@@ -3,15 +3,24 @@
 The user's own YouTube channels as a tool: search, videos, channels,
 playlists and comments anywhere on YouTube, each authorized channel's own
 uploads (private, unlisted and scheduled included) and its YouTube Analytics,
-and transcripts and downloads of any public video. The Assistant also writes on
-its channels — video details and settings, thumbnails, comment replies and
-moderation, uploads, captions, playlists, the channel's settings and watermark —
-each held for the user's approval on a card. Marketer only reads. Channel
+and transcripts and downloads of any public video. The plugin can also write on
+the channels for the Assistant — video details and settings, thumbnails, comment
+replies and moderation, uploads, captions, playlists, the channel's settings and
+watermark — each held for the user's approval on a card. Marketer only reads. Channel
 settings the API does not reach go through YouTube Studio in the Assistant's
 browser ([below](#studio-settings)). Read it when changing the plugin, its
 quota accounting or its write path. Common rules:
 [access-common.md](access-common.md). Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
+
+Those are the capabilities the plugin exposes; which route the Assistant takes
+is its Chat reference's. The Assistant also has the YouTube toolset of
+[google-tools](google-tools.md) (`google_youtube_*`) and routes searches,
+reads, analytics and every channel change there, so the write actions above
+and `youtube-access:manage` are not its route while both are installed. This
+plugin stays the Assistant's route for what google-tools does not offer —
+transcripts, downloads and the Studio-only settings — and the only YouTube
+route of Marketer and Searcher.
 
 ## Shape
 
