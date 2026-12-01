@@ -230,7 +230,7 @@ CLOUDFLARE_DENY_TOOLS = ("cloudflare_*",)
 # deny OpenCode's own `x_search`, which a run keeps.
 X_DENY_TOOLS = ("x_*_read", "x_media_download", "x_grant_*")
 # google-tools (`@craftsamo/google-tools`) works on the person's own Google account (mail,
-# spreadsheets, Drive, Cloud Run), reads included, for the same reason as the messaging
+# spreadsheets, Drive, Cloud Run, YouTube), reads included, for the same reason as the messaging
 # accounts: the Assistant reaches it on its own cards, and a run's ask would reach only the caller.
 GOOGLE_DENY_TOOLS = ("google_*",)
 # github-tools (`@craftsamo/github-tools`): every run reads GitHub with its github_*_read tools;

@@ -1,7 +1,8 @@
 # Google tools
 
 The Assistant's access to the user's own Google account: spreadsheets, Gmail,
-Drive files and their comments, and Cloud Run services and jobs, through an
+Drive files and their comments, Cloud Run services and jobs, and YouTube
+channels, through an
 OAuth client the user created. Reads run unasked; every change waits for the
 user's answer on an approval card. It runs on the third-party package
 [craft-agent/google-tools](https://github.com/craft-agent/google-tools), the
@@ -30,13 +31,28 @@ Assistant has the tools; no other profile holds a Google account.
 
 ## Toolsets
 
-`account`, `sheets`, `gmail`, `drive`, `comments` and `run` (Cloud Run) are on.
+`account`, `sheets`, `gmail`, `drive`, `comments`, `run` (Cloud Run) and
+`youtube` are on.
 `grants` stays off: no job writes to Google unattended. The toolsets sit in
 the Assistant's `cli`, `telegram` and `discord` lists, never `a2a`. What each
 tool does, and the scopes each toolset asks for, is the package's README. Two
 limits to know here: Drive writes reach only files the tools created or opened
 (`drive.file`) and never change sharing, and Cloud Run is the only Google
 Cloud work the Assistant does, through `google_run_*`.
+
+`youtube` is the package's opt-in toolset (`google-tools-youtube`, skill
+`google-tools:youtube`): `google_youtube_read` and 17 write tools. The
+Assistant uses it for YouTube searches, reads, analytics and every channel
+change; the [youtube-access](youtube-access.md) tool stays for transcripts and
+downloads, which this toolset does not offer, and for Studio-only settings.
+Uploads and new playlists are always private; changing a video's privacy and
+rejecting a comment ask every time. It reads with `youtube.readonly` and
+`yt-analytics.readonly` and writes with `youtube.force-ssl`; comment and caption
+reads need that write scope too, so a `--read-only` label cannot read them. One
+label is one channel (a brand account's channel is picked on Google's chooser).
+Google counts about 100 searches and 10,000 units a day per Cloud project, and
+the tools do not count them. `youtube_upload_max_gib` (1-256, default 2) caps an
+upload.
 
 Keep every `GOOGLE_TOOLS_*` environment variable unset: the Hermes adapter
 emits no flag for a `false` or empty setting, so a variable would override the
@@ -45,11 +61,13 @@ config rather than being cancelled by it.
 ## Account and state
 
 The user logs in with their own Desktop OAuth client (the package ships none).
-The client's project must have the Cloud Run Admin API enabled, and its
-publishing status must be **In production**: a client left in Testing gets
-refresh tokens that die after 7 days. Login, adding a toolset to a label and
-removal are the user's own commands (never the Assistant's; the guard blocks
-the CLI).
+The client's project must have the Cloud Run Admin API, the YouTube Data API v3
+and the YouTube Analytics API enabled, and its publishing status must be **In
+production**: a client left in Testing gets refresh tokens that die after 7
+days. Login, adding a toolset to a label and removal are the user's own
+commands (never the Assistant's; the guard blocks the CLI). Adding `youtube` to
+a label means logging in again with the whole toolset list, since a Desktop
+client cannot add scopes.
 
 The refresh token lives in the package's state directory,
 `~/.local/state/google-tools/accounts/<label>/credentials.json` (mode 600),
@@ -65,7 +83,7 @@ In `plugins.entries.google-tools.settings` of the Assistant (the example is
 
 | Setting           | Value                                                                 |
 | ----------------- | --------------------------------------------------------------------- |
-| `toolsets`        | the six above                                                         |
+| `toolsets`        | the seven above                                                       |
 | `download_dir`    | `~/Workspaces/.inbox/google`                                          |
 | `upload_dirs`     | `~/Workspaces`, the only place files are sent from                    |
 | `encrypt_dirs`    | the sensitive areas, set in the private config (empty in the example) |
@@ -104,7 +122,12 @@ Workspaces areas are sensitive is the layout's
 ([workspace-layout.md](workspace-layout.md)); `encrypt_dirs` must list them.
 The guard refuses a `google_drive_upload` of a file in a sensitive area unless
 `encrypt_dirs` covers it and `age_recipients` names a key, and any Gmail
-attachment from a sensitive area. Files are judged by real path, case and
+attachment from a sensitive area. It also refuses a file sent to YouTube
+(`path` of `google_youtube_video_upload`, `_caption_add`, `_caption_update`,
+`_thumbnail_set` and `_watermark_set`) from a sensitive area whatever
+`encrypt_dirs` says, since YouTube takes the file as it is and could not show
+an encrypted one; a file outside the Workspaces root is left to the package's
+`upload_dirs`. Files are judged by real path, case and
 Unicode form folded; a layout or configuration that cannot be read refuses the
 call. Other ways out (a terminal `cp`, a file the Assistant reads and pastes)
 are not covered ([decision](decisions/drive-upload-encryption.md)).
@@ -116,7 +139,7 @@ are not covered ([decision](decisions/drive-upload-encryption.md)).
 - **No card where no person can answer.** Every tool not named as a read
   (`google_account_read`, `google_sheets_read`, `google_gmail_read`,
   `google_drive_read`, `google_comments_read`, `google_run_read`,
-  `google_grant_read`) is refused under YOLO, `approvals.mode: off`, cron, a
+  `google_youtube_read`, `google_grant_read`) is refused under YOLO, `approvals.mode: off`, cron, a
   single query and the unattended platforms (`plugins/_shared/human_gate.py`),
   and for an inbound A2A request. A new tool fails closed as a write.
 - **The sensitive-file checks** above.
@@ -159,8 +182,8 @@ npm version in `opencode.jsonc` together (a test keeps them equal), run
 
 ## Setup
 
-1. In the user's Google Cloud project, enable the Sheets, Gmail, Drive and
-   Cloud Run Admin APIs; set the consent screen to **In production**; create
+1. In the user's Google Cloud project, enable the Sheets, Gmail, Drive,
+   Cloud Run Admin, YouTube Data v3 and YouTube Analytics APIs; set the consent screen to **In production**; create
    a Desktop client and download its JSON.
 2. Install the plugin (above) and its Node runtime.
 3. Enable `google-tools` and `google-tools-guard` in the private
@@ -168,8 +191,10 @@ npm version in `opencode.jsonc` together (a test keeps them equal), run
    `toolsets` and the platform lists above; set `encrypt_dirs` and
    `age_recipients` in its private config.
 4. The user logs in:
-   `node ~/.hermes/plugins/google-tools/dist/cli.js login --account <label> --toolsets account,sheets,gmail,drive,comments,run --client <desktop-client.json>`.
+   `node ~/.hermes/plugins/google-tools/dist/cli.js login --account <label> --toolsets account,sheets,gmail,drive,comments,run,youtube --client <desktop-client.json>`.
 5. Restart the gateway (`launchd/gateway-launchctl.sh restart`);
    `google_account_read` lists the label.
 
-OpenCode reads the same state, so the one login serves both.
+OpenCode reads the same state, so the one login serves both. It loads the
+`youtube` toolset too, but sets no `upload_dirs`, so the YouTube tools that send
+a local file cannot read one there.
