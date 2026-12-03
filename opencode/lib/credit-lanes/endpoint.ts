@@ -37,7 +37,7 @@ export function createHandler(options: {
   now?: () => Date
   // The bearer token a lane's request must carry, if any.
   tokenFor?: (provider: string) => string | undefined
-  // Extra quota-v1 routes served on the same loopback port (e.g. Antigravity).
+  // Extra quota-v1 routes served on the same loopback port.
   routes?: Record<string, () => Promise<QuotaV1Envelope | undefined>>
 }) {
   const now = options.now ?? (() => new Date())
