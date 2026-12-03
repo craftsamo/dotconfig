@@ -21,21 +21,26 @@ and Hermes touches it for image generation and, on every profile, as a
 last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
 
 - **Opus 5.5 leads the judgment profiles** (`default`, `assistant`, `marketer`,
-  `video-creator`), **Fable 5.2 leads `creator` and `researcher`**, and
-  **Sonnet 5.5 leads** `writer`, `image-creator` and `audio-creator` (`writer`
-  to spare the shared Claude weekly pool). An Opus-led chain takes **Fable 5.2
-  as T2** (`default` is the exception, below), never another Opus: every Opus
-  model draws on the same Opus weekly sub-cap, so an Opus T2 fails exactly
-  when that cap is why T1 failed, while Fable draws on its own 50%-of-week
-  ceiling. A Fable-led chain takes Opus 5.5 as T2 for the same reason. (An
-  Opus on the Console API lane is a different account, with no shared
-  sub-cap: see "Console credit lanes".) **Sonnet 5.5 is the last Claude tier**
-  of an Opus- or Fable-led chain: Anthropic meters Opus separately from "all
-  other models", so Sonnet stays alive when the Opus cap is the reason T1
-  failed. A Sonnet-led chain takes Opus 5.5 as T2, then Fable 5.2 where it has
-  one. `researcher` shares Fable's ceiling with `creator` and the Opus-led
-  chains' T2, and its search round trips read a lot: a busy Creator week can
-  spend it for both ([decision](./decisions/researcher-fable-assistant-astra.md)).
+  `video-creator`), **Fable 5.2 leads `creator`, `researcher` and `writer`**,
+  and **Sonnet 5.5 leads** `image-creator` and `audio-creator`. An Opus-led
+  chain takes **Fable 5.2 as T2** (`default` is the exception, below), never
+  another Opus: every Opus model draws on the same Opus weekly sub-cap, so an
+  Opus T2 fails exactly when that cap is why T1 failed, while Fable draws on
+  its own 50%-of-week ceiling. A Fable-led chain takes Opus 5.5 as T2 for the
+  same reason (`writer` is the exception, below). (An Opus on the Console API
+  lane is a different account, with no shared sub-cap: see "Console credit
+  lanes".) **Sonnet 5.5 is the last Claude tier** of an Opus- or Fable-led
+  chain: Anthropic meters Opus separately from "all other models", so Sonnet
+  stays alive when the Opus cap is the reason T1 failed. A Sonnet-led chain
+  takes Opus 5.5 as T2, then Fable 5.2 where it has one. **`writer` takes
+  Sonnet 5.5 as T2 after its Fable T1, then Opus 5.5**: its T2 is the Console
+  lane's Sonnet on the private configs ("Console credit lanes"), a different
+  account from Fable's, so it covers a spent Fable ceiling and a spent
+  subscription alike, and Opus stays as the subscription's last Claude
+  tier. `researcher` and
+  `writer` share Fable's ceiling with `creator` and the Opus-led chains' T2,
+  and researcher's search round trips read a lot: a busy Creator week can
+  spend it for all of them ([decision](./decisions/researcher-fable-assistant-astra.md)).
   **`assistant` carries GPT-6 Astra between Fable and Sonnet** (same
   decision): the one tier of the chain that spends the ChatGPT allowance
   before the Claude tiers are exhausted. The profile configs own the exact
@@ -231,10 +236,11 @@ machine's account layout and lives in the private overlay, not here.
 
 - **Tier.** assistant carries `anthropic` / Opus 5.5 right after T1, then the
   rest of its chain; a credit Opus draws on no subscription sub-cap, which is
-  why it may sit ahead of Fable. **marketer and writer lead on the lane** (Opus
-  5.5 and Sonnet 5.5) and fall back to the subscription's tier of the same
-  model: credits expire, and a balance needs a steady consumer to be spent by
-  its renewal, which two low-turn profiles supply. assistant stays
+  why it may sit ahead of Fable. **marketer leads on the lane** (Opus 5.5) and
+  falls back to the subscription's Opus; **writer carries the lane's Sonnet 5.5**
+  right after its Fable T1, then the subscription's Sonnet and Opus: credits
+  expire, and a balance needs a steady consumer to be spent by its renewal,
+  which two low-turn profiles supply. assistant stays
   subscription-first: its volume would empty a lane in days and a lane 429
   would slow the front door. Creator's family stays off the lane: one video job
   would empty it. While the subscription's reset is ahead, turns stay on the
