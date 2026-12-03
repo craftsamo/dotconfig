@@ -134,21 +134,15 @@
         // The first step's model is the one the agent file names.
         //
         // The active Claude login leads the work that is long or hard, and
-        // takes most of the volume: Sonnet for the workers, the refactorer and
-        // explore-high, Opus for the debugger, the deep reviewer and
-        // explore-max, Haiku for the short lookups and the verifier. Each other
-        // login leads the one kind of work that fits it. Gemini 4 Hydrogen on
-        // Antigravity reads: it leads explore-medium and the searcher and backs
-        // up explore-high, the roles that write and the deep searcher, at high
-        // effort (medium for the searcher), since below that it took more
-        // steps and tokens for the same work.
+        // takes most of the volume: Sonnet for the workers, the refactorer,
+        // explore-high and explore-medium, Opus for the debugger, the deep
+        // reviewer and explore-max, Haiku for the short lookups and the
+        // verifier. Each other login leads the one kind of work that fits it.
         // The ChatGPT window leads the reviewer, a second model family reading
         // what Claude wrote, and backs up the rest but the searchers: Sol
         // behind the work Sonnet or Opus leads, Luna behind the lookups. Grok
-        // leads the deep searcher and backs up the searcher. Claude on
-        // Antigravity is no step: the login's model list has no Claude 5.5.
-        // The paid credit lanes close every route as the very last stops; the
-        // searchers have none.
+        // leads both searchers. The paid credit lanes close every route as the
+        // very last stops; the searchers have none.
         "routes": {
           "explore-max": [
             "anthropic/claude-opus-5-5#xhigh",
@@ -159,12 +153,10 @@
           "explore-high": [
             "anthropic/claude-sonnet-5-5#high",
             "openai/gpt-6.2-sol#high",
-            "google/antigravity-gemini-4-hydrogen-high",
             "anthropic-credit-team/claude-sonnet-5-5#high",
             "anthropic-credit-main/claude-sonnet-5-5#high"
           ],
           "explore-medium": [
-            "google/antigravity-gemini-4-hydrogen-high",
             "anthropic/claude-sonnet-5-5#medium",
             "openai/gpt-6.2-sol#medium",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
@@ -179,21 +171,18 @@
           "worker": [
             "anthropic/claude-sonnet-5-5#medium",
             "openai/gpt-6.2-sol#medium",
-            "google/antigravity-gemini-4-hydrogen-high",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
             "anthropic-credit-main/claude-sonnet-5-5#medium"
           ],
           "refactorer": [
             "anthropic/claude-sonnet-5-5#medium",
             "openai/gpt-6.2-sol#medium",
-            "google/antigravity-gemini-4-hydrogen-high",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
             "anthropic-credit-main/claude-sonnet-5-5#medium"
           ],
           "worker-deep": [
             "anthropic/claude-sonnet-5-5#high",
             "openai/gpt-6.2-sol#high",
-            "google/antigravity-gemini-4-hydrogen-high",
             "anthropic-credit-team/claude-sonnet-5-5#high",
             "anthropic-credit-main/claude-sonnet-5-5#high"
           ],
@@ -229,11 +218,9 @@
           ],
           "searcher-deep": [
             "xai/grok-4.7#medium",
-            "google/antigravity-gemini-4-hydrogen-high",
             "anthropic/claude-sonnet-5-5#medium"
           ],
           "searcher": [
-            "google/antigravity-gemini-4-hydrogen-medium",
             "xai/grok-4.7#low",
             "anthropic/claude-haiku-5-5#low"
           ],
