@@ -18,8 +18,6 @@ import pytest
 HERMES = Path(__file__).resolve().parents[2]
 CONFIGS = sorted(HERMES.glob("profiles/*/config.example.yaml")) + [HERMES / "config.example.yaml"]
 RETIRED_PROVIDERS = {"anthropic-oauth"}
-# A client Google's terms forbid, picked by hand only (docs/decisions/antigravity-provider.md).
-HAND_PICKED_PROVIDERS = {"antigravity", "google-antigravity"}
 # The package skill mixes reads with write procedures, so a read-only profile hides it.
 GOOGLE_WRITE_SKILL = "google-tools:youtube"
 
@@ -56,19 +54,6 @@ def test_every_profile_has_an_example():
 def test_example_names_no_retired_provider(config):
     found = [f"{where}: {name}" for where, name in _providers(_load(config)) if name in RETIRED_PROVIDERS]
     assert not found, "the runtime no longer knows these providers; say `anthropic`: " + "; ".join(found)
-
-
-@pytest.mark.parametrize("config", CONFIGS, ids=_id)
-def test_example_names_no_hand_picked_provider(config):
-    found = [f"{where}: {name}" for where, name in _providers(_load(config))
-             if name.strip().lower() in HAND_PICKED_PROVIDERS]
-    assert not found, "these providers are picked by hand, never named in a config: " + "; ".join(found)
-
-
-def test_the_hand_picked_check_catches_an_alias_in_any_case():
-    document = {"model": {"provider": "Google-Antigravity"}, "fallback_providers": [{"provider": "anthropic"}]}
-    assert [name for _, name in _providers(document) if name.strip().lower() in HAND_PICKED_PROVIDERS] == [
-        "Google-Antigravity"]
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)

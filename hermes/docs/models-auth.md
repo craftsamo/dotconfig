@@ -95,7 +95,7 @@ Provider facts:
   of the OpenRouter tail on every profile (`default` included), so a spent
   Claude weekly pool degrades to a capable model instead of a cheap one. The
   ChatGPT subscription is sized for OpenCode (the lead of its `reviewer`, a
-  backup step behind Claude or Gemini 4 Hydrogen for each of its other
+  backup step behind Claude for each of its other
   specialist subagents except the two searchers, plus the
   `alternate` of the Assistant's OpenCode roles) and shares one Plus allowance
   with Hermes. The tier only runs once the Claude and Grok tiers above it have failed, but a
@@ -298,87 +298,6 @@ inherit the root's `medium` — it resolves to `None`, and each provider path th
 differs (native Anthropic sends no `thinking`/`output_config`, Codex defaults to
 `medium`, OpenRouter to `medium` enabled): a T1 left unspecified while its
 fallbacks run `medium`. **Set `agent.*` keys per profile, always.**
-
-### Google Antigravity
-
-`antigravity` is a model provider this repo ships as a plugin
-(`plugins/model-providers/antigravity`, discovered in every profile with no
-`plugins.enabled` entry): Gemini and Claude on a Google Antigravity plan, through
-a Google OAuth login sent straight to Antigravity's Cloud Code endpoint, the
-way OpenCode's `opencode-antigravity-auth` does (why a plugin and not the `agy`
-CLI or a runtime patch: [decision](./decisions/antigravity-provider.md)).
-
-- **Picked by hand only.** No `fallback_providers` chain or `model:` names it,
-  in the examples or the private configs; select it per session
-  (`hermes --provider antigravity -m <id>`, or `/model`). The provider is
-  `hidden`, so pickers offer it only once a login exists.
-  `test_example_configs.py` refuses it in an example. This is Hermes' own
-  selection: an OpenCode run the Assistant drives uses OpenCode's specialist
-  routes, Antigravity steps included ([opencode.md](./opencode.md)
-  "Specialists on Antigravity").
-- **A named profile keeps its own copy of the rows.** The runtime writes a
-  refreshed row back to `default` only for single-use grants, and Google's
-  refresh token is reusable, so the first refresh in a named profile saves
-  the `antigravity` rows into that profile's `auth.json`, which then shadows
-  `default`'s. Both copies keep working; after a new login, an added account or
-  a removed one in `default`, drop the profile's copy: remove each of its
-  labels (`hermes -p <profile> auth remove antigravity <label>`), and once its
-  own list is empty it reads `default`'s rows again. Only run this on a profile
-  whose `auth.json` holds `antigravity` rows: elsewhere it removes nothing from
-  `default` and can write the remaining rows into the profile as a new copy.
-- **Google's terms forbid it.** The Antigravity terms call third-party access
-  a breach and Google has suspended accounts for it (Antigravity, Gemini CLI
-  and Code Assist together; a second violation is permanent). Sign in only
-  with an account whose Antigravity access you can afford to lose.
-- **Login.** `hermes auth add antigravity [--label <name>]`, from `default`
-  like every OAuth login. Each login adds one row to the `antigravity` pool
-  with its refresh token, the account's email and its Cloud Code project
-  (found at login: `loadCodeAssist`, then `onboardUser` for an account with no
-  project yet). The pool refreshes and rotates the rows as it does Anthropic's.
-  The redirect is `http://localhost:51121/oauth-callback`, the only one the
-  Antigravity client allows, so port 51121 must be free during a login. Google
-  wants the client secret on every token request: it is a public value of the
-  Antigravity client, kept in the `hermes` Keychain layer as
-  `ANTIGRAVITY_OAUTH_CLIENT_SECRET` (`secret set ANTIGRAVITY_OAUTH_CLIENT_SECRET
--p hermes`) rather than in the repository; without it a login or a refresh
-  fails with `oauth_client_secret_missing`.
-- **What a request looks like.** Every request carries the Antigravity
-  client's identity: its user agent (version read once per process from
-  Antigravity's release manifest), `requestType: agent`, and the Antigravity
-  preamble at the head of the system prompt, before the profile's own. Claude
-  models get the Gemini-shaped body Antigravity expects (snake-case thinking
-  budget, reduced tool schemas and wire-safe tool names that the client maps
-  back). Gemini ids with an effort suffix (`gemini-4-hydrogen-high`) keep that
-  effort; `agent.reasoning_effort` sets the rest.
-- **Audio and video go to Gemini inline.** In a user message, a `video_url`,
-  `input_audio` or `file` part carrying an audio or video `data:` URL is
-  re-shaped into the one form the runtime's Gemini request builder inlines
-  (it drops those parts otherwise); tool results and assistant turns are left
-  as they are. A request whose media cannot all be sent is refused before
-  anything leaves: audio or video for a Claude model (Claude on Antigravity
-  takes images only), a part that is not base64, or a part the builder dropped.
-  A model asked about media it never received answers anyway, with a made-up
-  description, so dropping one silently is the failure to avoid. The data rides
-  in the request body, so a long recording or video should be trimmed first.
-- **Models.** The account's model list (`fetchAvailableModels`) is read at
-  login and saved per profile home (`cache/antigravity/catalog.json`); a
-  request refreshes it in the background once it is an hour old. The model
-  picker shows that list (a short fixed list until one exists), and context
-  and output limits come from it, else from the family's usual values (Gemini
-  1M in, 65,536 out; Claude and others 200K in, 64,000 out). A Claude request
-  asks for that output limit unless the caller asks for less.
-- **Quota.** `/usage` reads the same model list, which carries each model's
-  remaining share and reset time, and shows one line per quota the models
-  share (models on one quota report the same share and reset time). A share
-  the reply leaves out counts as spent. The read refreshes
-  the saved list too. When Google wants the account verified
-  (`VALIDATION_REQUIRED`), `/usage` says so instead of a quota; the check is
-  done in a browser signed in to that account.
-- **It leans on runtime internals.** The client subclasses the runtime's
-  native Gemini client and reuses its request builder and response
-  translation, and the login reuses the PKCE helper's private pieces. A re-pin
-  that renames them breaks this provider alone; its tests (part of the plugin
-  suite the continuity check runs) are where that shows.
 
 ## Authentication inheritance
 
