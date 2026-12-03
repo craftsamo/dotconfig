@@ -31,17 +31,6 @@ describe("windowOf", () => {
       name: "the active xAI login",
     })
   })
-  test("Antigravity's models share their group", async () => {
-    const pro = { key: "google#gemini-pro", name: "Antigravity Gemini Pro" }
-    expect(await of("google", "antigravity-gemini-4-argon-high")).toEqual(pro)
-    expect(await of("google", "antigravity-gemini-4-hydrogen-low")).toEqual(pro)
-    expect(await of("google", "antigravity-claude-opus-5-5-high")).toEqual({
-      key: "google#claude",
-      name: "Antigravity Claude",
-    })
-    const oss = await of("google", "antigravity-gpt-oss-120b-medium")
-    expect(oss).toBeUndefined()
-  })
   test("anything else shares nothing", async () => {
     expect(await of("openrouter", "some-model")).toBeUndefined()
     expect(await of("constructor", "x")).toBeUndefined()

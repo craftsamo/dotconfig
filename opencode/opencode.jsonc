@@ -8,25 +8,6 @@
     // Pinned: the 2.x line is a prerelease and tracks OpenCode 2's beta
     // plugin API. Bump deliberately and re-test a login and a refresh.
     "@ex-machina/opencode-anthropic-auth@2.0.0-next.6",
-    // Gemini and Claude on a Google Antigravity plan through a Google OAuth
-    // login (`opencode auth login google`, "Google OAuth (Antigravity)"); its
-    // models are google/antigravity-*, picked by hand or named by a
-    // model-fallback route. Google's Antigravity terms forbid third-party
-    // clients and have banned accounts for it (a second strike is
-    // permanent): an accepted risk, so log in with an account you can lose.
-    // Pinned; antigravity.json turns off its own updater. Bump deliberately
-    // and re-test a login, a request, and the text of its quota-protection
-    // and rate-limit errors, which lib/fallback-steps reads (limit.ts).
-    "opencode-antigravity-auth@2.1.2",
-    // Rewrites `tools.opencode.` to `tools["opencode"].` in the system prompt
-    // of google/antigravity-* requests (lib/antigravity-guard): Google answers
-    // a system prompt holding `tools.opencode.session.move`, which OpenCode's
-    // Code Mode prompt always does, with a fake 429 that the Antigravity
-    // plugin turns into 403 Forbidden. Drop it once upstream ships the fix:
-    // https://github.com/NoeFabris/opencode-antigravity-auth/pull/623
-    // Also stops retries on Google's refusals (403, ToS suspension, bare 429):
-    // retry loops on the fake 429 got Antigravity accounts suspended.
-    "./lib/antigravity-guard",
     // Usage limits in the TUI and /quota. Reads the Anthropic login above;
     // opencode-quota/settings.jsonc keeps it off Claude Code's Keychain.
     // Pinned: lib/fallback-steps and Hermes' funding board read its export
@@ -102,11 +83,10 @@
     { "package": "@craftsamo/google-tools@0.2.0", "options": { "toolsets": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"], "language": "ja" } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
-    // reports its window spent, its credit lane is known empty or its
-    // Antigravity group is below the reserve, and while a limit holds the
-    // window it shares with another step; an empty lane, a refused lane key
-    // and Antigravity's quota protection are limits. Outside auto-discovery's
-    // plugins/ directory.
+    // reports its window spent or its credit lane is known empty, and while
+    // a limit holds the window it shares with another step; an empty lane and
+    // a refused lane key are limits. Outside auto-discovery's plugins/
+    // directory.
     {
       "package": "./lib/fallback-steps",
       "options": {
@@ -3011,21 +2991,11 @@
     },
     // Google tools (@craftsamo/google-tools): reads never ask; every write
     // asserts its tool ID, so it asks here. Read-only agents deny the writes,
-    // and Hermes' run rulesets deny the whole action. The google_search deny
-    // below stays last so it still wins.
+    // and Hermes' run rulesets deny the whole action.
     {
       "action": "google_*",
       "resource": "*",
       "effect": "ask"
-    },
-    // Google Search from opencode-antigravity-auth. Every session gets it,
-    // whatever its model, and it spends the Antigravity login: Antigravity
-    // is used only where a google/antigravity-* model is picked by hand or
-    // named by a route.
-    {
-      "action": "google_search",
-      "resource": "*",
-      "effect": "deny"
     },
   ],
   // Hard denies that no agent rule, saved "Allow always" or project config can
