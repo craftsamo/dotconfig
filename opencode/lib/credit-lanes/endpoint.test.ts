@@ -196,16 +196,16 @@ describe("handler", () => {
     let routeRuns = 0
     const { handler, tick } = make({
       tokenFor: (provider: string) =>
-        provider === "google-antigravity" ? "ag-token" : undefined,
+        provider === "example-route" ? "route-token" : undefined,
       routes: {
-        "google-antigravity": async () => {
+        "example-route": async () => {
           routeRuns++
           return {
             version: "quota-v1" as const,
             entries: [
               {
                 kind: "percent" as const,
-                name: "Gemini Pro",
+                name: "Example",
                 resultType: "quota" as const,
                 percentRemaining: 80,
                 label: "Pro:",
@@ -217,19 +217,19 @@ describe("handler", () => {
       },
     })
     expect(
-      (await handler("GET", "/google-antigravity", undefined)).status,
+      (await handler("GET", "/example-route", undefined)).status,
     ).toBe(401)
     const first = await handler(
       "GET",
-      "/google-antigravity",
-      "Bearer ag-token",
+      "/example-route",
+      "Bearer route-token",
     )
     expect(first.status).toBe(200)
-    expect((first.body as any).entries[0].name).toBe("Gemini Pro")
-    await handler("GET", "/google-antigravity", "Bearer ag-token")
+    expect((first.body as any).entries[0].name).toBe("Example")
+    await handler("GET", "/example-route", "Bearer route-token")
     expect(routeRuns).toBe(1)
     tick(CACHE_MS + 1)
-    await handler("GET", "/google-antigravity", "Bearer ag-token")
+    await handler("GET", "/example-route", "Bearer route-token")
     expect(routeRuns).toBe(2)
   })
 })
