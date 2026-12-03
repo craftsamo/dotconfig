@@ -15,19 +15,18 @@ link. Installed from the `anomalyco/tap/opencode-v2` formula (see the
 
 ## User-managed content
 
-| Path               | Purpose                                                 |
-| ------------------ | ------------------------------------------------------- |
-| `opencode.jsonc`   | main configuration (models, permissions, MCP, ...)      |
-| `cli.json`         | terminal UI preferences (theme, keybinds, session view) |
-| `AGENTS.md`        | global instructions, loaded into every session          |
-| `agents/`          | custom agents / subagents (`*.md`)                      |
-| `commands/`        | custom slash commands (`*.md`)                          |
-| `plugins/`         | local plugins (`*.ts`), auto-discovered                 |
-| `lib/`             | code imported by plugins (not scanned by OpenCode)      |
-| `skills/`          | opencode-only skills (`<name>/SKILL.md`)                |
-| `package.json`     | plugin dependencies, installed by `install.sh --deps`   |
-| `opencode-quota/`  | quota plugin settings (`settings.jsonc`)                |
-| `antigravity.json` | Antigravity plugin settings (updater off, one account)  |
+| Path              | Purpose                                                 |
+| ----------------- | ------------------------------------------------------- |
+| `opencode.jsonc`  | main configuration (models, permissions, MCP, ...)      |
+| `cli.json`        | terminal UI preferences (theme, keybinds, session view) |
+| `AGENTS.md`       | global instructions, loaded into every session          |
+| `agents/`         | custom agents / subagents (`*.md`)                      |
+| `commands/`       | custom slash commands (`*.md`)                          |
+| `plugins/`        | local plugins (`*.ts`), auto-discovered                 |
+| `lib/`            | code imported by plugins (not scanned by OpenCode)      |
+| `skills/`         | opencode-only skills (`<name>/SKILL.md`)                |
+| `package.json`    | plugin dependencies, installed by `install.sh --deps`   |
+| `opencode-quota/` | quota plugin settings (`settings.jsonc`)                |
 
 A fresh clone needs `./install.sh --deps` once: OpenCode 2 does not install
 config-directory dependencies, and without `node_modules/zod` the custom-tools
@@ -341,35 +340,18 @@ model is the one the agent's own file names; a test keeps the two in step.
 `limited` event. A step is refused while:
 
 - its login has no approved OAuth login (Claude Pro/Max, a ChatGPT login, the
-  xAI device login or the Antigravity login);
+  xAI device login);
 - Quota reports its login's window exhausted (fresh, or until the reset an
   empty window gave). Missing or stale data is no reason to pass a login over;
-- its credit lane is known empty (below), or its Antigravity group is no more
-  than the reserve above empty;
+- its credit lane is known empty (below);
 - a limit holds its window. The package cools down only the model that hit
   a limit, but a window is shared: the Claude login (every Claude model),
-  a credit lane (every model of it), a subscription provider's
-  login, or an Antigravity group. The hold is in memory and lasts for the end
-  the limit gave.
+  a credit lane (every model of it), or a subscription provider's
+  login. The hold is in memory and lasts for the end the limit gave.
 
-It takes three more errors for a limit, which the package's own rule misses: a
-lane's empty balance, a lane's refused key, and Antigravity's quota protection
-("Quota protection: …" or "All N account(s) rate-limited …", held for the wait
-it gives, an hour at most). What the plugin keeps (a lane's tries and
-refusals) is in `~/.local/state/opencode/fallback-steps.json`.
-Google's refusal of an Antigravity request (403, a bare 429, or a ToS
-suspension, which `lib/antigravity-guard` also keeps from being retried) is a
-limit too, held for an hour, or a day for a suspension.
-
-A Google Antigravity step (`google/antigravity-*`, "Accounts" below) is
-weighed by its model's quota group (Gemini Pro, Gemini Flash or Claude) as
-Quota's custom provider reports it: a group with no more left than the plugin
-keeps back (100 less its `soft_quota_threshold_percent` in
-`antigravity.json`, 10% by default) is spent, since the plugin would refuse it.
-A model in no group (`antigravity-gpt-oss-*`) is a step the plugin cannot read,
-and is not refused. The reserve is read from the user config the plugin reads
-(`OPENCODE_CONFIG_DIR`, else `~/.config/opencode`), not a project's own
-`.opencode/antigravity.json`.
+It takes two more errors for a limit, which the package's own rule misses: a
+lane's empty balance and a lane's refused key. What the plugin keeps (a lane's
+tries and refusals) is in `~/.local/state/opencode/fallback-steps.json`.
 
 Missing, stale or unreadable data keeps a step, not a quota error. No
 independent balance/entitlement check is performed. Variants and permissions
@@ -378,22 +360,19 @@ are unchanged.
 | Role                               | Steps, in order                                                                    |
 | ---------------------------------- | ---------------------------------------------------------------------------------- |
 | explore-max                        | claude-opus-5-5 xhigh → gpt-6.2-sol xhigh                                          |
-| explore-high                       | claude-sonnet-5-5 high → gpt-6.2-sol high → hydrogen high                          |
-| explore-medium                     | hydrogen high → claude-sonnet-5-5 medium → gpt-6.2-sol medium                      |
+| explore-high                       | claude-sonnet-5-5 high → gpt-6.2-sol high                                          |
+| explore-medium                     | claude-sonnet-5-5 medium → gpt-6.2-sol medium                                      |
 | reviewer                           | gpt-6.2-sol medium → claude-sonnet-5-5 medium                                      |
-| worker, refactorer                 | claude-sonnet-5-5 medium → gpt-6.2-sol medium → hydrogen high                      |
-| worker-deep                        | claude-sonnet-5-5 high → gpt-6.2-sol high → hydrogen high                          |
+| worker, refactorer                 | claude-sonnet-5-5 medium → gpt-6.2-sol medium                                      |
+| worker-deep                        | claude-sonnet-5-5 high → gpt-6.2-sol high                                          |
 | explore-spark                      | claude-haiku-5-5 low → gpt-6-luna-fast low                                         |
 | explore-small, verifier            | claude-haiku-5-5 low → gpt-6-luna low                                              |
 | debugger, reviewer-deep            | claude-opus-5-5 high → gpt-6.2-sol high                                            |
-| searcher-deep                      | grok-4.7 medium → hydrogen high → claude-sonnet-5-5 medium                         |
-| searcher                           | hydrogen medium → grok-4.7 low → claude-haiku-5-5 low                              |
+| searcher-deep                      | grok-4.7 medium → claude-sonnet-5-5 medium                                         |
+| searcher                           | grok-4.7 low → claude-haiku-5-5 low                                                |
 | build, plan, debug, design, review | claude-opus-5-5 (active login) → the lanes; no variant, so a session keeps its own |
 
-"hydrogen" is Gemini 4 Hydrogen on Antigravity, whose efforts are models of their
-own (`antigravity-gemini-4-hydrogen-low`, `-medium`, `-high`); the pinned
-Antigravity plugin routes it through the Gemini Pro quota group, not Gemini
-Flash. Native model IDs are explicit: `gpt-6.2-sol`, `gpt-6-luna`,
+Native model IDs are explicit: `gpt-6.2-sol`, `gpt-6-luna`,
 `gpt-6-luna-fast`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`
 and `grok-4.7`. The paid lanes (Team, Main) close every route in the table as
 the very last stops, on the route's Claude model; the searchers have no lane.
@@ -401,29 +380,23 @@ the very last stops, on the route's Claude model; the searchers have no lane.
 Each login leads the work that fits it:
 
 - **The active Claude login** leads what is long or hard and takes most of
-  the volume: Sonnet for the worker, the refactorer, worker-deep and
-  explore-high, Opus for the debugger, the deep reviewer and explore-max,
-  Haiku for the short lookups and the verifier. worker and worker-deep run the
-  same model at different efforts.
-- **Gemini 4 Hydrogen** reads: it leads explore-medium and the searcher, and
-  backs up explore-high, the workers, the refactorer and the deep searcher.
-  It runs at high effort (medium for the searcher): at low and medium it took
-  more steps and several times the tokens of Sonnet or Sol in the same roles.
+  the volume: Sonnet for the worker, the refactorer, worker-deep,
+  explore-high and explore-medium, Opus for the debugger, the deep reviewer
+  and explore-max, Haiku for the short lookups and the verifier. worker and
+  worker-deep run the same model at different efforts.
 - **The ChatGPT window** leads the reviewer, so that a second model family
   reads what Claude wrote, and backs up the rest but the searchers: Sol behind
   the work Sonnet or Opus leads, Luna behind the lookups. Its fast mode (the
   `-fast` models, priority processing of the same model at 2.5x the included
   usage) is kept for explore-spark's backup step alone, a short lookup the
   parent waits for.
-- **Grok** leads the deep searcher, the work that fits the xAI subscription's
-  weekly pool, which `x_search` draws on too, and backs up the searcher.
+- **Grok** leads both searchers, the work that fits the xAI subscription's
+  weekly pool, which `x_search` draws on too.
 
-Claude on Antigravity (`antigravity-claude-*`) is no step: the login's model
-list has no Claude 5.5, and a step OpenCode does not list is never usable.
 There is no
 free-tier, API-key or environment-variable escalation; a subscription step
 must run on an approved native OAuth account (Claude Max, a ChatGPT login,
-the xAI device login, or the Antigravity login). Neither plugin buys
+or the xAI device login). Neither plugin buys
 credits, enables auto-purchase, or changes account settings or logins.
 
 The primary agents (build, plan, debug, design, review) run Opus: a session
@@ -790,46 +763,9 @@ session picked onto one is off its route.
   when set (metered). Quota shows the pool in the footer and `/quota`
   (`enabledProviders` includes `xai`), and the launch selector reads its
   weekly row like the other subscriptions.
-- **Google Antigravity** (Gemini and Claude on an Antigravity plan): the
-  `opencode-antigravity-auth` plugin's Google OAuth login,
-  `opencode auth login google`, choosing "Google OAuth (Antigravity)". After
-  approving, the browser lands on a `localhost:51121` page that does not
-  load; paste that page's full address into the prompt (the code alone lacks
-  the state). Its models are `google/antigravity-*`. The plugin lists what
-  the account's plan serves (cached for an hour), but reads that list only
-  when it starts with a saved account; until then the picker shows a short
-  fixed list that may name models the plan does not offer, so run
-  `opencode reload` after the first login. They are picked by hand, or by a
-  specialist route that names them ("Model fallback for agents"), and the
-  plugin's `google_search` tool is denied for every agent, since it would
-  spend the same login from any model. Google's Antigravity terms forbid
-  third-party clients, and Google has banned accounts for it (Antigravity,
-  Gemini CLI and Code Assist together; a second strike is permanent), so log
-  in with an account you can afford to lose. Besides the OpenCode
-  credential, the plugin keeps its account pool, refresh tokens included, in
-  `antigravity-accounts.json` beside the links in `~/.config/opencode` (never
-  in this repo; `.gitignore` covers it anyway); back it up before moving
-  machines. `/antigravity` (`/ag`) manages the accounts and shows their quota
-  and reset times, but the pinned version fails there with "Expected JSON
-  value" while an account has no saved quota, which a new account never
-  has. OpenCode Quota's built-in `google-agy` provider reads another
-  plugin's login, so `plugins/credit-lanes.ts` (`lib/credit-lanes/antigravity.ts`)
-  also serves `/google-antigravity` on the same `127.0.0.1:47631` loopback
-  endpoint: it resolves the `google` Antigravity OAuth connection, queries
-  `fetchAvailableModels`, and reports the `Gemini Pro`, `Gemini Flash` and
-  `Claude` pools to `providers.custom` in `opencode-quota/settings.jsonc`
-  (`ANTIGRAVITY_QUOTA_TOKEN` is set in-process by `plugins/credit-lanes.ts`;
-  never set `providers.google.settings.apiKey`, which would switch the
-  `google` integration off OAuth). When Google answers 403
-  "Verify your account" (`VALIDATION_REQUIRED`), the plugin disables the account:
-  complete Google's check in a browser signed in to it, then log in again,
-  which enables it. `antigravity.json` turns off the plugin's self-update,
-  which would otherwise rewrite the pinned version in a V1 config. In its V1
-  login menu, never choose "Configure models in opencode.json": it rewrites
-  `opencode.jsonc` through the link as plain JSON, dropping every comment.
-  The first start after a version bump installs the package (about ten
-  seconds), and a CLI command run meanwhile can fail with "Location plugins
-  did not finish activating"; run it again.
+- **Google Antigravity** is not connected: Google's terms forbid reaching it
+  through a third-party client and suspend accounts that do. Use Google's own
+  app or the `agy` CLI instead.
 
 `opencode auth list` shows the stored logins; `opencode auth switch` picks
 another one. Credentials live in OpenCode's database, not in `auth.json`.
