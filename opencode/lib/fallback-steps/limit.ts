@@ -2,25 +2,14 @@ import type {
   StepsLimitInput,
   StepsLimitOutput,
 } from "@craftsamo/opencode-model-fallback/rpc"
-import { antigravityRefusal } from "../antigravity-guard/refusal"
 import type { EmptyLanes } from "./empty-lanes"
-import {
-  antigravityLimit,
-  classify,
-  type RetryError,
-} from "./lanes"
-import { ANTIGRAVITY_PROVIDER } from "./policy"
+import { classify, type RetryError } from "./lanes"
 import type { StepsDeps } from "./deps"
 import { parseStep } from "./step"
 
 // A lane whose key was refused is passed over this long; the package cools an
 // empty one for its own `cooldown_ms`.
 export const KEY_REFUSED_WAIT_MS = 15 * 60_000
-// Antigravity states how long its quota is protected; never pass it over
-// longer than this, or for this long when it states none.
-export const ANTIGRAVITY_MAX_WAIT_MS = 60 * 60_000
-/** A ToS suspension needs an appeal; do not keep knocking. */
-export const ANTIGRAVITY_TOS_WAIT_MS = 24 * 60 * 60_000
 // Requests in flight report an empty balance together: one checkpoint a
 // minute per lane.
 const CHECKPOINT_EVERY_MS = 60_000
@@ -30,7 +19,7 @@ const NO_LIMIT: StepsLimitOutput = { limit: false }
 /**
  * The package's own rule takes a quota error or a long rate limit for a
  * limit. What it asks here is the rest: a lane's empty balance or refused
- * key, and Antigravity's request refusals or quota protection of a spent group.
+ * key.
  */
 export function createLimit(state: {
   deps: StepsDeps
@@ -79,37 +68,6 @@ export function createLimit(state: {
             wait_ms: KEY_REFUSED_WAIT_MS,
             reason: "its key was refused",
           }
-        return NO_LIMIT
-      }
-      if (model.providerID === ANTIGRAVITY_PROVIDER) {
-        const refusal = antigravityRefusal({
-          type: error.type,
-          status: error.status,
-          message: error.message,
-          body: error.body,
-        })
-        if (refusal === "tos")
-          return {
-            limit: true,
-            wait_ms: ANTIGRAVITY_TOS_WAIT_MS,
-            reason: "Antigravity suspended the account (Terms of Service)",
-          }
-        if (refusal === "refused")
-          return {
-            limit: true,
-            wait_ms: ANTIGRAVITY_MAX_WAIT_MS,
-            reason: "Antigravity refused the request",
-          }
-        const wait = antigravityLimit(failure)
-        if (wait === null) return NO_LIMIT
-        return {
-          limit: true,
-          wait_ms: Math.min(
-            wait ?? ANTIGRAVITY_MAX_WAIT_MS,
-            ANTIGRAVITY_MAX_WAIT_MS,
-          ),
-          reason: "Antigravity quota protection",
-        }
       }
       return NO_LIMIT
     } catch {

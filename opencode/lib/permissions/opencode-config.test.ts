@@ -555,12 +555,7 @@ describe("agent rules over a project's catch-all", () => {
     expect(decide("plan", "skill", "google-youtube")).toBe("allow")
   })
 
-  test("google_search stays denied for build and plan, whatever the google_* rules do", () => {
-    expect(decide("build", "google_search", "*")).toBe("deny")
-    expect(decide("plan", "google_search", "*")).toBe("deny")
-  })
-
-  test("read-only primaries read Google but never change it, and google_search stays denied", async () => {
+  test("read-only primaries read Google but never change it", async () => {
     for (const agent of ["design", "review", "debug"]) {
       const text = await Bun.file(join(import.meta.dir, `../../agents/${agent}.md`)).text()
       const own = (Bun.YAML.parse(text.split("---")[1]) as { permissions: Rule[] }).permissions
@@ -573,7 +568,6 @@ describe("agent rules over a project's catch-all", () => {
         expect([agent, tool, effect(tool)]).toEqual([agent, tool, "allow"])
       for (const tool of googleWrites)
         expect([agent, tool, effect(tool)]).toEqual([agent, tool, "deny"])
-      expect([agent, "google_search", effect("google_search")]).toEqual([agent, "google_search", "deny"])
     }
   })
 
