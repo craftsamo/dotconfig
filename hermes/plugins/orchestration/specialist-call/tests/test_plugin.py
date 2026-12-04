@@ -829,7 +829,10 @@ def test_profile_configuration_and_plugin_api():
             assert platforms["a2a"] == [
                 tool for tool in platforms["cli"]
                 if tool not in {"media_inspect", "screen_listen", "workspace_registry", "hyperliquid_access",
-                                "stripe_access", "session_search", "opencode"}
+                                "stripe_access", "session_search",
+                                "opencode-tools-service", "opencode-tools-run", "opencode-tools-request",
+                                "opencode-tools-instruction", "opencode-tools-worktree",
+                                "opencode-tools-history"}
             ]
             assert "workspace_registry" not in platforms["a2a"]
         for tools in [config["toolsets"], *platforms.values()]:
@@ -1668,7 +1671,8 @@ def test_handoff_states_the_turn_budget():
     assert "(~1 min from now)" in p._handoff({**base, "deadline": time.time() + 65}, "hello")
     assert "RECONCILE-ONLY" not in timed
     limited = p._handoff({**base, "deadline": time.time() + 65, "turn_kind": "reconcile"}, "hello")
-    assert "Turn kind: RECONCILE-ONLY" in limited and "No opencode_run_<role> tool" in limited
+    assert "Turn kind: RECONCILE-ONLY" in limited and "No other opencode_* write" in limited
+    assert "opencode_run_interrupt" in limited
 
 
 @pytest.mark.parametrize("target", sorted(set().union(*p.TARGETS.values())))

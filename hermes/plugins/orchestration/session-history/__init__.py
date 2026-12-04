@@ -46,7 +46,7 @@ DESCRIPTION = (
     "last N local days ending today, or from/to as YYYY-MM-DD (local midnight of timezone) or ISO 8601. "
     "Titles and costs only with include_title / include_cost; message content never. Every result states "
     "its source (api = Hermes' session store, db = direct read), status and diagnostics. For OpenCode's own "
-    "sessions use opencode_history.")
+    "sessions use opencode_history_read.")
 
 PROPERTIES = {
     "action": {"type": "string", "enum": list(reader.ACTIONS)},
