@@ -2,9 +2,9 @@
 
 Rules for whoever edits this subtree: OpenCode, usually started by the person.
 The Assistant may drive it here too, but only in a
-task worktree (`opencode_session workspace`): the plugin refuses a write run in
-the live checkout (`~/ghq/github.com/craftsamo/dotconfig`, which `~/.config`
-links into). Hermes reads `~/.hermes/` (real directories holding links into
+task worktree (the one `opencode_worktree_enter` makes): opencode-tools refuses
+a write run in `~/ghq` (`protected_dirs`), the live checkout
+(`~/ghq/github.com/craftsamo/dotconfig`, which `~/.config` links into) included. Hermes reads `~/.hermes/` (real directories holding links into
 this repo), never `~/.config`, and never loads this file, `README.md` or `docs/`;
 a profile sees only its `config.yaml` (`agent.system_prompt`), `SOUL.md` and
 skills.
@@ -240,7 +240,7 @@ skills.
   keep it that way. `RESTART_WAIT` only bounds the launcher, and its expiry is
   reported as not a failure (the restart stays pending inside the gateway).
 - Changes to code that runs inside the gateway need a gateway restart: every
-  plugin a resident turn calls, the OpenCode plugin and the Assistant-side
+  plugin a resident turn calls, the opencode-tools plugin and its guard and the Assistant-side
   `specialist_call` kind validation included, since resident turns run in the
   gateway and a plugin's modules load once per process. Runner and handoff
   script changes apply on the next resident turn
@@ -437,42 +437,46 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
 
 ## OpenCode integration
 
-Contract: [docs/opencode.md](docs/opencode.md). When editing
-`plugins/orchestration/opencode`, keep these (each fails silently otherwise):
+Contract: [docs/opencode-tools.md](docs/opencode-tools.md). The Assistant drives
+OpenCode through the third-party `opencode-tools` plugin; this repo holds its
+settings, `guards/opencode-tools-guard` and the Assistant's engineering
+entries. Keep these (each fails silently otherwise):
 
-- **No run record.** The owner binding lives in the session's `metadata.hermes`;
-  a run's state is read from the service (the turn's `idle` message carries its
-  outcome). A state file, watcher or stored PID would become a second source of
-  truth that disagrees with the service. The per-worktree lock only serializes
-  starts, `workspace` and `cleanup`. No deadline is enforced on purpose (a run outlives Hermes). A Phase's
-  `progress.md` in the output directory is the run's own file: the plugin only
-  reads it, and a notifier holds its baseline in memory, never on disk.
-- **Roles are configuration, not code.** Names, agents, policies and models come
-  from `opencode.roles` (`DEFAULT_ROLES` is only the fallback); code keys on the
-  policy (`read-only` / `write`), never on a role or agent name.
-- **The session ruleset owns each run's constraints.** Subagent sessions copy it,
-  and the caller can approve a request only `once` — a session-wide allow would
-  reopen what an explore or reviewer subagent denies itself. The one exception
-  is a `write` run's `edit *` in its worktree, ordered before every edit deny so
-  the config, skill and secret denies still win (a test enforces both). The
-  `opencode.read_roots` allows (`external_directory` under the source checkouts)
-  go to read-only runs only: the same action gates a shell's working directory
-  and a write run's outside edits, so in a write run they would let it change
-  the live checkout unasked. A read root never holds the home directory, where
-  credentials live. Anything the caller must never approve is a `deny`, not an
-  `ask`: a push leaves the machine only through `git_push_send`, which the
-  caller checks against the `git_push_read` preview, so every shell push
-  (`gh stack push|submit|sync` too) is denied and never re-opened as an ask.
-- **Reach OpenCode only through `api.py`** (`opencode api`, output to files,
-  minimal environment): a piped reply is cut off at a buffer boundary with exit
-  status zero, `--param` silently drops query parameters (queries go in the
+- **The run's constraints are `plugins.entries.opencode-tools.settings`.**
+  `rules` come after the agent's own and reach every subagent, last match
+  wins: add denies, and reopen only named reads after a deny of the whole
+  action. An `allow` or `ask` that overlaps a person's own deny turns it into
+  something the Assistant can approve. Anything the Assistant must never
+  approve is a deny or a `never_approve` pattern, never an ask. Each policy
+  holds at most 100 rules (the package refuses more, and no tool registers);
+  `test_opencode_tools_settings.py` pins the decisions that matter
+  ([decision](docs/decisions/opencode-tools-plugin.md)).
+- **A write run never starts in a source checkout.** `protected_dirs` holds
+  `~/ghq`, the live dotconfig checkout included, where every change is live
+  at once; a build runs in the worktree `opencode_worktree_enter` makes under
+  `worktree_root`. A read root never holds the home directory, where
+  credentials live.
+- **A push leaves the machine only through `git_push_send`**, which the
+  Assistant checks against the `git_push_read` preview the run reported; the
+  package denies every shell push, and `rules` deny `gh stack push|submit|sync`.
+  The operating note's grant to push through that tool is what overrides the
+  package's own "do not push": keep the two together.
+- **A run never writes GitHub; the Assistant opens its PRs.** `rules` deny the
+  whole `github_*` action and reopen the named reads, and `never_approve` holds
+  `github_*`, so a request for one can only be rejected: a PR request carries
+  its whole body, and the package makes any request over 2000 characters
+  reject-only, so a run's `github_pr_create` would stall. The run reports each
+  PR's head, base, title and body; the Assistant opens the PRs, links a stack
+  and sets their metadata with its own github-tools tools
+  ([decision](docs/decisions/github-tools-plugin.md)).
+- **`session-history/opencode_api.py` reaches OpenCode only through
+  `opencode api`** (output to files, minimal environment): a piped reply is cut
+  off with exit status zero, `--param` drops query parameters (queries go in the
   path), and a service the command starts keeps its environment for every
-  session — never widen `ENV_NAMES` to a secret. Prefer stable routes over
-  `/api/experimental/*` (instructions entries are the one exception, with a
-  prompt fallback).
-- Keep caller/worktree/branch binding, completion from the turn's own idle
-  marker (not a session-level outcome or an exit code), and no automatic replay
-  after `unknown`.
+  session — never widen `ENV_NAMES` to a secret.
+- **Grants stay off and `unattended` unset**, and the plugin is enabled only
+  with its guard: the guard is what refuses a write where no person can answer
+  a card.
 - **Deadlines nest; keep them ordered.** `TURN_TIMEOUT` is identical in
   `profiles/assistant/scripts/resident-session.sh` and
   `plugins/orchestration/specialist-call`; every caller's tool deadline stays
@@ -481,10 +485,6 @@ Contract: [docs/opencode.md](docs/opencode.md). When editing
   polling — and plugin send deadlines stay under the Assistant's, or the generic
   deadline cuts them off before their own error. Values and why:
   [docs/profiles/specialist-calls.md "Completion and deadlines"](docs/profiles/specialist-calls.md).
-- **Live callers bind to their conversation route, not the session id.**
-  `_topic_owner` hashes profile home, platform, chat, thread, sender and session
-  key; dropping a field merges topics or senders, adding the session id loses
-  runs on `/new`.
 - **`cancelled` is the only early stop a specialist conversation resumes
   from**, and only because the owning runner saw its turn client exit 143 — the
   gateway's receipt confirmed the stop — and its group gone; never make
@@ -498,46 +498,9 @@ Contract: [docs/opencode.md](docs/opencode.md). When editing
 - **Per-turn resident values come from `plugins/_shared/turn_env.py` only.** It
   answers from the process environment only where the turn runs in the CLI
   process; reading `RESIDENT_*` from `os.environ` directly inside a gateway reads
-  the gateway's own, possibly stale, values.
-- **A run never writes GitHub on the caller's `once`.** The ruleset denies
-  the whole `github_*` action, reopens only
-  `github_*_read`, and asks only for a write run's `github_pr_edit`,
-  `github_pr_create` and `github_stack_link`; `opencode_request` refuses `once`
-  on any Issue or board write (`policy.github_write`), a PR create with
-  `project`/`fields` or a shell `gh issue …` included. Widening the asks or
-  approving one reopens card-less GitHub writes
-  ([decision](docs/decisions/github-tools-plugin.md)).
-- **The caller's own model is refused unless the role allows it
-  (`caller_model: allow`).** The `post_api_request` hook records the model the
-  caller last answered with, and `models.model_key` folds speed tiers and
-  snapshots: keep both, or a fallback or `-fast` alias slips past a role that
-  refuses ([docs/opencode.md "Models"](docs/opencode.md)).
-- **A write run never edits the live checkout.** `policy.branch` refuses it in
-  the checkout the plugin itself is loaded from (`policy.live_checkout`, the
-  plugin's own real path), because every change there is live at once; the
-  Assistant plans there read-only and builds in the worktree `workspace`
-  creates. Cutover stays a person's decision ("Candidates and cutover").
-- **A session may only work in the repository it was bound to.** An agent can
-  move any session with `session_move` (no permission asked), so
-  `metadata.hermes.repo` and the per-turn check in `_prepare` detect a stray
-  session at its next turn; the only sanctioned moves are
-  `opencode_session workspace` and its inverse `cleanup`. Never ask an OpenCode run to move itself, keep
-  the service's own worktree route unused and `git_worktree_add` and
-  `git_worktree_remove` denied in the
-  ruleset (`workspace` creates, binds and rolls back in one step). `workspace`
-  and `cleanup` create and remove worktrees only through the git-tools command
-  line, started with the minimal environment (`workspace.gh_env()`), never the
-  gateway's: the package passes git an allowlisted environment, so a
-  repository's hooks, which run on fetch, removal and branch deletion as for the
-  person's own command (as they already do in the run's commits), never see the
-  gateway's secrets. Never widen that environment, and never pass `GIT_CONFIG_*`
-  (the package drops it). The layout and the landed-branch proof are the
-  package's, shared with OpenCode's `git-tools.worktrees` strategy. `cleanup`
-  never forces a removal, and the package deletes the branch only once it has
-  landed (ancestry, or a merged same-repository PR whose head is its tip);
-  an unlanded branch is kept with the reason, and lower stack layers are left
-  alone. The rollback in `create` removes only what that call made, with
-  `_run`'s hook-free git.
+  the gateway's own, possibly stale, values. `opencode-tools-guard` reads
+  `RESIDENT_TURN_KIND` through it to keep a reconcile-only turn to reads and
+  interrupts.
 
 ## Candidates and cutover
 
@@ -610,7 +573,8 @@ Commands: [README "Commands"](README.md#commands).
   `guards/discord-tools-guard`, `guards/whatsapp-tools-guard`,
   `guards/github-tools-guard`, `guards/git-tools-guard`,
   `guards/cloudflare-tools-guard`, `guards/x-tools-guard`,
-  `guards/google-tools-guard`, `guards/writing-tools-guard`;
+  `guards/google-tools-guard`, `guards/writing-tools-guard`,
+  `guards/opencode-tools-guard`;
   decisions: [Signal](docs/decisions/signal-tools-plugin.md),
   [Telegram](docs/decisions/telegram-tools-plugin.md),
   [Discord](docs/decisions/discord-tools-plugin.md),
@@ -620,7 +584,8 @@ Commands: [README "Commands"](README.md#commands).
   [Cloudflare](docs/decisions/cloudflare-tools-plugin.md),
   [X](docs/decisions/x-tools-plugin.md),
   [Google](docs/decisions/google-tools-plugin.md),
-  [Writing](docs/decisions/writing-tools-plugin.md)).
+  [Writing](docs/decisions/writing-tools-plugin.md),
+  [OpenCode](docs/decisions/opencode-tools-plugin.md)).
   The one exception to a card is a
   write inside a mandate the user approved on a card of its own (Hyperliquid
   orders): it

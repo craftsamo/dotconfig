@@ -52,7 +52,6 @@ EXPECTED = {
     "workspace/workspace-drafts": {"inventory": {"assistant"}},
     "workspace/workspace-registry": {"manage": {"assistant"}},
     "inspection/screen-listen": {"listen": {"assistant"}, "attend-discord": {"assistant"}},
-    "orchestration/opencode": {"brief": {"assistant"}, "drive": {"assistant"}, "answer": {"assistant"}},
 }
 
 

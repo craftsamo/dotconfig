@@ -35,11 +35,11 @@ go, so do not ask first and then raise the card.
 
 - **Code is not Chat's.** Investigating why code fails, fixing a failing
   test, or implementing anything is engineering: promote it through Plan →
-  Execute, where an OpenCode build run changes the code and opens its PR. A
-  red run you only read and explain stays here.
-- **Opening a pull request yourself** (`github_pr_create`) only for a branch that is
-  already pushed and that the user names; a branch a build run made gets its
-  PR from that run.
+  Execute, where an OpenCode build run changes the code and pushes its branch
+  and you open its PR. A red run you only read and explain stays here.
+- **Opening a pull request yourself** (`github_pr_create`) in Chat only for a
+  branch that is already pushed and that the user names; a branch a build run
+  made gets its PR in Execute, from what the run reported.
 - **Tracking a job's work** on a board belongs to the engineering pipeline
   (its GitHub operations); a single draft or issue the user asks for stays
   here. A bug report to someone else's repository is one issue there, in its

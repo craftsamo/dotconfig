@@ -76,18 +76,18 @@ needed. Gateway up adds cron for fire-and-forget work; gateway down,
 Each role's detail is in its doc under [`profiles/`](./profiles/); `terminal.cwd`
 is `.` (launch / task workspace) except the assistant's `~/Workspaces`.
 
-| Profile           | Role                                                                                                                                    | Front door           | Gateway               |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------- |
-| **default**       | CLI front door — assistant's CLI counterpart (neutral persona); hosts the multiplex gateway                                             | CLI                  | host                  |
-| **assistant**     | primary: messaging front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode.md](./opencode.md))            | Telegram + Discord   | served                |
-| **researcher**    | depth modes investigate / compare / verify / advise; serves assistant/creator/marketer, cards refused                                   | — (A2A receive-only) | served (a2a :9906)    |
-| **searcher**      | retrieval modes lookup / sweep / hunt; resident sessions only, cards refused                                                            | — (specialist)       | served (no platforms) |
-| **creator**       | the Assistant's creative advisor: directions and located revisions; never produces or commissions ([creator.md](./profiles/creator.md)) | — (Assistant only)   | served (a2a :9903)    |
-| **image-creator** | still-image hands: runs one `<subject>/<verb>` leaf from a filled form; answers only the Assistant                                      | — (A2A receive-only) | served (a2a :9907)    |
-| **video-creator** | video hands: runs video leaves from approved forms; answers only the Assistant                                                          | — (A2A receive-only) | served (a2a :9908)    |
-| **audio-creator** | audio hands: speech, sfx, music (instrumental only) and mix (finished sources, never synthesis); no claims of listening                 | — (A2A receive-only) | served (a2a :9909)    |
-| **writer**        | reader-facing prose and producer-facing scripts from released units; draft-only, never publishes; serves the assistant                  | — (A2A receive-only) | served (a2a :9905)    |
-| **marketer**      | strategy advisor, read-only toward every service; clients execute ([marketer.md](./profiles/marketer.md))                               | CLI + Assistant      | served (a2a :9904)    |
+| Profile           | Role                                                                                                                                     | Front door           | Gateway               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------- |
+| **default**       | CLI front door — assistant's CLI counterpart (neutral persona); hosts the multiplex gateway                                              | CLI                  | host                  |
+| **assistant**     | primary: messaging front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode-tools.md](./opencode-tools.md)) | Telegram + Discord   | served                |
+| **researcher**    | depth modes investigate / compare / verify / advise; serves assistant/creator/marketer, cards refused                                    | — (A2A receive-only) | served (a2a :9906)    |
+| **searcher**      | retrieval modes lookup / sweep / hunt; resident sessions only, cards refused                                                             | — (specialist)       | served (no platforms) |
+| **creator**       | the Assistant's creative advisor: directions and located revisions; never produces or commissions ([creator.md](./profiles/creator.md))  | — (Assistant only)   | served (a2a :9903)    |
+| **image-creator** | still-image hands: runs one `<subject>/<verb>` leaf from a filled form; answers only the Assistant                                       | — (A2A receive-only) | served (a2a :9907)    |
+| **video-creator** | video hands: runs video leaves from approved forms; answers only the Assistant                                                           | — (A2A receive-only) | served (a2a :9908)    |
+| **audio-creator** | audio hands: speech, sfx, music (instrumental only) and mix (finished sources, never synthesis); no claims of listening                  | — (A2A receive-only) | served (a2a :9909)    |
+| **writer**        | reader-facing prose and producer-facing scripts from released units; draft-only, never publishes; serves the assistant                   | — (A2A receive-only) | served (a2a :9905)    |
+| **marketer**      | strategy advisor, read-only toward every service; clients execute ([marketer.md](./profiles/marketer.md))                                | CLI + Assistant      | served (a2a :9904)    |
 
 ### Toolsets
 
@@ -126,7 +126,7 @@ the domain's checks.
 
 Assistant coordinates cross-specialist outcomes as a Client. OpenCode plan runs
 own code-grounded technical proposals and sequencing, which the Assistant agrees
-with the user ([opencode.md](./opencode.md)); Client approval chooses scope and
+with the user ([opencode-tools.md](./opencode-tools.md)); Client approval chooses scope and
 important tradeoffs. A repository job's plan lives on GitHub (a parent issue
 and its execution units, or one issue) unless the Client excludes the job;
 the Assistant writes them through [github-tools](./github-tools.md) and

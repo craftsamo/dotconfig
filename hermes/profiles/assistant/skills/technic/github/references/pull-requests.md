@@ -7,9 +7,10 @@ user expects on top of them. The method and message of a merge are
 
 ## Who does what
 
-- **Who opens one.** For an engineering job the build run opens its PR. Open
-  one yourself (`github_pr_create`) only when the user asks, for a branch that
-  is already pushed, with the commit that was pushed as `head_sha`.
+- **Who opens one.** You do, with `github_pr_create` and the commit that was
+  pushed as `head_sha`: for an engineering job from the head, base, title and
+  body the build run reported before its push (the unit's approval covers
+  it), otherwise only when the user asks, for a branch that is already pushed.
 - **Read before writing.** `github_pr_read` `view` right before any change:
   the state, the head commit, the checks, the reviews and what a merge closes
   are what the user decides on.

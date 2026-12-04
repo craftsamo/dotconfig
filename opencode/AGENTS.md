@@ -41,7 +41,7 @@ Create a task worktree with the package's `git_worktree_add`, not
 The move applies at a safe boundary, so do the destination work in a later
 call. Do not move the session to aim a subagent at a worktree; pass that
 path to the worker instead. Rename the current session once, when its title
-is still generic. A run Hermes commissions (its operating note opens "Hermes
+is still generic. A run Hermes commissions (its operating note contains "Hermes
 is the client commissioning this work") never creates, moves to or removes a
 worktree, since Hermes places its session and tidies the worktree after the
 merge, and does on GitHub only what that note grants: where a skill says to
@@ -93,9 +93,7 @@ list back: after a compaction, rebuild it from the conversation and send it
 whole again. Where `todowrite` is unavailable, keep the same list in the
 conversation instead. Never claim a list was registered without a
 successful call, and never create local TODO/plan files. Durable
-cross-session work belongs on GitHub Projects when asked. A Hermes-driven
-run whose operating note names a `progress.md` keeps its steps there as that
-note says, instead of in `todowrite`: Hermes reads that file, not the list.
+cross-session work belongs on GitHub Projects when asked.
 
 Ask the user to switch to Build; never switch automatically or start
 executing while still in Plan. Build executes phases in order, delegates per

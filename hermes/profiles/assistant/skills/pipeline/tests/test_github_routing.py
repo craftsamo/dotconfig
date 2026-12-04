@@ -54,7 +54,8 @@ class GithubRouting(unittest.TestCase):
                      'skill_view(name="github", file_path="references/repository.md")', MERGE,
                      'skill_view(name="github", file_path="references/history-repair.md")'):
             self.assertIn(name, ops)
-        self.assertIn("never for a branch a build run made", ops)
+        self.assertIn("A build's PRs and the native stack | You, through `github_pr_create` and "
+                      "`github_stack_link`", ops)
 
     def test_chat_routes_git_requests_to_the_skills(self):
         kernel = flat(ROOT / "chat/SKILL.md")
@@ -63,7 +64,7 @@ class GithubRouting(unittest.TestCase):
         for name in ("repo", "worktree"):
             self.assertIn(f'skill_view(name="git-tools:{name}")', reference)
         for name in ("`git_repo_read`", "`git_worktree_read`", "`git_worktree_remove`",
-                     "`opencode_session cleanup`", "`git pull --ff-only`"):
+                     "`opencode_worktree_leave`", "`git pull --ff-only`"):
             self.assertIn(name, reference)
         self.assertIn("Commits, rebases and pushes on target repositories are OpenCode's", reference)
 
@@ -87,8 +88,10 @@ class GithubRouting(unittest.TestCase):
         prompt = flat(PUBLIC_ROOT / "hermes/profiles/assistant/config.example.yaml")
         self.assertIn("pull request changes, merges, releases and CI re-runs are yours", prompt)
         self.assertIn("never a gh write in the terminal", prompt)
-        opencode = flat(PUBLIC_ROOT / "hermes/plugins/orchestration/opencode/skills/drive/SKILL.md")
-        self.assertIn("never passes `issue_approval`", opencode)
+        ops = flat(ROOT / "engineering/execute/references/github-ops.md")
+        self.assertIn("every `github_*` request of a run is reject-only and denied by its rules", ops)
+        chat = flat(ROOT / "chat/references/github.md")
+        self.assertIn("a branch a build run made gets its PR in Execute, from what the run reported", chat)
 
     def test_the_private_contract_says_the_same(self):
         prompt = flat(private_config())  # skipped without the paired private checkout

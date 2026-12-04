@@ -350,8 +350,9 @@ def _handoff(data, message):
     reconcile = ""
     if data.get("turn_kind") == "reconcile":
         reconcile = ("Turn kind: RECONCILE-ONLY. This conversation was interrupted earlier. Inspect the "
-                     "child runs you own (opencode_session status and diff, Git and remote effects), then "
-                     "opencode_session interrupt any that still run. No opencode_run_<role> tool, no file "
+                     "child runs you own (opencode_run_read get and changes, Git and remote effects), then "
+                     "opencode_run_interrupt any that still run. No other opencode_* write (no start, "
+                     "steer, fork or request reply), no file "
                      "edits, no commits, no push. Report each child's final state and stop.\n")
     resumed = ""
     after = data.get("after_cancel")
@@ -408,7 +409,8 @@ def _child_env(home, deadline=None, turn_kind=None):
     if deadline is not None:
         env["RESIDENT_DEADLINE"] = str(deadline)
     if turn_kind == "reconcile":
-        # Read by the opencode plugin: a reconcile turn may inspect and reconcile, never execute.
+        # Read by opencode-tools-guard, which refuses every opencode-tools write but an interrupt
+        # in such a turn: a reconcile turn may inspect and reconcile, never execute.
         env["RESIDENT_TURN_KIND"] = "reconcile"
     return env
 

@@ -3,7 +3,7 @@
 Everything here rewrites history or force-pushes, so none of it is the
 Assistant's to run. Each needs the user's explicit go for that repair, named
 in plain words (which branches or main, what changes, what the PR pages keep
-showing), then an OpenCode build run commissioned as `opencode:brief` says:
+showing), then an OpenCode build run commissioned as `opencode-tools:brief` says:
 the repair as an outcome, the conditions it must meet afterwards, what to
 hand back, and that nothing else changes (no merge, no retarget, no other
 branch). How it gets there, which commands and in what order, is the run's.
@@ -11,8 +11,8 @@ Read the result back yourself with `github_pr_read` `view` and a fetch of the
 clone before reporting it done.
 
 Two limits shape every brief. A build pushes only the task branch its
-worktree is on (with a lease) and a native stack's layers (through its
-publishing request), never main or any other branch. So commission a
+worktree is on (with a lease) and a native stack's layers (each push a
+request you approve against its preview), never main or any other branch. So commission a
 branch's repair from the session that built it, a chain's after it is linked
 into a native stack (below); main, or a branch no build session holds, ends
 with a verified result the user pushes, never a push of the run's. And every
@@ -91,11 +91,12 @@ locally carry no "Verified" mark.
 ## Linking a chain into a native stack
 
 Existing pull requests become one native stack, bottom to top on the trunk,
-without any branch moving or being pushed: commission that outcome, and ask
-back each branch's tip before and after (identical) and the stack's size and order. Then
-check `stack` on the top pull request with `github_pr_read` `view` (size, the
-trunk as base, the entry order). For layered work, ask for this from the first
-layer, each new pull request linked as it opens. A chain can also be linked
+without any branch moving or being pushed: you link them yourself with
+`github_stack_link` (no run is involved), after reading each branch's tip.
+Then check `stack` on the top pull request with `github_pr_read` `view` (size,
+the trunk as base, the entry order) and that every tip is unchanged. For
+layered work, link from the first layer, each new pull request as you open
+it. A chain can also be linked
 from GitHub's page, where an eligible pull request shows a banner; prefer
 that, or a link of existing pull requests, over starting a new stack on
 existing branches, which can rebase and force-push them.

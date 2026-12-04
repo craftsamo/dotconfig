@@ -33,10 +33,12 @@ Read only applicable detail references below.
 # Engineering - planning with OpenCode
 
 Before the first `opencode_*` call, load the tool mechanics unless their
-full bodies are already in the current context: `skill_view(name="opencode:brief")`
-for the message you send a run, `skill_view(name="opencode:drive")` for
-starting, reading and reporting runs, and `skill_view(name="opencode:answer")`
-when a run is waiting on you.
+full bodies are already in the current context: `skill_view(name="opencode-tools:brief")`
+for the message you send a run, `skill_view(name="opencode-tools:run")` for
+starting, following and reporting runs, `skill_view(name="opencode-tools:service")`
+for its readiness and models, `skill_view(name="opencode-tools:instruction")`
+where you set an entry, and `skill_view(name="opencode-tools:request")` when a
+run is waiting on you.
 
 ## Who owns what
 
@@ -55,7 +57,7 @@ in your own voice as the one who wants it. The user is never a third party
 in it: a settled decision reads as settled, its reason in your words, and
 the user's exact words stay in the log. A quote goes in only where the
 wording itself matters (wording that is specification, or what someone else
-said that the work is about, with its source), as `opencode:brief` says.
+said that the work is about, with its source), as `opencode-tools:brief` says.
 Nothing else: no commands, steps, file lists, output limits, report templates
 or restated prohibitions its tools already enforce. Detailed instructions
 narrow the model without adding information. A technical question OpenCode
@@ -83,12 +85,12 @@ question; you never read or edit target code yourself.
 | Case | Run |
 | --- | --- |
 | How does X work, where is Y | `plan` (read-only) |
-| Survey whose deliverable is a report (inventory, audit, handover) | `plan` with the job directory as `output_dir`, one session per repository; its final reply is saved there as the report |
+| Survey whose deliverable is a report (inventory, audit, handover) | `plan`, one session per repository; its final reply is the report, which you save in the job directory |
 | Bug, failing test, incident | `debug`; a fix is a separate approval |
 | Review of someone's change | `review` on a fresh session |
 | New product, or a feature that adds screens or stored data | [new-product.md](references/new-product.md): purpose, then capabilities, screens and data as HTML mocks (`design`), then the Phases |
 | Other feature, change, refactor, migration, performance | `plan`, then `build` on the same session (a fork of it per unit when the roadmap has several) |
-| Typo, one config value | a short `plan` turn, its one issue (Fixed from that turn), `workspace`, then `build`; the user's one-line go is the approval |
+| Typo, one config value | a short `plan` turn, its one issue (Fixed from that turn), `opencode_worktree_enter`, then `build`; the user's one-line go is the approval |
 | New repository | [bootstrap.md](references/bootstrap.md), then plan on the clone |
 | Script or small automation | a repository job like any other; you register the cron job or other Hermes-side wiring afterwards |
 | Operational work around a repository (hosting, DNS, a domain, a contract, a hand-over item) | no run unless the repository's code or config changes: the steps happen in the services and with the people involved; part of that repository's job, and a draft on its board when the job is tracked ([GitHub boundaries](../execute/references/github-ops.md)) |
@@ -97,8 +99,8 @@ Not OpenCode's: writing, creative work, research and Hermes operations (cron,
 messaging, secrets) go to their own entries. The Hermes configuration repo
 (`~/ghq/github.com/craftsamo/dotconfig`; `~/.config` and `~/.hermes` link into
 it) is live: plan there read-only, build only in the worktree
-`workspace` gives the session (a write run in the live checkout is refused), and
-leave install, gateway restarts and the cutover to the person.
+`opencode_worktree_enter` gives the session (a write run in the live checkout
+is refused), and leave install, gateway restarts and the cutover to the person.
 
 ## Steps
 
@@ -107,20 +109,29 @@ leave install, gateway restarts and the cutover to the person.
    registry; do not demand paths or technical choices already known. Ask only
    what the user alone can answer; OpenCode investigates feasibility and
    recommends architecture, tools, sequencing and verification.
-2. **Ready check.** `opencode_preflight(directory, phase="plan")`: an `error`
-   stops the run, a `warn` is worth one line to the user. Then open or continue
-   the job's draft directory and its decision log; it is the `output_dir` for
-   runs that produce reports, mocks or screenshots.
+2. **Ready check.** `opencode_service_read` method `ready` for the directory
+   and the role: a finding stops the run and goes to the user as it reads.
+   Then open or continue the job's draft directory and its decision log; a
+   run has no directory of its own, so what the job keeps (a report, mocks,
+   a plan) you save there from the run's reply.
 3. **Ground it.** Plan on the repository's default checkout: a plan is
    read-only, so it needs no task branch or worktree (those come after
-   approval). Run `opencode_run_plan` with a brief of what the user wants and
-   why, the stage's goal and the log, and keep **what the user decided** apart from **what anyone
+   approval). Start `opencode_run_start` with `role` plan and a brief of what
+   the user wants and why, the stage's goal and the log, and keep **what the
+   user decided** apart from **what anyone
    proposed** (yours included) so OpenCode never treats a guess as a decision.
-   A unit's plan turn passes its `issue` (`owner/repo#N`): the run reads it as
-   the spec, and the session keeps it for the build.
+   A unit's plan turn knows its issue: record it in the session's
+   `opencode-tools.issue` entry with `opencode_instruction_set` (a value such
+   as "This run's issue is owner/repo#N.") as soon as the issue exists, before
+   the plan turn when it does (on the unit's fork, before the start; on a new
+   session, right after it) and at the latest before the build. The run reads
+   it as the spec, and the session keeps it for the build. A job the user
+   excluded from GitHub, or one with no issue on their fork, additionally gets
+   an `opencode-tools.tracking` entry saying the job is not tracked on their
+   GitHub, in their words; an upstream issue still goes in the issue entry.
    Name the kind of work (bug, refactor, performance, rebuild), not the method:
-   OpenCode's own approach skills carry it. A diagnosis uses
-   `opencode_run_debug`; a review of someone's change uses `opencode_run_review`.
+   OpenCode's own approach skills carry it. A diagnosis uses `role` debug; a
+   review of someone's change uses `role` review.
 4. **Bring it to the user.** Put OpenCode's proposal to the user: what changes for people
    (capabilities, screens, stored data, cost, risks to them) in full, the
    technical rest in a sentence. Ask in one round what only the user can decide,
@@ -130,8 +141,9 @@ leave install, gateway restarts and the cutover to the person.
 5. **Approval.** For a roadmap of several units, the user approves the
    roadmap (below), then each unit's plan before that unit's build; for a
    single unit, one approval. Planning consent alone does not authorize
-   implementation. Record the user's approving words in the log: Build quotes
-   them as `approval`. The roadmap question also names where the job will be
+   implementation. Record the user's approving words in the log; the build's
+   approval card (`opencode_run_start_write`) then shows the user the release
+   on the record. The roadmap question also names where the job will be
    recorded on GitHub (the board, the parent issue and its units, or the one
    issue), as "Tracking" below says: read
    `skill_view(name="github-tracking")` first, so it names its
@@ -164,9 +176,9 @@ layers are the unit's plan; a layer is never an issue of its own.
   user will try it. Put the first unit where the user can try the main flow
   end to end, however plain. Show the roadmap whole; its approval covers the
   order and content of the units, not their builds.
-- **Before each unit.** On a fork of the trunk, ask OpenCode for that unit's
-  plan against what is now built: its layers, the open decisions resolved
-  with a recommendation each. Show the user what they will be able to do
+- **Before each unit.** On a fork of the trunk (`opencode_run_fork`), ask
+  OpenCode for that unit's plan against what is now built: its layers, the
+  open decisions resolved with a recommendation each. Show the user what they will be able to do
   afterwards, what changes in screens and data, any decision only they can
   make, and how to try it, with the layer list folded. Nothing to decide is
   one question: go ahead with this unit. Its approval releases that unit only,
@@ -174,15 +186,15 @@ layers are the unit's plan; a layer is never an issue of its own.
 - **A change of plan** (a unit that turns out wrong, a new wish) goes back to
   the roadmap with the user; the next unit's plan picks it up.
 
-The roadmap and each unit's plan are written in OpenCode's reply, which the
-job directory keeps; the words, headings and layout you show
+The roadmap and each unit's plan are written in OpenCode's reply, which you
+save in the job directory; the words, headings and layout you show
 the user are yours (voice and format come from the persona). A light job
 (typo, one value) is three lines: outcome, what it touches, one check. The
 approval covers what the user saw, so what you show is the scope Build is held
 to.
 
-During a build, report as `opencode:drive`'s "Progress" says: each
-finished step in one line, at once when one is blocked or the run needs
+During a build, report from the run's notifications and replies: each
+finished layer in one line, at once when one is blocked or the run needs
 the user, and the unit's PR or stack with how to try it.
 
 ## Models
@@ -191,20 +203,20 @@ Models are OpenCode's own defaults; name one only when you depart from it.
 Decide per `plan` or `design` turn: when its answer would be wrong if a fact
 outside the code were wrong (how the people who use it work, a business or
 legal rule, how an outside service really behaves), run it on
-`model=anthropic/claude-fable-5-2` `variant=high` and say why in one line
+`model` `anthropic/claude-fable-5-2#high` and say why in one line
 when you report it. A turn whose question is technical (architecture,
 libraries, how to split a unit's layers, refactors, performance, bugs) keeps
 the default, and `build`, `debug` and `review` always do.
 
 A choice stays with its role on the session and its forks: a build runs on
 its own default, but a later `plan` turn, a unit's fork included, stays on
-Fable. When such a turn no longer meets the rule, name the role's default
-explicitly. The default is the role's entry in `defaults` of
-`opencode_catalog models` (`provider/model#variant`): pass the part before
-`#` as `model=` and the rest as `variant=`. Do the same after a limit error
-on every stop of Fable, or when the catalog does not offer it (say so in a
-line); after a limit on the default, or for a role with no listed default,
-use its alternate.
+Fable. When such a turn no longer meets the rule, name the model the role
+would otherwise run on, which takes the choice away: its `model` in
+`opencode_service_read` `status`, else its agent's `model` in method
+`agents` (`provider/model#variant`). Do the same after a limit error on every
+stop of Fable (a read of the run shows `limit`), or when
+`opencode_service_read` method `models` does not offer it (say so in a line);
+after a limit on the default, use the `alternate` the read names.
 
 ## Tracking
 

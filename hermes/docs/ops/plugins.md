@@ -31,8 +31,8 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   (e.g. `allow_tool_override`) needs the full `group/name` key: a bare key is
   ignored and the plugin fails to load. Current groups:
   `messaging/` (chat accounts), `social/` (public platforms: note, substack,
-  youtube), `web3/` (chain reads, Hyperliquid reads and the wallet), `orchestration/` (specialist,
-  OpenCode and session-history transports), `workspace/` (the public drafts, repos and
+  youtube), `web3/` (chain reads, Hyperliquid reads and the wallet), `orchestration/` (specialist
+  and session-history transports), `workspace/` (the public drafts, repos and
   registry engines; a local overlay may add more), `guards/` (topology and Worker guards),
   `inspection/` (vision window, video analysis, media inspection,
   listening to an app's audio),
@@ -61,8 +61,9 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   `whatsapp-tools` ([whatsapp-tools.md](../whatsapp-tools.md)),
   `cloudflare-tools` ([cloudflare-tools.md](../cloudflare-tools.md)),
   `x-tools` ([x-tools.md](../x-tools.md)),
-  `google-tools` ([google-tools.md](../google-tools.md)) and
-  `writing-tools` ([writing-tools.md](../writing-tools.md)).
+  `google-tools` ([google-tools.md](../google-tools.md)),
+  `writing-tools` ([writing-tools.md](../writing-tools.md)) and
+  `opencode-tools` ([opencode-tools.md](../opencode-tools.md)).
 - **Progress lines.** For a tool with no preview of its own, Hermes shows the
   first argument named `query`, `text`, `command`, `path`, `name`, `prompt`,
   `code` or `goal` in the chat's progress line (a message body or a local path
@@ -70,8 +71,8 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   preview through `_shared/tool_preview.py` at registration: `enums` shows the
   call's `action` (and `kind` where the schema has one), `fixed` a constant
   label for a tool whose arguments are all content, `install` a builder of the
-  plugin's own (OpenCode's `reply once×2, answer`, `specialist_call`'s
-  `work → <target>` with the target checked against the roster). Only values
+  plugin's own (`specialist_call`'s `work → <target>` with the target checked
+  against the roster). Only values
   the schema declares as choices pass, so free text never reaches the line.
   Hermes has no hook for this: the builders go into `agent.display`'s private
   table, one for every profile in the gateway. If an update renames it, the
@@ -79,8 +80,7 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   Hermes' own, while the tools keep working. A change applies at the next
   gateway restart. `display.tool_progress: verbose` still prints every
   argument. The line's leading emoji is the `emoji=` each plugin passes to
-  `register_tool` (an OpenCode run tool takes its role's, see
-  [opencode.md](../opencode.md)); without one Hermes shows ⚙️ in a chat and ⚡
+  `register_tool`; without one Hermes shows ⚙️ in a chat and ⚡
   in the CLI, and `test_plugin_tool_emojis.py` refuses that.
 
 ### Media stack
@@ -160,11 +160,6 @@ user keys.
   the private overlay is added to the plugin's roster by the overlay's
   `local_targets.json`, linked into `~/.hermes/plugin-data/specialist-call/`. Behavior:
   [`../profiles/specialist-calls.md`](../profiles/specialist-calls.md).
-- **orchestration/opencode** gives the assistant the OpenCode tools over the
-  shared OpenCode service. Enable `opencode` in `plugins.enabled` and the
-  `opencode` toolset, and set `opencode.enabled: true` (without it the tools
-  refuse), `wait_timeout`, `allowed_providers` and optionally `roles`. Behavior:
-  [`../opencode.md`](../opencode.md).
 - **orchestration/session-history** gives the assistant `hermes_history` (toolset
   `session_history`) and the `/activity` command, and is the code behind
   `bin/ai-history`: [`../session-history.md`](../session-history.md).
@@ -174,6 +169,9 @@ user keys.
 - **guards/git-tools-guard** holds the third-party git package's human gate,
   A2A and bypass refusals and terminal git policy:
   [`../git-tools.md`](../git-tools.md).
+- **guards/opencode-tools-guard** holds the third-party OpenCode package's
+  refusals where no person can answer and its progress lines:
+  [`../opencode-tools.md`](../opencode-tools.md).
 - **guards/skill-topology** blocks runtime writes into maintainer skill trees
   (any `skills/` path outside `learned/`, here and in the private overlay)
   through file tools and literal terminal writes, and refuses every

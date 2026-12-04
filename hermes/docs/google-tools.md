@@ -23,7 +23,7 @@ for it: [decision](decisions/google-tools-plugin.md). Common rules:
 | How the tools are used                                                                  | the package's skills, `google-tools:<toolset>`                                                         | Assistant |
 | When the Assistant uses Google in Chat                                                  | the Assistant's private Chat reference `google.md`                                                     | Assistant |
 | Apps Script in the browser                                                              | the Assistant's technic `sheets-apps-script`                                                           | Assistant |
-| OpenCode                                                                                | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode.md](opencode.md)) | OpenCode  |
+| OpenCode                                                                                | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode  |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, which calls Google's APIs itself. Only the

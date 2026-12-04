@@ -7,12 +7,13 @@ judges the look when something new appears.
 
 The build runs OpenCode's `web_ui_check` tool on the changed pages; ask it to
 pass `baseline` = `~/Workspaces/Projects/<Group>/assets/ui-baseline/<repo>/`
-when that directory exists. With the job directory as the run's `output_dir`,
-each check lands in `<job>/ui-check/<timestamp>/`: the tool's summary is in the
-run's reply, `report.json` holds the measurements, `screens/` the screenshots
-and `compare/` one baseline | current | diff image per page with
-`compare.json`. The summary's `Output:` line names where a check actually
-wrote. A summary that says the check could not run is not a pass.
+when that directory exists. A run has no output directory of its own, so each
+check lands in a `ui-check/<timestamp>/` directory of OpenCode's scratch
+space: the tool's summary is in the run's reply, `report.json` holds the
+measurements, `screens/` the screenshots and `compare/` one baseline |
+current | diff image per page with `compare.json`. The summary's `Output:`
+line names where a check actually wrote; copy what the user is shown into the
+job directory. A summary that says the check could not run is not a pass.
 
 ## 1. Mechanical failures
 

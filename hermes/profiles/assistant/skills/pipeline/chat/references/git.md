@@ -18,7 +18,7 @@ mechanics, and this file holds only what is particular to Chat:
   `git_worktree_remove`, each change on its card. Removal never forces; the
   tool deletes the branch only once it has landed. An unlanded branch stays.
 - A worktree an OpenCode session sits in is never yours to create or remove
-  with these tools: `opencode_session workspace` and `opencode_session cleanup`
+  with these tools: `opencode_worktree_enter` and `opencode_worktree_leave`
   manage it together with its sessions.
 
 ## Boundaries

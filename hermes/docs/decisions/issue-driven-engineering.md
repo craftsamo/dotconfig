@@ -1,7 +1,7 @@
 # Every repository job is an issue before it is built
 
 Status: in force
-Owner doc: docs/opencode.md "Who owns what"; the Assistant's engineering
+Owner doc: docs/opencode-tools.md "Who does what"; the Assistant's engineering
 entries (`profiles/assistant/skills/pipeline/engineering/`)
 
 ## Decision
@@ -31,9 +31,11 @@ sees it: proofreading, and the gaps a reader would find in it as a spec.
 
 Issues and boards are written by the Assistant through its `github_*` tools
 ([github-tools.md](../github-tools.md)); an
-OpenCode run reads the issue bound to its session (the `issue` argument of
-`opencode_run_*`), and a build is refused until the session has one or the
-caller passes the user's words excluding the job. A build writes no Issue or
+OpenCode run reads the issue the session's `opencode-tools.issue` instruction
+entry holds (the engineering skill requires that entry for a build or, for a job
+with no issue at all, an `opencode-tools.tracking` entry saying it is not
+tracked on the user's GitHub; nothing enforces either, and the user's exclusion
+of a job is the only reason to go without an issue). A build writes no Issue or
 board state; the Assistant ticks the layers, moves the Status, and keeps the
 plan, the other issues, Done, closing and comments.
 

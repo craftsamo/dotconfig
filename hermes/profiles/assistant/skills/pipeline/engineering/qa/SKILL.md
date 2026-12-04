@@ -33,9 +33,9 @@ Read only applicable detail references below.
 # Engineering - acceptance
 
 Before the first `opencode_*` call, load the tool mechanics unless their
-full bodies are already in the current context: `skill_view(name="opencode:brief")`
-for the message you send a review run, `skill_view(name="opencode:drive")` for
-starting and reading it, and `skill_view(name="opencode:answer")` when it is
+full bodies are already in the current context: `skill_view(name="opencode-tools:brief")`
+for the message you send a review run, `skill_view(name="opencode-tools:run")` for
+starting and reading it, and `skill_view(name="opencode-tools:request")` when it is
 waiting on you.
 
 Judge the delivered outcome against the user's request and the approved scope.
@@ -44,7 +44,7 @@ is evidence, independence and the user's intent. The artifact is the report
 plus the actual PR and worktree, not a compulsory draft file. The common floor
 in ../index.md still applies.
 
-1. **Scope.** Read the actual diff (`opencode_session diff`, Git) and
+1. **Scope.** Read the actual diff (`opencode_run_read` `changes`, Git) and
    pre-existing changes: no stray files, unrelated edits, unapproved
    dependencies or scope creep.
 2. **Evidence.** Match each requested outcome to concrete evidence: changed
@@ -54,11 +54,12 @@ in ../index.md still applies.
    behavior; a migration reconciles data and its recovery. A missing facility
    or credential leaves that check unverified, never passed.
 3. **Independent review** for a risky or non-trivial change (auth, data shape,
-   concurrency, public API, migrations, money): a NEW `opencode_run_review`
-   session on the worktree with the requirement and the current diff, not the
-   implementation conversation's claims, saying in a sentence which risky
-   part deserves the closest look and why. It runs on a model other than yours. A small mechanical change needs
-   only your diff read.
+   concurrency, public API, migrations, money): a NEW `opencode_run_start`
+   session (`role` review) on the worktree with the requirement and the
+   current diff, not the implementation conversation's claims, saying in a
+   sentence which risky part deserves the closest look and why. It runs on a
+   model other than yours. A small mechanical change needs only your diff
+   read.
 4. **Rendered UI.** For a change to what a page looks like, follow
    [web-ui.md](references/web-ui.md): mechanical failures, baseline
    comparison, and the user's look approval only where the approved scope does

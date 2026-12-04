@@ -247,11 +247,19 @@ def test_usage_closes_gaps_open_at_the_window_end(root):
 
 @pytest.mark.parametrize("tool, counted", [
     ("opencode_call", True),            # the retired plugin: past sessions still carry it
-    ("opencode_run_plan", True),        # opencode: one run tool per configured role
+    ("opencode_run_plan", True),        # the retired plugin: one run tool per configured role
     ("opencode_run_any_role", True),
-    ("opencode_request", True),         # a reply blocks until the run's next hand-back
-    ("opencode_session", False),        # status/diff/steer: ordinary work, not a wait on a run
+    ("opencode_request", True),         # the retired plugin: a reply blocks until the next hand-back
+    ("opencode_session", False),        # the retired plugin: status/diff/steer, ordinary work
     ("opencode_catalog", False),
+    ("opencode_run_read", False),       # opencode-tools: only its wait method blocks, unnamed in a result
+    ("opencode_request_reply", True),   # opencode-tools: blocks until the next hand-back
+    ("opencode_run_start", False),      # opencode-tools: ordinary work despite the shared prefix
+    ("opencode_run_start_write", False),
+    ("opencode_run_steer", False),
+    ("opencode_run_interrupt", False),
+    ("opencode_run_fork", False),
+    ("opencode_service_read", False),
 ])
 def test_waits_on_opencode_runs_are_reported_separately(root, tool, counted):
     eng = sqlite3.connect(root / "profiles" / "engineer" / "state.db")

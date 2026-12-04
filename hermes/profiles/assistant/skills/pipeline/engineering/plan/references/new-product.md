@@ -9,8 +9,8 @@ mock, a spec, a schema) is recorded in the decision log and skipped.
 | Stage | OpenCode | The user |
 | --- | --- | --- |
 | 1. Purpose and use | nothing yet, or a short `plan` turn on an existing repository | Who uses it, for what, a first real use; in their words |
-| 2. Capabilities, screens, data | `opencode_run_design` writes HTML mocks and diagrams into the job directory | Opens the HTML, corrects it, answers what only they can decide |
-| 3. Roadmap | `opencode_run_plan`: stack, hosting and the units (each one PR or one stack that lands once) | Approves the order and content of the units; they are filed on GitHub |
+| 2. Capabilities, screens, data | an `opencode_run_start` run with `role` design returns HTML mocks and diagrams in its reply, which you save in the job directory | Opens the HTML, corrects it, answers what only they can decide |
+| 3. Roadmap | an `opencode_run_start` run with `role` plan: stack, hosting and the units (each one PR or one stack that lands once) | Approves the order and content of the units; they are filed on GitHub |
 | 4. Each unit | a fork of the plan trunk plans that unit's layers, its issue is Fixed, then it builds | Approves the unit, then tries what it delivers |
 
 Each `design` or `plan` turn here picks its model by the entry's "Models"
@@ -28,11 +28,11 @@ to the user as such; never as their decision because they did not object.
 
 ## 2. Capabilities, screens and data
 
-Run `opencode_run_design` on the repository (or a starter the user already
-chose) with a brief of what the user wants, the decision log and a `design/` subdirectory of
-the job directory as `output_dir`; without a `design` tool, a `build` run on a
-task worktree with the same `output_dir` and an approval for mocks only does
-the same. It writes:
+Start `opencode_run_start` with `role` design on the repository (or a starter
+the user already chose) with a brief of what the user wants and the decision
+log; without a `design` role (`opencode_service_read` `status` lists the
+roles), a `plan` turn returns the mocks the same way. Its reply holds, and
+you save them into a `design/` subdirectory of the job directory:
 
 - `index.html`: who uses the product, what each of them can do, the screen map
   and the main flows.

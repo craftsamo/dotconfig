@@ -7,13 +7,13 @@ arithmetic. Part of the Hermes design docs — index:
 
 ## Shape
 
-| Piece                                                                         | Home                                                          | Reader       |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------ |
-| Shared contract: windows, opt-in fields, interval arithmetic, result envelope | `plugins/orchestration/session-history/common.py`             | both readers |
-| OpenCode reader and `opencode_history`                                        | `plugins/orchestration/opencode/history.py`                   | Assistant    |
-| Hermes reader and `hermes_history`                                            | `plugins/orchestration/session-history/hermes.py`             | Assistant    |
-| Cross-tool summary, text output, `/activity`                                  | `plugins/orchestration/session-history/cli.py`, `__init__.py` | people, cron |
-| Launcher                                                                      | `../bin/ai-history`                                           | people, cron |
+| Piece                                                                         | Home                                                                   | Reader       |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------ |
+| Shared contract: windows, opt-in fields, interval arithmetic, result envelope | `plugins/orchestration/session-history/common.py`                      | both readers |
+| OpenCode reader; its service client                                           | `plugins/orchestration/session-history/opencode.py`, `opencode_api.py` | people, cron |
+| Hermes reader and `hermes_history`                                            | `plugins/orchestration/session-history/hermes.py`                      | Assistant    |
+| Cross-tool summary, text output, `/activity`                                  | `plugins/orchestration/session-history/cli.py`, `__init__.py`          | people, cron |
+| Launcher                                                                      | `../bin/ai-history`                                                    | people, cron |
 
 Each reader owns its sources and what a session is; the common module owns only
 what must mean the same in both. They are stdlib modules loaded by path, so the
@@ -61,6 +61,11 @@ execution side (session bindings, `opencode`).
   list/get/children fall back to the database only in `auto` and say so
   (`api-unavailable`). A missing required column fails closed; the internal
   schema has no compatibility promise.
+- **Reach OpenCode only through `opencode api`** (`opencode_api.py`: output to
+  files, minimal environment). A piped reply is cut off at a buffer boundary
+  with exit status zero, `--param` silently drops query parameters (queries go
+  in the path), and a service the command starts keeps its environment for every
+  session — never widen `ENV_NAMES` to a secret.
 - Activity is the union of assistant step intervals (tool execution sits inside
   a step) minus `question` tool waits.
 
@@ -87,12 +92,13 @@ derived from `HERMES_HOME`, else `~/.hermes`), including `default`.
   tail into the continuation with its original timestamps; duplicates and
   synthetic compression-summary rows count once. A day either side of the window
   is read so gaps crossing its edges are clipped, not lost. `clarify` results are
-  waits. `opencode_run_<role>`, `opencode_request` and `specialist_call` waits
-  stay in activity (the caller did wait) and are also reported as
+  waits. `opencode_request_reply` and `specialist_call` waits (and those of the
+  retired OpenCode plugin's run tools) stay in activity (the caller did wait) and are also reported as
   `opencode_wait_seconds` / `specialist_wait_seconds`, because the callee's own
   session counts the same time; the cross-tool summary's union removes that
   overlap. `opencode_call` must stay readable here: past sessions still carry
-  it.
+  it. `opencode_run_read` counts as work: a result does not say whether it
+  waited or only read.
 - **Tokens** come from per-model usage records (`first_seen`..`last_seen`). A
   record spanning a window edge cannot be split, so it is excluded and disclosed
   (`usage-crosses-window`, with its output tokens) — long resident sessions make

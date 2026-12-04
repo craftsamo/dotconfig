@@ -19,7 +19,7 @@ stable, so a pointer such as `docs/topology.md "Toolsets"` keeps resolving.
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | [Topology](./docs/topology.md)                                                               | gateway and A2A graph, the profile roster, toolsets, how entry skills load, candidate rollout and cutover     |
 | [Specialist calls](./docs/profiles/specialist-calls.md)                                      | `specialist_call` / `specialist_session`: completion, deadlines, ownership, work continuity, failure handling |
-| [OpenCode runtime](./docs/opencode.md)                                                       | who runs code work, the plugin, roles and models, rendered-UI checks                                          |
+| [OpenCode tools](./docs/opencode-tools.md)                                                   | who runs code work, the opencode-tools plugin and its settings, rendered-UI checks                            |
 | [Assistant](./docs/profiles/assistant.md)                                                    | quality gate, visual design, creative early delivery, entry routing, pinned Telegram topics                   |
 | [Researcher and Searcher](./docs/profiles/research.md)                                       | research and search dialogue, entries and status                                                              |
 | [Writer](./docs/profiles/writer.md)                                                          | the writing leaf families, craft and independent editorial QA, the Japanese inspector                         |
@@ -87,4 +87,5 @@ look arbitrary:
 [Cloudflare tools](./docs/decisions/cloudflare-tools-plugin.md) ·
 [X tools](./docs/decisions/x-tools-plugin.md) ·
 [Google tools](./docs/decisions/google-tools-plugin.md) ·
-[Writing tools](./docs/decisions/writing-tools-plugin.md).
+[Writing tools](./docs/decisions/writing-tools-plugin.md) ·
+[OpenCode tools](./docs/decisions/opencode-tools-plugin.md).

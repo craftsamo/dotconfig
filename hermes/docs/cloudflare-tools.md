@@ -25,7 +25,7 @@ of our own, and what was given up for it:
 | The tokens in the gateway's environment                                     | `launchd/bin/hermes-gateway-multiplex`, from the Keychain                                              | the gateway                     |
 | Settings (toolsets, read-only, card language)                               | `plugins.entries.cloudflare-tools.settings` in each profile's config                                   | the three profiles              |
 | How the tools are used                                                      | the package's skills, `cloudflare-tools:<toolset>`                                                     | the three profiles              |
-| OpenCode                                                                    | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode.md](opencode.md)) | OpenCode                        |
+| OpenCode                                                                    | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                        |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, which calls Cloudflare's API itself, through a
