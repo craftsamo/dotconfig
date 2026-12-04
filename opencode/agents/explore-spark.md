@@ -22,6 +22,10 @@ permissions:
   - { action: read, resource: "*skills/bruteforce*", effect: deny }
   - { action: read, resource: "*skills/destructive*", effect: deny }
   - { action: read, resource: "*skills/stealth*", effect: deny }
+  - { action: read, resource: "*skills/exfil*", effect: deny }
+  - { action: read, resource: "*skills/persist*", effect: deny }
+  - { action: read, resource: "*skills/elevate*", effect: deny }
+  - { action: read, resource: "*skills/exploit*", effect: deny }
   - { action: read, resource: "*private-dotconfig/opencode/*", effect: deny }
   - { action: read, resource: "*private-dotconfig/opencode", effect: deny }
   - { action: read, resource: "*private-dotconfig/opencode/agents", effect: deny }
