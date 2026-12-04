@@ -58,16 +58,22 @@ WAIT_TOOLS = ("clarify",)
 # Tool results whose wait is another agent's session, already counted there.
 # They stay in activity (the caller did wait) and are reported separately so a
 # cross-tool total can remove the overlap.
-# `opencode_call` is the retired plugin's run tool and past sessions still carry it; the
-# opencode run tools are one per configured role (`opencode_run_<role>`), and a reply to a
-# paused run blocks until its next hand-back.
+# The retired opencode plugin's `opencode_call` and `opencode_request` and its run tools, one
+# per configured role (`opencode_run_<role>`), are still counted for past sessions. In
+# opencode-tools `opencode_request_reply` blocks until the paused run's next hand-back.
+# `opencode_run_read` blocks only with its wait method, which a tool result does not name,
+# so it counts as ordinary work like the other opencode-tools calls sharing the prefix.
 HANDOFF_TOOLS = {"opencode_call": "opencode_wait_ms", "opencode_request": "opencode_wait_ms",
-                 "specialist_call": "specialist_wait_ms"}
+                 "opencode_request_reply": "opencode_wait_ms", "specialist_call": "specialist_wait_ms"}
 HANDOFF_PREFIXES = {"opencode_run_": "opencode_wait_ms"}
+NON_HANDOFF_TOOLS = frozenset({"opencode_run_read", "opencode_run_start", "opencode_run_start_write",
+                               "opencode_run_steer", "opencode_run_interrupt", "opencode_run_fork"})
 
 
 def handoff_bucket(tool):
     """The wait bucket of a tool result that blocked on another agent's session, or None."""
+    if tool in NON_HANDOFF_TOOLS:
+        return None
     if tool in HANDOFF_TOOLS:
         return HANDOFF_TOOLS[tool]
     return next((bucket for prefix, bucket in HANDOFF_PREFIXES.items()
