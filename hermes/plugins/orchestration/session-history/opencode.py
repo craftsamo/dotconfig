@@ -1,7 +1,7 @@
 """Read-only OpenCode 2 session inventory: list, get, children and usage.
 
 The official HTTP API of the person's shared background service comes first,
-reached through `opencode api` (see api.py). The guarded read-only SQLite route
+reached through `opencode api` (see opencode_api.py). The guarded read-only SQLite route
 is used only where the API has no equivalent — message-level usage and
 activity, whose API form carries message content — or as a disclosed fallback
 when the service is unavailable. Message content is never returned. Titles and
@@ -11,7 +11,7 @@ The database is OpenCode 2's (`session_v2` / `session_message`). Data imported
 from OpenCode 1 keeps its V1 tables beside them, and their step times win for
 the imported messages (see Snapshot).
 
-Stdlib only: cron scripts run this file as a CLI, the Hermes tool imports it.
+Stdlib only: cron scripts run this file as a CLI, `ai-history` and the summary import it.
 """
 
 from __future__ import annotations
@@ -39,8 +39,8 @@ def _load(name, path):
 
 
 HERE = Path(__file__).resolve().parent
-common = _load("hermes_session_history_common", HERE.parent / "session-history" / "common.py")
-api = _load("hermes_opencode_api", HERE / "api.py")
+common = _load("hermes_session_history_common", HERE / "common.py")
+api = _load("hermes_opencode_api", HERE / "opencode_api.py")
 Unavailable = common.Unavailable
 
 

@@ -469,6 +469,11 @@ entries. Keep these (each fails silently otherwise):
   PR's head, base, title and body; the Assistant opens the PRs, links a stack
   and sets their metadata with its own github-tools tools
   ([decision](docs/decisions/github-tools-plugin.md)).
+- **`session-history/opencode_api.py` reaches OpenCode only through
+  `opencode api`** (output to files, minimal environment): a piped reply is cut
+  off with exit status zero, `--param` drops query parameters (queries go in the
+  path), and a service the command starts keeps its environment for every
+  session — never widen `ENV_NAMES` to a secret.
 - **Grants stay off and `unattended` unset**, and the plugin is enabled only
   with its guard: the guard is what refuses a write where no person can answer
   a card.
