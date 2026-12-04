@@ -88,5 +88,13 @@
     "skills": ["japanese-writing"],
     "requires": ["writing-tools-guard"],
     "requires_setting": "require_plugins"
+  },
+  "opencode-tools": {
+    "repo": "craft-agent/opencode-tools",
+    "version": "0.1.0",
+    "commit": "c4c071b1bdc1bfea4ec9ee5ce9ff4dcc7d89d075",
+    "skills": ["service", "brief", "run", "request", "instruction", "worktree", "history"],
+    "requires": ["opencode-tools-guard"],
+    "requires_setting": "require_plugins"
   }
 }
