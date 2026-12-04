@@ -51,7 +51,7 @@ Each doc then holds only its own deltas.
 [note](./docs/note-access.md) · [Substack](./docs/substack-access.md) ·
 [YouTube transcripts](./docs/youtube-access.md) · [Stripe](./docs/stripe-access.md) ·
 [Cloudflare](./docs/cloudflare-tools.md) · [Web3](./docs/web3.md) ·
-[Hyperliquid](./docs/hyperliquid.md)
+[Hyperliquid](./docs/hyperliquid.md) · [Writing tools](./docs/writing-tools.md)
 
 ## Mechanics (`docs/ops/`)
 
@@ -86,4 +86,5 @@ look arbitrary:
 [WhatsApp tools](./docs/decisions/whatsapp-tools-plugin.md) ·
 [Cloudflare tools](./docs/decisions/cloudflare-tools-plugin.md) ·
 [X tools](./docs/decisions/x-tools-plugin.md) ·
-[Google tools](./docs/decisions/google-tools-plugin.md).
+[Google tools](./docs/decisions/google-tools-plugin.md) ·
+[Writing tools](./docs/decisions/writing-tools-plugin.md).
