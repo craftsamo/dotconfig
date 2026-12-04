@@ -25,16 +25,12 @@ export type AccountProof = {
 export const QUOTA_MAX_AGE_MS = 6 * 60_000
 
 // The native subscription logins, by the OAuth method each provider's
-// built-in plugin registers. An API key never qualifies. Google's is the
-// Antigravity plugin's login (ANTIGRAVITY_PROVIDER).
+// built-in plugin registers. An API key never qualifies.
 export const METHODS: Readonly<Record<string, readonly string[]>> = {
   anthropic: CLAUDE_METHODS,
   openai: ["chatgpt-browser", "chatgpt-headless"],
   xai: ["device"],
-  google: ["antigravity"],
 }
-
-export const ANTIGRAVITY_PROVIDER = "google"
 
 export function freshState(
   quota: QuotaProof,

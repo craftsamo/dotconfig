@@ -3,24 +3,10 @@ import type {
   StepsUsableOutput,
 } from "@craftsamo/opencode-model-fallback/rpc"
 import type { ModelRef } from "./models"
-import { familyName } from "../credit-lanes/antigravity"
-import { subscription, type Subscription } from "./accounts"
+import type { Subscription } from "./accounts"
 import type { EmptyLanes } from "./empty-lanes"
-import {
-  ANTIGRAVITY_PROVIDER,
-  freshState,
-  type QuotaProof,
-} from "./policy"
-import {
-  antigravityFamily,
-  antigravityKey,
-  antigravityReserve,
-  CUSTOM_PROVIDERS,
-  loadQuotaExport,
-  readAntigravity,
-  readQuota,
-  SpentWindows,
-} from "./quota"
+import { freshState, type QuotaProof } from "./policy"
+import { loadQuotaExport, readQuota, SpentWindows } from "./quota"
 import { QuotaRefresher } from "./quota-refresh"
 import type { StepsDeps } from "./deps"
 import type { StepsContext } from "./runtime"
@@ -56,7 +42,7 @@ type ActiveLogin = (providerID: string) => Promise<Subscription | undefined>
 
 // The decision on one step: the first reason to pass it over
 // (a window a limit held spent, credit lane known empty,
-// subscription or Antigravity group spent or without an approved login),
+// subscription spent or without an approved login),
 // else usable. What the fallback package covers itself (the route walk, the
 // catalog, cooldowns) is not here.
 export function createUsable(
@@ -95,15 +81,12 @@ export function createUsable(
   // answers at once, never for one that does not.
   const exported = async (providerID: string): Promise<unknown> => {
     const read = await loadQuotaExport(deps, deps.exportFile)
-    const providers = [
-      providerID === ANTIGRAVITY_PROVIDER ? CUSTOM_PROVIDERS : providerID,
-    ]
     let timer: ReturnType<typeof setTimeout> | undefined
     const grace = new Promise<unknown>((resolve) => {
       timer = setTimeout(resolve, REFRESH_GRACE_MS, read)
     })
     const checked = refresher
-      .fresh(ctx, deps, deps.exportFile, read, providers)
+      .fresh(ctx, deps, deps.exportFile, read, [providerID])
       .catch(() => read)
     try {
       return await Promise.race([checked, grace])
@@ -133,32 +116,6 @@ export function createUsable(
     )
   }
 
-  const antigravityReason = async (
-    model: ModelRef,
-  ): Promise<string | undefined> => {
-    const family = antigravityFamily(model)
-    if (!family) return undefined
-    const auth = await subscription(ctx, ANTIGRAVITY_PROVIDER)
-    if (!auth) return "no approved Antigravity login"
-    // Antigravity's quota is per group of models, not per login.
-    const proof = {
-      ...auth.proof,
-      connectionID: `${auth.proof.connectionID}#${antigravityKey(model)}`,
-    }
-    const now = deps.now()
-    const quota = spent.recall(
-      proof,
-      readAntigravity(
-        await exported(ANTIGRAVITY_PROVIDER),
-        model,
-        now,
-        (deps.antigravityReserve ?? antigravityReserve)(),
-      ),
-      now,
-    )
-    return spentReason(`Antigravity ${familyName(family)}`, quota, now)
-  }
-
   // A window a limit held spent comes before anything Quota or the lanes'
   // estimate know of it.
   const heldReason = async (
@@ -182,8 +139,6 @@ export function createUsable(
     if (held) return held
     if (creditLanes.includes(model.providerID))
       return laneReason(model.providerID)
-    if (model.providerID === ANTIGRAVITY_PROVIDER)
-      return antigravityReason(model)
     if (Object.hasOwn(LOGIN_NAMES, model.providerID))
       return subscriptionReason(model, active)
     return undefined
