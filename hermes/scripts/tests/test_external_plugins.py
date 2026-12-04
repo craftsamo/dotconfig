@@ -122,6 +122,7 @@ def test_a_plugin_is_enabled_only_with_the_guard_it_requires(tmp_path):
     assert ("cloudflare-tools", "cloudflare-tools-guard") in required
     assert ("x-tools", "x-tools-guard") in required
     assert ("google-tools", "google-tools-guard") in required
+    assert ("writing-tools", "writing-tools-guard") in required
     config = tmp_path / "config.yaml"
     base = "skills:\n  create_dir: skills/learned\nplugins:\n  enabled:\n  - skill-topology\n"
     named = "  entries:\n    github-tools:\n      settings:\n        require_plugins:\n        - github-tools-guard\n"
