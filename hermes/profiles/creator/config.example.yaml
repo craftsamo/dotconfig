@@ -506,7 +506,6 @@ skills:
     # ~/.agents/skills is the harness-neutral store shared with OpenCode /
     # Claude Code; creator reads its media-craft and HyperFrames knowledge,
     # not the engineering and authoring skills parked beside them.
-    - japanese-writing
     - keychain-secrets
     - resolve-dependabot-alerts
     - skill-authoring

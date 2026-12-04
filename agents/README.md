@@ -73,141 +73,45 @@ subagents (`explore-medium`, `reviewer`, ...) or opencode-only tools
 [`opencode/skills/`](../opencode/skills) — sharing it would tell other agents
 to call tools they do not have.
 
-## Japanese writing core
+## Japanese writing
 
-`japanese-writing` is the shared skill for writing, rewriting, proofreading
-and diagnosing Japanese deliverables. `SKILL.md` holds the routing and the
-workflow (design, draft, inspect, judge, converge, final review at quick or
-full depth); everything conditional lives in `references/` and is read when
-`SKILL.md` routes to it:
+Japanese writing is not a curated skill here. The `japanese-writing` skill and
+its read-only inspector, `writing_text_read`, come from the package
+[craft-agent/writing-tools](https://github.com/craft-agent/writing-tools),
+which ships both for every harness. The package holds no house style; the
+only conventions set here are spaced Latin words and spaced units
+(`latin_spacing`, `unit_spacing`).
 
-| File                         | Content                                                              |
-| ---------------------------- | -------------------------------------------------------------------- |
-| `constitution.md`            | 12 drafting principles                                                       |
-| `readability.md`             | readability principles and the A1–J3 catalog                                 |
-| `expression.md`              | stock phrasing, translationese, unnatural paraphrasing, rhythm (X1–X12)      |
-| `notation.md`                | house notation and register defaults (N1–N11)                                |
-| `revision.md`                | meaning preservation, stance, decision ledger, convergence (R1–R5)           |
-| `genres.md`, `doctypes/*.md` | genre adjustments (`tech` covers Issues/PRs/specs); minutes, report, guide, memo, slide |
-| `evaluation.md`              | 0-100 diagnosis and the six-axis final review (each ≥ 90, mean ≥ 92)         |
-| `inspection.md`              | how to run and read the inspector                                            |
+| Harness                        | How it gets the package                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| OpenCode                       | the npm plugin in `opencode/opencode.jsonc`, which registers the skill                                       |
+| Hermes                         | the plugin pinned in `hermes/scripts/external-plugins.json`, used by Writer (`hermes/docs/writing-tools.md`) |
+| Claude Code, Codex, Grok Build | installed by hand from a release tag, below                                                                  |
 
-Inspector findings cite these anchors in their `reason`, and
-`agents/tests/test_japanese_writing.py` keeps the anchors and the citations in
-sync. Scores describe reader cost, never authorship.
-
-### Inspector
-
-`scripts/inspect_text.py` is a read-only CLI (`--request` JSON on stdin, or
-`--file` with `--original`, `--modes`, `--genre`, `--stance`,
-`--experimental`). It emits report schema 2 and never writes, installs or
-fetches anything. The `inspector/` package holds the Markdown-aware document
-model (`document.py`), optional Sudachi morphology (`morphology.py`), report
-limits (`report.py`), the mechanical score (`score.py`), one module per mode
-under `rules/` and the word lists and patterns as data under `data/`:
-
-| Mode                          | Origin                                                            |
-| ----------------------------- | ----------------------------------------------------------------- |
-| `naturalness`, `reading-load` | natural-japanese lint lanes (default, experimental, reading load) |
-| `outline`, `terms`            | natural-japanese outline/terms                                    |
-| `expression`, `revision`      | yomiyasu lint and diff                                            |
-| `notation`                    | Japanese technical and business prose house defaults              |
-| `structure`                   | this repo                                                         |
-
-Hermes Writer reaches it only through the `writing_inspect` tool; other
-clients run the CLI themselves.
-
-### Sources and reconstruction
-
-The skill and inspector are a reconstruction, not a vendored copy, of two MIT
-projects:
-
-- [coji/natural-japanese](https://github.com/coji/natural-japanese) v1.5.0
-  (`21e632661a910bf97289c501089ad11eb8b4d85f`)
-- [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) v1.0.4
-  (`8d5abeebe2dd20c2db005deaddcc50be43c59c0a`)
-
-Their scripts were reduced to behavior specifications (rule ids, thresholds,
-severities, score formula), and the inspector was written from those specs.
-Word lists and regular expressions were carried over as data so the rules keep
-their calibration. No upstream code, comments, prompts, message strings or
-example texts are included, and the references are newly written with
-original examples. Parity was checked by running both upstream CLIs as black
-boxes. natural-japanese's own fixtures give identical per-rule counts (25
-default, 33 experimental, 0 natural). The remaining differences are
-deliberate:
-
-- code blocks are never counted;
-- links are masked as a whole;
-- all ten transitive-verb patterns can match;
-- yomiyasu's half-width-space and trailing-colon rules are dropped because they
-  contradict the house notation;
-- its `〜に他なりません` pattern is fixed.
-
-Notation (`notation.md`) sets pragmatic defaults for Japanese technical and
-business prose: half-width spaces around Latin words, inline code and Latin
-units (`Git の履歴`, `100 MB`), unspaced Japanese dates and counters (`10月8日`,
-`第4版`, `3か月`), consistent full-width or half-width parentheses within a
-document, natural wave dashes (`1〜2文`) and spaced reference dashes (`— #63`),
-unspaced katakana compounds (`ダイアログボックス`, `インラインコード`), and
-polite `です・ます` by default (including GitHub Issues and PR descriptions
-unless a repository uses plain style, while `だ・である` serves papers, formal
-policies and regulations). Documents that consistently follow another
-convention, such as JTF's unspaced style, keep it.
-
-Do not import upstream semantic models, corpora, calibration scripts or
-subagent orchestration. When upstream changes, compare behavior through the
-specs and black-box runs, then port deliberate rule changes as data or code
-with tests. The retired v1.3.0-era catalogs and lint remain recoverable from
-Git history only.
-
-### Runtime provisioning
-
-Hermes uses a dedicated Python 3.12 environment. There is no runtime
-auto-install; this is a maintainer-only, one-time step, run from the repo root
-after checking that `~/.hermes/local/writing-inspection/venv/` does not exist:
+OpenCode and Hermes pin the same release; a test keeps the two versions
+equal. Other CLIs are not configured by `install.sh`. To use the skill there,
+install the plugin from the same release tag (`v<version>` is the version
+`opencode.jsonc` pins), with the two spacing settings as
+`WRITING_TOOLS_LATIN_SPACING=spaced` and `WRITING_TOOLS_UNIT_SPACING=spaced` in
+the environment the CLI runs in:
 
 ```sh
-uv venv ~/.hermes/local/writing-inspection/venv --python 3.12
-uv pip install --python ~/.hermes/local/writing-inspection/venv/bin/python \
-  -r agents/skills/japanese-writing/scripts/requirements.txt
+claude plugin marketplace add craft-agent/writing-tools#v<version>
+claude plugin install writing-tools@writing-tools
+codex plugin marketplace add craft-agent/writing-tools --ref v<version>
+codex plugin add writing-tools@writing-tools
+grok plugin install craft-agent/writing-tools@v<version> --trust
 ```
 
-Other clients may point at their own Python with the pinned packages (see
-`references/inspection.md`). Without them, the morphology-dependent rules are
-reported as unverified and the score is withheld.
+The checks that need Japanese morphology run once the person has installed
+the engine, a one-time step shared by every harness (default state directory
+`~/.local/state/writing-tools`; Node 24 or later and `uv`):
 
-### Maintaining the core
+```sh
+npx -y -p @craftsamo/writing-tools@<version> writing-tools-cli engine install
+```
 
-- Write the references in Japanese with the house notation, one sentence per
-  line. Run `inspect_text.py --modes notation,expression` on them; findings
-  that deliberately show violations stay.
-- A new rule gets a data entry, a reason that cites an existing anchor, and
-  tests under `agents/tests/japanese_writing/`.
-- Tests: `uv run --with pytest python -m pytest agents/tests -q`. To cover
-  the Sudachi paths, run
-  `~/.hermes/local/writing-inspection/venv/bin/python -m unittest discover -s agents/tests/japanese_writing -t agents/tests`.
-- Behavioral cases live in `agents/tests/japanese-writing-cases.md`. Tests
-  check structure and rule behavior, not writing quality.
-
-### Hermes Writer adaptation
-
-Writer maps its operations onto the shared workflow (kernel `<Selection>`):
-
-- a write leaf writes;
-- an edit leaf edits with `original`;
-- an analyze leaf diagnoses only on request.
-
-Writer's own leaf references keep form-specific craft and their natural-japanese
-v1.5.0 provenance links (consulted 2026-09-10). The requester-owned acceptance
-rubric uses the same six 0-100 axes and the 90/92 floor as `evaluation.md`,
-with Purpose and Fidelity as hard gates. Behavioral review cases for Writer
-live in `hermes/scripts/tests/writer-craft-cases.md`.
-
-A published before/after analysis,
-["生成AI以前と以後でエンジニアの文章はどう変わったのか: Qiitaの7万記事を数えてみた話"](https://nyosegawa.com/posts/qiita-writing-before-after-ai/)
-(2026-09-11), was consulted for observations about vocabulary and formatting
-frequency. It is not evidence of writing quality or individual authorship.
+Without it those checks come back as `not_run` and the others still report.
 
 ## Media craft knowledge
 
