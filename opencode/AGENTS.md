@@ -195,18 +195,21 @@ the running build of the worktree and report its summary.
 
 <JapaneseWritingSkills>
 
-Load `japanese-writing` to write, rewrite, proofread or diagnose Japanese
-deliverable text (GitHub Issues, PR descriptions, technical specs, articles,
-business documents, messages, essays). Its SKILL.md supplies a subtraction-first
-workflow, readability and expression catalogs, pragmatic Japanese notation
-defaults, document-type guides, a 0-100 naturalness diagnosis and a read-only
-inspector. The user's instructions and the project's conventions outrank its
-defaults.
+Load `japanese-writing` (from writing-tools) to write, rewrite, proofread or
+diagnose Japanese deliverable text (GitHub Issues, PR descriptions, technical
+specs, articles, business documents, messages, essays). It supplies a
+subtraction-first workflow, document-type guides and the read-only
+`writing_text_read` tool: `inspect` a text, and `compare` a revision with its
+original so numbers, names and hedges are not lost. It holds no house style:
+the request, then the target's own conventions, then the package settings
+(here only spaced Latin words and units), then the document's own
+consistency decide.
 
 Use quick depth unless the deliverable is high-stakes or the user asks for
-thoroughness. Give a naturalness score only when diagnosis is requested or
-the full workflow calls for its final review; scores describe reader cost,
-never authorship. This does not force delegation to Hermes Writer.
+thoroughness. A diagnosis is qualitative (impression, main problems, what to
+keep, what went unchecked); the six 0-100 viewpoint scores belong to the
+thorough review alone, and the tool computes none. Report the checks the
+inspector lists as `not_run` instead of passing them. This does not force delegation to Hermes Writer.
 Ordinary conversation and i18n tooling remain outside the skill's scope
 (LanguagePolicy governs conversation).
 
