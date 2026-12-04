@@ -40,7 +40,6 @@ toolsets:
 - cronjob
 - computer_use
 - specialist
-- opencode
 - media_inspect
 - audio_analyze
 - screen_listen
@@ -136,7 +135,8 @@ agent:
     conversationally: feedback and revisions are follow-up turns into the same
     session, and the session is closed once the user accepts. Never do heavy work
     in your own turn and never post to a public channel yourself. Code work runs
-    in OpenCode, which you drive yourself with the opencode_run_<role> tools per
+    in OpenCode, which you drive yourself with the opencode-tools tools
+    (opencode_run_start, opencode_run_start_write, opencode_request_reply, …) per
     the engineering entries; release it through PR delivery only after explicit
     implementation approval, and never edit target code yourself. Every
     repository job is recorded on GitHub, each unit an issue Fixed before its
@@ -954,7 +954,6 @@ platform_toolsets:
   - todo
   - memory
   - session_search
-  - opencode
   - clarify
   - delegation
   - cronjob
@@ -978,7 +977,6 @@ platform_toolsets:
   - todo
   - memory
   - session_search
-  - opencode
   - clarify
   - delegation
   - cronjob
@@ -1002,7 +1000,6 @@ platform_toolsets:
   - todo
   - memory
   - session_search
-  - opencode
   - clarify
   - delegation
   - cronjob
@@ -1039,43 +1036,6 @@ specialist_call:
   - audio-creator
   - searcher
   wait_timeout: 900
-opencode:
-  enabled: true
-  wait_timeout: 3300
-  allowed_providers:
-  - anthropic
-  - openai
-  roles:
-    plan:
-      agent: plan
-      policy: read-only
-      alternate: openai/gpt-6.1-sol#high
-      caller_model: allow
-      emoji: 📝
-    review:
-      agent: review
-      policy: read-only
-      alternate: openai/gpt-6.1-sol#high
-      caller_model: allow
-      emoji: 👀
-    debug:
-      agent: debug
-      policy: read-only
-      alternate: openai/gpt-6.1-sol#high
-      caller_model: allow
-      emoji: 🐛
-    design:
-      agent: design
-      policy: read-only
-      alternate: openai/gpt-6.1-sol#high
-      caller_model: allow
-      emoji: 🎨
-    build:
-      agent: build
-      policy: write
-      alternate: openai/gpt-6.1-sol#medium
-      caller_model: allow
-      emoji: 🔨
 image_gen:
   provider: img-xai-codex-fal
 video_gen:
@@ -1097,7 +1057,6 @@ plugins:
   enabled:
   - workspace-registry
   - specialist-call
-  - opencode
   - irodori-tts
   - qwen3-tts
   - stt-fallback
@@ -1135,6 +1094,662 @@ plugins:
         worktree_root: ~/Worktrees
         require_plugins:
         - git-tools-guard
+    opencode-tools:
+      allow_gateway_injection: true
+      settings:
+        toolsets:
+        - service
+        - run
+        - request
+        - instruction
+        - worktree
+        - history
+        language: ja
+        notify: true
+        wait_seconds: 900
+        emoji:
+          service: 📚
+          run: 🧑‍💻
+          request: ❓
+          instruction: 📌
+          worktree: 🌳
+          history: 🕰️
+        allowed_providers:
+        - anthropic
+        - openai
+        worktree_root: ~/Worktrees
+        protected_dirs:
+        - ~/ghq
+        read_roots:
+        - ~/ghq
+        - ~/Worktrees
+        - ~/.agents/skills
+        - ~/.claude/skills
+        - ~/.config/opencode
+        - ~/.local/share/opencode/repos
+        roles:
+          plan:
+            agent: plan
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+          review:
+            agent: review
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+          debug:
+            agent: debug
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+          design:
+            agent: design
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+            note: 'Return mocks and diagrams in your final reply, as HTML or Mermaid in code blocks: this run writes no file.'
+          build:
+            agent: build
+            policy: write
+            alternate: openai/gpt-6.1-sol#medium
+            caller_model: allow
+        note: |
+          Hermes is the client commissioning this work: its messages are its own requests, and it answers your permission requests and questions. The technical calls are yours: decide what you can, take the recommended default where a choice does not block the work, and say what you chose in your final reply; ask only what you cannot decide yourself. Hermes switches roles between turns: never switch agents yourself.
+
+          Permission rules match each command as written. Write a command as its plain program and arguments: no `NAME=value` prefix (pass the setting as the program's own option, such as `gh -R owner/repo`), no status wrapper (`…; exit "$status"`, `result=$?`), no `exit`, and no launcher around a command already on PATH (`npx`, `mise exec`). Run the project's own scripts for checks rather than inline code. A read-only run batches its checks into as few commands as it can: every unlisted command waits for Hermes.
+
+          When an instruction entry names this run's issue, read that issue with your own tools as the specification before planning or changing anything; where the brief and the issue disagree, the issue wins. A PR that completes its scope says `Closes #N`; a PR that is one layer of it says `Refs #N`. Never write Issues or project boards.
+
+          In a write run Hermes publishes through you, which overrides "do not push" above: commit on the task branch, then report git_push_read's preview and the head, base, title and body of each PR before pushing; push only with git_push_send, which Hermes approves against that preview, and never from the shell. Hermes opens the PRs and links a native stack itself from what you reported. A commit subject, branch name, PR title or body is read by someone who has only the repository: none names a Phase, a decision number, the tools or agents that did the work, a local path or anything about this machine or account.
+        rules:
+          read-only:
+          - action: shell
+            resource: '*gh stack*'
+            effect: deny
+          - action: shell
+            resource: '*gh pr checkout*'
+            effect: deny
+          - action: shell
+            resource: '*gh pr -R* checkout*'
+            effect: deny
+          - action: shell
+            resource: '*gh pr --repo* checkout*'
+            effect: deny
+          - action: shell
+            resource: '*git *--output*'
+            effect: deny
+          - action: subagent
+            resource: worker
+            effect: deny
+          - action: subagent
+            resource: worker-deep
+            effect: deny
+          - action: subagent
+            resource: refactorer
+            effect: deny
+          - action: subagent
+            resource: general
+            effect: deny
+          - action: git_*
+            resource: '*'
+            effect: deny
+          - action: git_repo_read
+            resource: '*'
+            effect: allow
+          - action: git_commit_read
+            resource: '*'
+            effect: allow
+          - action: git_rebase_read
+            resource: '*'
+            effect: allow
+          - action: git_worktree_read
+            resource: '*'
+            effect: allow
+          - action: git_push_read
+            resource: '*'
+            effect: allow
+          - action: signal_*
+            resource: '*'
+            effect: deny
+          - action: telegram_*
+            resource: '*'
+            effect: deny
+          - action: discord_*
+            resource: '*'
+            effect: deny
+          - action: whatsapp_*
+            resource: '*'
+            effect: deny
+          - action: cloudflare_*
+            resource: '*'
+            effect: deny
+          - action: x_*_read
+            resource: '*'
+            effect: deny
+          - action: x_media_download
+            resource: '*'
+            effect: deny
+          - action: x_grant_*
+            resource: '*'
+            effect: deny
+          - action: google_*
+            resource: '*'
+            effect: deny
+          - action: git_worktree_add
+            resource: '*'
+            effect: deny
+          - action: git_worktree_remove
+            resource: '*'
+            effect: deny
+          - action: github_*
+            resource: '*'
+            effect: deny
+          - action: github_issue_read
+            resource: '*'
+            effect: allow
+          - action: github_pr_read
+            resource: '*'
+            effect: allow
+          - action: github_stack_read
+            resource: '*'
+            effect: allow
+          - action: github_project_read
+            resource: '*'
+            effect: allow
+          - action: github_repo_read
+            resource: '*'
+            effect: allow
+          - action: github_label_read
+            resource: '*'
+            effect: allow
+          - action: github_milestone_read
+            resource: '*'
+            effect: allow
+          - action: github_ruleset_read
+            resource: '*'
+            effect: allow
+          - action: github_release_read
+            resource: '*'
+            effect: allow
+          - action: github_workflow_read
+            resource: '*'
+            effect: allow
+          - action: github_run_read
+            resource: '*'
+            effect: allow
+          - action: shell
+            resource: '*gh pr merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh pr -R* merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh pr --repo* merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*unstack*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*push*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*submit*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*sync*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo create*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo delete*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo edit*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo rename*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo archive*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo sync*'
+            effect: deny
+          - action: shell
+            resource: '*gh project*'
+            effect: deny
+          - action: shell
+            resource: '*gh auth*'
+            effect: deny
+          - action: shell
+            resource: '*gh secret*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *create*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *edit*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *comment*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *reopen*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *close*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *delete*'
+            effect: deny
+          - action: shell
+            resource: '*gh alias*'
+            effect: deny
+          - action: shell
+            resource: '*gh ext*'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* add *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* set-url *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* rename *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* remove *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* rm *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* set-branches *'
+            effect: deny
+          - action: shell
+            resource: '*git* reset* --hard*'
+            effect: deny
+          - action: shell
+            resource: '*npm *publish*'
+            effect: deny
+          - action: shell
+            resource: '*pnpm *publish*'
+            effect: deny
+          - action: shell
+            resource: '*yarn *publish*'
+            effect: deny
+          - action: shell
+            resource: '*bun *publish*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*'
+            effect: deny
+          - action: shell
+            resource: 'gh api *repos/*/*/dependabot/alerts*'
+            effect: allow
+          - action: shell
+            resource: '*gh api* -X*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --method*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* -f*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* -F*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --field*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --raw-field*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --input*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* -H*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --header*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --hostname*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*..*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*%2e*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*%2E*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*;*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*&&*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*||*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*`*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*$(*'
+            effect: deny
+          - action: read
+            resource: '*.envrc'
+            effect: deny
+          - action: read
+            resource: '*.ssh/*'
+            effect: deny
+          - action: edit
+            resource: '*.envrc'
+            effect: deny
+          - action: edit
+            resource: '*.ssh/*'
+            effect: deny
+          write:
+          - action: shell
+            resource: '*git* restore *'
+            effect: ask
+          - action: shell
+            resource: '*git* merge *'
+            effect: ask
+          - action: shell
+            resource: '*git* revert *'
+            effect: ask
+          - action: shell
+            resource: '*git* cherry-pick *'
+            effect: ask
+          - action: shell
+            resource: '*git commit*--no-verify*'
+            effect: ask
+          - action: shell
+            resource: cargo install*
+            effect: ask
+          - action: shell
+            resource: go install*
+            effect: ask
+          - action: shell
+            resource: '*gh pr checkout*'
+            effect: ask
+          - action: shell
+            resource: '*gh stack*'
+            effect: ask
+          - action: shell
+            resource: gh stack view*
+            effect: allow
+          - action: signal_*
+            resource: '*'
+            effect: deny
+          - action: telegram_*
+            resource: '*'
+            effect: deny
+          - action: discord_*
+            resource: '*'
+            effect: deny
+          - action: whatsapp_*
+            resource: '*'
+            effect: deny
+          - action: cloudflare_*
+            resource: '*'
+            effect: deny
+          - action: x_*_read
+            resource: '*'
+            effect: deny
+          - action: x_media_download
+            resource: '*'
+            effect: deny
+          - action: x_grant_*
+            resource: '*'
+            effect: deny
+          - action: google_*
+            resource: '*'
+            effect: deny
+          - action: git_worktree_add
+            resource: '*'
+            effect: deny
+          - action: git_worktree_remove
+            resource: '*'
+            effect: deny
+          - action: github_*
+            resource: '*'
+            effect: deny
+          - action: github_issue_read
+            resource: '*'
+            effect: allow
+          - action: github_pr_read
+            resource: '*'
+            effect: allow
+          - action: github_stack_read
+            resource: '*'
+            effect: allow
+          - action: github_project_read
+            resource: '*'
+            effect: allow
+          - action: github_repo_read
+            resource: '*'
+            effect: allow
+          - action: github_label_read
+            resource: '*'
+            effect: allow
+          - action: github_milestone_read
+            resource: '*'
+            effect: allow
+          - action: github_ruleset_read
+            resource: '*'
+            effect: allow
+          - action: github_release_read
+            resource: '*'
+            effect: allow
+          - action: github_workflow_read
+            resource: '*'
+            effect: allow
+          - action: github_run_read
+            resource: '*'
+            effect: allow
+          - action: shell
+            resource: '*gh pr merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh pr -R* merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh pr --repo* merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*merge*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*unstack*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*push*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*submit*'
+            effect: deny
+          - action: shell
+            resource: '*gh stack*sync*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo create*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo delete*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo edit*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo rename*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo archive*'
+            effect: deny
+          - action: shell
+            resource: '*gh repo sync*'
+            effect: deny
+          - action: shell
+            resource: '*gh project*'
+            effect: deny
+          - action: shell
+            resource: '*gh auth*'
+            effect: deny
+          - action: shell
+            resource: '*gh secret*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *create*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *edit*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *comment*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *reopen*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *close*'
+            effect: deny
+          - action: shell
+            resource: '*gh issue *delete*'
+            effect: deny
+          - action: shell
+            resource: '*gh alias*'
+            effect: deny
+          - action: shell
+            resource: '*gh ext*'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* add *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* set-url *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* rename *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* remove *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* rm *'
+            effect: deny
+          - action: shell
+            resource: '*git* remote* set-branches *'
+            effect: deny
+          - action: shell
+            resource: '*git* reset* --hard*'
+            effect: deny
+          - action: shell
+            resource: '*npm *publish*'
+            effect: deny
+          - action: shell
+            resource: '*pnpm *publish*'
+            effect: deny
+          - action: shell
+            resource: '*yarn *publish*'
+            effect: deny
+          - action: shell
+            resource: '*bun *publish*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*'
+            effect: deny
+          - action: shell
+            resource: 'gh api *repos/*/*/dependabot/alerts*'
+            effect: allow
+          - action: shell
+            resource: '*gh api* -X*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --method*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* -f*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* -F*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --field*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --raw-field*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --input*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* -H*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --header*'
+            effect: deny
+          - action: shell
+            resource: '*gh api* --hostname*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*..*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*%2e*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*%2E*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*;*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*&&*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*||*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*`*'
+            effect: deny
+          - action: shell
+            resource: '*gh api*$(*'
+            effect: deny
+          - action: read
+            resource: '*.envrc'
+            effect: deny
+          - action: read
+            resource: '*.ssh/*'
+            effect: deny
+          - action: edit
+            resource: '*.envrc'
+            effect: deny
+          - action: edit
+            resource: '*.ssh/*'
+            effect: deny
+        never_approve:
+        - github_*
+        - git_worktree_*
+        - signal_*
+        - telegram_*
+        - discord_*
+        - whatsapp_*
+        - cloudflare_*
+        - google_*
+        - x_*
+        require_plugins:
+        - opencode-tools-guard
     signal-tools:
       settings:
         toolsets:
