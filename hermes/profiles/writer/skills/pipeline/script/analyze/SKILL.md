@@ -77,9 +77,10 @@ or inherit Writer's role. Read only the detail references selected below.
    Do not infer audio duration, acting, voice likeness, pronunciation, rendered
    legibility or synchronization from a script alone. Do not create media or
    mutate timing files to resolve an unknown.
-6. For Japanese text, follow `japanese-writing` as the kernel maps it: report
-   findings, and give its naturalness diagnosis only when the requester asks
-   for a score; this leaf adds its form-specific checks. `humanizer` is
+6. For Japanese text, follow `writing-tools:japanese-writing` as the kernel maps it: report
+   findings, give its diagnosis when the requester asks for a diagnosis or
+   naturalness judgment, and give the thorough review's 0–100 viewpoint scores
+   only when the requester asks for a score or thorough review; this leaf adds its form-specific checks. `humanizer` is
    explicit-only and cannot turn analysis into rewritten dialogue. No
    authorship verdict or claim that a real speaker said words merely because
    they appear in a fictional script.
@@ -103,7 +104,7 @@ or inherit Writer's role. Read only the detail references selected below.
 - This report needs no new scenes, dialogue, speaker roster, raw speech file
   or production-ready fields of its own. It must not replace or renumber its
   target. Use checked / unmet / unverified evidence, not legacy passes. Never
-  an authorship verdict; a naturalness score only from the shared diagnosis
+  an authorship verdict; a score only from the skill's thorough review
   when requested; do not invent measurements.
 
 </QA>

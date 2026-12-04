@@ -34,7 +34,7 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   youtube), `web3/` (chain reads, Hyperliquid reads and the wallet), `orchestration/` (specialist,
   OpenCode and session-history transports), `workspace/` (the public drafts, repos and
   registry engines; a local overlay may add more), `guards/` (topology and Worker guards),
-  `inspection/` (vision window, video analysis, media and writing inspection,
+  `inspection/` (vision window, video analysis, media inspection,
   listening to an app's audio),
   the media families `image_gen/`, `video_gen/`, `audio_gen/`, `tts/`,
   and `transcription/`. `hermes-achievements` (upstream writes
@@ -60,8 +60,9 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   `discord-tools` ([discord-tools.md](../discord-tools.md)),
   `whatsapp-tools` ([whatsapp-tools.md](../whatsapp-tools.md)),
   `cloudflare-tools` ([cloudflare-tools.md](../cloudflare-tools.md)),
-  `x-tools` ([x-tools.md](../x-tools.md)) and
-  `google-tools` ([google-tools.md](../google-tools.md)).
+  `x-tools` ([x-tools.md](../x-tools.md)),
+  `google-tools` ([google-tools.md](../google-tools.md)) and
+  `writing-tools` ([writing-tools.md](../writing-tools.md)).
 - **Progress lines.** For a tool with no preview of its own, Hermes shows the
   first argument named `query`, `text`, `command`, `path`, `name`, `prompt`,
   `code` or `goal` in the chat's progress line (a message body or a local path

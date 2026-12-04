@@ -63,6 +63,8 @@ permissions:
   - { action: "x_*_read", resource: "*", effect: allow }
   - { action: "google_*", resource: "*", effect: deny }
   - { action: "google_*_read", resource: "*", effect: allow }
+  - { action: "writing_*", resource: "*", effect: deny }
+  - { action: "writing_*_read", resource: "*", effect: allow }
   # The repository is read-only; the mocks go to a job's drafts directory
   # (under Hermes, the session ruleset opens exactly the run's output directory).
   - { action: edit, resource: "*", effect: deny }

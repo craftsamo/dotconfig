@@ -1,0 +1,8 @@
+name: writing-tools-guard
+version: 1.0.0
+description: >-
+  Guard for the third-party writing-tools plugin. Blocks its writes (local disk
+  only: grant create and revoke) where no person can answer an approval card and
+  for inbound A2A requests, and keeps the manuscripts passed to its reading tools
+  out of the chat progress line.
+kind: standalone

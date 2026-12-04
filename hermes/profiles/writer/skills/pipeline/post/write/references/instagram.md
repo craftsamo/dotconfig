@@ -65,4 +65,4 @@ LOCAL adaptation; upstream has no specialized Instagram guide. Selectively use
 [ONS social media](https://service-manual.ons.gov.uk/content/content-types/social-media#alt-text-and-accessibility) supports informative alt text and independently understandable posts.
 [W3C informative images](https://www.w3.org/WAI/tutorials/images/informative/) grounds alternatives in the image's purpose, context and content; the no-invented-details boundary is local.
 No conclusion-first template or personal anecdote is imported.
-Japanese review follows the shared `japanese-writing` workflow.
+Japanese review follows the `writing-tools:japanese-writing` workflow.

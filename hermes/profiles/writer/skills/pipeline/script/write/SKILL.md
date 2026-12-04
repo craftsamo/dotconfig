@@ -80,7 +80,7 @@ or inherit Writer's role. Read only the detail references selected below.
    notes. Do not add an unrequested hook, CTA, cast or fixed beats-per-second
    formula. Cross-unit references must identify the intended unit unambiguously.
 5. Draft within the approved story and factual limits. For Japanese text,
-   follow `japanese-writing`'s write workflow as the kernel maps it; this leaf
+   follow `writing-tools:japanese-writing`'s write route as the kernel maps it; this leaf
    adds its form-specific checks.
    `humanizer` is explicit-only and cannot change protected lines, speaker voice
    or source meaning. Keep linguistic voice separate from sound-engine selection.
@@ -115,8 +115,8 @@ or inherit Writer's role. Read only the detail references selected below.
   rendered lettering, acting and production feasibility remain unverified
   without the corresponding evidence. A textual timing target is not a result.
 - Use checked / unmet / unverified criterion evidence, not legacy passes.
-  Never an authorship verdict; a naturalness score only from the shared
-  diagnosis when requested; do not invent measurements. Required
+  Never an authorship verdict; a score only from the skill's thorough
+  review when requested; do not invent measurements. Required
   unmet/unverified criteria are not complete.
   Writing self-review is neither independent acceptance nor production approval.
 

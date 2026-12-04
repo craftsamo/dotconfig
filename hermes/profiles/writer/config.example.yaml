@@ -21,7 +21,7 @@ fallback_providers:
     base_url: https://openrouter.ai/api/v1
     api_mode: chat_completions
 toolsets:
-  - writing-inspection
+  - writing-tools-text
   - characters
   - file
   - web
@@ -73,8 +73,9 @@ agent:
     You have no terminal/code tools and you never publish or post.
     Draft-only, always.
 
-    Japanese text follows japanese-writing's workflow and references; its
-    inspection step is writing_inspect (the kernel maps write/edit/analyze).
+    Japanese text follows the workflow of the writing-tools:japanese-writing
+    skill; its inspection step is writing_text_read (the kernel maps
+    write/edit/analyze).
     Leaves own their form-specific checks. Scores describe reader cost, never
     authorship. Humanizer is used only on an explicit request.
     A text in a named person's or character's own name takes its voice from
@@ -500,7 +501,6 @@ goals:
   max_turns: 20
 skills:
   external_dirs:
-    - ~/.config/hermes/profiles/writer/external-skills
     - ~/ghq/github.com/NousResearch/hermes-agent/skills/creative/humanizer
   create_dir: skills/learned
   template_vars: true
@@ -681,7 +681,7 @@ platform_toolsets:
     - note_access
     - skills
     - web
-    - writing-inspection
+    - writing-tools-text
   telegram: []
   discord: []
   a2a:
@@ -694,10 +694,11 @@ platform_toolsets:
     - note_access
     - skills
     - web
-    - writing-inspection
+    - writing-tools-text
 plugins:
   enabled:
-    - writing-inspection
+    - writing-tools
+    - writing-tools-guard
     - note-access
     - characters
     - skill-topology
@@ -711,3 +712,13 @@ plugins:
         extract:
           - local
           - ring
+    writing-tools:
+      settings:
+        toolsets:
+          - text
+        read_only: true
+        language: ja
+        latin_spacing: spaced
+        unit_spacing: spaced
+        require_plugins:
+          - writing-tools-guard

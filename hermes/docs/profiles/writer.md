@@ -19,10 +19,10 @@ the requester, never a generic fallback or restored review pipeline. Keep new fa
   `characters` package in every family (kernel `<Voice>`): Writer reads the
   guide and medium examples itself, the requester names only the slug, and
   requester acceptance checks the text against that guide.
-- Japanese text in every leaf follows the shared `japanese-writing` workflow,
-  which the kernel maps onto write / edit / analyze (skill:
-  [agents/README.md "Japanese writing core"](../../../agents/README.md#japanese-writing-core));
-  the leaf adds its form-specific checks.
+- Japanese text in every leaf follows the `writing-tools:japanese-writing`
+  skill's workflow, which the kernel maps onto write / edit / analyze (package:
+  [writing-tools.md](../writing-tools.md)); the leaf adds its form-specific
+  checks.
 - Humanizer is explicit-request only for every leaf, and no legacy
   four-pass/lint inspection runs in addition to a leaf's checks.
 
@@ -93,7 +93,7 @@ not a replacement document. No source-only result claims executed commands,
 reproduced research, rendered slides or repository changes. The requester
 accepts actual evidence under the document gate; OpenCode (driven by the
 Assistant) still owns repository integration. Business-format guidance sets no
-constitution or fixed-count rules; provenance is in `agents/README.md`.
+constitution or fixed-count rules.
 
 ## Writer message family
 
@@ -157,7 +157,8 @@ approval before releasing production; consumers do not rewrite approved words.
 
 ## Writer craft and independent editorial QA
 
-Craft baseline, sources and provenance are in `agents/README.md`. No adopted
+Craft baseline and Japanese language knowledge come from the
+`writing-tools` package ([writing-tools.md](../writing-tools.md)). No adopted
 rule mandates a genre template, personal anecdote, fixed sentence count or
 universal conclusion-first structure.
 
@@ -169,8 +170,9 @@ applicable axis must reach 90 and the scored mean 92 — the mean never offsets 
 failing axis. Unverified evidence has no numeric score, and n/a exclusions need
 a reason. No-op edits and accurate findings-only reports can pass. Scores
 describe reader cost, never authorship. Writer never accepts its own work: its
-self-review (checked / unmet / unverified, plus the shared skill's six-axis
-final review) never replaces the requester's score.
+self-review (checked / unmet / unverified, plus the Japanese skill's thorough
+review) never replaces the requester's score; that review is separate from the
+90/92 acceptance rubric above.
 
 The QA contract owns the pre-acceptance ceiling of two corrective returns per
 released unit, with earlier escalation for missing material or changed scope.
@@ -192,21 +194,26 @@ acceptance.
 
 ## Japanese inspector
 
-The shared skill's read-only inspector (`scripts/inspect_text.py`; modes and
-report fields in its `references/inspection.md`) is the inspection step of the
-`japanese-writing` workflow. Writer reaches it only through `writing_inspect`.
-Findings are candidates the leaf judges (fix, keep with a reason, or
-insufficient information); the inspector never edits or decides acceptance. The
-naturalness mode's mechanical score measures reader cost, never authorship, and
-is evidence for a diagnosis, not a pass.
+The read-only `writing_text_read` tool (toolset `writing-tools-text`) of the
+third-party writing-tools plugin is the inspection step of the
+`writing-tools:japanese-writing` workflow; Writer reaches the inspector only
+through it. Findings are candidates the leaf judges (fix, keep with a reason, or
+insufficient information); the tool never edits or decides acceptance.
 
-The `writing_inspect` tool (toolset `writing-inspection`) is transport, not
-inspection rules; arguments and limits are in the tool schema. It is reachable
-only from a Writer session: a gateway (A2A) turn must be bound to the Writer
-profile; a resident CLI turn binds no session profile, so the Writer home
-identifies it and any profile it inherits must be Writer's. It runs the
-canonical inspector as a `subprocess` with no shell, no source writes and no
-network, and rejects a report whose schema or input hashes do not match; a
-trimmed report counts every removal in its truncation metadata (status
-`partial`). Do not place an archive back under a discovered skill root.
-Attribution and provisioning live in `agents/README.md`.
+- Methods: `inspect` over one text, `compare` of a revision against its
+  `original`.
+- `checks` selects the check groups to run; `genre` is `general`, `technical`,
+  `business` or `essay`; `stance` states the writer's position the stance
+  endings are read against.
+- A check that could not run comes back in `not_run`, and a result that was cut
+  reports what was `cut`; both are findings to report, never silence.
+- A text over 131072 bytes is refused, not truncated: split it into released
+  units.
+- The tool computes no score. The skill's diagnosis is qualitative (impression,
+  main problems, what to keep, what was not checked); the 0–100 viewpoint scores
+  belong to its thorough review, are the skill's judgement and measure reader
+  cost, never authorship.
+- The guard's progress lines show only the method, never the text.
+
+The package, settings, guard and engine are in
+[writing-tools.md](../writing-tools.md).

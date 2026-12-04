@@ -63,7 +63,7 @@ or inherit Writer's role. Read only the detail references selected below.
    read only [X Article](references/x-article.md), [note](references/note.md),
    [Zenn](references/zenn.md) or [blog](references/blog.md). Unknown/custom
    destination behavior is not inferred from a familiar platform. For an
-   outline-only source, `outline`/`structure` modes of `writing_inspect` may
+   outline-only source, `outline` check of `writing_text_read` may
    help if useful; a completed-prose full-text run is never required.
 3. Anchor substantive observations to quoted passages or section locations.
    Distinguish the argument's structure, evidence and stated uncertainty.
@@ -73,13 +73,13 @@ or inherit Writer's role. Read only the detail references selected below.
    punctuation, notation consistency), report each finding with its quote or
    location, the reason it is flagged and a suggested correction where warranted.
    Distinguish a definite error from an uncertain issue or an optional style
-   suggestion; do not merge them into one list. `writing_inspect` may be
+   suggestion; do not merge them into one list. `writing_text_read` may be
    called on the exact source text, never a `read_file`-wrapped copy, to
    substantiate a finding under review — it never rewrites the target.
    Report each such finding as an observation (the tool's quoted candidate
    and location) distinct from your interpreted defect and its explained
-   impact; an unavailable, errored, unverified or truncated result leaves
-   that mode unverified rather than a completed check. This report never
+   impact; a `not_run`, `cut`, refused or errored result leaves
+   those checks unverified rather than a completed check. This report never
    edits the source and delivers no replacement article; a match verified
    only against supplied material is reported as checked against that
    material, not as independently verified fact, and no finding is
@@ -90,15 +90,16 @@ or inherit Writer's role. Read only the detail references selected below.
    unresolved insertion marker shows planned content, not an image that can
    be analyzed. A source file does not prove successful rendering or working
    embeds. Attribute supplied descriptions and report unavailable evidence.
-6. For Japanese text, follow `japanese-writing` as the kernel maps it: report
-    findings, and give its naturalness diagnosis only when the requester asks
-    for a score; this leaf adds its form-specific checks. `humanizer` is
+6. For Japanese text, follow `writing-tools:japanese-writing` as the kernel maps it: report
+    findings, give its diagnosis when the requester asks for a diagnosis or
+    naturalness judgment, and give the thorough review's 0–100 viewpoint scores
+    only when the requester asks for a score or thorough review; this leaf adds its form-specific checks. `humanizer` is
     explicit-only and supplies observations, never a rewritten article or
     authorship verdict. For technical/explanatory articles, read that skill's
-    inspection reference and use `writing_inspect` modes relevant to the
-    requested question (such as `outline`, `structure` or `naturalness`), not
-    only proofreading. Preserve raw text and record current input hash/version and
-    actual coverage. Respect the 131072-byte input bound without silent truncation;
+    `references/inspection.md` and use the `writing_text_read` checks relevant to the
+    requested question (such as `outline`, `readability` or `expression`), not
+    only proofreading. Preserve raw text and record actual coverage.
+    Respect the 131072-byte input bound (the tool refuses larger input, never truncates);
     report original ranges/offsets for excerpts, never whole-document ratios from
     them. Unavailable required evidence stays unverified, with no installation or
     terminal fallback. The tool analyzes only the supplied text, not its provenance.
@@ -122,8 +123,8 @@ or inherit Writer's role. Read only the detail references selected below.
   a visual/platform check by resemblance or a file extension.
 - Original text and production notes are unchanged. QA evaluates this report,
   not a new article that would need its own introduction, CTA or media assets.
-  Never an authorship verdict; a naturalness score only from the shared
-  diagnosis when requested; do not invent measurements.
+  Never an authorship verdict; a score only from the skill's thorough
+  review when requested; do not invent measurements.
 
 </QA>
 
@@ -134,7 +135,7 @@ observations and requested recommendations, with applicable checks marked
 checked / unmet / unverified. Preserve missing-source and rendering limits.
 Do not deliver a replacement article, pretend to have inspected absent media,
 or convert a qualitative reading into a numeric quality score or an
-authorship verdict; a requested naturalness diagnosis comes from the shared
-skill's measurement.
+authorship verdict; a requested diagnosis or score comes from the skill's
+diagnosis or thorough review.
 
 </Report>

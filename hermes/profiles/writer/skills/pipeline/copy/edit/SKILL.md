@@ -76,7 +76,7 @@ or inherit Writer's role. Read only the detail references selected below.
    limit. Check the headline, body, action and terms together, including
    untouched fields. Do not add a CTA, urgency or testimonial merely to make
    the copy more effective. A new campaign or sequence is a scope decision.
-5. For Japanese text, follow `japanese-writing`'s edit workflow (pass the
+5. For Japanese text, follow `writing-tools:japanese-writing`'s edit route (check the revision with `compare`, pass the
    source as `original`); this leaf adds its form-specific checks.
    `humanizer` is explicit-only and cannot change protected meaning. Style
    examples do not supply the client's results, customer stories or evidence.
@@ -106,7 +106,7 @@ or inherit Writer's role. Read only the detail references selected below.
 - Report checked / unmet / unverified evidence. The complete draft remains
   usable without inserting field labels or QA notes into recipient-facing text.
   No legacy four-pass floor or automatic humanizer applies. Never an
-  authorship verdict; a naturalness score only from the shared diagnosis when
+  authorship verdict; a score only from the skill's thorough review when
   requested; do not invent measurements.
 
 </QA>

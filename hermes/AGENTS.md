@@ -610,7 +610,7 @@ Commands: [README "Commands"](README.md#commands).
   `guards/discord-tools-guard`, `guards/whatsapp-tools-guard`,
   `guards/github-tools-guard`, `guards/git-tools-guard`,
   `guards/cloudflare-tools-guard`, `guards/x-tools-guard`,
-  `guards/google-tools-guard`;
+  `guards/google-tools-guard`, `guards/writing-tools-guard`;
   decisions: [Signal](docs/decisions/signal-tools-plugin.md),
   [Telegram](docs/decisions/telegram-tools-plugin.md),
   [Discord](docs/decisions/discord-tools-plugin.md),
@@ -619,7 +619,8 @@ Commands: [README "Commands"](README.md#commands).
   [Git](docs/decisions/git-tools-plugin.md),
   [Cloudflare](docs/decisions/cloudflare-tools-plugin.md),
   [X](docs/decisions/x-tools-plugin.md),
-  [Google](docs/decisions/google-tools-plugin.md)).
+  [Google](docs/decisions/google-tools-plugin.md),
+  [Writing](docs/decisions/writing-tools-plugin.md)).
   The one exception to a card is a
   write inside a mandate the user approved on a card of its own (Hyperliquid
   orders): it
