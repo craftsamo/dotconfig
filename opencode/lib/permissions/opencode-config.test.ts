@@ -571,6 +571,44 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
+  test("writing-tools 0.1.2 is loaded read-only with the text toolset and spaced Latin and units", () => {
+    const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/writing-tools@"))
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/writing-tools@0.1.2")
+    expect(typeof plugin === "object" && plugin.options).toEqual({
+      toolsets: ["text"],
+      read_only: true,
+      language: "ja",
+      latin_spacing: "spaced",
+      unit_spacing: "spaced",
+    })
+  })
+
+  // Reads assert no permission, so only the write rules decide anything; plan
+  // still reopens the reads after denying the action.
+  test("a writing write asks in build and is denied in plan, where reads stay open", () => {
+    for (const tool of ["writing_grant_create", "writing_grant_revoke", "writing_future_write"]) {
+      expect([tool, decide("build", tool, "*")]).toEqual([tool, "ask"])
+      expect([tool, decide("plan", tool, "*")]).toEqual([tool, "deny"])
+    }
+    for (const tool of ["writing_text_read", "writing_grant_read"]) expect([tool, decide("plan", tool, "*")]).toEqual([tool, "allow"])
+    expect(decide("build", "skill", "japanese-writing")).toBe("allow")
+    expect(decide("plan", "skill", "japanese-writing")).toBe("allow")
+  })
+
+  test("read-only primaries read with writing-tools but never write", async () => {
+    for (const agent of ["design", "review", "debug"]) {
+      const text = await Bun.file(join(import.meta.dir, `../../agents/${agent}.md`)).text()
+      const own = (Bun.YAML.parse(text.split("---")[1]) as { permissions: Rule[] }).permissions
+      const effect = (tool: string) => {
+        let result = "ask"
+        for (const r of [...rules, ...own]) if (matches(r.action, tool, false) && matches(r.resource, "*", false)) result = r.effect
+        return result
+      }
+      expect([agent, effect("writing_text_read")]).toEqual([agent, "allow"])
+      expect([agent, effect("writing_grant_create")]).toEqual([agent, "deny"])
+    }
+  })
+
   for (const agent of ["plan", "explore"]) {
     test(`${agent} denies Git writes and allows reads`, () => {
       for (const tool of ["git_commit_stage", "git_commit_create", "git_commit_amend", "git_commit_verify", "git_rebase_start", "git_rebase_resume", "git_rebase_split", "git_worktree_add", "git_worktree_remove", "git_push_send", "git_future_write"])

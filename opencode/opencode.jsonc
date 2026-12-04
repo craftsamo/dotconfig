@@ -81,6 +81,14 @@
     // thumbnail, watermark) stay off (no `upload_dirs`). Hermes pins the same
     // release (hermes/scripts/external-plugins.json).
     { "package": "@craftsamo/google-tools@0.2.0", "options": { "toolsets": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"], "language": "ja" } },
+    // Japanese writing (craft-agent/writing-tools): the read-only inspector
+    // `writing_text_read` and its `japanese-writing` skill. read_only keeps
+    // the grants tools out. The package holds no house style; the two spacing
+    // conventions are the only ones set here, and a call or the target's own
+    // conventions still override them. The morphology engine lives in its
+    // default state directory, shared with Hermes, which pins the same release
+    // (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/writing-tools@0.1.2", "options": { "toolsets": ["text"], "read_only": true, "language": "ja", "latin_spacing": "spaced", "unit_spacing": "spaced" } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
     // reports its window spent or its credit lane is known empty, and while
@@ -506,6 +514,17 @@
         },
         {
           "action": "google_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Writing: reads only.
+        {
+          "action": "writing_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "writing_*_read",
           "resource": "*",
           "effect": "allow"
         },
@@ -2724,6 +2743,8 @@
       "resource": "code-hygiene",
       "effect": "allow"
     },
+    // writing-tools' skill (japanese-writing): how to use its read-only
+    // inspector.
     {
       "action": "skill",
       "resource": "japanese-*",
@@ -2994,6 +3015,14 @@
     // and Hermes' run rulesets deny the whole action.
     {
       "action": "google_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Writing tools (@craftsamo/writing-tools): `writing_text_read` never
+    // asks; read_only keeps the grants writes unregistered, and should a later
+    // release add a write, it asks here.
+    {
+      "action": "writing_*",
       "resource": "*",
       "effect": "ask"
     },
