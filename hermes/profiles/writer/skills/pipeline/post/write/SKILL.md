@@ -69,7 +69,7 @@ or inherit Writer's role. Read only the detail references selected below.
 3. Draft in the requested voice and language. Follow only the requested
    aspects of a style reference. Natural wording is not changed merely
    because an alternative exists. For Japanese text, follow
-   `japanese-writing`'s write workflow as the kernel maps it; this leaf adds
+   `writing-tools:japanese-writing`'s write route as the kernel maps it; this leaf adds
    its form-specific checks. Load `humanizer` only for an explicit request,
    preserve meaning and commitments, and never report an authorship verdict.
 4. For a thread, assign stable post IDs and preserve the intended order.
@@ -106,7 +106,7 @@ or inherit Writer's role. Read only the detail references selected below.
   Meeting an authoring target is not proof of platform acceptance.
 - Review naturalness and tone without altering facts, scope, uncertainty
   or approved wording. No mandatory humanizer pass. Never an authorship
-  verdict; a naturalness score only from the shared diagnosis when requested;
+  verdict; a score only from the skill's thorough review when requested;
   do not invent measurements.
 - Missing required media, unsupported hard constraints or unverified
   required checks prevent a ready-to-publish claim. A text draft may be

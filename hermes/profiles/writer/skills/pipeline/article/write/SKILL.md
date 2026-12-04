@@ -84,17 +84,17 @@ or inherit Writer's role. Read only the detail references selected below.
    article to start with a conclusion or end with a CTA. Distinguish source
    facts, interpretation and unknowns. Tutorials use supplied/verified
    behavior; writing code snippets does not prove they were executed.
-5. For Japanese text, follow `japanese-writing`'s write workflow as the
+5. For Japanese text, follow `writing-tools:japanese-writing`'s write route as the
    kernel maps it; this leaf adds its form-specific checks. Its inspection
    step sends the full drafted text (not merely the outline) through
-   `writing_inspect` using the exact available raw source text — never a
-   `read_file`-wrapped or line-numbered copy — selecting the modes relevant
-   to this draft, such as `naturalness`, `expression`, `notation`,
-   `reading-load`, `outline`, `terms` and `structure`. Rerun only the
-   affected modes after an actual revision and stop by the skill's
+   `writing_text_read` `method: "inspect"` using the exact available raw
+   source text — never a `read_file`-wrapped or line-numbered copy —
+   selecting the `checks` relevant to this draft, such as `expression`,
+   `notation`, `readability`, `outline` and `terms`. Rerun only the
+   affected checks after an actual revision and stop by the skill's
    convergence rule; do not loop calls chasing a zero-findings result. A
-   tool error, `unverified` entry or truncated result leaves that mode
-   unverified: keep reading the text directly for what can still be
+   tool error, `not_run` entry, `cut` findings or refusal leaves those
+   checks unverified: keep reading the text directly for what can still be
    checked, and never report the machine inspection as complete or install
    or reach for a general terminal to run it another way. Preserve meaning
    and natural expressions; use `humanizer` only on explicit request.
@@ -128,12 +128,11 @@ or inherit Writer's role. Read only the detail references selected below.
   Missing assets, unfinished embeds or required editor work remain visible
   dependencies. Text completion is not publication readiness. Never hide
   notes in HTML comments or silently discard unresolved requirements.
-- `writing_inspect` is bounded to 131072 UTF-8 bytes and never truncates
-  input silently; an oversized draft is sent in named, reported sections,
+- `writing_text_read` refuses input above 131072 UTF-8 bytes rather than
+  truncating it; an oversized draft is sent in named, reported sections,
   with any excerpt's range/offset stated and no ratio computed as if over
   the whole document. A missing or partial result is never reconstructed
-  from a summary or by stripping numbered lines out of a wrapped read. Its
-  reported `input_sha256` is checked against the exact text just sent; a
+  from a summary or by stripping numbered lines out of a wrapped read. A
   result becomes stale the moment that text changes and is not reused for
   the revised words. The tool makes no network call, but supplied text can
   persist in ordinary Hermes conversation history like any other input.

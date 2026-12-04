@@ -72,9 +72,10 @@ or inherit Writer's role. Read only the detail references selected below.
    retry safety. Do not test an action, inspect a real system or manufacture
    a missing screenshot. An unseen interface limits layout/interaction claims,
    not every textual observation.
-5. For Japanese text, follow `japanese-writing` as the kernel maps it: report
-   findings, and give its naturalness diagnosis only when the requester asks
-   for a score; this leaf adds its form-specific checks. `humanizer` is
+5. For Japanese text, follow `writing-tools:japanese-writing` as the kernel maps it: report
+   findings, give its diagnosis when the requester asks for a diagnosis or
+   naturalness judgment, and give the thorough review's 0–100 viewpoint scores
+   only when the requester asks for a score or thorough review; this leaf adds its form-specific checks. `humanizer` is
    explicit-only and gives observations, not a rewritten message. Do not quote
    private details beyond what the analysis actually needs or leak secrets
    into its report.
@@ -97,8 +98,8 @@ or inherit Writer's role. Read only the detail references selected below.
   apology, requested action, button label or replacement reply. The original
   and supplied context remain unchanged; analysis grants no sending authority.
 - Use checked / unmet / unverified evidence and minimum necessary quotations.
-  Never an authorship verdict or a legacy pass receipt; a naturalness score
-  only from the shared diagnosis when requested; do not invent measurements.
+  Never an authorship verdict or a legacy pass receipt; a score
+  only from the skill's thorough review when requested; do not invent measurements.
 
 </QA>
 

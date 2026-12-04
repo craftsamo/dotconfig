@@ -52,4 +52,4 @@ LOCAL adaptation; upstream has no specialized storyboard-analysis guide. Use
 [genre-notes.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/genre-notes.md) for conditional pacing.
 [W3C media guidance](https://www.w3.org/WAI/media/av/) supports early essential-visual and meaningful-audio planning.
 No personal anecdotes or production grants are imported.
-Japanese review follows the shared `japanese-writing` workflow.
+Japanese review follows the `writing-tools:japanese-writing` workflow.

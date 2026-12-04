@@ -73,12 +73,13 @@ or inherit Writer's role. Read only the detail references selected below.
 5. Separate textual clarity from actual conversions, reader response, delivered
    email, rendered layout and legal compliance. These need their own evidence;
    do not browse a live flow, submit forms or run a campaign to settle them.
-   Never an authorship verdict or a guessed performance lift; a naturalness
-   score only from the shared diagnosis when requested; do not invent
+   Never an authorship verdict or a guessed performance lift; a score
+   only from the skill's thorough review when requested; do not invent
    measurements.
-6. For Japanese text, follow `japanese-writing` as the kernel maps it: report
-   findings, and give its naturalness diagnosis only when the requester asks
-   for a score; this leaf adds its form-specific checks. `humanizer` is
+6. For Japanese text, follow `writing-tools:japanese-writing` as the kernel maps it: report
+   findings, give its diagnosis when the requester asks for a diagnosis or
+   naturalness judgment, and give the thorough review's 0–100 viewpoint scores
+   only when the requester asks for a score or thorough review; this leaf adds its form-specific checks. `humanizer` is
    explicit-only and provides
    observations, never permission to rewrite the source. Quote sensitive
    evidence only as necessary; do not expose raw customer records in reports.

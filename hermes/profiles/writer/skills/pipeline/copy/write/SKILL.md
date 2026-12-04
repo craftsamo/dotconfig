@@ -79,7 +79,7 @@ or inherit Writer's role. Read only the detail references selected below.
    the claim they qualify. Do not invent urgency, scarcity, discounts, guarantees
    or endorsements. Preserve qualifications even when they reduce intensity.
    A required action must have a real destination, not a fabricated URL/control.
-6. For Japanese text, follow `japanese-writing`'s write workflow as the
+6. For Japanese text, follow `writing-tools:japanese-writing`'s write route as the
    kernel maps it; this leaf adds its form-specific checks. `humanizer` is
    explicit-only and cannot change commercial terms, evidence or protected
    content. Requested
@@ -108,8 +108,8 @@ or inherit Writer's role. Read only the detail references selected below.
   separate evidence; text quality does not establish them. Hard bounds require
   a reliable count and method rather than an estimate.
 - Report checked / unmet / unverified criterion evidence, not a four-pass
-  receipt. Never an authorship verdict; a naturalness score only from the
-  shared diagnosis when requested; do not invent measurements. Unmet or
+  receipt. Never an authorship verdict; a score only from the
+  skill's thorough review when requested; do not invent measurements. Unmet or
   unverified required checks are not complete.
   Self-review is not the requester's acceptance or publication approval.
 

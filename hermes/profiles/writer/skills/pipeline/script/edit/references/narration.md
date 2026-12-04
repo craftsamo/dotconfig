@@ -52,4 +52,4 @@ LOCAL adaptation; upstream has no specialized narration-edit guide. Use
 [W3C media guidance](https://www.w3.org/WAI/media/av/av-content/) supports naming visual referents;
 [BBC radio drama](https://www.bbc.co.uk/writers/resources/tips-and-advice/writing-radio-drama) supports meaningful pauses, not blanket preamble removal.
 No personal anecdotes are imported.
-Japanese review follows the shared `japanese-writing` workflow.
+Japanese review follows the `writing-tools:japanese-writing` workflow.

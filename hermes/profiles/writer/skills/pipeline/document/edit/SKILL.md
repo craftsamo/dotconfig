@@ -79,7 +79,7 @@ or inherit Writer's role. Read only the detail references selected below.
    authorized move affects a cross-reference, update the known dependents and
    report the change. Do not imply that unseen inbound links were checked.
    Unknown owners/dates remain unknown, not assigned by the editor.
-5. For Japanese text, follow `japanese-writing`'s edit workflow (pass the
+5. For Japanese text, follow `writing-tools:japanese-writing`'s edit route (check the revision with `compare`, pass the
    source as `original`); this leaf adds its form-specific checks. Natural
    compounds and repeated lookup formats are not defects. `humanizer` is
    explicit-request only and cannot remove a qualifier, quotation or other
@@ -109,8 +109,8 @@ or inherit Writer's role. Read only the detail references selected below.
   without reliable measurements stay unverified, not silently satisfied.
 - Use checked / unmet / unverified evidence for the actual edited artifact.
   This is self-review; no independent acceptance, legacy lint or automatic
-  humanizer pass is implied. Never an authorship verdict; a naturalness score
-  only from the shared diagnosis when requested; do not invent measurements.
+  humanizer pass is implied. Never an authorship verdict; a score
+  only from the skill's thorough review when requested; do not invent measurements.
 
 </QA>
 

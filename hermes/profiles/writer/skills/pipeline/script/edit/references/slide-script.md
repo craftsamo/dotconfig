@@ -51,4 +51,4 @@ LOCAL adaptation; upstream has no specialized slide-script-edit guide. Use
 [genre-notes.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/genre-notes.md) for conditional pacing.
 [W3C media guidance](https://www.w3.org/WAI/media/av/av-content/) supports integrating essential chart information in speech.
 No personal anecdote or caption production is imported.
-Japanese review follows the shared `japanese-writing` workflow.
+Japanese review follows the `writing-tools:japanese-writing` workflow.

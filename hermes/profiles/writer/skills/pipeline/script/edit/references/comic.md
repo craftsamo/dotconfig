@@ -50,4 +50,4 @@ LOCAL adaptation; upstream has no specialized comic-edit guide. Use
 [genre-notes.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/genre-notes.md) for conditional pacing.
 Visual beat versus lettering is LOCAL craft, not permission to modify artwork.
 No fixed counts or personal anecdotes are imported.
-Japanese review follows the shared `japanese-writing` workflow.
+Japanese review follows the `writing-tools:japanese-writing` workflow.

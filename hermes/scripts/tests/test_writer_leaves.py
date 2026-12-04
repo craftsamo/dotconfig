@@ -251,8 +251,6 @@ def test_hermes_discovers_writer_and_serves_its_references(tmp_path, monkeypatch
     source = SCRIPT.parent.parent / "profiles/writer/skills/pipeline"
     target = local / "pipeline"
     shutil.copytree(source, target)
-    language_source = SCRIPT.parents[2] / "agents/skills/japanese-writing"
-    shutil.copytree(language_source, local / "japanese-writing")
     leaf(target, "fixture/analyze")
     monkeypatch.setattr(skills_tool, "SKILLS_DIR", local)
     monkeypatch.setattr(skill_utils, "get_project_skills_dirs", lambda: [])
@@ -261,15 +259,8 @@ def test_hermes_discovers_writer_and_serves_its_references(tmp_path, monkeypatch
     skills_tool._SKILLS_CACHE.clear()
     try:
         names = {item["name"] for item in find_all_skills()}
-        assert {"writer-pipeline", "analyze-fixture", "japanese-writing"} <= names
-        language = json.loads(skills_tool.skill_view("japanese-writing", preprocess=False))
-        assert language["success"], language
-        assert language["content"] == (language_source / "SKILL.md").read_text()
-        for retired in ("references/inspection/workflow.md", "scripts/lint.py"):
-            missing = json.loads(skills_tool.skill_view(
-                "japanese-writing", file_path=retired, preprocess=False
-            ))
-            assert not missing["success"], retired
+        assert {"writer-pipeline", "analyze-fixture"} <= names
+        assert 'skill_view(name="writing-tools:japanese-writing")' in (source / "SKILL.md").read_text()
         for skill in target.rglob("SKILL.md"):
             data = VALIDATOR.frontmatter(skill)
             result = json.loads(skills_tool.skill_view(data["name"], preprocess=False))

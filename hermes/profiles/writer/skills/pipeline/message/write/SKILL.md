@@ -83,7 +83,7 @@ or inherit Writer's role. Read only the detail references selected below.
    Ground claims in the brief/sources, not a style example. Preserve names,
    quotes, placeholders and conditions exactly when required. Do not insert
    a name, signature or personal experience merely to make the text complete.
-6. For Japanese text, follow `japanese-writing`'s write workflow as the
+6. For Japanese text, follow `writing-tools:japanese-writing`'s write route as the
    kernel maps it; this leaf adds its form-specific checks. `humanizer` is
    explicit-only and cannot override stance, facts or protected content. Keep
    sensitive details and unnecessary private context out of both the body and
@@ -111,7 +111,7 @@ or inherit Writer's role. Read only the detail references selected below.
   bounds remain unverified without appropriate evidence and counting method.
 - A required check that is unmet or unverified prevents claiming that scope
   complete. Use criterion evidence, not legacy pass counts. Never an
-  authorship verdict; a naturalness score only from the shared diagnosis when
+  authorship verdict; a score only from the skill's thorough review when
   requested; do not invent measurements. This is self-review, never
   independent acceptance or sending approval.
 

@@ -36,9 +36,9 @@ evidence, not a claimed pass count.
   editorial operation is fulfilled, and the text has no fabrication, material
   meaning reversal or omitted mandatory condition. Either failure fails the
   unit regardless of scores; authorized fiction is not fabricated evidence.
-- **Japanese inspection**: a Japanese text reports its `writing_inspect`
-  result per mode. A mode reported unverified because of a tool error is
-  an open dependency, not a pass.
+- **Japanese inspection**: a Japanese text reports its `writing_text_read`
+  result per check. A check left unverified by a `not_run` entry, `cut`
+  findings, a refusal or a tool error is an open dependency, not a pass.
 
 Planning-only consultation is decision input, not an artifact release or a
 writing-QA pass. Read its full reply and resolve open decisions before releasing
@@ -223,8 +223,9 @@ output name. The score summarizes the operation-specific checks; it does not
 add a second production review or replace the common evidence floor.
 
 The requester scores its own reading of the actual candidate, brief and
-sources. Writer's self-review — checked / unmet / unverified, plus the shared
-`japanese-writing` six-axis final review at full depth — is separate
+sources. Writer's self-review — checked / unmet / unverified, plus the
+`writing-tools:japanese-writing` thorough review, which has its own
+viewpoints and pass mark — is separate
 self-review, not this acceptance score. Each axis is scored 0-100 from
 quoted evidence; a score without its passage or location is invalid. Scores
 describe reader cost, never authorship, and are not a lint score or a claim
@@ -309,9 +310,8 @@ Changed protected decisions still need the relevant approval; a consumer's
 finding itself grants no broader authority or publication permission.
 
 Source: adapted from [natural-japanese v1.5.0 evaluation rubric](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/eval-rubric.md).
-The 90/92 thresholds match the shared `japanese-writing` final review; the hard
-gates, correction ceiling and role split are local policy, and upstream's
-mandatory personal warmth is not adopted.
+The hard gates, correction ceiling and role split are local policy, and
+upstream's mandatory personal warmth is not adopted.
 
 ## Contract files
 
@@ -320,7 +320,7 @@ mandatory personal warmth is not adopted.
 | Prose (copy, article, document, message, post; including analysis reports) | `prose.md` |
 | Script drafts and script-analysis reports (operation-specific branches) | `script.md` |
 
-Japanese language knowledge and workflow belong to `japanese-writing`; the
+Japanese language knowledge and workflow belong to `writing-tools:japanese-writing`; the
 selected leaf adds its form-specific checks. Inspect the actual output against the brief,
 sources and applicable conventions, not a retired lint score or pass receipt.
 An unknown family/operation returns for a contract decision, never a generic
@@ -342,5 +342,5 @@ contract. It needs no other file from this or any other profile: the brief,
 fact ledger or evidence record and revision budget it applies above are the
 caller's own, tracked in whatever form its own workflow already uses. Writer
 does not run this contract as self-QA; its own self-review (checked / unmet /
-unverified, plus the shared final review at full depth) stays separate, per
+unverified, plus the skill's thorough review) stays separate, per
 [writer-pipeline](../../SKILL.md).

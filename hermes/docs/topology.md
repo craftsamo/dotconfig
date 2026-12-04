@@ -226,10 +226,10 @@ Three per-profile layers, kept separate:
     knowledge skills for vocabulary; no production engines.
   - researcher's and searcher's technics only layer a recurring purpose on one
     of their modes ([research.md](./profiles/research.md) "Technics").
-  - writer → external skills only through the curated
-    `profiles/writer/external-skills/` symlink dir (`japanese-writing`,
-    single-sourced with the shared `agents/skills/` store) and upstream
-    `creative/humanizer` (explicit-request only).
+  - writer → its language skill comes from the writing-tools plugin
+    (`writing-tools:japanese-writing`, [writing-tools.md](./writing-tools.md));
+    its one external skill is upstream `creative/humanizer`
+    (explicit-request only).
   - marketer → its only external skill is the private `hermes-browser-relaunch`;
     Writer's pipeline is not readable there; no xurl/humanizer imports or
     publish engine.

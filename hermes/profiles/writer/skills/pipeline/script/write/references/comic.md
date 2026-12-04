@@ -55,4 +55,4 @@ LOCAL adaptation; upstream has no specialized comic guide. Selectively use
 [revision-guide.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/revision-guide.md) for supplied voice and selective changes.
 The visible-beat/lettering distinction is LOCAL comic craft, not a renderer rule.
 These sources do not impose fixed counts or personal anecdotes.
-Japanese review follows the shared `japanese-writing` workflow.
+Japanese review follows the `writing-tools:japanese-writing` workflow.

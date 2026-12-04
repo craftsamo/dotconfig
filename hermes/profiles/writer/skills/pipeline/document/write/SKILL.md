@@ -79,7 +79,7 @@ or inherit Writer's role. Read only the detail references selected below.
    distinct. Missing from the record is not the same as explicitly undecided.
    Resolve conflicting sources with the requester rather than choosing the
    more convenient assertion. Do not add empty sections to satisfy a template.
-5. For Japanese text, follow `japanese-writing`'s write workflow as the
+5. For Japanese text, follow `writing-tools:japanese-writing`'s write route as the
    kernel maps it; this leaf adds its form-specific checks. Preserve natural
    wording and specified register. Use `humanizer` only on explicit request;
    it cannot alter meaning.
@@ -112,7 +112,7 @@ or inherit Writer's role. Read only the detail references selected below.
 - Compare required content and exclusions without overriding factual fidelity.
   Report checked / unmet / unverified with concrete evidence, not a legacy
   four-pass count or independent acceptance claim. Never an authorship
-  verdict; a naturalness score only from the shared diagnosis when requested;
+  verdict; a score only from the skill's thorough review when requested;
   do not invent measurements.
 
 </QA>

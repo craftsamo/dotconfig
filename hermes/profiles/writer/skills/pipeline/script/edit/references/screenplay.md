@@ -52,4 +52,4 @@ LOCAL adaptation; upstream has no specialized screenplay-edit guide. Use
 [genre-notes.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/genre-notes.md) for conditional pacing.
 [BBC radio drama](https://www.bbc.co.uk/writers/resources/tips-and-advice/writing-radio-drama) informs distinct voices and avoiding prose disguised as dialogue; visual subtext is LOCAL.
 No conclusion-first opening or personal anecdote is imported.
-Japanese review follows the shared `japanese-writing` workflow.
+Japanese review follows the `writing-tools:japanese-writing` workflow.

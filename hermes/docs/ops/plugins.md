@@ -34,7 +34,7 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   youtube), `web3/` (chain reads, Hyperliquid reads and the wallet), `orchestration/` (specialist,
   OpenCode and session-history transports), `workspace/` (the public drafts, repos and
   registry engines; a local overlay may add more), `guards/` (topology and Worker guards),
-  `inspection/` (vision window, video analysis, media and writing inspection,
+  `inspection/` (vision window, video analysis, media inspection,
   listening to an app's audio),
   the media families `image_gen/`, `video_gen/`, `audio_gen/`, `tts/`,
   and `transcription/`. `hermes-achievements` (upstream writes

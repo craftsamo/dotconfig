@@ -89,25 +89,35 @@ execute that leaf or make every production field required. Clients inspecting
 forms or the acceptance references do not inherit Writer's execution role.
 
 Each leaf owns its form-specific checks. For every Japanese text you write,
-edit or analyze, in every family, `japanese-writing` is the language workflow:
-load its body before drafting and read the references it routes to. A write
-leaf follows its write workflow (design, draft, inspect, judge, converge,
-final review). An edit leaf follows its edit workflow and also passes the
-source text as `original`, so the inspection adds the revision diff. An
-analyze leaf reports findings and gives the skill's 0-100 naturalness
-diagnosis only when the requester asks for a score or a naturalness judgment.
-The skill's inspection step runs through `writing_inspect`: send the
-completed raw draft body (never production notes, script IDs or speaker
-fields, or a line-numbered copy) with the modes, genre and stance that fit
-the text. Findings outside the authorized scope are reported, not fixed.
-Judge each finding as fix, keep with a reason or insufficient information; a
-finding that contradicts a voice guide's notation or register is kept with
-that reason. Rerun only affected modes after an actual revision and stop by
-the skill's convergence rule; never chase zero findings. A tool error,
-`unverified` entry, truncation or withheld score leaves that mode unverified
-in the report. Quick depth is the default; use full depth when the requester
-or the leaf asks for a high-stakes deliverable. Scores describe reader cost,
-never authorship, and humanizer runs only on an explicit request. The retired
+edit or analyze, in every family, `writing-tools:japanese-writing` is the
+language workflow: load it with
+`skill_view(name="writing-tools:japanese-writing")` before drafting (a bare
+`japanese-writing` name does not resolve) and read the references it routes
+to. A write leaf follows its 書く route (design, draft, inspect, judge,
+converge). An edit leaf follows its 直す・推敲する route and checks its
+revision with `writing_text_read` `method: "compare"`, passing the revision as
+`text` and the source as `original`, then re-inspects the revision. An analyze
+leaf reports findings; it gives the skill's diagnosis when the requester asks for
+a diagnosis or a naturalness judgment, and the thorough review's 0–100 viewpoint
+scores only when the requester asks for a score or a thorough review. The skill's inspection
+step runs through `writing_text_read` `method: "inspect"`: send the completed
+raw draft body (never production notes, script IDs or speaker fields, or a
+line-numbered copy) with the `checks` (notation, expression, readability,
+outline, terms) that fit the text. Pass `genre`, `stance` or convention
+overrides only when the text, the voice guide or the target decides them. The
+skill has no house style; it checks the requester's, the target's and the
+voice guide's conventions, the configured Latin and unit spacing and the
+document's own consistency. Findings outside the authorized scope are
+reported, not fixed. Judge each finding as fix, keep with a reason or
+insufficient information; a finding that contradicts a voice guide's notation
+or register is kept with that reason. Rerun only affected checks after an
+actual revision and stop by the skill's convergence rule; never chase zero
+findings. A `not_run` entry, `cut` findings, a refusal (input over 131072
+UTF-8 bytes is refused, not truncated) or a tool error leaves those checks
+unverified in the report. Quick depth is the default; use thorough depth when
+the requester or the leaf asks for a high-stakes deliverable. Scores are
+judgement, never computed by the tool, describe reader cost, never authorship,
+and humanizer runs only on an explicit request. The retired
 legacy inspection workflow that family sections and leaves exclude means the
 deleted catalogs and scripts, not this skill. Paths in a leaf resolve from
 that leaf; the shared language core is read from its own skill root. This
@@ -266,8 +276,8 @@ For a leaf, report its name, produced paths, and the applicable criteria as
 checked / unmet / unverified with a quote, compared source or measured value
 and method. Include unresolved dependencies. Do not invent measurements or
 upgrade an unverified requirement to a pass. This is self-review, not the
-requester's independent acceptance. In full depth, add the shared skill's
-six-axis final review to this report; it is self-review too. Consultation
+requester's independent acceptance. In thorough depth, add the skill's
+six-viewpoint review to this report; it is self-review too. Consultation
 follows its own short advice
 contract and is not a completed draft or an accepted production part.
 The requester's own acceptance rubric lives at
