@@ -111,9 +111,9 @@ nested calls its tools were waiting on. Nested calls do not inherit the outer
 wall-clock deadline as a value: the shell's environment never reaches plugin
 code inside the gateway (the gateway's own environment is never read for it),
 so a nested call gets its own `TURN_TIMEOUT`, bounded by the caller's tool
-deadline and `wait_timeout`; the OpenCode reconcile-only guard cannot see the
-turn kind either, so OpenCode is refused to any profile that is also a
-specialist target. If the caller dies, the runner terminates its resident
+deadline and `wait_timeout`; the opencode-tools guard's reconcile-only rule
+cannot see the turn kind either, so OpenCode is refused to any profile that is
+also a specialist target ([opencode-tools.md](../opencode-tools.md)). If the caller dies, the runner terminates its resident
 process group, preserves an `unknown` result and exits; a nested runner's
 parent is the gateway, so it outlives its outer turn until its own deadline.
 Resident exit `143` (INT/TERM, `status: interrupted`) and `124` (deadline) are

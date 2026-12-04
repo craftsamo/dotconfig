@@ -12,16 +12,16 @@ of our own: [decision](decisions/github-tools-plugin.md). Common rules:
 
 ## Shape
 
-| Piece                                                                                  | Home                                                                                                          | Reader    |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------- |
-| Tools (`github_<area>_<verb>`), approval card, skills                                  | the package, installed at `~/.hermes/plugins/github-tools`                                                    | Assistant |
-| The pinned release                                                                     | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                   | people    |
-| Refusal where no person can answer, terminal and installed-copy guards, progress lines | `plugins/guards/github-tools-guard`                                                                           | Assistant |
-| Settings (toolsets, card language)                                                     | `plugins.entries.github-tools.settings` in the Assistant's config                                             | Assistant |
-| How the tools are used                                                                 | the package's skills, `github-tools:<name>`: one per toolset, and `planning`                                  | Assistant |
-| What the user expects of tracking, pull requests and repositories                      | the Assistant's technics `github-tracking` and `github`                                                       | Assistant |
-| When the Assistant uses it in Chat                                                     | the Chat reference `github.md`                                                                                | Assistant |
-| OpenCode                                                                               | `opencode/opencode.jsonc` (the npm package), writes denied in Hermes-driven runs ([opencode.md](opencode.md)) | OpenCode  |
+| Piece                                                                                  | Home                                                                                                                      | Reader    |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Tools (`github_<area>_<verb>`), approval card, skills                                  | the package, installed at `~/.hermes/plugins/github-tools`                                                                | Assistant |
+| The pinned release                                                                     | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                               | people    |
+| Refusal where no person can answer, terminal and installed-copy guards, progress lines | `plugins/guards/github-tools-guard`                                                                                       | Assistant |
+| Settings (toolsets, card language)                                                     | `plugins.entries.github-tools.settings` in the Assistant's config                                                         | Assistant |
+| How the tools are used                                                                 | the package's skills, `github-tools:<name>`: one per toolset, and `planning`                                              | Assistant |
+| What the user expects of tracking, pull requests and repositories                      | the Assistant's technics `github-tracking` and `github`                                                                   | Assistant |
+| When the Assistant uses it in Chat                                                     | the Chat reference `github.md`                                                                                            | Assistant |
+| OpenCode                                                                               | `opencode/opencode.jsonc` (the npm package), writes denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode  |
 
 Only the Assistant has it. The settings enable all six toolsets (`issues`,
 `pull_requests`, `projects`, `repos`, `releases`, `actions`) with
@@ -76,16 +76,14 @@ There are no mandates: a write never runs without a card.
 
 ## Runs
 
-An OpenCode run the Assistant drives reads GitHub (`github_*_read`); a write
-run also asks the caller to open its PR (`github_pr_create`), link its stack
-(`github_stack_link`) and set its PR's labels, assignees, reviewers and
-milestone only (`github_pr_edit`). A create with board arguments
-(`project`/`fields`) is refused `once`. Every other `github_*` write is denied
-in the run, and the caller can only reject an Issue or board write, or a
-`github_pr_edit` that carries anything beyond those four (title, body, base,
-closing issues, attachments), never approve it. The Assistant reads the
-issue bound to the run and mirrors progress to it with its own tools and
-cards ([opencode.md](opencode.md), [decision](decisions/issue-driven-engineering.md)).
+An OpenCode run the Assistant drives only reads GitHub: its rules deny the
+whole `github_*` action and reopen the `github_*_read` reads, and
+`never_approve` holds `github_*`, so a request for any other is rejected, never
+approved. The Assistant does the writing with its own tools and cards: it opens
+the run's PRs from what the run reported and pushed, links a native stack, sets
+their metadata, and mirrors progress to the issue it handed the run
+([opencode-tools.md](opencode-tools.md) "Publication",
+[decision](decisions/issue-driven-engineering.md)).
 
 ## Technics
 
@@ -109,11 +107,6 @@ another commit or link it from a checkout.
 A new release: change `version` and `commit` in `external-plugins.json` and the
 npm version in `opencode.jsonc` together, run `install`, restart the gateway
 and `opencode service restart`.
-
-The OpenCode plugin and the Hermes run policy go live together: restart the
-gateway (`launchd/gateway-launchctl.sh restart`) before `opencode service
-restart`, because until the gateway has loaded the run policy a Hermes-driven
-build run sees the github-tools writes as asks the caller could approve.
 
 ## Setup
 

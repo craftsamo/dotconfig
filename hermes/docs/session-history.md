@@ -87,12 +87,13 @@ derived from `HERMES_HOME`, else `~/.hermes`), including `default`.
   tail into the continuation with its original timestamps; duplicates and
   synthetic compression-summary rows count once. A day either side of the window
   is read so gaps crossing its edges are clipped, not lost. `clarify` results are
-  waits. `opencode_run_<role>`, `opencode_request` and `specialist_call` waits
-  stay in activity (the caller did wait) and are also reported as
+  waits. `opencode_request_reply` and `specialist_call` waits (and those of the
+  retired OpenCode plugin's run tools) stay in activity (the caller did wait) and are also reported as
   `opencode_wait_seconds` / `specialist_wait_seconds`, because the callee's own
   session counts the same time; the cross-tool summary's union removes that
   overlap. `opencode_call` must stay readable here: past sessions still carry
-  it.
+  it. `opencode_run_read` counts as work: a result does not say whether it
+  waited or only read.
 - **Tokens** come from per-model usage records (`first_seen`..`last_seen`). A
   record spanning a window edge cannot be split, so it is excluded and disclosed
   (`usage-crosses-window`, with its output tokens) — long resident sessions make

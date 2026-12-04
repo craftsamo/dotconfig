@@ -141,9 +141,9 @@ design reset `external_directory` to ask and so ask for those directories
 too.
 
 Keep the matching permission denies as well (a test checks every shell
-policy has one): Hermes copies the build agent's resolved denies into its
-session rulesets, and they still hold if a policy is skipped. Custom plugin
-tools pass through
+policy has one): they still hold if a policy is skipped. A run the Assistant
+drives gets the package's ruleset plus the Assistant's `rules` setting, and the
+global `policies` hold the hard denies. Custom plugin tools pass through
 neither layer and enforce their own limits.
 
 Machine-local skills and agent files (private overlay) follow the same
@@ -228,10 +228,7 @@ stays with the primary. Plan asks the user to switch to Build before
 execution. Do not create local TODO files or claim that a list was
 registered. Durable work still uses GitHub Issues and Projects when
 requested. The flag is experimental: while it is off or the tool is gone, the
-same list is kept in the conversation. A Hermes-driven run whose operating
-note names a `progress.md` keeps its Phase's steps there instead of in
-`todowrite`, as `AGENTS.md` `<PlanHandoff>` says, because Hermes reads only
-that file.
+same list is kept in the conversation.
 
 Empty directories carry a `.gitkeep` so the skeleton survives a fresh clone.
 

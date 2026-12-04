@@ -28,7 +28,7 @@ package's; profiles keep it as the first way to find posts.
 | The post and X Article draft exceptions in the browser           | the Assistant's technics `x-draft-post` and `x-draft-article`                                          | Assistant                     |
 | How Marketer reads ranking, results and conversations            | `profiles/marketer/skills/pipeline/references/x-ranking.md`                                            | Marketer                      |
 | Ranking watch                                                    | `scripts/x-ranking-watch.py`, `profiles/assistant/scripts/x-ranking-watch.sh`                          | Assistant                     |
-| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode.md](opencode.md)) | OpenCode                      |
+| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                      |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, and the OpenCode plugin uses the same state.

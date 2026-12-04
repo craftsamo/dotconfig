@@ -41,12 +41,11 @@ plugin of its own. The person's OpenCode loads the same release from npm.
 - **Grants stay off on both sides.** Hermes leaves the `grants` toolset and
   `unattended` unset, and OpenCode lists its toolsets instead of `all`, so no
   GitHub write runs where no person can answer.
-- **Runs deliver PRs, and the Assistant writes the record.** An OpenCode run
-  reads GitHub; a write run may open its PRs, link its stack and set their
-  labels, assignees, reviewers and milestone on the caller's `once`. The caller
-  cannot approve an Issue or board write, or a PR edit that carries anything
-  more. The Assistant writes the record and mirrors the run's progress on its
-  own cards.
+- **Runs push, and the Assistant writes everything on GitHub.** An OpenCode
+  run only reads GitHub; its `github_*` requests can only be rejected. The
+  Assistant opens the run's PRs, links its stack, sets their metadata, writes
+  the record and mirrors the run's progress on its own cards
+  ([opencode-tools decision](opencode-tools-plugin.md)).
 - **Its skills arrive whole.** The package registers every skill it ships;
   the Assistant's conventions are its own technics, which point to them.
 

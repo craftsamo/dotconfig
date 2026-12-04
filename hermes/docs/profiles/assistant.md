@@ -169,7 +169,7 @@ session's hold on the resident sessions it started (`status`, `wait`, `cancel`
 and `close` answer only the originating session, see
 [specialist-calls.md](./specialist-calls.md)), so long specialist work belongs
 in a topic of its own; OpenCode runs stay bound to the topic and survive it
-([opencode.md](../opencode.md)).
+([opencode-tools.md](../opencode-tools.md)).
 
 ### Reaching a previous session
 

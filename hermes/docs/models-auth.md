@@ -74,7 +74,8 @@ last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
   own per-agent defaults (OpenCode's own Claude login; on the same account it
   draws on the same weekly pool as Hermes), optionally overridden by `model`
   on a role in
-  `opencode.roles`; see [`opencode.md`](./opencode.md) "Models". A GPT-family
+  `plugins.entries.opencode-tools.settings.roles`; see
+  [`opencode-tools.md`](./opencode-tools.md) "Settings". A GPT-family
   alternate draws on the ChatGPT allowance below.
 
 The tracked examples name only `provider: anthropic` so they run without the

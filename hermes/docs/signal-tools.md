@@ -21,7 +21,7 @@ Signal. Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md
 | Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.signal-tools.settings` in the Assistant's config                                      | Assistant          |
 | How the tools are used                                                         | the package's skills, `signal-tools:<toolset>` (`account`, `chats`, `contacts`, `sends`, `files`)      | Assistant          |
 | When the Assistant uses it in Chat                                             | the Chat reference `signal.md`                                                                         | Assistant          |
-| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode.md](opencode.md)) | OpenCode           |
+| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
 
 The package joins the account as a linked device through
 [signal-cli](https://github.com/AsamK/signal-cli) (Homebrew), the standing of

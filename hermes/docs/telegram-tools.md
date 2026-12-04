@@ -23,7 +23,7 @@ Hermes through that bot. Part of the Hermes design docs — index:
 | Settings (toolsets, download and send folders, card language)                  | `plugins.entries.telegram-tools.settings` in the Assistant's config                                    | Assistant          |
 | How the tools are used                                                         | the package's skills, `telegram-tools:<toolset>` (`account`, `chats`, `sync`, `sends`, `files`)        | Assistant          |
 | When the Assistant uses it in Chat                                             | the Chat reference `telegram.md`                                                                       | Assistant          |
-| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode.md](opencode.md)) | OpenCode           |
+| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on
 the package's built `dist/cli.js`, and the OpenCode plugin uses the same

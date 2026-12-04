@@ -121,5 +121,7 @@ versions equal), run `install`, then restart the gateway and
 ## OpenCode
 
 OpenCode runs the Assistant drives load git-tools through OpenCode's own
-config too. The run ruleset and `workspace` / `cleanup`, which use the
-package's CLI, are owned by [opencode.md](opencode.md).
+config too. The run ruleset, `opencode_worktree_enter` / `opencode_worktree_leave`
+and the run's publication (its `git_push_send` asks the Assistant, which
+approves it against the `git_push_read` preview; the Assistant opens the PRs)
+are owned by [opencode-tools.md](opencode-tools.md).

@@ -3088,7 +3088,7 @@
     // Signal tools (@craftsamo/signal-tools): reads never ask; every write
     // asserts this action with the chat it goes to and a description of what
     // it carries, so it asks here. Read-only agents deny the writes, and
-    // Hermes' run rulesets deny the whole action.
+    // the Assistant's opencode-tools `rules` deny the whole action.
     {
       "action": "signal_*",
       "resource": "*",
@@ -3097,7 +3097,7 @@
     // Telegram tools (@craftsamo/telegram-tools): the same as Signal. Reads
     // never ask; every write asserts this action with the account and chat it
     // touches and a description of the change, so it asks here. Read-only
-    // agents deny the writes, and Hermes' run rulesets deny the whole action.
+    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
     {
       "action": "telegram_*",
       "resource": "*",
@@ -3106,7 +3106,7 @@
     // Discord tools (@craftsamo/discord-tools): the same as Telegram. Reads
     // never ask; every write asserts this action with the account and chat it
     // touches and a description of the change, so it asks here. Read-only
-    // agents deny the writes, and Hermes' run rulesets deny the whole action.
+    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
     {
       "action": "discord_*",
       "resource": "*",
@@ -3115,7 +3115,7 @@
     // WhatsApp tools (@craftsamo/whatsapp-tools): the same as Telegram. Reads
     // never ask; every write asserts this action with the account and chat it
     // touches and a description of the change, so it asks here. Read-only
-    // agents deny the writes, and Hermes' run rulesets deny the whole action.
+    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
     {
       "action": "whatsapp_*",
       "resource": "*",
@@ -3130,7 +3130,7 @@
     },
     // Cloudflare tools (@craftsamo/cloudflare-tools): reads never ask; every
     // write asserts its tool ID, so it asks here. Read-only agents deny the
-    // writes, and Hermes' run rulesets deny the whole action.
+    // writes, and the Assistant's opencode-tools `rules` deny the whole action.
     {
       "action": "cloudflare_*",
       "resource": "*",
@@ -3152,7 +3152,7 @@
     },
     // Google tools (@craftsamo/google-tools): reads never ask; every write
     // asserts its tool ID, so it asks here. Read-only agents deny the writes,
-    // and Hermes' run rulesets deny the whole action.
+    // and the Assistant's opencode-tools `rules` deny the whole action.
     {
       "action": "google_*",
       "resource": "*",
@@ -3170,8 +3170,7 @@
   // Hard denies that no agent rule, saved "Allow always" or project config can
   // lift: an agent whose shell rules start with "*": ask would otherwise turn
   // the global denies above back into prompts. Policies only tighten; keep
-  // the matching permission denies too, since Hermes copies build's denies
-  // into its session rulesets. Custom plugin tools bypass both layers.
+  // the matching permission denies too. Custom plugin tools bypass both layers.
   // Invalid statements are dropped with a server-log warning ("configuration
   // normalization diagnostic"): check the log after editing. Shell and tool
   // denies are `tool.use` on `<action>:<resource>`; OpenCode 2.0.25 renamed
