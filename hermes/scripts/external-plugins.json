@@ -79,5 +79,14 @@
     "skills": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"],
     "requires": ["google-tools-guard"],
     "requires_setting": "require_plugins"
+  },
+  "writing-tools": {
+    "repo": "craft-agent/writing-tools",
+    "version": "0.1.2",
+    "commit": "71901c2e214cf3eea3209e3e397b20ebde1f568e",
+    "npm": "@craftsamo/writing-tools",
+    "skills": ["japanese-writing"],
+    "requires": ["writing-tools-guard"],
+    "requires_setting": "require_plugins"
   }
 }
