@@ -12,7 +12,7 @@ const FALLBACK_PACKAGE = "@craftsamo/opencode-model-fallback"
 const QUOTA_PACKAGE = "@slkiser/opencode-quota@"
 const STEPS = "./lib/fallback-steps"
 const STEP_FORMAT = /^([^/#\s]+)\/([^#\s]+)(#\S+)?$/
-const BUILT_IN_PROVIDERS = ["anthropic", "openai", "xai", "google"]
+const BUILT_IN_PROVIDERS = ["anthropic", "openai", "xai"]
 
 const nameOf = (entry: Entry) =>
   typeof entry === "string" ? entry : entry.package

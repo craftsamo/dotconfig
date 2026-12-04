@@ -1,13 +1,10 @@
 import type { ModelRef } from "./models"
-import { familyName } from "../credit-lanes/antigravity"
-import { ANTIGRAVITY_PROVIDER } from "./policy"
-import { antigravityFamily, groupKey } from "./quota"
 import { LOGIN_NAMES } from "./names"
 
 /**
- * A usage window several steps share: a credit lane (every model of it), a
- * subscription provider, or an Antigravity group. The fallback package cools
- * down only the model that hit a limit.
+ * A usage window several steps share: a credit lane (every model of it) or a
+ * subscription provider. The fallback package cools down only the model that
+ * hit a limit.
  */
 export type Window = { key: string; name: string }
 
@@ -28,14 +25,6 @@ export async function windowOf(
       key: providerID,
       name: `the active ${LOGIN_NAMES[providerID]} login`,
     }
-  if (providerID === ANTIGRAVITY_PROVIDER) {
-    const family = antigravityFamily(model)
-    if (!family) return undefined
-    return {
-      key: groupKey(family),
-      name: `Antigravity ${familyName(family)}`,
-    }
-  }
   return undefined
 }
 

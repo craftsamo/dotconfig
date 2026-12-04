@@ -1,8 +1,7 @@
 {
   "providers": {
     // Only Claude, ChatGPT, xAI and the custom providers below: Quota has no
-    // allowlist, so every other built-in provider is switched off. google-agy
-    // must stay off: it reads another plugin's Google login.
+    // allowlist, so every other built-in provider is switched off.
     "off": [
       "copilot",
       "openrouter",
@@ -45,22 +44,6 @@
         "format": "quota-v1",
         "apiKeyEnv": "ANTHROPIC_CREDIT_MAIN_ACCOUNT_KEY",
         "url": "http://127.0.0.1:47631/anthropic-credit-main",
-      },
-      // Google Antigravity (`opencode-antigravity-auth` on provider `google`).
-      // Quota's built-in `google-agy` reads another plugin's login, so the same
-      // loopback server queries the active Antigravity OAuth connection's
-      // `fetchAvailableModels` and groups its quota into Gemini Pro, Gemini
-      // Flash and Claude. `plugins/credit-lanes.ts` sets `ANTIGRAVITY_QUOTA_TOKEN`
-      // in-process so `providers.google` needs no `apiKey` (which would shadow
-      // the OAuth connection).
-      {
-        "id": "google-antigravity",
-        "providerId": "google",
-        "label": "Antigravity",
-        "mode": "remote-api",
-        "format": "quota-v1",
-        "apiKeyEnv": "ANTIGRAVITY_QUOTA_TOKEN",
-        "url": "http://127.0.0.1:47631/google-antigravity",
       },
     ],
     // Never fall back to Claude Code: its Keychain entry is a different login

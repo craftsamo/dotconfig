@@ -3,7 +3,6 @@ import { readFile, writeFile } from "node:fs/promises"
 import { EMPTY_PROBE_MS } from "./empty-lanes"
 import { statePath } from "./deps"
 import {
-  agyRow,
   emptyLane,
   fresh,
   LANE,
@@ -96,45 +95,6 @@ describe("ChatGPT and xAI subscriptions", () => {
   })
 })
 
-describe("Antigravity", () => {
-  const exported = {
-    "quota-providers": part([
-      agyRow("Claude", 0),
-      agyRow("Gemini_Pro", 50),
-      agyRow("Gemini_Flash", 5),
-    ]),
-  }
-  test("a spent group is refused by family, a group with quota left is usable", async () => {
-    const f = await setup({}, exported)
-    expect(await f.ask("google/antigravity-claude-opus-5-5-high")).toEqual({
-      usable: false,
-      reason: `Antigravity Claude has no included quota left until ${UNTIL}`,
-    })
-    // 5% left is under the plugin's reserve.
-    const flash = await f.ask("google/antigravity-gemini-3.8-flash-low")
-    expect(flash.reason).toContain("Antigravity Gemini Flash")
-    expect(await f.ask("google/antigravity-gemini-4-argon-high")).toEqual({
-      usable: true,
-    })
-  })
-  test("a reserve of 0 leaves a nearly spent group usable", async () => {
-    const f = await setup({}, exported, { antigravityReserve: () => 0 })
-    expect(await f.ask("google/antigravity-gemini-3.8-flash-low")).toEqual({
-      usable: true,
-    })
-  })
-  test("no approved login is refused; a model of no known family is usable", async () => {
-    const f = await setup({}, exported, { logins: { ...LOGINS, google: [] } })
-    expect(await f.ask("google/antigravity-gemini-4-argon-high")).toEqual({
-      usable: false,
-      reason: "no approved Antigravity login",
-    })
-    expect(await f.ask("google/antigravity-gpt-oss-120b-medium")).toEqual({
-      usable: true,
-    })
-  })
-})
-
 describe("stale and unknown Quota data", () => {
   test("stale data never refuses; it asks Quota for one check without delaying the answer", async () => {
     const stale = {
@@ -159,9 +119,6 @@ describe("stale and unknown Quota data", () => {
   test("an unreadable export is usable", async () => {
     const f = await setup({}, {}, { readExport: async () => "not json" })
     expect(await f.ask("anthropic/claude-opus-5-5")).toEqual({ usable: true })
-    expect(await f.ask("google/antigravity-claude-opus-5-5-high")).toEqual({
-      usable: true,
-    })
   })
 })
 

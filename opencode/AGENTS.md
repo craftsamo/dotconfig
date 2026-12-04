@@ -264,11 +264,10 @@ For read-only codebase exploration, prefer the built-in `subagent` tool with
   exploration.
 
 These agents have their own default models (Haiku for the two lookup tiers,
-Gemini 4 Hydrogen on Antigravity for explore-medium, Sonnet for explore-high,
-Opus for explore-max, each with another login behind it) so normal
-exploration does not inherit the primary's model. Use the default `explore`
-subagent only when the primary model is specifically needed for the
-exploration.
+Sonnet at medium effort for explore-medium and at high for explore-high, Opus
+for explore-max, each with another login behind it) so normal exploration does
+not inherit the primary's model. Use the default `explore` subagent only when
+the primary model is specifically needed for the exploration.
 
 Read directly when the files are known and a few reads answer the question;
 delegate when the location is unknown, the trace spans many files, or the
@@ -286,9 +285,9 @@ For web research — external docs, library/API behavior, versions, changelogs,
 advisories, best practices, current events — prefer the built-in `subagent` tool
 with `agent: searcher` (fast sweeps, fact checks) or `agent: searcher-deep`
 (settling one topic: conflicting sources, primary-source verification). These
-agents run on Gemini 4 Hydrogen and Grok ahead of Claude and
-absorb bulky web-page tokens; avoid running `websearch`/`webfetch` in the
-primary session except for a single user-provided URL. Codebase questions stay with the explore-* agents;
+agents run on Grok ahead of Claude and absorb bulky web-page tokens; avoid
+running `websearch`/`webfetch` in the primary session except for a single
+user-provided URL. Codebase questions stay with the explore-* agents;
 never put secrets, private code, or internal identifiers into delegated
 queries.
 

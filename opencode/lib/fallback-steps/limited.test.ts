@@ -48,29 +48,21 @@ describe("a window a limit spent", () => {
     expect(await f.ask(`${team}/claude-haiku-5-5`)).toEqual(USABLE)
     expect(await f.ask("openrouter/some-model")).toEqual(USABLE)
   })
-  test("ChatGPT, xAI and Antigravity's groups are windows too", async () => {
+  test("ChatGPT and xAI are windows too", async () => {
     const f = await setup()
     await f.limited("openai/gpt-6.1-sol#high")
     await f.limited("xai/grok-4.7")
-    await f.limited("google/antigravity-gemini-4-argon-high")
     expect(await f.ask("openai/gpt-6-luna")).toEqual(
       held("the active ChatGPT login"),
     )
     expect(await f.ask("xai/grok-5")).toEqual(held("the active xAI login"))
-    expect(await f.ask("google/antigravity-gemini-4-hydrogen-low")).toEqual(
-      held("Antigravity Gemini Pro"),
-    )
-    const flash = "google/antigravity-gemini-3.8-flash-low"
-    expect(await f.ask(flash)).toEqual(USABLE)
   })
   test("an event on a model that shares no window holds nothing", async () => {
     const f = await setup()
     await f.limited("openrouter/some-model")
     await f.limited("nonsense")
-    await f.limited("google/antigravity-gpt-oss-120b-medium")
     for (const step of [
       "openrouter/other-model",
-      "google/antigravity-gpt-oss-120b-medium",
       "anthropic/claude-opus-5-5",
       "openai/gpt-6.1-sol",
     ])

@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { readFile } from "node:fs/promises"
-import {
-  ANTIGRAVITY_MAX_WAIT_MS,
-  ANTIGRAVITY_TOS_WAIT_MS,
-  KEY_REFUSED_WAIT_MS,
-} from "./limit"
+import { KEY_REFUSED_WAIT_MS } from "./limit"
 import { LANE, savedFile, setup, useTempDir } from "./fixture"
 
 useTempDir()
@@ -111,101 +107,6 @@ describe("a credit lane's refused key", () => {
   })
 })
 
-describe("Antigravity's own refusal", () => {
-  const model = "google/antigravity-claude-opus-5-5-high"
-  const error = (message: string) => ({ type: "provider.unknown", message })
-  const quota = (wait: number) => ({
-    limit: true,
-    wait_ms: wait,
-    reason: "Antigravity quota protection",
-  })
-  test("without a reset time lasts an hour", async () => {
-    const f = await setup()
-    expect(
-      await f.limit(
-        model,
-        error(
-          "Quota protection: All 1 account(s) are over 90% usage for claude.",
-        ),
-      ),
-    ).toEqual(quota(ANTIGRAVITY_MAX_WAIT_MS))
-  })
-  test("lasts as long as it says, no longer than an hour", async () => {
-    const f = await setup()
-    expect(
-      await f.limit(
-        model,
-        error(
-          "Quota protection: All 1 account(s) are over 90% usage for gemini. Quota resets in 2h 30m.",
-        ),
-      ),
-    ).toEqual(quota(ANTIGRAVITY_MAX_WAIT_MS))
-    expect(
-      await f.limit(
-        model,
-        error(
-          "All 1 account(s) rate-limited for claude. Quota resets in 12m 5s.",
-        ),
-      ),
-    ).toEqual(quota(725_000))
-  })
-  test("another error of the provider is not a limit", async () => {
-    const f = await setup()
-    expect(await f.limit(model, error("Internal error"))).toEqual({
-      limit: false,
-    })
-  })
-  test("holds a forbidden request for an hour", async () => {
-    const f = await setup()
-    expect(
-      await f.limit(model, { ...error("Forbidden"), status: 403 }),
-    ).toEqual({
-      limit: true,
-      wait_ms: ANTIGRAVITY_MAX_WAIT_MS,
-      reason: "Antigravity refused the request",
-    })
-  })
-  test("holds a ToS suspension for a day", async () => {
-    const f = await setup()
-    expect(
-      await f.limit(model, {
-        ...error(
-          "This service has been disabled in this account for violation of Terms of Service",
-        ),
-        status: 403,
-      }),
-    ).toEqual({
-      limit: true,
-      wait_ms: ANTIGRAVITY_TOS_WAIT_MS,
-      reason: "Antigravity suspended the account (Terms of Service)",
-    })
-    expect(ANTIGRAVITY_TOS_WAIT_MS).toBe(24 * 60 * 60_000)
-  })
-  test("holds a bare resource-exhausted response for an hour", async () => {
-    const f = await setup()
-    expect(
-      await f.limit(model, {
-        ...error("Resource has been exhausted (e.g. check quota)."),
-        status: 429,
-        body: '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}',
-      }),
-    ).toEqual({
-      limit: true,
-      wait_ms: ANTIGRAVITY_MAX_WAIT_MS,
-      reason: "Antigravity refused the request",
-    })
-  })
-  test("does not hold another provider's forbidden request", async () => {
-    const f = await setup(options)
-    expect(
-      await f.limit("anthropic/claude-opus-5-5", {
-        ...error("Forbidden"),
-        status: 403,
-      }),
-    ).toEqual(NO_LIMIT)
-  })
-})
-
 describe("failures", () => {
   test("anything else, a text that is no step and a throw are no limit", async () => {
     const f = await setup(options)
@@ -213,5 +114,15 @@ describe("failures", () => {
     expect(await f.limit("openai/gpt-6.1-sol", other)).toEqual(NO_LIMIT)
     expect(await f.limit("nonsense", LOW_BALANCE)).toEqual(NO_LIMIT)
     expect(await f.limit(LANE_MODEL, undefined as any)).toEqual(NO_LIMIT)
+  })
+  test("a forbidden request on a login is no limit", async () => {
+    const f = await setup(options)
+    expect(
+      await f.limit("anthropic/claude-opus-5-5", {
+        type: "provider.unknown",
+        status: 403,
+        message: "Forbidden",
+      }),
+    ).toEqual(NO_LIMIT)
   })
 })

@@ -25,13 +25,11 @@ export const LOGINS: Record<string, Login[]> = {
   ],
   openai: [{ id: "chatgpt-id", methodID: "chatgpt-browser" }],
   xai: [{ id: "xai-id", methodID: "device" }],
-  google: [{ id: "agy-id", methodID: "antigravity" }],
 }
 const ACTIVE: Record<string, string> = {
   anthropic: "main-id",
   openai: "chatgpt-id",
   xai: "xai-id",
-  google: "agy-id",
 }
 
 // A Quota 6 row: its `account` is the login's label.
@@ -54,12 +52,6 @@ export const part = (entries: unknown[], fetchedAt = NOW / 1000) => ({
   status: "ok",
   fetchedAt,
   entries,
-})
-export const agyRow = (group: string, percentRemaining: number) => ({
-  id: `quota-providers.custom.google-antigravity.${group}`,
-  resultType: "quota",
-  percentRemaining,
-  resetAt: RESET / 1000,
 })
 export const fresh = (providerID: string, ...rows: unknown[]) => ({
   [providerID]: part(rows),
@@ -109,7 +101,6 @@ export async function setup(
     now: () => clock.now,
     readExport: (path) => readFile(path, "utf8"),
     sleep: never,
-    antigravityReserve: () => 10,
     saved: fileStore(savedFile()),
     exportFile,
     ...overrides,
