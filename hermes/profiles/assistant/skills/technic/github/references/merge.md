@@ -94,9 +94,10 @@ one merge follow "Stacks and chains" below.
   `list` to name what blocks it (a required check that cannot run, a
   review). Bypassing it is the user's own act in GitHub's page: say plainly
   that no CI would run on the merged commit.
-- **Building layered work:** the build run creates the stack from the start,
-  or links an existing chain without touching branches (commission it as
-  [history-repair](history-repair.md) "Linking a chain" says). Check `stack` on
+- **Building layered work:** the build run commits the layers as a stack from
+  the start and you open and link them (`github_stack_link`), or link an
+  existing chain without touching branches ([history-repair](history-repair.md)
+  "Linking a chain"). Check `stack` on
   the newest PR after each layer is reported, not only at the end.
 
 ## BEHIND is not a conflict
@@ -150,7 +151,8 @@ Resetting the clone or deleting an unlanded branch is the user's to do. Tell
 the user to run `git reset --hard origin/main` only after explaining what
 local changes it discards. Tell the user to run `git branch -D <branch>` only
 after naming the unlanded work it discards. Finish by showing the branches
-and worktrees left. Worktrees an OpenCode `workspace` made are not part of
-that pass: `opencode_session cleanup` removes each one with its sessions and
-landed branches right after its merge (`opencode:drive`), so never remove one
-with `git_worktree_remove` or by hand.
+and worktrees left. Worktrees `opencode_worktree_enter` made are not part of
+that pass: `opencode_worktree_leave` removes each one with its sessions and
+landed branches right after its merge (`opencode-tools:worktree`; a branch
+merged by squash is kept as `not_landed`, which you report to the user), so
+never remove one with `git_worktree_remove` or by hand.

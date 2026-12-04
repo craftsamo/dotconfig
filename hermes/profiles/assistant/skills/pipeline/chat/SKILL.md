@@ -136,8 +136,8 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
   listing worktrees or tidying a person's own landed task worktree) —
   `git_repo_read` and the `git_worktree_*` tools; load the matching
   `git-tools` skill first — `references/git.md`. OpenCode session worktrees
-  stay with `opencode_session workspace` / `cleanup`; commits, rebases and
-  pushes are engineering, not Chat.
+  stay with `opencode_worktree_enter` / `opencode_worktree_leave`; commits,
+  rebases and pushes are engineering, not Chat.
 - **A project's own tooling** (running a repository's setup, deploy or check
   script, or a step its `AGENTS.md` or README names: `nps setup.google`,
   `pnpm run deploy`, `make …`, `./scripts/…`) — read that `AGENTS.md` and

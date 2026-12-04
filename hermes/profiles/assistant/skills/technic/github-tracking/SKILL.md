@@ -500,7 +500,7 @@ Each recipe is a sequence of single calls, in this order.
   per piece: a piece gets its own only when its date differs from the
   parent's.
 - **Kickoff of a unit:** the next piece nothing blocks. Read it, then a plan
-  run through OpenCode (`skill_view(name="opencode:drive")`) reads the code
+  run through OpenCode (`skill_view(name="opencode-tools:run")`) reads the code
   and proposes what Fixed needs: the open decisions resolved, the outline as
   layers. Settle the decisions with the user (on a `shared` or `other`
   target, agree the words as "Before writing, by tier" says), then
@@ -510,8 +510,8 @@ Each recipe is a sequence of single calls, in this order.
   `In Progress` too. Only then a build. OpenCode never writes the issue: a
   plan proposes the body, a build reads it and reports a slice that will not
   fit as a question.
-- **Work moves:** read `progress.md` in the unit's output directory and the
-  run's report, then mirror what happened. Tick an outline line with its PR
+- **Work moves:** read the run's reports and the PRs you opened from them,
+  then mirror what happened. Tick an outline line with its PR
   `#n` by `github_issue_edit` `body` (read it, change the checkbox, send it
   whole); a decision or a hand-over is a `github_issue_comment` in the shape
   of "Comments", and a decision that changes the spec also rewrites the body
