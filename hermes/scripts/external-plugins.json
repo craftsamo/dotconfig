@@ -28,8 +28,8 @@
   },
   "telegram-tools": {
     "repo": "craft-agent/telegram-tools",
-    "version": "0.7.0",
-    "commit": "7e13c2446e3844a355e786f16763769508759748",
+    "version": "0.8.0",
+    "commit": "8852991f4569e71ff22cb75a8fa874aad4b77b81",
     "npm": "@craftsamo/telegram-tools",
     "skills": ["account", "chats", "sync", "sends", "files", "actions"],
     "requires": ["telegram-tools-guard"],
