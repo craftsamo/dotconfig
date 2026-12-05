@@ -52,6 +52,7 @@ METHODS = {
 LABELS = {
     "telegram_account_read": "account",
     "telegram_message_send": "send",
+    "telegram_topic_create": "create topic",
     "telegram_file_send": "send files",
     "telegram_file_save": "save files",
     "telegram_message_edit": "edit",
