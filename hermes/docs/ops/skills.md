@@ -50,9 +50,9 @@ skills=` in its summary) and `skills list` does not show them;
   on purpose beside a service's tools. The kernel requires it before the first
   account call in any mode. It restates no plugin skill and is no table of
   which one to load: it tells the Assistant to load the skill the index lists
-  for the work, and the Chat entry names the pattern for a service with no
-  reference of its own. A rule every holder of a tool needs goes into that
-  tool's plugin skill instead.
+  for the work, and the Chat entry names the pattern with a few examples. A
+  rule every holder of a tool needs goes into that tool's plugin skill
+  instead.
 - **The Assistant's `assistant-pipeline`** (kernel, entries, shared mode
   references, including the shared workspace layout) is tracked here like every other pipeline (only the
   private technic shelf, `config.yaml` and `SOUL.md` live in the overlay; see
