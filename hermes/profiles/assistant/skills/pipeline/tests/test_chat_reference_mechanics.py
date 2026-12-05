@@ -113,7 +113,7 @@ class AccountOperations(unittest.TestCase):
         chat = (ROOT / "chat/SKILL.md").read_text()
         for name in ("google.md", "youtube.md", "messaging.md", "whatsapp.md", "signal.md",
                      "telegram.md", "discord.md", "x.md", "note.md", "substack.md",
-                     "stripe.md", "cloudflare.md"):
+                     "stripe.md", "cloudflare.md", "web3.md"):
             with self.subTest(name):
                 self.assertFalse((REFERENCES / name).exists())
                 self.assertNotIn(f"references/{name}", chat)
