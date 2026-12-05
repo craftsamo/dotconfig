@@ -17,17 +17,17 @@ package's; profiles keep it as the first way to find posts.
 
 ## Shape
 
-| Piece                                                            | Home                                                                                                   | Reader                        |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| Tools, approval card, skills, engine                             | the package, installed at `~/.hermes/plugins/x-tools`                                                  | Assistant, Marketer, Searcher |
-| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                            | people                        |
-| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/x-tools-guard`                                                                         | Assistant, Marketer, Searcher |
-| Settings (toolsets, read-only, caps, download folder, guard)     | `plugins.entries.x-tools.settings` in each profile's config                                            | each profile                  |
-| How the tools are used                                           | the package's skills, `x-tools:<toolset>`                                                              | each profile                  |
-| When the Assistant reads X in Chat                               | the Chat reference `x.md`                                                                              | Assistant                     |
-| The post and X Article draft exceptions in the browser           | the Assistant's technics `x-draft-post` and `x-draft-article`                                          | Assistant                     |
-| How Marketer reads ranking, results and conversations            | `profiles/marketer/skills/pipeline/references/x-ranking.md`                                            | Marketer                      |
-| Ranking watch                                                    | `scripts/x-ranking-watch.py`, `profiles/assistant/scripts/x-ranking-watch.sh`                          | Assistant                     |
+| Piece                                                            | Home                                                                                                               | Reader                        |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Tools, approval card, skills, engine                             | the package, installed at `~/.hermes/plugins/x-tools`                                                              | Assistant, Marketer, Searcher |
+| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                        |
+| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/x-tools-guard`                                                                                     | Assistant, Marketer, Searcher |
+| Settings (toolsets, read-only, caps, download folder, guard)     | `plugins.entries.x-tools.settings` in each profile's config                                                        | each profile                  |
+| How the tools are used                                           | the package's skills, `x-tools:<toolset>`                                                                          | each profile                  |
+| What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                     |
+| The post and X Article draft exceptions in the browser           | the Assistant's technics `x-draft-post` and `x-draft-article`                                                      | Assistant                     |
+| How Marketer reads ranking, results and conversations            | `profiles/marketer/skills/pipeline/references/x-ranking.md`                                                        | Marketer                      |
+| Ranking watch                                                    | `scripts/x-ranking-watch.py`, `profiles/assistant/scripts/x-ranking-watch.sh`                                      | Assistant                     |
 | OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                      |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
