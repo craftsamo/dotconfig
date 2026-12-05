@@ -892,10 +892,10 @@
         "headerTimeout": 900000,
       },
       "models": {
-        // The everyday local model: MoE, about 150 tokens/s with MTP.
-        "qwen3.6-35b-a3b": {
-          "name": "Qwen3.6 35B-A3B Heretic (local)",
-          "modelID": "qwen3.6-35b-a3b",
+        // The everyday local model: MoE, about 90 tokens/s with MTP.
+        "qwen4-35b-a3b": {
+          "name": "Qwen4 35B-A3B Uncensored (local)",
+          "modelID": "qwen4-35b-a3b",
           "family": "qwen",
           "capabilities": {
             "tools": true,
@@ -920,18 +920,22 @@
           // #none answers without thinking, for quick questions and small
           // edits: the chat template's enable_thinking switch, which the
           // request body passes to it. It shares the prompt cache with the
-          // default.
+          // default. It also sends Qwen's non-thinking sampling, which differs
+          // from the thinking preset.
           "variants": [
             {
               "id": "none",
               "body": {
                 "chat_template_kwargs": { "enable_thinking": false },
+                "temperature": 0.7,
+                "top_p": 0.8,
+                "presence_penalty": 1.5,
               },
             },
           ],
         },
-        // Dense and stronger on Qwen's own benchmarks, but several times
-        // slower here: for a hard task that must stay on this machine.
+        // Dense and several times slower here; kept to compare with the
+        // Qwen4, which Qwen's own benchmarks put ahead of it.
         "qwen3.8-27b": {
           "name": "Qwen3.8 27B Uncensored (local)",
           "modelID": "qwen3.8-27b",
