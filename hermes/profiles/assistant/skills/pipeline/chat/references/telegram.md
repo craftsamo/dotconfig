@@ -10,7 +10,7 @@ each owns its tools' mechanics:
 | Which account is linked, whether receiving is healthy | `telegram_account_read` | `skill_view(name="telegram-tools:account")` |
 | Finding a chat, reading it, topics, search and older history | `telegram_chat_read` | `skill_view(name="telegram-tools:chats")` |
 | Reading or changing the sync list for supergroups and channels | `telegram_sync_read`, `telegram_sync_add`, `telegram_sync_remove` | `skill_view(name="telegram-tools:sync")` |
-| Sending a text or a reply | `telegram_message_send` | `skill_view(name="telegram-tools:sends")` |
+| Sending a text or a reply, creating a forum topic | `telegram_message_send`, `telegram_topic_create` | `skill_view(name="telegram-tools:sends")` |
 | Saving received files, unpacking an archive, sending files | `telegram_file_save`, `telegram_file_send` | `skill_view(name="telegram-tools:files")` |
 
 Editing, deleting, reacting, pinning and marking read are not available here.
