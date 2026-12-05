@@ -111,7 +111,10 @@ gets which action). Reads come from a local mirror or a live read, and a write
 asks the user as its contract says (a card naming exactly what it does, with a
 few contract-defined exceptions such as a transfer to the user's own address).
 Nothing publishes, schedules or sends where nobody can approve. Mechanics live
-in the plugin skills; the contract in the linked doc.
+in the plugin skills; the contract in the linked doc. What the Assistant adds
+around a call, in any mode, is the technic `account-operations`, plus the
+service's Chat reference where one exists
+([skills](../ops/skills.md#skill-placement)).
 
 | Service                                                   | Toolset                       | Notes                                                                                                                                                                                                                                                                           | Contract                                      |
 | --------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

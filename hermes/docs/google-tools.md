@@ -14,15 +14,15 @@ for it: [decision](decisions/google-tools-plugin.md). Common rules:
 
 ## Shape
 
-| Piece                                                                                   | Home                                                                                                   | Reader    |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------- |
-| Tools, approval card, skills                                                            | the package, installed at `~/.hermes/plugins/google-tools`                                             | Assistant |
-| The pinned release                                                                      | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                            | people    |
-| Refusal where no person can answer, sensitive-file checks, bypass guard, progress lines | `plugins/guards/google-tools-guard`                                                                    | Assistant |
-| Settings (toolsets, folders, encryption, guard)                                         | `plugins.entries.google-tools.settings` in the Assistant's config                                      | Assistant |
-| How the tools are used                                                                  | the package's skills, `google-tools:<toolset>`                                                         | Assistant |
-| When the Assistant uses Google in Chat                                                  | the Assistant's private Chat reference `google.md`                                                     | Assistant |
-| Apps Script in the browser                                                              | the Assistant's technic `sheets-apps-script`                                                           | Assistant |
+| Piece                                                                                   | Home                                                                                                               | Reader    |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------- |
+| Tools, approval card, skills                                                            | the package, installed at `~/.hermes/plugins/google-tools`                                                         | Assistant |
+| The pinned release                                                                      | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people    |
+| Refusal where no person can answer, sensitive-file checks, bypass guard, progress lines | `plugins/guards/google-tools-guard`                                                                                | Assistant |
+| Settings (toolsets, folders, encryption, guard)                                         | `plugins.entries.google-tools.settings` in the Assistant's config                                                  | Assistant |
+| How the tools are used                                                                  | the package's skills, `google-tools:<toolset>`                                                                     | Assistant |
+| What the Assistant adds around a call                                                   | the Assistant's technic `account-operations`                                                                       | Assistant |
+| Apps Script in the browser                                                              | the Assistant's technic `sheets-apps-script`                                                                       | Assistant |
 | OpenCode                                                                                | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode  |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
@@ -45,8 +45,8 @@ limits to know here: Drive writes reach only files the tools created or opened
 Cloud work the Assistant does, through `google_run_*`.
 
 The browser stays off the account but for two exceptions this setup makes on
-purpose to the package's "only these tools": a look at a sheet (the Chat
-reference `google.md` owns the rule) and Apps Script (the technic
+purpose to the package's "only these tools": a look at a sheet (the technic
+`account-operations` owns the rule) and Apps Script (the technic
 `sheets-apps-script`).
 
 `youtube` is the package's opt-in toolset (`google-tools-youtube`, skill
