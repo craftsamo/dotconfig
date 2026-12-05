@@ -105,7 +105,11 @@ class AccountOperations(unittest.TestCase):
                        "is opened only when the user asks",
                        "Marketer reads X, note, Substack, Stripe, YouTube and Cloudflare itself",
                        'skill_view(name="x-draft-post")', 'skill_view(name="x-draft-article")',
-                       "`x_search`, a search of its own beside the X tools"):
+                       "`x_search`, a search of its own beside the X tools",
+                       'Before any change there, load `skill_view(name="github")`',
+                       'skill_view(name="github-tracking")', "`git pull --ff-only`",
+                       "removed only once its work has landed",
+                       "for a job's record and for a single item asked for in Chat alike"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 

@@ -17,8 +17,7 @@ lists for the work (`<plugin>:<skill>`) before the first call. This skill
 holds what you add around those calls, in whatever mode you make them, and
 repeats none of their mechanics. Where it differs from a plugin skill, the
 difference is named below as deliberate; everywhere else the plugin skill
-stands. Where a service's Chat reference speaks to a point, it governs that
-service; the rest of this skill still applies.
+stands.
 
 ## Which account, which target
 
@@ -41,6 +40,11 @@ service; the rest of this skill still applies.
   step the tool gives. A credential that lives in the gateway's environment,
   such as a Cloudflare token, takes effect only once the gateway has
   restarted: say so with the fix.
+- **Whose worktree it is.** A person's own task worktree is created and
+  removed with the Git tools, and removed only once its work has landed. A
+  worktree made for an OpenCode run is managed with
+  `opencode_worktree_enter` and `opencode_worktree_leave`, together with its
+  sessions, never with the Git tools.
 
 ## Writes and their cards
 
@@ -65,6 +69,13 @@ service; the rest of this skill still applies.
   UserInteraction says), get the user's agreement, then send exactly that. A
   card cuts long text, so the card alone is not the agreement. Text on
   GitHub follows the `github` skill instead.
+- **GitHub has conventions of its own.** Before any change there, load
+  `skill_view(name="github")`: it says what a card answer covers on a
+  repository or a board, what is never yours to do, and how this user wants
+  each kind of change made. The wording, tier and board of an issue or a
+  board item are `skill_view(name="github-tracking")`, for a job's record
+  and for a single item asked for in Chat alike. Where they speak, they
+  govern.
 - **An outcome you do not know.** After an error or a timeout, read back as
   the plugin skill says and show what you found. The plugin skills let you
   repeat the write once the read-back shows it is missing; here, on purpose,
@@ -119,10 +130,10 @@ when it is not in the current context.
 
 ## Routes opened on purpose
 
-The kernel's rule is a service's own tools only. For the services with no
-Chat reference, the routes below are the ones this setup opens beside them;
-a plugin skill's "only these tools" or "do not look for another route" does
-not forbid them, and nothing else is opened by analogy.
+The kernel's rule is a service's own tools only. The routes below are the
+ones this setup opens beside them; a plugin skill's "only these tools" or "do
+not look for another route" does not forbid them, and nothing else is opened
+by analogy.
 
 | When | Route |
 | --- | --- |
@@ -134,6 +145,7 @@ not forbid them, and nothing else is opened by analogy.
 | Saving a post or thread as a draft on X, or finishing an X Article draft, when the user asked for it | x.com in the browser, only through `skill_view(name="x-draft-post")` or `skill_view(name="x-draft-article")`: nothing is published |
 | What people are saying about a topic on X | `x_search`, a search of its own beside the X tools. Its prose is a lead: before passing a claim on, read the posts it cites with the X tools. What is trending is the X tools' trends read, not this |
 | Reading Zenn, or saving an agreed article there as an unpublished draft | the browser, only through `skill_view(name="zenn-dev")`: Zenn has no tool |
+| Reading a repository or GitHub from the terminal, or bringing a clone up to date | ordinary reads such as `git status`, `git log`, `git diff`, `gh pr view`, `gh issue list` and `gh org list`; for a clone, also `git fetch`, `git clone` and `git pull --ff-only`. Never `gh api` or a GitHub write through `gh`. A reset, or deleting an unlanded branch, is the user's to do: say what the command discards and leave it to them |
 | A project's own setup, deploy or check script that calls a service's command line | the terminal in its repository, as Chat's "A project's own tooling" says; never replay its steps through the tools |
 
 A new service adds a row here only for a route that goes beside its tools,

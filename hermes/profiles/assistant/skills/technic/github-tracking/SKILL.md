@@ -24,8 +24,8 @@ of a conversation. Pull requests and repositories: `skill_view(name="github")`.
 ## Contract
 
 - **Only the tools.** Read with `github_issue_read` and `github_project_read`,
-  write with the `github_issue_*` and `github_project_*` tools. The terminal
-  path (`gh issue …`, `gh project …`, `gh api`) is blocked. The tools run as
+  write with the `github_issue_*` and `github_project_*` tools. A terminal
+  write through `gh`, and `gh api` for anything, is blocked. The tools run as
   the user's own `gh` login, so a private repository the user can see is
   visible here too.
 - **GitHub is the record.** For work recorded there, read the board and the
