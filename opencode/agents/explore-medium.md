@@ -2,7 +2,7 @@
 description: "Standard read-only codebase exploration: multi-file traces and how-does-X-work questions."
 mode: subagent
 # Keep in sync with the first step of its route in opencode.jsonc.
-model: anthropic/claude-sonnet-5-5#medium
+model: openai/gpt-6.2-sol#medium
 hidden: false
 permissions:
   - { action: "*", resource: "*", effect: deny }

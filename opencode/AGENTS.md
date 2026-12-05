@@ -265,7 +265,7 @@ For read-only codebase exploration, prefer the built-in `subagent` tool with
   exploration.
 
 These agents have their own default models (Haiku for the two lookup tiers,
-Sonnet at medium effort for explore-medium and at high for explore-high, Opus
+Sol at medium effort for explore-medium and at high for explore-high, Opus
 for explore-max, each with another login behind it) so normal exploration does
 not inherit the primary's model. Use the default `explore` subagent only when
 the primary model is specifically needed for the exploration.

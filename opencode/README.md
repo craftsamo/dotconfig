@@ -357,36 +357,39 @@ are unchanged.
 | Role                               | Steps, in order                                                                    |
 | ---------------------------------- | ---------------------------------------------------------------------------------- |
 | explore-max                        | claude-opus-5-5 xhigh → gpt-6.2-sol xhigh                                          |
-| explore-high                       | claude-sonnet-5-5 high → gpt-6.2-sol high                                          |
-| explore-medium                     | claude-sonnet-5-5 medium → gpt-6.2-sol medium                                      |
+| explore-high                       | gpt-6.2-sol high → claude-sonnet-5-5 high                                          |
+| explore-medium                     | gpt-6.2-sol medium → claude-sonnet-5-5 medium                                      |
 | reviewer                           | gpt-6.2-sol medium → claude-sonnet-5-5 medium                                      |
 | worker, refactorer                 | claude-sonnet-5-5 medium → gpt-6.2-sol medium                                      |
 | worker-deep                        | claude-sonnet-5-5 high → gpt-6.2-sol high                                          |
 | explore-spark                      | claude-haiku-5-5 low → gpt-6-luna-fast low                                         |
 | explore-small, verifier            | claude-haiku-5-5 low → gpt-6-luna low                                              |
-| debugger, reviewer-deep            | claude-opus-5-5 high → gpt-6.2-sol high                                            |
+| debugger, reviewer-deep            | gpt-6.2-astra high → claude-opus-5-5 high                                          |
 | searcher-deep                      | grok-4.7 medium → claude-sonnet-5-5 medium                                         |
 | searcher                           | grok-4.7 low → claude-haiku-5-5 low                                                |
 | build, plan, debug, design, review | claude-opus-5-5 (active login) → the lanes; no variant, so a session keeps its own |
 
-Native model IDs are explicit: `gpt-6.2-sol`, `gpt-6-luna`,
+Native model IDs are explicit: `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna`,
 `gpt-6-luna-fast`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`
 and `grok-4.7`. The paid lanes (Team, Main) close every route in the table as
 the very last stops, on the route's Claude model; the searchers have no lane.
 
 Each login leads the work that fits it:
 
-- **The active Claude login** leads what is long or hard and takes most of
-  the volume: Sonnet for the worker, the refactorer, worker-deep,
-  explore-high and explore-medium, Opus for the debugger, the deep reviewer
-  and explore-max, Haiku for the short lookups and the verifier. worker and
-  worker-deep run the same model at different efforts.
-- **The ChatGPT window** leads the reviewer, so that a second model family
-  reads what Claude wrote, and backs up the rest but the searchers: Sol behind
-  the work Sonnet or Opus leads, Luna behind the lookups. Its fast mode (the
-  `-fast` models, priority processing of the same model at 2.5x the included
-  usage) is kept for explore-spark's backup step alone, a short lookup the
-  parent waits for.
+- **The active Claude login** leads what is long or hard to hand over: Sonnet
+  for the worker, the refactorer and worker-deep, Opus for explore-max, Haiku
+  for the short lookups and the verifier. worker and worker-deep run the same
+  model at different efforts. It backs up what the ChatGPT window leads:
+  Sonnet behind Sol, Opus behind Astra.
+- **The ChatGPT window** leads the read-only work in between: Sol for the
+  reviewer, so that a second model family reads what Claude wrote, and for
+  explore-high and explore-medium; Astra for the debugger and the deep
+  reviewer. It backs up the rest but the searchers: Sol behind the workers,
+  the refactorer and explore-max, Luna behind the lookups. An Astra route has
+  no Sol step: both draw on the one ChatGPT window, so a limit on Astra holds
+  Sol too. Its fast mode (the `-fast` models, priority processing of the same
+  model at 2.5x the included usage) is kept for explore-spark's backup step
+  alone, a short lookup the parent waits for.
 - **Grok** leads both searchers, the work that fits the xAI subscription's
   weekly pool, which `x_search` draws on too.
 
