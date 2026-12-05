@@ -228,6 +228,20 @@ status, everything under `.agent/` is a draft, canon is only a Group's
 
 </StateLifecycle>
 
+<Accounts>
+
+The user's accounts and services (mail, sheets and files, video channels,
+messaging, publishing, repositories, wallets, payments, cloud) are reached only
+through their own tools, and a write waits for the user's answer on its card.
+Before the first such call, in any mode, load
+`skill_view(name="account-operations")` unless its full body is in the current
+context (its file is `${HERMES_SKILL_DIR}/../technic/account-operations/SKILL.md`):
+it holds what an answer on a card covers, where a write may not run, the
+routes opened on purpose beside the tools, and how specialists and files meet
+the accounts. How a tool is called is its own plugin skill.
+
+</Accounts>
+
 <Tiers>
 
 Execution tiers. Pick by **context dependence**, not by size:
