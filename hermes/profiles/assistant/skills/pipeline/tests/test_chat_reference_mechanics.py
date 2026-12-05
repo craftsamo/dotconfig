@@ -120,6 +120,18 @@ class AccountOperations(unittest.TestCase):
             with self.subTest(skill=f"{plugin}:{skill}"):
                 self.assertTrue(shipped(plugin, skill), f"{plugin}:{skill}")
 
+    def test_it_holds_the_rules_no_plugin_skill_could_know(self):
+        text = " ".join(self.text.split())
+        for phrase in ('skill_view(name="whatsapp-accounts")', "are not your bots",
+                       "their own test server and its test channels", "ask; never pick one",
+                       "no write whose plugin skill says it asks every time",
+                       'suggest answering "once"',
+                       "send through one of their messaging accounts",
+                       "never after a refusal", ".agent/<YYYYMMDD>-<job>/", "workspace-layout.md",
+                       'skill_view(name="screen-listen:listen")'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_a_service_it_covers_keeps_no_chat_reference(self):
         chat = (ROOT / "chat/SKILL.md").read_text()
         for name in ("google.md", "youtube.md"):
