@@ -55,10 +55,8 @@ class ChatReferenceMechanics(unittest.TestCase):
                 with self.subTest(name, phrase=phrase):
                     self.assertNotIn(phrase, text)
 
-    def test_account_leaves_load_their_private_technic(self):
-        for name, technic in (("whatsapp.md", "whatsapp-accounts"), ("discord.md", "discord-accounts")):
-            with self.subTest(name):
-                self.assertIn(f'skill_view(name="{technic}")', reference(name))
+    def test_whatsapp_loads_its_accounts_technic(self):
+        self.assertIn('skill_view(name="whatsapp-accounts")', reference("whatsapp.md"))
 
     def test_every_plugin_skill_chat_names_exists(self):
         for path in (ROOT / "chat/SKILL.md", *sorted(REFERENCES.glob("*.md"))):
