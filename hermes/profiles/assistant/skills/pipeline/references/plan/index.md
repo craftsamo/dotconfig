@@ -19,7 +19,7 @@ answer). Plan conversationally, backward from the goal:
    further.
 4. **Present one plan** — deliverable, capability route, stages with
    tiers, rough cost/time, and the grants it needs (Budget / Authority /
-   Publish), in the persona's voice. Keep the technical detail to a phone
+   remote-save consent), in the persona's voice. Keep the technical detail to a phone
    screen, but never round away what changes for people: what they can do,
    see or keep is shown in full. Present alternatives only when a real
    tradeoff exists.
@@ -33,7 +33,7 @@ answer). Plan conversationally, backward from the goal:
    (`plan-engineering`).
 
 Do not repeat approval of the same plan. This does not waive a capability's
-later exact-proposal, preview, upload or Publish gate, or authorize an
+later exact-proposal, preview, upload or remote-save gate, or authorize an
 ungranted sample. Small-job shortcuts waive ceremony, not those permissions.
 For creative work, consultation and reference research alone authorize no
 production; production decomposition belongs to Execute's sequencing of

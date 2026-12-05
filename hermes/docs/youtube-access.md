@@ -19,7 +19,7 @@ Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 | Engine venv                                                              | `scripts/youtube-access.sh`, `engines/yt-dlp/`                                        | people                        |
 | How a profile gets a transcript or a download: pacing, recovery          | the `youtube-access:read` plugin skill (`plugins/social/youtube-access/skills/read/`) | Assistant, Marketer, Searcher |
 | Studio-only channel settings                                             | the `youtube-access:configure-studio` plugin skill; registered for the Assistant only | Assistant                     |
-| When the Assistant uses it in Chat                                       | the Assistant's private Chat reference `youtube.md`                                   | Assistant                     |
+| What the Assistant adds around it                                        | the Assistant's technic `account-operations`                                          | Assistant                     |
 | When Marketer reads with it                                              | Marketer's prompt and `analyze/references/measurement.md` under `marketer-pipeline`   | Marketer                      |
 
 The official API cannot read captions of videos the channel does not own, so

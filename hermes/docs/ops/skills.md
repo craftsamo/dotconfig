@@ -44,6 +44,15 @@ the `learned/` Hermes writes); every other skill lives under its profile's
 skills=` in its summary) and `skills list` does not show them;
   `skill_view(name="<plugin>:<skill>")` does. Tool mechanics for the Assistant's
   accounts and wallets live there; `technic/` keeps what has no plugin.
+- **What the Assistant adds around an account tool is one technic,
+  `account-operations`**: what an answer on a card covers, where a write may
+  not run, how specialists and files meet the accounts, and the routes opened
+  on purpose beside a service's tools. The kernel requires it before the first
+  account call in any mode. It restates no plugin skill and is no table of
+  which one to load: it tells the Assistant to load the skill the index lists
+  for the work, and the Chat entry names the pattern for a service with no
+  reference of its own. A rule every holder of a tool needs goes into that
+  tool's plugin skill instead.
 - **The Assistant's `assistant-pipeline`** (kernel, entries, shared mode
   references, including the shared workspace layout) is tracked here like every other pipeline (only the
   private technic shelf, `config.yaml` and `SOUL.md` live in the overlay; see

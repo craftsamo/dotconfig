@@ -116,7 +116,8 @@ No additional common review workflow is run after a leaf's own checks.
 
 ## Bounded QA revisions
 
-For units enrolled in [Writing QA scoring](../qa/SKILL.md#evidence-anchored-scoring),
+For units enrolled in Writing QA scoring ("Evidence-anchored scoring" in the
+Writer acceptance contract that [Writing QA](../qa/SKILL.md) loads),
 Assistant owns the scorecard; Writer's self-review, including its full-depth
 final review score, is evidence to read, never a substitute for it.
 Attach each review to the released unit, candidate path or exact permitted
@@ -132,7 +133,7 @@ compare the cited corrections and check surrounding continuity; a prior score
 or unchanged pathname is not evidence that the new contents passed. Changed
 approved text requires renewed acceptance and applicable downstream approval.
 
-Enforce the [QA correction ceiling](../qa/SKILL.md#correction-ceiling)
+Enforce the QA correction ceiling ("Correction ceiling" in the same contract)
 for this release, including early stops and post-acceptance consumer defects.
 Carry the review-round count and unresolved findings across resumes, never
 resetting them because the file or finding was renamed. Release a consumer's

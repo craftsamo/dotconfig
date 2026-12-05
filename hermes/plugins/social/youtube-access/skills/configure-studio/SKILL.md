@@ -13,7 +13,10 @@ metadata:
 
 Only for what the YouTube API cannot change: the channel's name, handle,
 profile picture, banner, links, contact email, home-tab layout (featured
-video and sections) and upload defaults. Anything `google_youtube_channel_edit`,
+video and sections) and upload defaults. The google-tools YouTube skill offers
+none of these and says not to use a web page: this skill is the one
+route opened for them, on purpose, so a request for one is not answered with
+"not offered". Anything `google_youtube_channel_edit`,
 `google_youtube_video_edit`, `google_youtube_watermark_set` or the
 `google_youtube_playlist_*` tools can do goes through them, never Studio. Only in a live conversation with the user who asked — never in
 cron, a single query, an inbound A2A request or a delegated task.

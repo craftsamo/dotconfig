@@ -28,6 +28,8 @@ one merge follow "Stacks and chains" below.
   ` (#n)`, `body` = `""`. The history keeps its commits and the PR title is the
   one summary line. "Squash everything with the PR title" is the wrong
   reading.
+- **A method the user names for this merge replaces the default.** Still
+  pass `subject` and `body`, so nothing else decides what lands.
 - **When the repository does not allow that method** (`github_repo_read`
   `view` shows the merge settings; `github_pr_merge` refuses it), stop and
   tell the user.

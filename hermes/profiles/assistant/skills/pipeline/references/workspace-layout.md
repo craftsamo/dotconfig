@@ -41,7 +41,11 @@ change to the layout.
     explicit human agreement).
   - `.agent/<YYYYMMDD>-<job>/` — sensitive drafts (see "Drafts").
 - `.agent/<YYYYMMDD>-<job>/` — drafts of unassigned or intentionally cross-group work.
-- `.inbox/` — unsorted incoming to triage.
+- `.inbox/` — unsorted incoming to triage. A tool that saves a file from one of
+  the user's accounts (an attachment, a download, a received file) puts it under
+  `.inbox/<service>/` and returns its path. Such a file is not a draft: moving a
+  keeper to its Group's `docs/`, `data/` or `assets/` or into a job's draft
+  directory, and deleting the rest, each need the user's OK.
 - `.registry/*.csv` — the workspace registry: people (identity, aliases, contacts,
   languages), projects (Groups and organizations), memberships and repos. Read and write
   it only with the `workspace_registry` tool, never a terminal command or a file edit.

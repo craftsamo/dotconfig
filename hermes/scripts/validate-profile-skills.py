@@ -80,7 +80,7 @@ ASSISTANT_ENTRIES = {
 REQUIRED_MODE_FILES = {
     "chat": {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md",
              "messaging.md", "whatsapp.md", "signal.md", "discord.md", "telegram.md", "x.md",
-             "note.md", "substack.md", "youtube.md", "google.md", "web3.md", "github.md",
+             "note.md", "substack.md", "web3.md", "github.md",
              "git.md", "cloudflare.md", "stripe.md"},
     "execute": {"resident-sessions.md"},
 }

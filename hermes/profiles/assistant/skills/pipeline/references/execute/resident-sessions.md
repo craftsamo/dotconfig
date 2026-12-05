@@ -79,12 +79,14 @@ resident-session.sh prune [--older-than <days>] [--yes]
   deliverable, not immortal — `close` it once the user accepts, so
   context rot never accumulates. A follow-up request after close starts a
   fresh session, seeded with the canonical keeper or the user's accepted
-  chat attachment rather than cleaned staging.
+  chat attachment rather than the deleted draft.
 - **Clean on acceptance, not promotion.** Producer-verification promotion
   removes only reproducible caches; variants and useful intermediates
-  survive until acceptance. Once accepted, move any canonical keepers to
-  the Group's typed surfaces, clear the job's scratch and delivery staging,
-  then close the session. Durable notes remain.
+  survive until acceptance. Once accepted, propose promotion of the keepers
+  as the workspace layout's "Drafts" says, then close the session. The
+  job's draft directory is deleted only when the whole job is done: after
+  the approved moves are checked, or with the user's OK to discard what was
+  not promoted.
 - **Failure handling** — a nonzero turn or timeout: inspect the returned
   status, exit code, and resident log. An unknown result is not proof that
   execution stopped: never retry it, close it, or dispatch a replacement
