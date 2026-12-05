@@ -100,10 +100,13 @@ Provider facts:
 - **Codex** — **images, plus one last-resort chat tier**: GPT-6.1 Sol sits ahead
   of the OpenRouter tail on every profile (`default` included), so a spent
   Claude weekly pool degrades to a capable model instead of a cheap one. The
-  ChatGPT subscription is sized for OpenCode (the lead of its `reviewer`, a
+  ChatGPT subscription is sized for OpenCode (the lead of its `reviewer`,
+  `reviewer-deep`, `debugger`, `explore-high` and `explore-medium`, a
   backup step behind Claude for each of its other
   specialist subagents except the two searchers, plus the
-  `alternate` of the Assistant's OpenCode roles) and shares one Plus allowance
+  `alternate` of the Assistant's OpenCode roles;
+  [`opencode/README.md`](../../opencode/README.md) "Model fallback for
+  agents") and shares one Plus allowance
   with Hermes. The tier only runs once the Claude and Grok tiers above it have failed, but a
   `video-creator` job reads tens of millions of tokens, so a long spell on it
   drains the allowance: re-size OpenCode's usage before adding the tier to an

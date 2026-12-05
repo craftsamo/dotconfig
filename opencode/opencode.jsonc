@@ -121,16 +121,19 @@
         // without a variant stands for every variant, and a move keeps the session's.
         // The first step's model is the one the agent file names.
         //
-        // The active Claude login leads the work that is long or hard, and
-        // takes most of the volume: Sonnet for the workers, the refactorer,
-        // explore-high and explore-medium, Opus for the debugger, the deep
-        // reviewer and explore-max, Haiku for the short lookups and the
-        // verifier. Each other login leads the one kind of work that fits it.
-        // The ChatGPT window leads the reviewer, a second model family reading
-        // what Claude wrote, and backs up the rest but the searchers: Sol
-        // behind the work Sonnet or Opus leads, Luna behind the lookups. Grok
-        // leads both searchers. The paid credit lanes close every route as the
-        // very last stops; the searchers have none.
+        // The active Claude login leads the work that is long or hard to hand
+        // over: Sonnet for the workers and the refactorer, Opus for
+        // explore-max, Haiku for the short lookups and the verifier. The
+        // ChatGPT window leads the read-only work in between: Sol for the
+        // reviewer (a second model family reading what Claude wrote),
+        // explore-high and explore-medium, Astra for the debugger and the deep
+        // reviewer. Each backs up what the other leads, but the searchers:
+        // Sol behind the workers, the refactorer and explore-max, Luna behind
+        // the lookups, Sonnet behind Sol and Opus behind Astra. An Astra route
+        // has no Sol step: both draw on the one ChatGPT window, so a limit on
+        // Astra holds Sol too. Grok leads both searchers. The paid credit
+        // lanes close every route as the very last stops; the searchers have
+        // none.
         "routes": {
           "explore-max": [
             "anthropic/claude-opus-5-5#xhigh",
@@ -139,14 +142,14 @@
             "anthropic-credit-main/claude-opus-5-5#xhigh"
           ],
           "explore-high": [
-            "anthropic/claude-sonnet-5-5#high",
             "openai/gpt-6.2-sol#high",
+            "anthropic/claude-sonnet-5-5#high",
             "anthropic-credit-team/claude-sonnet-5-5#high",
             "anthropic-credit-main/claude-sonnet-5-5#high"
           ],
           "explore-medium": [
-            "anthropic/claude-sonnet-5-5#medium",
             "openai/gpt-6.2-sol#medium",
+            "anthropic/claude-sonnet-5-5#medium",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
             "anthropic-credit-main/claude-sonnet-5-5#medium"
           ],
@@ -193,14 +196,14 @@
             "anthropic-credit-main/claude-haiku-5-5#low"
           ],
           "debugger": [
+            "openai/gpt-6.2-astra#high",
             "anthropic/claude-opus-5-5#high",
-            "openai/gpt-6.2-sol#high",
             "anthropic-credit-team/claude-opus-5-5#high",
             "anthropic-credit-main/claude-opus-5-5#high"
           ],
           "reviewer-deep": [
+            "openai/gpt-6.2-astra#high",
             "anthropic/claude-opus-5-5#high",
-            "openai/gpt-6.2-sol#high",
             "anthropic-credit-team/claude-opus-5-5#high",
             "anthropic-credit-main/claude-opus-5-5#high"
           ],
@@ -724,6 +727,30 @@
               "output": 15,
               "cache": {
                 "read": 0.2
+              },
+            },
+          ],
+        },
+        // The Astra the debugger and deep reviewer routes name, with the same
+        // long-context threshold as Sol.
+        "gpt-6.2-astra": {
+          "cost": [
+            {
+              "input": 8,
+              "output": 40,
+              "cache": {
+                "read": 0.4
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 16,
+              "output": 60,
+              "cache": {
+                "read": 0.8
               },
             },
           ],
