@@ -140,8 +140,9 @@ not something to send to OpenCode.
    (`skill_view(name="github-tools:pull-requests")`, on its own card): `repo`,
    `head`, `base`, `title` and `body` as the run reported them, and `head_sha`
    the tip the preview showed as pushed. A native stack you link with
-   `github_stack_link`, and set each PR's labels, assignees, reviewers and
-   milestone with your own tools; a PR that is not the unit's last layer says
+   `github_stack_link`, and set each PR's labels, assignees and milestone
+   with your own tools, requesting a reviewer only when the user names one; a
+   PR that is not the unit's last layer says
    `Refs #N`; only the completing one says `Closes #N`. A technical question goes
    back as the run's own call; take changes to what people can do or see,
    stored data, cost or scope to the user, and reject a request outside the
@@ -170,7 +171,7 @@ You write the job's plan to GitHub with the `github_*` tools as
 [github-ops.md](references/github-ops.md) says: the unit's issue Fixed and In
 Progress at approval, its Status Done when it lands, the parent and the rest.
 A build writes nothing to its issue: you tick its layers and move its Status
-yourself, from the run's reports and the PRs it opened. For a job the user
+yourself, from the run's reports and the PRs you opened. For a job the user
 excluded from GitHub, a supplied Issue URL remains a read-only spec and no
 Issue or board changes.
 

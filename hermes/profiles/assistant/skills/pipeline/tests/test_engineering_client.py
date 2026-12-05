@@ -191,7 +191,7 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("Nothing enforces it: a build never starts without the issue entry or, for a job with no "
                       "issue at all, the tracking entry", text)
         self.assertIn("A build writes nothing to its issue: you tick its layers and move its Status yourself, from "
-                      "the run's reports and the PRs it opened", text)
+                      "the run's reports and the PRs you opened", text)
         ops = read("engineering/execute/references/github-ops.md")
         self.assertIn("**OpenCode reads; every Issue and board write is yours.**", ops)
         self.assertIn("OpenCode reads GitHub and pushes its task branch (`git_push_send`), which asks you and you "

@@ -5,7 +5,7 @@
 | Code, commits, task-branch push | An OpenCode build run you drive, within explicit implementation approval; its `git_push_send` is asked to you and approved against the preview |
 | A build's PRs and the native stack | You, through `github_pr_create` and `github_stack_link` (`skill_view(name="github-tools:pull-requests")`), each on its own card, from what the run reported and pushed, within the unit's approval; a run's `github_*` requests can only be rejected |
 | A PR for a branch already pushed that the user names | You, through `github_pr_create`, when the user asks |
-| A PR's text, labels, reviewers, attachments (screenshots), ready / draft, closing | You, through `github_pr_edit`, `github_pr_comment`, `github_pr_ready` and `github_pr_close` (`skill_view(name="github-tools:pull-requests")`; the user's conventions `skill_view(name="github", file_path="references/pull-requests.md")`), when the user asks; each attached file with their yes. A build's PRs get their labels, assignees, reviewers and milestone from you as they are opened |
+| A PR's text, labels, reviewers, attachments (screenshots), ready / draft, closing | You, through `github_pr_edit`, `github_pr_comment`, `github_pr_ready` and `github_pr_close` (`skill_view(name="github-tools:pull-requests")`; the user's conventions `skill_view(name="github", file_path="references/pull-requests.md")`), when the user asks; each attached file with their yes. A build's PRs get their labels, assignees and milestone from you as they are opened, and a reviewer only when the user names one |
 | Issues and boards | You, through the `github_issue_*` and `github_project_*` tools (`skill_view(name="github-tracking")`), as the record of every job on a repository the user owns or belongs to (below) unless the user excluded it; someone else's repository gets only what its conventions ask (below); a build writes none of it: you mirror its progress (below) |
 | Repo creation and settings, labels, milestones, branch protection, clone, workspace registry | Assistant, when separately requested/approved; GitHub changes through the `github_repo_*`, `github_label_*`, `github_milestone_*` and `github_ruleset_*` tools (`skill_view(name="github-tools:repos")`; the user's conventions `skill_view(name="github", file_path="references/repository.md")`) |
 | CI: why a run failed, re-running it | You read it (`github_run_read`); a real failure goes back to the build session. A re-run (`github_run_rerun`) when the user asks, or proposed by you only for a failure that looks transient; its card is their go |
@@ -62,7 +62,7 @@ issue on its card, not a job.
 
 **The record.** GitHub holds the plan; the job directory keeps what is
 private: the decision log with the user's own words, mocks and reports. Issue text is written for the repository's readers:
-facts linked to their sources as the read skill's "Background" says, never
+facts linked to their sources as the tracking skill's "Background" says, never
 the user's quotes. What only you can know (a promise made in a message, a
 date, a measurement you took, who holds a key) goes into the issue before
 OpenCode reads it, with its source; a brief never carries facts the issue
@@ -71,7 +71,7 @@ everything written there (the Fixed body, its ticks, the PR text) is read by
 people you cannot name: a public repository's readers are anyone. Nothing
 about the user's business, customers, accounts, other people or this machine
 goes there, even where it is true and would help; what the user wants kept
-stays in the decision log, as the read skill's "Which links a body may
+stays in the decision log, as the tracking skill's "Which links a body may
 carry" draws the line.
 
 **Writer reads it once.** Before an issue body (a parent, a unit at Draft,
@@ -114,7 +114,7 @@ approved and before the first unit's build:
 | A unit's approval | its issue's body becomes Fixed: the decisions folded in, its layers as a `- [ ]` checklist, open decisions gone; Status In Progress. The parent, if still Todo, In Progress with it |
 | A finished step (a run's notification) | nothing on GitHub: steps live in the run's replies |
 | A layer's PR is up | its checklist line ticked by you with the PR's `#n`, after you have read the run's report |
-| An accepted, merged unit | its issue closed (by the last PR's closing reference, else `github_issue_close` `completed`); Status Done; then its worktree tidied with `opencode_worktree_leave` on the unit's session (a refusal means something is not landed or not committed: report it, never force it; a branch merged by squash is kept as `not_landed`: tell the user, and delete it only as a separate step with their approval) |
+| An accepted, merged unit | its issue closed (by the last PR's closing reference, else `github_issue_close` `completed`); Status Done; then its worktree tidied with `opencode_worktree_leave` on the unit's session (report any refusal, never force it; when the removal keeps a squash-merged branch as `not_landed`, tell the user: deleting it is theirs to do, as the merge reference's "After the merges" says) |
 | All units accepted | the parent's acceptance checked against the evidence, then closed; Status Done |
 
 **When the plan moves.**
@@ -122,11 +122,11 @@ approved and before the first unit's build:
 | Event | On GitHub |
 | --- | --- |
 | The roadmap changes (a unit split, merged, added or dropped) | after the user approves the new roadmap, "Replacing issues" in the tracking skill: successors first, then the replaced ones closed with their numbers |
-| A unit's work turns up more work (a bug, a follow-up) | the tracking skill's "Work found mid-job": a sibling under the parent, never under the unit, and the parent's Plan updated with it |
+| A unit's work turns up more work (a bug, a follow-up) | the tracking skill's "Work found mid-job": when the goal needs it, a sibling under the parent, never under the unit, and the parent's Plan updated with it; otherwise an issue of its own or a draft |
 | The job is dropped | each open issue closed `not planned` with one comment saying why, Status Cancelled, drafts archived |
 | The job pauses on someone outside | a dated note on the parent, Status Waiting; back to In Progress with a dated note when it resumes |
 | A new session resumes the job | the parent issue from the decision log, read fresh with `github_issue_read` `view` before any report |
-| The user supplies an existing issue to track | one goal that lands once is the unit itself (Fixed from the plan); a goal of several units is the parent. On `shared` or `other` its body stays as it is, and the plan goes into sub-issues and comments |
+| The user supplies an existing issue to track | one goal that lands once is the unit itself (Fixed from the plan); a goal of several units is the parent. On `shared` its body stays as it is, and the plan goes into sub-issues and comments. On `other` it is read as the spec and never edited; the plan stays on the user's side, as "Someone else's repository" says |
 
 **OpenCode reads; every Issue and board write is yours.** The session's
 `opencode-tools.issue` entry (`owner/repo#N`) names the issue the run works
@@ -141,7 +141,8 @@ of a run is reject-only and denied by its rules. You read the reported texts as
 a reader with only the repository would before approving the push, then open
 each PR with your own `github_pr_create` (`head_sha` the pushed tip), link a
 native stack with `github_stack_link` and set its labels, assignees, reviewers
-and milestone. Everything else on GitHub is yours too, mirrored from the run's
+and milestone (a reviewer only when the user names one, as the pull request
+conventions say). Everything else on GitHub is yours too, mirrored from the run's
 reports and the PRs you opened: the issue's layers ticked as their PRs open,
 its Status, the parent and the other issues, comments, closing, drafts, the
 board itself. The task branch reaches the issue through the PR's `Closes`/`Refs`,
@@ -175,19 +176,12 @@ No credentials or private records belong in the repository or public description
 
 Use [acceptance](../../qa/references/acceptance.md) before the
 `github_pr_merge` card, and `skill_view(name="github", file_path="references/merge.md")`
-for its method and message. A finished stack lands whole, on one card from
-its top layer: merging a layer also lands the open layers below it. After the
-merge, verify actual state with `github_pr_read` `view`. If further stacked work was requested,
-tell the build session what changed so it can propose the appropriate update;
-do not grant history rewriting implicitly: with the user's explicit go, you
+for its method and message, how a finished stack lands on one card, and the
+worktrees and branches left after it. After the merge, verify actual state
+with `github_pr_read` `view`. If further stacked work was requested, tell the
+build session what changed so it can propose the appropriate update; do not
+grant history rewriting implicitly: with the user's explicit go, you
 commission the repair from a build as
 `skill_view(name="github", file_path="references/history-repair.md")`
-describes it: the outcome, the conditions it must meet afterwards and the
-evidence to hand back, never its commands (a build run cannot load your
-skills, and the method is its own). Close the unit's
-issue and move the board as the table above says, never for a job the user
-excluded.
-
-A person's own landed task worktree is removed with `git_worktree_remove`
-(`skill_view(name="git-tools:worktree")`), never a terminal write. OpenCode
-session worktrees still go through `opencode_worktree_leave`, not that tool.
+describes it. Close the unit's issue and move the board as the table above
+says, never for a job the user excluded.
