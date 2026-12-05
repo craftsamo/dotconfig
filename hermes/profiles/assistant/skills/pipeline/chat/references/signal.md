@@ -39,8 +39,7 @@ them inline with the tools.
   each time.
 - A send that fails as `stale` changed after the card was shown (the text, a
   file or the chat): show the user the new state and send again only
-  if they still want it. `uncertain` means it may have gone out: ask the user
-  to look on the phone before any resend.
+  if they still want it.
 - A file the user names for sending that lies outside `~/Workspaces` is put
   into the workspace before the send call — a draft under
   `.agent/<YYYYMMDD>-<job>/` — and only when the user asked for that file.
@@ -53,4 +52,3 @@ them inline with the tools.
   layout in `read_file` of
   `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`;
   files from disappearing messages are triaged first.
-- Report a send from the tool result, not from what was asked.

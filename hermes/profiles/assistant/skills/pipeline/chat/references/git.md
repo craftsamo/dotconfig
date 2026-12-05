@@ -10,13 +10,12 @@ mechanics, and this file holds only what is particular to Chat:
 
 ## What stays in Chat
 
-- Read a repository's state with `git_repo_read` (`status`, `conflicts`,
-  `conventions`, `origin`). Reading history and finding where a change came
-  from stays inline too, with git's own reads in the terminal.
+- Read a repository's state with `git_repo_read`. Reading history and
+  finding where a change came from stays inline too, with git's own reads in
+  the terminal.
 - List worktrees with `git_worktree_read` `list`. A person's own task
   worktree is created with `git_worktree_add` and, once landed, removed with
-  `git_worktree_remove`, each change on its card. Removal never forces; the
-  tool deletes the branch only once it has landed. An unlanded branch stays.
+  `git_worktree_remove`, each change on its card.
 - A worktree an OpenCode session sits in is never yours to create or remove
   with these tools: `opencode_worktree_enter` and `opencode_worktree_leave`
   manage it together with its sessions.

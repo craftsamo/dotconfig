@@ -34,29 +34,18 @@ Do them inline with the tools.
 
 - A problem `telegram_account_read` reports is the user's to fix in a
   terminal: relay its next step in one line.
-- Chat arguments are ID strings from earlier `telegram_chat_read` results,
-  never names, usernames or phone numbers. When the request does not make
-  clear which chat, use `list` and ask before any send; topic IDs come from
-  `topics`, and a reply's message ID must belong to that chat.
-- `telegram_chat_read` has `list`, `view`, `topics`, `search`, `around` and
-  `fetch` methods. Search covers the mirror only: when nothing is found, say
-  so rather than "it was never said". `fetch` pulls older history into the
-  mirror. Supergroups and channels need an entry in the sync list.
-- Text sends are plain text, at most 4096 characters. Send the exact text the
-  user chose; split longer text into several sends only if they agree.
+- When the request does not make clear which chat, list and ask before any
+  send.
+- When a search of the mirror finds nothing, say that nothing was found
+  there, not that "it was never said".
 - Every send has a card, and nothing is sent where no one can answer it (a
   scheduled job, a request from another agent). Answering "always" covers
   later calls to the same tool and chat, whatever their text: say so if the
   user asks how to stop being asked, and suggest "once" for anything they
   want to see each time.
-- `uncertain` means a send may have gone out: show `details.sent_like_this`
-  (or say none was seen yet), ask the user to check the chat in Telegram,
-  and never resend unless they confirm it did not arrive. `duplicate: true`
-  means it went out once: do not send it again.
 - Secret chats are not visible at all — say so when asked.
-- Saved files land in `~/Workspaces/.inbox/telegram/`. Archives unpack into
-  `<file>.unpacked/` only when requested. Moving a keeper or deleting the
-  folder follows the layout in `read_file` of
+- Saved files land in `~/Workspaces/.inbox/telegram/`. Moving a keeper or
+  deleting the folder follows the layout in `read_file` of
   `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`;
   files from disappearing messages are triaged first.
 - A file the user names for sending that lies outside `~/Workspaces` is put
@@ -67,5 +56,3 @@ Do them inline with the tools.
   stop: never copy, rename or repack it in answer. A saved received file is
   already in the workspace and can be sent on as it is.
 - A saved file is delivered with a bare `MEDIA:/abs/path` line.
-- Report a send from the tool's result: the chat, and that Telegram accepted
-  it, not that anyone has read it.

@@ -1,0 +1,48 @@
+"""Chat references point at the plugin skills and restate none of their mechanics."""
+
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCES = ROOT / "chat/references"
+
+MECHANICS = {
+    "whatsapp.md": ("JIDs", "read receipts", ".unpacked", "uncertain"),
+    "signal.md": ("uncertain", "look on the phone"),
+    "telegram.md": ("4096", "sent_like_this", "duplicate: true", "`around`", ".unpacked"),
+    "discord.md": ("15 minutes", ".unpacked", "uncertain", "Role changes are asked"),
+    "x.md": ("rate_limited", "read_at", "reuses what is already there"),
+    "google.md": ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated"),
+    "youtube.md": ("always private", "search budget"),
+    "git.md": ("never forces", "`conflicts`"),
+}
+
+SKILLS = {
+    "whatsapp.md": "whatsapp-tools:",
+    "signal.md": "signal-tools:",
+    "telegram.md": "telegram-tools:",
+    "discord.md": "discord-tools:",
+    "x.md": "x-tools:",
+    "google.md": "google-tools:",
+    "youtube.md": "google-tools:youtube",
+    "git.md": "git-tools:",
+}
+
+
+class ChatReferenceMechanics(unittest.TestCase):
+    def test_chat_references_keep_no_plugin_mechanics(self):
+        for name, phrases in MECHANICS.items():
+            text = (REFERENCES / name).read_text()
+            for phrase in phrases:
+                with self.subTest(name, phrase=phrase):
+                    self.assertNotIn(phrase, text)
+
+    def test_chat_references_still_name_the_plugin_skills(self):
+        for name, prefix in SKILLS.items():
+            with self.subTest(name):
+                self.assertIn(prefix, (REFERENCES / name).read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()
