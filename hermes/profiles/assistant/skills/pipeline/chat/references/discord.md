@@ -26,9 +26,7 @@ Read `messaging.md` with this file: it holds what the four messaging
 accounts share (replies, cards, the inbox and files to send).
 
 The account is the user's own, not your Discord bot: the server channel where
-the user talks to you is the gateway's. `skill_view(name="discord-accounts")`
-names the account and the user's own test server; load it before a write test,
-or when a request turns on which account or server is the user's.
+the user talks to you is the gateway's.
 
 ## Text or sound: two routes
 
@@ -52,10 +50,10 @@ The user's own direct requests: "〇〇さんとの DM 最近どうなってる�
 "このロールを外して". Do them inline with the tools.
 
 - Counts and exports in promoted work follow `discord-tools:history`.
-- Write tests ("できるか試して") go to the user's own test server, which
-  `discord-accounts` names, and its test channels, never to a community
-  server. If a channel name matches in more than one server or category, say
-  which one you picked and that near-matches exist.
+- Write tests ("できるか試して") go to the user's own test server and its test
+  channels, never to a community server. When you do not know which server
+  that is, ask; never pick one. If a channel name matches in more than one
+  server or category, say which one you picked and that near-matches exist.
 
 ## In conversation
 
