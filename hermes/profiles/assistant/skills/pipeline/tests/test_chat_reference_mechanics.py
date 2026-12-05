@@ -17,11 +17,6 @@ PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 EXCEPTION_SKILLS = 3
 
 MECHANICS = {
-    "messaging.md": ("uncertain", ".unpacked", "JIDs", "4096"),
-    "whatsapp.md": ("JIDs", "read receipts", ".unpacked", "uncertain"),
-    "signal.md": ("uncertain", "look on the phone"),
-    "telegram.md": ("4096", "sent_like_this", "duplicate: true", "`around`", ".unpacked"),
-    "discord.md": ("15 minutes", ".unpacked", "uncertain", "Role changes are asked"),
     "x.md": ("rate_limited", "read_at", "reuses what is already there"),
     "git.md": ("never forces", "`conflicts`"),
     "cloudflare.md": ("CLOUDFLARE_API_TOKEN", "`audit`", "ISO 8601"),
@@ -30,17 +25,11 @@ MECHANICS = {
 
 # Mechanics of the services whose reference gave way to the technic.
 MOVED = ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated",
-         "always private", "search budget")
-
-MESSAGING = ("whatsapp.md", "signal.md", "telegram.md", "discord.md")
-
-SHARED = ('suggest "once"', ".agent/<YYYYMMDD>-<job>/", "workspace-layout.md", "relay its next step")
+         "always private", "search budget", "uncertain", ".unpacked", "JIDs", "4096",
+         "read receipts", "look on the phone", "sent_like_this", "duplicate: true",
+         "`around`", "15 minutes", "Role changes are asked")
 
 SKILLS = {
-    "whatsapp.md": "whatsapp-tools:",
-    "signal.md": "signal-tools:",
-    "telegram.md": "telegram-tools:",
-    "discord.md": "discord-tools:",
     "x.md": "x-tools:",
     "git.md": "git-tools:",
     "cloudflare.md": "cloudflare-tools:",
@@ -71,9 +60,6 @@ class ChatReferenceMechanics(unittest.TestCase):
                 with self.subTest(name, phrase=phrase):
                     self.assertNotIn(phrase, text)
 
-    def test_whatsapp_loads_its_accounts_technic(self):
-        self.assertIn('skill_view(name="whatsapp-accounts")', reference("whatsapp.md"))
-
     def test_every_plugin_skill_chat_names_exists(self):
         for path in (ROOT / "chat/SKILL.md", *sorted(REFERENCES.glob("*.md"))):
             for plugin, skill in sorted(plugin_skills(path.read_text())):
@@ -84,19 +70,6 @@ class ChatReferenceMechanics(unittest.TestCase):
         for name, prefix in SKILLS.items():
             with self.subTest(name):
                 self.assertIn(prefix, reference(name))
-
-    def test_messaging_references_share_one_leaf(self):
-        shared = reference("messaging.md")
-        for phrase in SHARED:
-            with self.subTest("messaging.md", phrase=phrase):
-                self.assertIn(phrase, shared)
-        for name in MESSAGING:
-            text = reference(name)
-            with self.subTest(name):
-                self.assertIn("`messaging.md`", text)
-            for phrase in SHARED:
-                with self.subTest(name, phrase=phrase):
-                    self.assertNotIn(phrase, text)
 
 
 class AccountOperations(unittest.TestCase):
@@ -120,9 +93,22 @@ class AccountOperations(unittest.TestCase):
             with self.subTest(skill=f"{plugin}:{skill}"):
                 self.assertTrue(shipped(plugin, skill), f"{plugin}:{skill}")
 
+    def test_it_holds_the_rules_no_plugin_skill_could_know(self):
+        text = " ".join(self.text.split())
+        for phrase in ('skill_view(name="whatsapp-accounts")', "are not your bots",
+                       "their own test server and its test channels", "ask; never pick one",
+                       "no write whose plugin skill says it asks every time",
+                       'suggest answering "once"',
+                       "send through one of their messaging accounts",
+                       "never after a refusal", ".agent/<YYYYMMDD>-<job>/", "workspace-layout.md",
+                       'skill_view(name="screen-listen:listen")'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_a_service_it_covers_keeps_no_chat_reference(self):
         chat = (ROOT / "chat/SKILL.md").read_text()
-        for name in ("google.md", "youtube.md"):
+        for name in ("google.md", "youtube.md", "messaging.md", "whatsapp.md", "signal.md",
+                     "telegram.md", "discord.md"):
             with self.subTest(name):
                 self.assertFalse((REFERENCES / name).exists())
                 self.assertNotIn(f"references/{name}", chat)

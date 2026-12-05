@@ -68,5 +68,5 @@ repository keeps only the guard for how the Assistant runs here.
 
 - A new release is a pin change in `scripts/external-plugins.json` and
   `opencode/opencode.jsonc` together; a test keeps them equal.
-- The package's skills are its own; this repository adds only the Chat
-  reference that says when the Assistant uses Telegram.
+- The package's skills are its own; this repository adds only what the
+  Assistant's technic `account-operations` holds around a call.

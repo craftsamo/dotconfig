@@ -58,7 +58,6 @@ def build_assistant_tree(write, validator):
                 routes = [f"references/{filename}" for filename in sorted(names)]
             write(f"{entry}/SKILL.md", entry_text(name, routes))
     chat_files = ("workspace-ops.md", "message-reply.md", "cron.md", "lookups.md",
-                  "messaging.md", "whatsapp.md", "signal.md", "discord.md", "telegram.md",
                   "x.md", "note.md", "substack.md", "web3.md",
                   "github.md", "git.md", "cloudflare.md", "stripe.md")
     write("chat/SKILL.md", entry_text(
