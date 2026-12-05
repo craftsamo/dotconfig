@@ -17,6 +17,8 @@ MECHANICS = {
     "google.md": ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated"),
     "youtube.md": ("always private", "search budget"),
     "git.md": ("never forces", "`conflicts`"),
+    "cloudflare.md": ("CLOUDFLARE_API_TOKEN", "`audit`", "ISO 8601"),
+    "stripe.md": ("minor units", "UNCERTAIN", "preview=true"),
 }
 
 MESSAGING = ("whatsapp.md", "signal.md", "telegram.md", "discord.md")
@@ -32,6 +34,8 @@ SKILLS = {
     "google.md": "google-tools:",
     "youtube.md": "google-tools:youtube",
     "git.md": "git-tools:",
+    "cloudflare.md": "cloudflare-tools:",
+    "stripe.md": "stripe-access:",
 }
 
 

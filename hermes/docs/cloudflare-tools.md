@@ -17,14 +17,15 @@ of our own, and what was given up for it:
 
 ## Shape
 
-| Piece                                                                       | Home                                                                                                   | Reader                          |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| Tools, approval card, skills                                                | the package, installed at `~/.hermes/plugins/cloudflare-tools`                                         | Assistant, Researcher, Marketer |
-| The pinned release                                                          | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                            | people                          |
-| Refusal where no person can answer or for A2A, bypass guard, progress lines | `plugins/guards/cloudflare-tools-guard`                                                                | Assistant, Researcher, Marketer |
-| The tokens in the gateway's environment                                     | `launchd/bin/hermes-gateway-multiplex`, from the Keychain                                              | the gateway                     |
-| Settings (toolsets, read-only, card language)                               | `plugins.entries.cloudflare-tools.settings` in each profile's config                                   | the three profiles              |
-| How the tools are used                                                      | the package's skills, `cloudflare-tools:<toolset>`                                                     | the three profiles              |
+| Piece                                                                       | Home                                                                                                               | Reader                          |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| Tools, approval card, skills                                                | the package, installed at `~/.hermes/plugins/cloudflare-tools`                                                     | Assistant, Researcher, Marketer |
+| The pinned release                                                          | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                          |
+| Refusal where no person can answer or for A2A, bypass guard, progress lines | `plugins/guards/cloudflare-tools-guard`                                                                            | Assistant, Researcher, Marketer |
+| The tokens in the gateway's environment                                     | `launchd/bin/hermes-gateway-multiplex`, from the Keychain                                                          | the gateway                     |
+| Settings (toolsets, read-only, card language)                               | `plugins.entries.cloudflare-tools.settings` in each profile's config                                               | the three profiles              |
+| How the tools are used                                                      | the package's skills, `cloudflare-tools:<toolset>`                                                                 | the three profiles              |
+| When the Assistant uses it in Chat                                          | the Chat reference `cloudflare.md`                                                                                 | Assistant                       |
 | OpenCode                                                                    | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                        |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the

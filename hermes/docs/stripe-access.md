@@ -19,6 +19,7 @@ Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 | `stripe` tool and the `pre_tool_call` hook (toolset `stripe_access`), the actions each profile gets                                  | `plugins/stripe-access/__init__.py`                                                               | Assistant, Researcher, Marketer |
 | How a profile reads Stripe: modes, accounts, amounts, search, recovery                                                               | the `stripe-access:read` plugin skill (`plugins/stripe-access/skills/read/`)                      | Assistant, Researcher, Marketer |
 | Changing Stripe: the card, invoices, refunds, subscriptions, the catalogue, outcomes                                                 | the `stripe-access:manage` plugin skill (`.../skills/manage/`); registered for the Assistant only | Assistant                       |
+| When the Assistant uses it in Chat                                                                                                   | the Chat reference `stripe.md`                                                                    | Assistant                       |
 
 Stripe's own REST API, so no terms are stretched: the risk is the user's money
 and customers, not the account. Everything is standard library, so there is no

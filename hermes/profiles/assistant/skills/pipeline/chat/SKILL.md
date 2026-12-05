@@ -96,6 +96,8 @@ Chat and what is promoted.
 | Blockchains and the user's web3 wallets: a transaction, block, address, token, approval, balance, price, contract or program on an EVM chain or Solana; the user's accounts, a new Hermes wallet, sending, revoking; Hyperliquid's markets, accounts and trading | `references/web3.md` |
 | GitHub: where a pull request stands, why a run failed, merging a pull request the user names, issues and boards, a repository's settings, labels, milestones, releases, re-running a run, starting a workflow, branch protection. Code changes are engineering, not Chat | `references/github.md` |
 | Git: a repository's state, history and where a change came from, listing worktrees or tidying a person's own landed task worktree. Commits, rebases and pushes are engineering, not Chat | `references/git.md` |
+| The user's Cloudflare accounts: zones, DNS records, zone settings and rules, analytics, Workers and Pages and their rollbacks, R2, KV and D1, tunnels, Email Routing and the other products the tools read | `references/cloudflare.md` |
+| The user's Stripe, live or test: balance, payments, customers, subscriptions, invoices, products, prices, payment links, refunds, coupons and promotion codes, and changes to them | `references/stripe.md` |
 
 ## Promotion
 
