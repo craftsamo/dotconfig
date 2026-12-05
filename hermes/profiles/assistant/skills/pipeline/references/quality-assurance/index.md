@@ -42,10 +42,12 @@ gap-filling retains its domain-specific protocol rather than changing transport.
    comes after your own check, not instead of it. A requested user observation
    (such as a targeted listening judgment under creative QA) may be attributed
    evidence for that criterion; it does not replace the other checks.
-5. **Clean** — after acceptance, promote canonical keepers to the owning
-   Group's `docs/`, `data/`, `assets/`, or repo surface, then clear that
-   job's scratch and delivery staging and close its resident session.
-   Retain durable notes. Cleanup does not authorize deletion of original
+5. **Clean** — after acceptance, propose promotion of the canonical keepers
+   to the owning Group's `docs/`, `data/`, `assets/`, or repo surface as the
+   workspace layout's "Drafts" says, and close the unit's resident session.
+   Delete the job's draft directory only when the whole job is done: after
+   the approved moves are checked, or with the user's OK to discard what was
+   not promoted. Cleanup does not authorize deletion of original
    inputs, producer-owned frozen bundles, proposals, receipts or reuse sources.
 
 Depth scales with stakes: a quick internal artifact gets a sanity look; a

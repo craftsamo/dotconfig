@@ -307,7 +307,8 @@ chat/                            chat-assistant: inline procedure and its refere
   matters.
 - Skipping the selected domain's checks, hiding producer failures, or treating
    user acceptance as proof that an unverified technical check passed.
-- Leaving deliverables only in scratch paths.
+- Leaving deliverables only in a tool cache or a temporary path, outside the
+  job's draft directory.
 - Keeping a session alive after acceptance "just in case", or fighting an
   incoherent session instead of closing and reseeding.
 - Granting beyond the sanctioned plan: an OpenCode build, or GitHub changes
