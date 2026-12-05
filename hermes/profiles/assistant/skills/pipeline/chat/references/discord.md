@@ -63,11 +63,13 @@ The user's own direct requests: "〇〇さんとの DM 最近どうなってる�
 - Chat arguments are ids from earlier `discord_chat_read` results, never
   names. When the request does not make clear which chat, list and ask
   before any write.
-- A read answers from the mirror only for a chat the sync marked current in
-  the last 15 minutes, otherwise from Discord, a request at a time: keep
-  traffic low, and add a server to the sync list rather than reading it live
-  over and over. Mirror search finds only what the mirror holds: when nothing
-  is found, say so rather than "it was never said".
+- A read of a chat's messages answers from the mirror only for a chat the
+  sync marked current in the last 15 minutes, otherwise from Discord, a
+  request at a time: keep traffic low, and add a server to the sync list
+  rather than reading it live over and over. Mirror search finds only what
+  the mirror holds: when it finds nothing in a chat that is not current,
+  search Discord itself as `discord-tools:search` says before answering, and
+  when that finds nothing either, say so rather than "it was never said".
 - Every write has a card, and nothing is written where no one can answer it
   (a scheduled job, a request from another agent). Answering "always" covers
   later calls to the same tool and target: say so if the user asks how to stop

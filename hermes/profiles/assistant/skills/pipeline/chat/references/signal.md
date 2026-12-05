@@ -38,7 +38,7 @@ them inline with the tools.
   how to stop being asked, and suggest "once" for anything they want to see
   each time.
 - A send that fails as `stale` changed after the card was shown (the text, a
-  file, the chat's members): show the user the new state and send again only
+  file or the chat): show the user the new state and send again only
   if they still want it. `uncertain` means it may have gone out: ask the user
   to look on the phone before any resend.
 - A file the user names for sending that lies outside `~/Workspaces` is put

@@ -52,5 +52,4 @@ the paths; a second call reuses what is already there. Deliver with a bare
 user's own use, and moving a keeper into a Group's `assets/` or deleting the
 folder follows the user's OK (`read_file`
 `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`). A post that cannot be
-read may be deleted, protected, withheld or marked sensitive — report the
-reason the tool gives.
+read: report the status and reason the tool gives, and do not guess another.
