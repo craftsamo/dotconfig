@@ -81,14 +81,13 @@ user's go, so do not ask first and then raise the card.
    hold. A stack whose layers serve one goal lands whole, on one card from its
    top layer, once every layer is green; a lower part lands first only when
    the user asks.
-2. Then `github_pr_merge` with the `method` the user or the repository's habit
-   names (`github_repo_read` `view` shows the allowed ones), the `head_sha` of
-   the commit whose checks you read, `delete_branch` when the user wants the
-   branch gone, and a `subject` and `body` when they asked for a merge
-   message. A merge commit that lands two or more layers always takes both
-   ([merge](merge.md) "Stacks and chains"). When the repository already
-   deletes branches on merge (`delete_branch_on_merge` in the view), there is
-   nothing to ask.
+2. Then `github_pr_merge` as [merge](merge.md) says: it sets the `method`,
+   the `subject` and `body`, the arguments for two or more layers landing
+   together, and what to do when the repository does not allow the method.
+   Pass the `head_sha` of the commit whose checks you read, and
+   `delete_branch` when the user wants the branch gone. When the repository
+   already deletes branches on merge (`delete_branch_on_merge` in the view),
+   there is nothing to ask.
 3. A conflict needs a rebase or a merge of its base before any merge; GitHub
    refuses a merge its rules block, and nothing here overrides that.
 4. The result reads the pull request back: `merged`, or a note that it is
