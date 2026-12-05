@@ -11,21 +11,21 @@ bridge, A2A rule, approval record and bypass guard) and the rules of
 
 ## Shape
 
-| Piece                                                            | Home                                                                          |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `hyperliquid` tool (toolset `hyperliquid_access`)                | `plugins/web3/hyperliquid-access/`: a thin entry point                        |
-| Tool schema, refusals, `pre_tool_call` approval hook             | `plugins/web3/_shared/hl_access.py`, over `access.py` and `guard.py`          |
-| Read engine: the public `/info` endpoint                         | `_shared/hl.py`, run with the web3 venv like `reader.py`                      |
-| Trader: quotes, effects, cards, submits; reads the wallet's keys | `_shared/hl_trader.py`, over `signer.Secrets`, `ledger.py` and `hl_sign.py`   |
-| Action building and signing, byte-compatible with the SDK        | `_shared/hl_sign.py` (`msgpack` in `engines/web3/requirements.lock`)          |
-| Mandates: terms, cards, storage, fitting                         | `_shared/hl_mandate.py`, used by the trader                                   |
-| Moves of funds: builders, signed types, card lines, notes        | `_shared/hl_moves.py`, one table entry per kind and per signed type           |
-| Rules, backtests, specs and stances (pure, no network)           | `_shared/hl_strategy.py`, used by `hl.py` and the gate                        |
-| The strategies' cron gate                                        | `_shared/hl_gate.py`, run by `profiles/assistant/scripts/hl-strategy-gate.sh` |
-| How a profile reads Hyperliquid; how the Assistant trades        | plugin skills `hyperliquid-access:read`, `…:trade`         |
+| Piece                                                            | Home                                                                                         |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `hyperliquid` tool (toolset `hyperliquid_access`)                | `plugins/web3/hyperliquid-access/`: a thin entry point                                       |
+| Tool schema, refusals, `pre_tool_call` approval hook             | `plugins/web3/_shared/hl_access.py`, over `access.py` and `guard.py`                         |
+| Read engine: the public `/info` endpoint                         | `_shared/hl.py`, run with the web3 venv like `reader.py`                                     |
+| Trader: quotes, effects, cards, submits; reads the wallet's keys | `_shared/hl_trader.py`, over `signer.Secrets`, `ledger.py` and `hl_sign.py`                  |
+| Action building and signing, byte-compatible with the SDK        | `_shared/hl_sign.py` (`msgpack` in `engines/web3/requirements.lock`)                         |
+| Mandates: terms, cards, storage, fitting                         | `_shared/hl_mandate.py`, used by the trader                                                  |
+| Moves of funds: builders, signed types, card lines, notes        | `_shared/hl_moves.py`, one table entry per kind and per signed type                          |
+| Rules, backtests, specs and stances (pure, no network)           | `_shared/hl_strategy.py`, used by `hl.py` and the gate                                       |
+| The strategies' cron gate                                        | `_shared/hl_gate.py`, run by `profiles/assistant/scripts/hl-strategy-gate.sh`                |
+| How a profile reads Hyperliquid; how the Assistant trades        | plugin skills `hyperliquid-access:read`, `…:trade`                                           |
 | How the Assistant sets up, runs and manages a strategy           | plugin skills `hyperliquid-access:configure-strategy`, `…:run-strategy`, `…:manage-strategy` |
-| How Researcher and Searcher weigh and record venue evidence      | each pipeline's `references/platforms/hyperliquid.md`                         |
-| What the Assistant does inline in Chat                           | the Assistant's Chat reference `web3.md`, section "Hyperliquid"               |
+| How Researcher and Searcher weigh and record venue evidence      | each pipeline's `references/platforms/hyperliquid.md`                                        |
+| What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                 |
 
 `hl_access.py` loads `access.py` under the same module name as the evm and
 solana plugins, so the three tools share one engine bridge (minimal
