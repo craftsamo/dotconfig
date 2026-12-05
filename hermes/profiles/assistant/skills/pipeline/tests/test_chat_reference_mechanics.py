@@ -39,10 +39,14 @@ SKILLS = {
 }
 
 
+def reference(name):
+    return (REFERENCES / name).read_text()
+
+
 class ChatReferenceMechanics(unittest.TestCase):
     def test_chat_references_keep_no_plugin_mechanics(self):
         for name, phrases in MECHANICS.items():
-            text = (REFERENCES / name).read_text()
+            text = reference(name)
             for phrase in phrases:
                 with self.subTest(name, phrase=phrase):
                     self.assertNotIn(phrase, text)
@@ -50,20 +54,20 @@ class ChatReferenceMechanics(unittest.TestCase):
     def test_private_accounts_are_named_by_technic_only(self):
         for name, technic in (("whatsapp.md", "whatsapp-accounts"), ("discord.md", "discord-accounts")):
             with self.subTest(name):
-                self.assertIn(f'skill_view(name="{technic}")', (REFERENCES / name).read_text())
+                self.assertIn(f'skill_view(name="{technic}")', reference(name))
 
     def test_chat_references_still_name_the_plugin_skills(self):
         for name, prefix in SKILLS.items():
             with self.subTest(name):
-                self.assertIn(prefix, (REFERENCES / name).read_text())
+                self.assertIn(prefix, reference(name))
 
     def test_messaging_references_share_one_leaf(self):
-        shared = (REFERENCES / "messaging.md").read_text()
+        shared = reference("messaging.md")
         for phrase in SHARED:
             with self.subTest("messaging.md", phrase=phrase):
                 self.assertIn(phrase, shared)
         for name in MESSAGING:
-            text = (REFERENCES / name).read_text()
+            text = reference(name)
             with self.subTest(name):
                 self.assertIn("`messaging.md`", text)
             for phrase in SHARED:
