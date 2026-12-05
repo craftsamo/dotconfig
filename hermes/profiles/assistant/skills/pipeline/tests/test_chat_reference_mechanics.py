@@ -23,12 +23,14 @@ MECHANICS = {
     "telegram.md": ("4096", "sent_like_this", "duplicate: true", "`around`", ".unpacked"),
     "discord.md": ("15 minutes", ".unpacked", "uncertain", "Role changes are asked"),
     "x.md": ("rate_limited", "read_at", "reuses what is already there"),
-    "google.md": ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated"),
-    "youtube.md": ("always private", "search budget"),
     "git.md": ("never forces", "`conflicts`"),
     "cloudflare.md": ("CLOUDFLARE_API_TOKEN", "`audit`", "ISO 8601"),
     "stripe.md": ("minor units", "UNCERTAIN", "preview=true"),
 }
+
+# Mechanics of the services whose reference gave way to the technic.
+MOVED = ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated",
+         "always private", "search budget")
 
 MESSAGING = ("whatsapp.md", "signal.md", "telegram.md", "discord.md")
 
@@ -40,8 +42,6 @@ SKILLS = {
     "telegram.md": "telegram-tools:",
     "discord.md": "discord-tools:",
     "x.md": "x-tools:",
-    "google.md": "google-tools:",
-    "youtube.md": "google-tools:youtube",
     "git.md": "git-tools:",
     "cloudflare.md": "cloudflare-tools:",
     "stripe.md": "stripe-access:",
@@ -109,7 +109,7 @@ class AccountOperations(unittest.TestCase):
         self.assertIn('skill_view(name="account-operations")', (ROOT / "SKILL.md").read_text())
 
     def test_it_restates_no_plugin_mechanics(self):
-        for phrase in sorted({phrase for phrases in MECHANICS.values() for phrase in phrases}):
+        for phrase in sorted({phrase for phrases in (*MECHANICS.values(), MOVED) for phrase in phrases}):
             with self.subTest(phrase=phrase):
                 self.assertNotIn(phrase, self.text)
 
@@ -119,6 +119,14 @@ class AccountOperations(unittest.TestCase):
         for plugin, skill in sorted(named):
             with self.subTest(skill=f"{plugin}:{skill}"):
                 self.assertTrue(shipped(plugin, skill), f"{plugin}:{skill}")
+
+    def test_a_service_it_covers_keeps_no_chat_reference(self):
+        chat = (ROOT / "chat/SKILL.md").read_text()
+        for name in ("google.md", "youtube.md"):
+            with self.subTest(name):
+                self.assertFalse((REFERENCES / name).exists())
+                self.assertNotIn(f"references/{name}", chat)
+        self.assertIn('skill_view(name="account-operations")', chat)
 
 
 if __name__ == "__main__":
