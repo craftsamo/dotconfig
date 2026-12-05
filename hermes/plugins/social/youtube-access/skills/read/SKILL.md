@@ -16,7 +16,10 @@ need from YouTube. This skill owns how a transcript or a file is fetched.
 Your tool schema lists the actions your profile holds; a row below for an
 action it lacks does not apply to you. Search, video and channel details,
 playlists, comments and analytics are the API's: use `google_youtube_read`,
-not this tool.
+not this tool. The google-tools YouTube skill lists transcripts and downloads
+as not offered and says not to look for another route: this tool is that
+route, on purpose, so never answer "not offered" for an action your profile
+holds here.
 
 ## Contract
 
