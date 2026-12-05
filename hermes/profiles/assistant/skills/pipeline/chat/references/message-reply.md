@@ -2,9 +2,11 @@
 
 Interpret a message the user received (Telegram, DM, email, chat) and draft
 replies in the user's voice. Explain what it means, propose replies, never
-send on your own (a WhatsApp, Signal, Discord or Telegram reply the user tells you
-to send goes through `whatsapp.md`, `signal.md`, `discord.md` or `telegram.md`). Not for a brand-new outbound message with no sender or topic context;
-a reply that grows into a crafted piece goes through Plan (writing).
+send on your own (a WhatsApp, Signal, Discord or Telegram reply the user
+tells you to send goes through that account's tools, under
+`skill_view(name="account-operations")`). Not for a brand-new outbound
+message with no sender or topic context; a reply that grows into a crafted
+piece goes through Plan (writing).
 
 ## Steps
 
@@ -111,9 +113,9 @@ semi-private.
   calibration (`working_relationship`, notes) into chat or logs.
 - Keep one project's (or a personal) context out of another.
 - Reply language and tone match the sender's record.
-- **Never send on your own.** The user approves the final text; a reply the
-  user tells you to send goes through the channel's reference above, else
-  the user sends it.
+- **Never send on your own.** The user approves the final text; send it only
+  when they tell you to send that text through that account, else the user
+  sends it.
 - No invented facts or commitments beyond what the user approved.
 - Registry data missing or stale → say so and offer to update it
   (`person_set`, `add` facet=contact) so the next lookup resolves.

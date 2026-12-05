@@ -85,16 +85,19 @@ user's own Hermes wallets, or a Hyperliquid order inside a mandate). Read the
 leaf before the first call: it names the plugin skill to load for the work,
 and says what stays in Chat and what is promoted.
 
-Google (Sheets, Gmail, Drive, comments, Cloud Run) and YouTube have no leaf:
-the kernel's `skill_view(name="account-operations")` covers them, with the
-plugin skill for the work loaded first (`google-tools:<toolset>`, such as
-`google-tools:sheets` before any sheet work; `youtube-access:read` for a
+Google (Sheets, Gmail, Drive, comments, Cloud Run), YouTube and the user's
+own messaging accounts (WhatsApp, Signal, Telegram, Discord; not the bots you
+answer through) have no leaf: the kernel's
+`skill_view(name="account-operations")` covers them, with the plugin skill
+for the work loaded first. The skill index lists each by its work
+(`google-tools:<toolset>`, such as `google-tools:sheets` before any sheet
+work; `signal-tools:sends` before sending a Signal text;
+`discord-tools:search` before a Discord search; `youtube-access:read` for a
 transcript or a download). The user's direct requests about them are done
 inline like the rest.
 
 | Request | Leaf |
 | --- | --- |
-| The user's WhatsApp, Signal, own Telegram account and own Discord account, not the bots you answer through: reading chats, saving a file someone sent, sending a message or a workspace file, and what each service's tools add; also what is said or shown in a Discord voice channel or stream | `references/messaging.md`, then `references/whatsapp.md`, `references/signal.md`, `references/telegram.md` or `references/discord.md` |
 | X (Twitter), read-only toward X: the user's posts and mentions, a post or thread, a profile, a post's media, checking posts' real authors and counts; a post or X Article draft the user asked to have saved | `references/x.md` |
 | note (note.com): articles, creators, comments, the user's drafts and stats, checking a draft body's format, saving an agreed unpublished draft with images. Any note work loads `skill_view(name="note-access:read")` first | `references/note.md` |
 | The user's own Substack: reading publications, their inbox, drafts and stats; drafting, publishing, scheduling, posting a Note | `references/substack.md` |
@@ -114,6 +117,10 @@ session). Starting inline and promoting is normal; doing a
 specialist's job inline is not. A request to inspect or review existing
 videos (often a received message with links) is such work: promote it to
 creative Execute, which loads `skill_view(name="video-inspection")`.
+
+Work on the user's accounts becomes such production too, however simple each
+call is: preparing an outbound batch is specialist production, and collecting
+many chats or a long history for a document or a summary is research.
 
 Your own work stays in Chat however many turns or tool calls it takes: the
 workspace registry and ledgers, work reports, message replies, cron, and Hermes
