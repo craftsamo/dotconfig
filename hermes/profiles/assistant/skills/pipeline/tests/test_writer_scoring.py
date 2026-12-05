@@ -8,7 +8,7 @@ adapter stays thin instead of re-accumulating a second copy.
 from pathlib import Path
 import unittest
 
-from _public_writer_acceptance import public_text
+from _public_writer_acceptance import public_raw, public_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -68,7 +68,12 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("Escalation is not acceptance", rubric)
         self.assertIn("Before releasing the unit, communicate", execution)
         self.assertIn("Optional improvements on a passing score of 90-94", execution)
-        self.assertIn("#correction-ceiling", execution)
+        headings = {line.lstrip("#").strip() for line in public_raw("index.md").splitlines()
+                    if line.startswith("#")}
+        for heading in ("Evidence-anchored scoring", "Correction ceiling"):
+            self.assertNotIn("../qa/SKILL.md#" + heading.lower().replace(" ", "-"), execution)
+            self.assertIn(f'"{heading}" in the', execution)
+            self.assertIn(heading, headings)
         self.assertIn("before acceptance", rubric)
         self.assertIn("explicit corrective release", rubric)
         self.assertIn("do not re-score the settled structure or tone", rubric)

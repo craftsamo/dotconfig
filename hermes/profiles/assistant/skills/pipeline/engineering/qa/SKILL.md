@@ -42,7 +42,7 @@ Judge the delivered outcome against the user's request and the approved scope.
 OpenCode already runs the project's checks and its own review passes; do not duplicate that pipeline or rerun every suite. Your part
 is evidence, independence and the user's intent. The artifact is the report
 plus the actual PR and worktree, not a compulsory draft file. The common floor
-in ../index.md still applies.
+in `../../references/quality-assurance/index.md` still applies.
 
 1. **Scope.** Read the actual diff (`opencode_run_read` `changes`, Git) and
    pre-existing changes: no stray files, unrelated edits, unapproved
