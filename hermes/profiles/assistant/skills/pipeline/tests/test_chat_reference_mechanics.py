@@ -1,11 +1,15 @@
 """Chat references point at the plugin skills and restate none of their mechanics."""
 
+import json
 from pathlib import Path
+import re
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+HERMES = ROOT.parents[3]
 REFERENCES = ROOT / "chat/references"
+PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 
 MECHANICS = {
     "messaging.md": ("uncertain", ".unpacked", "JIDs", "4096"),
@@ -51,10 +55,23 @@ class ChatReferenceMechanics(unittest.TestCase):
                 with self.subTest(name, phrase=phrase):
                     self.assertNotIn(phrase, text)
 
-    def test_private_accounts_are_named_by_technic_only(self):
+    def test_account_leaves_load_their_private_technic(self):
         for name, technic in (("whatsapp.md", "whatsapp-accounts"), ("discord.md", "discord-accounts")):
             with self.subTest(name):
                 self.assertIn(f'skill_view(name="{technic}")', reference(name))
+
+    def test_every_plugin_skill_chat_names_exists(self):
+        for path in (ROOT / "chat/SKILL.md", *sorted(REFERENCES.glob("*.md"))):
+            text = path.read_text()
+            named = set(re.findall(r"\b([a-z]+-tools):([a-z][a-z-]*)", text))
+            named |= set(re.findall(r'skill_view\(name="([a-z-]+):([a-z-]+)"', text))
+            for plugin, skill in sorted(named):
+                with self.subTest(path.name, skill=f"{plugin}:{skill}"):
+                    if plugin in PINNED:
+                        self.assertIn(skill, PINNED[plugin]["skills"])
+                    else:
+                        found = list((HERMES / "plugins").glob(f"**/{plugin}/skills/{skill}/SKILL.md"))
+                        self.assertTrue(found, f"{plugin}:{skill}")
 
     def test_chat_references_still_name_the_plugin_skills(self):
         for name, prefix in SKILLS.items():
