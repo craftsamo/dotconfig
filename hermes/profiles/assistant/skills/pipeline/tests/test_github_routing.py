@@ -9,8 +9,8 @@ from _pair import PUBLIC_ROOT, private_config
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ("issues", "projects", "pull-requests", "repos", "releases", "actions")
 TECHNIC = PUBLIC_ROOT / "hermes/profiles/assistant/skills/technic/github"
+ACCOUNTS = PUBLIC_ROOT / "hermes/profiles/assistant/skills/technic/account-operations/SKILL.md"
 MERGE = 'skill_view(name="github", file_path="references/merge.md")'
 # The retired plugin's change-list tool, its grant tool and its skill prefix, and any sentence that ties a
 # GitHub write to a standing grant, spelled in pieces so this file is not itself a hit for them.
@@ -25,20 +25,25 @@ def flat(path: Path) -> str:
 
 class GithubRouting(unittest.TestCase):
     def test_chat_routes_github_requests_to_the_skills(self):
-        kernel = flat(ROOT / "chat/SKILL.md")
-        self.assertIn("`references/github.md`", kernel)
-        reference = flat(ROOT / "chat/references/github.md")
-        for name in SKILLS:
-            self.assertIn(f'skill_view(name="github-tools:{name}")', reference)
-        self.assertIn('skill_view(name="github-tracking")', reference)
-        self.assertIn('skill_view(name="github")', reference)
-        self.assertIn("Code is not Chat's", reference)
-        self.assertIn("starting a workflow", kernel)
-        self.assertIn("the card is the user's go, so do not ask first", reference)
+        chat = flat(ROOT / "chat/SKILL.md")
+        self.assertNotIn("references/github.md", chat)
+        self.assertIn("`github-tools:pull-requests`", chat)
+        self.assertIn("**Code.** Investigating why code fails", chat)
+        accounts = flat(ACCOUNTS)
+        self.assertIn('skill_view(name="github")', accounts)
+        self.assertIn('skill_view(name="github-tracking")', accounts)
+        conventions = flat(TECHNIC / "SKILL.md")
+        for name in ("pull-requests", "repos", "releases", "actions"):
+            self.assertIn(f'skill_view(name="github-tools:{name}")', conventions)
+        tracking = flat(TECHNIC.parent / "github-tracking/SKILL.md")
+        for name in ("issues", "projects"):
+            self.assertIn(f'skill_view(name="github-tools:{name}")', tracking)
+        self.assertIn("the card is the user's go, so do not ask first",
+                      flat(TECHNIC / "references/pull-requests.md"))
 
     def test_chat_leaves_the_conventions_to_the_technic(self):
-        reference = flat(ROOT / "chat/references/github.md")
-        self.assertIn('Before any change, load `skill_view(name="github")` too', reference)
+        accounts = flat(ACCOUNTS)
+        self.assertIn('Before any change there, load `skill_view(name="github")`', accounts)
         pull_requests = flat(TECHNIC / "references/pull-requests.md")
         repository = flat(TECHNIC / "references/repository.md")
         for rule in ("Approving or requesting changes", "An upload cannot be deleted",
@@ -49,9 +54,9 @@ class GithubRouting(unittest.TestCase):
             self.assertIn(rule, repository)
         for op in ("`github_run_rerun`", "`github_workflow_run`"):
             self.assertIn(op, repository)
-            self.assertNotIn(op, reference)
+            self.assertNotIn(op, accounts)
         for restated in ("Never yours", "Never offer", "An upload", "cancelling"):
-            self.assertNotIn(restated, reference)
+            self.assertNotIn(restated, accounts)
 
     def test_engineering_reads_ci_and_merges_through_the_tools(self):
         qa = flat(ROOT / "engineering/qa/SKILL.md")
@@ -70,16 +75,15 @@ class GithubRouting(unittest.TestCase):
         self.assertIn("A build's PRs and the native stack | You, through `github_pr_create` and "
                       "`github_stack_link`", ops)
 
-    def test_chat_routes_git_requests_to_the_skills(self):
-        kernel = flat(ROOT / "chat/SKILL.md")
-        self.assertIn("`references/git.md`", kernel)
-        reference = flat(ROOT / "chat/references/git.md")
-        for name in ("repo", "worktree"):
-            self.assertIn(f'skill_view(name="git-tools:{name}")', reference)
-        for name in ("`git_repo_read`", "`git_worktree_read`", "`git_worktree_remove`",
-                     "`opencode_worktree_leave`", "`git pull --ff-only`"):
-            self.assertIn(name, reference)
-        self.assertIn("Commits, rebases and pushes on target repositories are OpenCode's", reference)
+    def test_git_reads_keep_their_terminal_route(self):
+        chat = flat(ROOT / "chat/SKILL.md")
+        self.assertNotIn("references/git.md", chat)
+        self.assertIn("Commits, rebases and pushes on a target repository are engineering too, even when "
+                      "no file needs editing", chat)
+        accounts = flat(ACCOUNTS)
+        for name in ("`git fetch`", "`git pull --ff-only`", "`git clone`", "Never `gh api`",
+                     "`opencode_worktree_enter`", "`opencode_worktree_leave`"):
+            self.assertIn(name, accounts)
 
     def test_every_technic_reference_the_pipeline_names_exists(self):
         named = set()
@@ -103,7 +107,7 @@ class GithubRouting(unittest.TestCase):
         self.assertIn("never a gh write in the terminal", prompt)
         ops = flat(ROOT / "engineering/execute/references/github-ops.md")
         self.assertIn("every `github_*` request of a run is reject-only and denied by its rules", ops)
-        chat = flat(ROOT / "chat/references/github.md")
+        chat = flat(ROOT / "chat/SKILL.md")
         self.assertIn("a branch a build run made gets its PR in Execute, from what the run reported", chat)
 
     def test_the_private_contract_says_the_same(self):

@@ -1,4 +1,5 @@
-"""Chat references point at the plugin skills and restate none of their mechanics."""
+"""The accounts technic holds what the Assistant adds around a tool call, and none of the
+tools' mechanics; every plugin skill the Chat entry names exists."""
 
 import json
 from pathlib import Path
@@ -16,25 +17,15 @@ PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 # where it opens a route beside a service's tools, so the count stays small.
 EXCEPTION_SKILLS = 3
 
-MECHANICS = {
-    "git.md": ("never forces", "`conflicts`"),
-}
-
-# Mechanics of the services whose reference gave way to the technic.
+# Mechanics of the plugin skills. The Chat references were cleared of them before they gave
+# way to the technic, which must not take them back.
 MOVED = ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated",
          "always private", "search budget", "uncertain", ".unpacked", "JIDs", "4096",
          "read receipts", "look on the phone", "sent_like_this", "duplicate: true",
          "`around`", "15 minutes", "Role changes are asked", "rate_limited", "read_at",
          "reuses what is already there", "CLOUDFLARE_API_TOKEN", "`audit`", "ISO 8601",
-         "minor units", "UNCERTAIN", "preview=true", "note-block", "20 MB")
-
-SKILLS = {
-    "git.md": "git-tools:",
-}
-
-
-def reference(name):
-    return (REFERENCES / name).read_text()
+         "minor units", "UNCERTAIN", "preview=true", "note-block", "20 MB",
+         "never forces", "`conflicts`")
 
 
 def plugin_skills(text):
@@ -49,24 +40,12 @@ def shipped(plugin, skill):
     return bool(list((HERMES / "plugins").glob(f"**/{plugin}/skills/{skill}/SKILL.md")))
 
 
-class ChatReferenceMechanics(unittest.TestCase):
-    def test_chat_references_keep_no_plugin_mechanics(self):
-        for name, phrases in MECHANICS.items():
-            text = reference(name)
-            for phrase in phrases:
-                with self.subTest(name, phrase=phrase):
-                    self.assertNotIn(phrase, text)
-
+class ChatPluginSkillNames(unittest.TestCase):
     def test_every_plugin_skill_chat_names_exists(self):
         for path in (ROOT / "chat/SKILL.md", *sorted(REFERENCES.glob("*.md"))):
             for plugin, skill in sorted(plugin_skills(path.read_text())):
                 with self.subTest(path.name, skill=f"{plugin}:{skill}"):
                     self.assertTrue(shipped(plugin, skill), f"{plugin}:{skill}")
-
-    def test_chat_references_still_name_the_plugin_skills(self):
-        for name, prefix in SKILLS.items():
-            with self.subTest(name):
-                self.assertIn(prefix, reference(name))
 
 
 class AccountOperations(unittest.TestCase):
@@ -79,7 +58,7 @@ class AccountOperations(unittest.TestCase):
         self.assertIn('skill_view(name="account-operations")', (ROOT / "SKILL.md").read_text())
 
     def test_it_restates_no_plugin_mechanics(self):
-        for phrase in sorted({phrase for phrases in (*MECHANICS.values(), MOVED) for phrase in phrases}):
+        for phrase in sorted(MOVED):
             with self.subTest(phrase=phrase):
                 self.assertNotIn(phrase, self.text)
 
@@ -117,7 +96,7 @@ class AccountOperations(unittest.TestCase):
         chat = (ROOT / "chat/SKILL.md").read_text()
         for name in ("google.md", "youtube.md", "messaging.md", "whatsapp.md", "signal.md",
                      "telegram.md", "discord.md", "x.md", "note.md", "substack.md",
-                     "stripe.md", "cloudflare.md", "web3.md"):
+                     "stripe.md", "cloudflare.md", "web3.md", "github.md", "git.md"):
             with self.subTest(name):
                 self.assertFalse((REFERENCES / name).exists())
                 self.assertNotIn(f"references/{name}", chat)

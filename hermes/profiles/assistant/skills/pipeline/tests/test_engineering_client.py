@@ -291,7 +291,7 @@ class EngineeringClientTests(unittest.TestCase):
                       "step 3", execute)
         self.assertIn("an `origin` that is the upstream itself goes to the user before the build", execute)
         self.assertIn("On someone else's repository the checkout's `origin` must be the user's fork", execute)
-        chat = read("chat/references/github.md")
+        chat = read("chat/SKILL.md")
         self.assertIn("A bug report to someone else's repository is one issue there, in its template, on its card",
                       chat)
         self.assertIn("no draft on the user's board, no parent, and no fix unless the user asks for one", chat)

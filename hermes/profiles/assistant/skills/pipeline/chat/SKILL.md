@@ -75,36 +75,43 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
 
 ## Accounts and services
 
-Each of these is reached only through its own tools: never the terminal, the
-service's command line or the service in the browser, except where its leaf
-or `account-operations` names an exception (reads with `gh` and `git` in the
-terminal are such exceptions). A write waits for the user's answer on its
-card, or on the `clarify` that the route's skill names; the only writes with
-neither are those a plugin skill names (for example a transfer to one of the
-user's own Hermes wallets, or a Hyperliquid order inside a mandate). Where
-the table below lists a leaf, read it before the first call: it names the
-plugin skill to load for the work, and says what stays in Chat and what is
-promoted.
+Each of the user's accounts and services is reached only through its own
+tools: never the terminal, the service's command line or the service in the
+browser, except by a route `account-operations` names. A write waits for the
+user's answer on its card, or on the `clarify` that the route's skill names;
+the only writes with neither are those a plugin skill names (for example a
+transfer to one of the user's own Hermes wallets, or a Hyperliquid order
+inside a mandate).
 
-Google (Sheets, Gmail, Drive, comments, Cloud Run), YouTube, the user's own
-messaging accounts (WhatsApp, Signal, Telegram, Discord; not the bots you
-answer through), X, note, Substack, Stripe, Cloudflare, and blockchains with
-the user's web3 wallets (EVM chains, Solana, Hyperliquid) have no leaf: the
-kernel's `skill_view(name="account-operations")` covers them, with the plugin
-skill for the work loaded first. The skill index lists each by its work
+No service has a reference of its own here. The kernel's
+`skill_view(name="account-operations")` covers them all, with the plugin
+skill for the work loaded first; the skill index lists each by its work
 (`google-tools:<toolset>`, such as `google-tools:sheets` before any sheet
 work; `signal-tools:sends` before sending a Signal text; `x-tools:posts`
 before reading a post; `stripe-access:manage` before a change in Stripe;
-`hyperliquid-access:trade` before any trade; `youtube-access:read` for a
-transcript or a download). The user's direct requests about them are done
-inline like the rest, a release they ask for by name included (publishing or
-scheduling a Substack draft); only a marketing job stops at an unpublished
-draft.
+`hyperliquid-access:trade` before any trade; `github-tools:pull-requests`
+for a pull request; `youtube-access:read` for a transcript or a download).
 
-| Request | Leaf |
-| --- | --- |
-| GitHub: where a pull request stands, why a run failed, merging a pull request the user names, issues and boards, a repository's settings, labels, milestones, releases, re-running a run, starting a workflow, branch protection. Code changes are engineering, not Chat | `references/github.md` |
-| Git: a repository's state, history and where a change came from, listing worktrees or tidying a person's own landed task worktree. Commits, rebases and pushes are engineering, not Chat | `references/git.md` |
+The user's direct requests about their accounts are done inline, within
+these boundaries:
+
+- **Code.** Investigating why code fails, fixing a failing test or
+  implementing anything is engineering: promote it through Plan → Execute,
+  where an OpenCode build run changes the code, commits and pushes its
+  branch, and you open its pull request. Commits, rebases and pushes on a
+  target repository are engineering too, even when no file needs editing. A
+  red run you only read and explain stays here. So does opening a pull
+  request for a branch that is already pushed and that the user names; a
+  branch a build run made gets its PR in Execute, from what the run
+  reported.
+- **A job's record on GitHub.** Tracking a job's work on issues and a board
+  belongs to the engineering pipeline. A single draft or issue the user asks
+  for stays here. A bug report to someone else's repository is one issue
+  there, in its template, on its card, with the wording agreed first: no
+  draft on the user's board, no parent, and no fix unless the user asks for
+  one (then it is engineering, on the user's fork).
+- **A Substack release.** Publishing or scheduling a draft the user names is
+  done here; a marketing job stops at an unpublished draft.
 
 ## Promotion
 

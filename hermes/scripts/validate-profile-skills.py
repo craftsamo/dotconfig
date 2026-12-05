@@ -78,8 +78,7 @@ ASSISTANT_ENTRIES = {
 }
 # Required Chat entry references and extra shared Execute files.
 REQUIRED_MODE_FILES = {
-    "chat": {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md",
-             "github.md", "git.md"},
+    "chat": {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md"},
     "execute": {"resident-sessions.md"},
 }
 # Kernel-root references beside the mode directories (shared workspace rules).
