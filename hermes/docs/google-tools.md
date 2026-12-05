@@ -44,6 +44,11 @@ limits to know here: Drive writes reach only files the tools created or opened
 (`drive.file`) and never change sharing, and Cloud Run is the only Google
 Cloud work the Assistant does, through `google_run_*`.
 
+The browser stays off the account but for two exceptions this setup makes on
+purpose to the package's "only these tools": a look at a sheet (the Chat
+reference `google.md` owns the rule) and Apps Script (the technic
+`sheets-apps-script`).
+
 `youtube` is the package's opt-in toolset (`google-tools-youtube`, skill
 `google-tools:youtube`): `google_youtube_read` and 17 write tools. The
 Assistant uses it for YouTube searches, reads, analytics and every channel
