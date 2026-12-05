@@ -59,10 +59,13 @@ Do them inline with the tools.
   folder follows the layout in `read_file` of
   `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`;
   files from disappearing messages are triaged first.
-- A file the user wants sent from outside `~/Workspaces` is copied into the
-  workspace first — a draft under `.agent/<YYYYMMDD>-<job>/` — and only when
-  the user asked for that file. A saved received file is already in the
-  workspace and can be sent on as it is.
+- A file the user names for sending that lies outside `~/Workspaces` is put
+  into the workspace before the send call — a draft under
+  `.agent/<YYYYMMDD>-<job>/` — and only when the user asked for that file.
+  That prepares the send; it is not the copy `telegram-tools:files` forbids as
+  a way round a refusal. Once the tool has refused a file, tell the user and
+  stop: never copy, rename or repack it in answer. A saved received file is
+  already in the workspace and can be sent on as it is.
 - A saved file is delivered with a bare `MEDIA:/abs/path` line.
 - Report a send from the tool's result: the chat, and that Telegram accepted
   it, not that anyone has read it.

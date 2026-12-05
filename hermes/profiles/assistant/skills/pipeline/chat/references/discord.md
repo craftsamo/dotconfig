@@ -83,10 +83,14 @@ The user's own direct requests: "〇〇さんとの DM 最近どうなってる�
   `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`).
 - Exports land in `~/Workspaces/.inbox/discord/exports/`; they hold other
   people's words, so they stay there unless the user asks to share one.
-- A file to send must be under `~/Workspaces`; one elsewhere (a download,
-  say) is copied into the workspace first — a draft under
-  `.agent/<YYYYMMDD>-<job>/` — and only when the user asked for that file. A
-  saved received file is already in the workspace and can be sent on as it is.
+- A file to send must be under `~/Workspaces`; one the user names that lies
+  elsewhere (a download, say) is put into the workspace before the send call
+  — a draft under `.agent/<YYYYMMDD>-<job>/` — and only when the user asked
+  for that file. That prepares the send; it is not the copy
+  `discord-tools:sends` forbids as a way round a refusal. Once the tool has
+  refused a file, tell the user and stop: never copy, rename or repack it in
+  answer. A saved received file is already in the workspace and can be sent
+  on as it is.
 - Report what changed from the tool's result: the chat, the target, and what
   was left alone; for a send, that Discord accepted it, not that anyone has
   read it.

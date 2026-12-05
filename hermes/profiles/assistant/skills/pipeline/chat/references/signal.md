@@ -41,10 +41,13 @@ them inline with the tools.
   file, the chat's members): show the user the new state and send again only
   if they still want it. `uncertain` means it may have gone out: ask the user
   to look on the phone before any resend.
-- A file the user wants sent from outside `~/Workspaces` is copied into the
-  workspace first — a draft under `.agent/<YYYYMMDD>-<job>/` — and only when
-  the user asked for that file. A file saved from a message is already in the
-  workspace and can be sent on as it is.
+- A file the user names for sending that lies outside `~/Workspaces` is put
+  into the workspace before the send call — a draft under
+  `.agent/<YYYYMMDD>-<job>/` — and only when the user asked for that file.
+  That prepares the send; it is not the copy `signal-tools:files` forbids as a
+  way round a refusal. Once the tool has refused a file, tell the user and
+  stop: never copy, rename or repack it in answer. A file saved from a message
+  is already in the workspace and can be sent on as it is.
 - Saved files land in `~/Workspaces/.inbox/signal/`. Moving a keeper into a
   Group's typed surface or a draft job, or deleting the folder, follows the
   layout in `read_file` of
