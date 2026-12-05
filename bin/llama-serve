@@ -2,13 +2,14 @@
 # llama-serve — serve the local models to OpenCode with llama-server (Metal)
 # on 127.0.0.1, in the background from login (a LaunchAgent).
 #
-# llama-server runs as a router with two models: qwen3.6-35b-a3b (fast, the
-# everyday one) and qwen3.8-27b (dense, stronger and several times slower).
+# llama-server runs as a router with two models: qwen4-35b-a3b (fast, the
+# everyday one) and qwen3.8-27b (dense, several times slower, kept to compare).
 # It starts with no model in memory, loads the one a request names, unloads
 # the other first (they do not fit side by side), and puts a model to sleep
 # after LLAMA_SERVE_IDLE seconds without a request, so an idle server holds
-# only a few hundred MB. The 3.6's first load downloads its GGUF into
-# ~/.cache/huggingface/hub; the 3.8's is downloaded once by hand (below).
+# only a few hundred MB. The Qwen4's first load downloads its GGUF and its MTP
+# file into ~/.cache/huggingface/hub; the 3.8's is downloaded once by hand
+# (below).
 #
 #   llama-serve install     write the LaunchAgent with the current settings and start it
 #   llama-serve uninstall   stop it and remove the LaunchAgent
@@ -35,7 +36,7 @@ RUN_PRESET="$STATE/run.ini"
 # The port install gave the agent, which status and restart probe.
 AGENT_PORT_FILE="$STATE/agent-port"
 
-MODELS="qwen3.6-35b-a3b qwen3.8-27b"
+MODELS="qwen4-35b-a3b qwen3.8-27b"
 CTX="${LLAMA_SERVE_CTX:-131072}"
 PORT="${LLAMA_SERVE_PORT:-18080}"
 IDLE="${LLAMA_SERVE_IDLE:-1800}"
@@ -55,10 +56,12 @@ server_bin() {
 }
 
 # The models the router serves, named by OpenCode's modelIDs. Both have their
-# refusals removed with a small, measured shift from the base model and keep
-# their multi-token-prediction layers, which draft-mtp uses to speed up
-# generation. Sampling is Qwen's for each in thinking mode (coding for 3.6,
-# the model card's general setting for 3.8). The vision
+# refusals removed and use their multi-token-prediction layers (draft-mtp) to
+# speed up generation. The Qwen4's refusals are removed by OpenUncensored's
+# directional ablation. Its MTP heads are a separate file in the same
+# repository, which spec-draft-hf fetches; a draft of one token is fastest.
+# Sampling is Qwen's thinking-mode setting for the Qwen4 and
+# the model card's general setting for the 3.8. The vision
 # projector stays off: OpenCode sends these models text only.
 # The 3.8's repository is gated (a logged-in account accepts its terms), and
 # the router holds no Hugging Face token, so its preset reads the cache only
@@ -67,11 +70,13 @@ write_preset() {
   mkdir -p "$STATE"
   cat > "$1" <<EOF
 ; Written by llama-serve; edit its settings instead.
-[qwen3.6-35b-a3b]
-hf-repo = llmfan46/Qwen3.6-35B-A3B-uncensored-heretic-Native-MTP-Preserved-GGUF
-hf-file = Qwen3.6-35B-A3B-uncensored-heretic-Native-MTP-Preserved-Q4_K_M.gguf
+[qwen4-35b-a3b]
+hf-repo = OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF
+hf-file = Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
+spec-draft-hf = OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M
 spec-type = draft-mtp
-temp = 0.6
+spec-draft-n-max = 1
+temp = 1.0
 $(common_preset)
 
 [qwen3.8-27b]
