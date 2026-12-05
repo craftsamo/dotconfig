@@ -33,12 +33,25 @@ class GithubRouting(unittest.TestCase):
         self.assertIn('skill_view(name="github-tracking")', reference)
         self.assertIn('skill_view(name="github")', reference)
         self.assertIn("Code is not Chat's", reference)
-        for never in ("approving or requesting changes", "secrets", "cancelling runs"):
-            self.assertIn(never, reference)
         self.assertIn("starting a workflow", kernel)
-        for op in ("`github_run_rerun`", "`github_workflow_run`"):
-            self.assertIn(op, reference)
         self.assertIn("the card is the user's go, so do not ask first", reference)
+
+    def test_chat_leaves_the_conventions_to_the_technic(self):
+        reference = flat(ROOT / "chat/references/github.md")
+        self.assertIn('Before any change, load `skill_view(name="github")` too', reference)
+        pull_requests = flat(TECHNIC / "references/pull-requests.md")
+        repository = flat(TECHNIC / "references/repository.md")
+        for rule in ("Approving or requesting changes", "An upload cannot be deleted",
+                     "a `session` answer never covers it"):
+            self.assertIn(rule, pull_requests)
+        for rule in ("secrets", "cancelling a run", "Never offer `session` for one",
+                     "Propose it only for a failure that looks transient"):
+            self.assertIn(rule, repository)
+        for op in ("`github_run_rerun`", "`github_workflow_run`"):
+            self.assertIn(op, repository)
+            self.assertNotIn(op, reference)
+        for restated in ("Never yours", "Never offer", "An upload", "cancelling"):
+            self.assertNotIn(restated, reference)
 
     def test_engineering_reads_ci_and_merges_through_the_tools(self):
         qa = flat(ROOT / "engineering/qa/SKILL.md")
