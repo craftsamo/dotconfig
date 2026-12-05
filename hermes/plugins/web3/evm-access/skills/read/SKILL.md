@@ -70,12 +70,12 @@ simulation.
   verified source before stating it as fact.
 - `risk` builds on `contract` at one block and adds who each role holder is
   (nobody, a single key, a Safe m-of-n, a timelock and its delay, another
-  contract). It gives no score: report its findings by severity with their
-  evidence and confidence (`low` when the code is unverified and the powers
-  are guessed), name who holds each power, and carry its `unknowns` (holder
-  concentration is never read on EVM). A single key behind an upgrade or a
-  mint is the finding that matters most; a multisig or timelock narrows it,
-  it does not remove it.
+  contract). It gives no score, and the answer is never "safe" or "a scam":
+  report its findings by severity with their evidence and confidence (`low`
+  when the code is unverified and the powers are guessed), name who holds
+  each power, and carry its `unknowns` (holder concentration is never read
+  on EVM). A single key behind an upgrade or a mint is the finding that
+  matters most; a multisig or timelock narrows it, it does not remove it.
 - Proxies are found through EIP-1167, EIP-1967 and OpenZeppelin's older (zos)
   slots; another pattern shows no `proxy`, so a contract whose behaviour
   suggests one stays an open question.
