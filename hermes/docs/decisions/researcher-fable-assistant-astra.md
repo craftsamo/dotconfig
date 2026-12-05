@@ -12,7 +12,8 @@ GPT-6 Astra as T3, between Fable 5.2 and Sonnet 5.5.
 ## Why
 
 - The ChatGPT Plus allowance shared with OpenCode had headroom. OpenCode took
-  most of it (its explore tiers now lead on the ChatGPT window); the
+  most of it (its reviewers, its debugger and its middle explore tiers lead
+  on the ChatGPT window); the
   Assistant takes one tier of it, in the spot where a capable model matters
   more than staying on Claude: both Opus sub-caps spent, Sonnet still alive.
 - `researcher` on Fable is the same bet as `creator` on Fable: a profile
