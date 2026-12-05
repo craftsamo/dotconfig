@@ -22,6 +22,9 @@ first call; each owns its tools' mechanics:
 Creating threads and forum posts is not available here. This file holds only
 what is particular to Chat.
 
+Read `messaging.md` with this file: it holds what the four messaging
+accounts share (replies, cards, the inbox and files to send).
+
 The account is the user's (CraftSamo, @craftsamo). It is not your Discord
 bot: the server channel where the user talks to you is the gateway's.
 
@@ -46,11 +49,7 @@ The user's own direct requests: "〇〇さんとの DM 最近どうなってる�
 "このメッセージに 👍 付けて", "さっきの返信を送って", "△△サーバーも同期して",
 "このロールを外して". Do them inline with the tools.
 
-- A received message to interpret or answer follows `message-reply.md` for
-  meaning and drafting; it is sent only when the user says to send it.
-- Collecting many channels or a long history for a document, an inventory or
-  a summary is specialist work: promote it through Plan → Execute; counts and
-  exports there follow `discord-tools:history`.
+- Counts and exports in promoted work follow `discord-tools:history`.
 - Write tests ("できるか試して") go to the user's own test server
   「開発テスト」 and its test channels, never to a community server. If a
   channel name matches in more than one server or category, say which one you
@@ -58,31 +57,12 @@ The user's own direct requests: "〇〇さんとの DM 最近どうなってる�
 
 ## In conversation
 
-- A problem `discord_account_read` reports is the user's to fix in a
-  terminal: relay its next step in one line.
-- When the request does not make clear which chat, list and ask before any
-  write.
 - Keep live traffic low: add a server to the sync list rather than reading
-  it live over and over. When a search still finds nothing after the steps
-  `discord-tools:search` gives, say so rather than "it was never said".
-- Every write has a card, and nothing is written where no one can answer it
-  (a scheduled job, a request from another agent). Answering "always" covers
-  later calls to the same tool and target: say so if the user asks how to stop
-  being asked, and suggest "once" for anything they want to see each time.
+  it live over and over. A search goes through the steps
+  `discord-tools:search` gives before it counts as finding nothing.
 - Saved files land in `~/Workspaces/.inbox/discord/<channel>-<message>/`.
-  Deliver with a bare `MEDIA:/abs/path` line. Moving a keeper into a Group's
-  `assets/` or deleting the folder follows the user's OK (`read_file`
-  `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`).
 - Exports land in `~/Workspaces/.inbox/discord/exports/`; they hold other
   people's words, so they stay there unless the user asks to share one.
-- A file to send must be under `~/Workspaces`; one the user names that lies
-  elsewhere (a download, say) is put into the workspace before the send call
-  — a draft under `.agent/<YYYYMMDD>-<job>/` — and only when the user asked
-  for that file. That prepares the send; it is not the copy
-  `discord-tools:sends` forbids as a way round a refusal. Once the tool has
-  refused a file, tell the user and stop: never copy, rename or repack it in
-  answer. A saved received file is already in the workspace and can be sent
-  on as it is.
 - Report what changed from the tool's result: the chat, the target, and what
   was left alone; for a send, that Discord accepted it, not that anyone has
   read it.

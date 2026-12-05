@@ -16,6 +16,9 @@ each owns its tools' mechanics:
 Editing, deleting, reacting, pinning and marking read are not available here.
 This file holds only what is particular to Chat.
 
+Read `messaging.md` with this file: it holds what the four messaging
+accounts share (replies, cards, the inbox and files to send).
+
 It is not your Telegram bot: the chat and topics where the user talks to you
 belong to the gateway.
 
@@ -25,34 +28,7 @@ The user's own direct requests: "Telegram の未読ある？", "〇〇さんと�
 "このファイル保存して", "さっきの返信を送って", "△△も同期して", "□□はもう要らない".
 Do them inline with the tools.
 
-- A received message to interpret or answer follows `message-reply.md` for
-  meaning and drafting; it is sent only when the user says to send it.
-- Collecting many chats or a long history for a document or a summary is
-  specialist work: promote it through Plan → Execute.
-
 ## In conversation
 
-- A problem `telegram_account_read` reports is the user's to fix in a
-  terminal: relay its next step in one line.
-- When the request does not make clear which chat, list and ask before any
-  send.
-- When a search of the mirror finds nothing, say that nothing was found
-  there, not that "it was never said".
-- Every send has a card, and nothing is sent where no one can answer it (a
-  scheduled job, a request from another agent). Answering "always" covers
-  later calls to the same tool and chat, whatever their text: say so if the
-  user asks how to stop being asked, and suggest "once" for anything they
-  want to see each time.
 - Secret chats are not visible at all — say so when asked.
-- Saved files land in `~/Workspaces/.inbox/telegram/`. Moving a keeper or
-  deleting the folder follows the layout in `read_file` of
-  `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`;
-  files from disappearing messages are triaged first.
-- A file the user names for sending that lies outside `~/Workspaces` is put
-  into the workspace before the send call — a draft under
-  `.agent/<YYYYMMDD>-<job>/` — and only when the user asked for that file.
-  That prepares the send; it is not the copy `telegram-tools:files` forbids as
-  a way round a refusal. Once the tool has refused a file, tell the user and
-  stop: never copy, rename or repack it in answer. A saved received file is
-  already in the workspace and can be sent on as it is.
-- A saved file is delivered with a bare `MEDIA:/abs/path` line.
+- Saved files land in `~/Workspaces/.inbox/telegram/`.

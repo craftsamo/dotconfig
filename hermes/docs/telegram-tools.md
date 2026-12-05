@@ -15,14 +15,14 @@ Hermes through that bot. Part of the Hermes design docs — index:
 
 ## Shape
 
-| Piece                                                                          | Home                                                                                                   | Reader             |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------ |
-| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/telegram-tools`                                           | Assistant, launchd |
-| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                            | people             |
-| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/telegram-tools-guard`                                                                  | Assistant          |
-| Settings (toolsets, download and send folders, card language)                  | `plugins.entries.telegram-tools.settings` in the Assistant's config                                    | Assistant          |
-| How the tools are used                                                         | the package's skills, `telegram-tools:<toolset>` (`account`, `chats`, `sync`, `sends`, `files`)        | Assistant          |
-| When the Assistant uses it in Chat                                             | the Chat reference `telegram.md`                                                                       | Assistant          |
+| Piece                                                                          | Home                                                                                                               | Reader             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/telegram-tools`                                                       | Assistant, launchd |
+| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people             |
+| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/telegram-tools-guard`                                                                              | Assistant          |
+| Settings (toolsets, download and send folders, card language)                  | `plugins.entries.telegram-tools.settings` in the Assistant's config                                                | Assistant          |
+| How the tools are used                                                         | the package's skills, `telegram-tools:<toolset>` (`account`, `chats`, `sync`, `sends`, `files`)                    | Assistant          |
+| When the Assistant uses it in Chat                                             | the Chat references `messaging.md` and `telegram.md`                                                               | Assistant          |
 | OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on

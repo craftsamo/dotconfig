@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REFERENCES = ROOT / "chat/references"
 
 MECHANICS = {
+    "messaging.md": ("uncertain", ".unpacked", "JIDs", "4096"),
     "whatsapp.md": ("JIDs", "read receipts", ".unpacked", "uncertain"),
     "signal.md": ("uncertain", "look on the phone"),
     "telegram.md": ("4096", "sent_like_this", "duplicate: true", "`around`", ".unpacked"),
@@ -17,6 +18,10 @@ MECHANICS = {
     "youtube.md": ("always private", "search budget"),
     "git.md": ("never forces", "`conflicts`"),
 }
+
+MESSAGING = ("whatsapp.md", "signal.md", "telegram.md", "discord.md")
+
+SHARED = ('suggest "once"', ".agent/<YYYYMMDD>-<job>/", "workspace-layout.md", "relay its next step")
 
 SKILLS = {
     "whatsapp.md": "whatsapp-tools:",
@@ -42,6 +47,19 @@ class ChatReferenceMechanics(unittest.TestCase):
         for name, prefix in SKILLS.items():
             with self.subTest(name):
                 self.assertIn(prefix, (REFERENCES / name).read_text())
+
+    def test_messaging_references_share_one_leaf(self):
+        shared = (REFERENCES / "messaging.md").read_text()
+        for phrase in SHARED:
+            with self.subTest("messaging.md", phrase=phrase):
+                self.assertIn(phrase, shared)
+        for name in MESSAGING:
+            text = (REFERENCES / name).read_text()
+            with self.subTest(name):
+                self.assertIn("`messaging.md`", text)
+            for phrase in SHARED:
+                with self.subTest(name, phrase=phrase):
+                    self.assertNotIn(phrase, text)
 
 
 if __name__ == "__main__":

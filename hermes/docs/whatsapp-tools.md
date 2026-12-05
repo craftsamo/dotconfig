@@ -24,14 +24,14 @@ may limit or ban an account it finds using one; the person accepted that risk
 
 ## Shape
 
-| Piece                                                                          | Home                                                                                                   | Reader             |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------ |
-| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/whatsapp-tools`                                           | Assistant, launchd |
-| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                            | people             |
-| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/whatsapp-tools-guard`                                                                  | Assistant          |
-| Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.whatsapp-tools.settings` in the Assistant's config                                    | Assistant          |
-| How the tools are used                                                         | the package's skills, `whatsapp-tools:<toolset>`                                                       | Assistant          |
-| When the Assistant uses it in Chat                                             | the Chat reference `whatsapp.md`                                                                       | Assistant          |
+| Piece                                                                          | Home                                                                                                               | Reader             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/whatsapp-tools`                                                       | Assistant, launchd |
+| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people             |
+| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/whatsapp-tools-guard`                                                                              | Assistant          |
+| Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.whatsapp-tools.settings` in the Assistant's config                                                | Assistant          |
+| How the tools are used                                                         | the package's skills, `whatsapp-tools:<toolset>`                                                                   | Assistant          |
+| When the Assistant uses it in Chat                                             | the Chat references `messaging.md` and `whatsapp.md`                                                               | Assistant          |
 | OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the

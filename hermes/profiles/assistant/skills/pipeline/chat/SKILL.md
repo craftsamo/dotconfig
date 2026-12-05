@@ -163,6 +163,7 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
 | `references/cron.md` | registering or changing scheduled recurring jobs |
 | `references/lookups.md` | in-turn parallel lookups via `delegate_task` |
 | `references/google.md` | the user's Google account: mechanics in the `google-tools:*` skills; Gmail reads, drafts and approved sends; Drive downloads and approved uploads; Cloud Run |
+| `references/messaging.md` | what the user's WhatsApp, Signal, Telegram and Discord accounts share in Chat: replies, cards, the inbox folder and files to send |
 | `references/whatsapp.md` | the user's WhatsApp accounts in Chat: which account a request means, replies, files and the inbox folder (mechanics in the `whatsapp-tools:*` skills) |
 | `references/signal.md` | the user's Signal account in Chat (mechanics in the `signal-tools:*` skills): replies, files to send, the inbox folder |
 | `references/discord.md` | the user's own Discord account in Chat (mechanics in the `discord-tools:*` skills): what stays inline, the test server, files and reports |

@@ -18,6 +18,9 @@ the work before the first call; each owns its tools' mechanics:
 Grants are not available here. This file holds only what is particular to
 Chat.
 
+Read `messaging.md` with this file: it holds what the four messaging
+accounts share (replies, cards, the inbox and files to send).
+
 ## Which account
 
 Load `skill_view(name="whatsapp-accounts")` before choosing an account: it
@@ -30,35 +33,10 @@ The user's own direct requests: "WhatsApp で何か来てる？", "このお店�
 要約して", "この写真を保存して", "この番号って WhatsApp 使ってる？", "これを送って",
 "このチャット既読にして". Do them inline with the tools.
 
-- Interpreting a received message or drafting a reply → `message-reply.md`
-  owns the meaning and the drafts. A draft is sent only when the user says to
-  send it, with the exact text they picked.
-- A reply that grows into a crafted piece, or an outbound batch → promote it
-  through Plan → Execute; come back here to send.
-
 ## In conversation
 
-- A problem `whatsapp_account_read` reports is the user's to fix in a
-  terminal: relay its next step in one line.
-- When the request does not make clear which chat, list and ask before any
-  write.
-- Every write has a card, and nothing is written where no one can answer it
-  (a scheduled job, a request from another agent). There are no send
-  mandates: a send that repeats every day still asks each time. Answering
-  "always" covers later calls to the same tool and chat, whatever their
-  text: say so if the user asks how to stop being asked, and suggest "once"
-  for anything they want to see each time.
+- There are no send mandates: a send that repeats every day still asks each
+  time.
 - Actions only on the user's word, and only on the chat or the message they
   named.
 - Saved files land in `~/Workspaces/.inbox/whatsapp/<account>/<chat>/<message>/`.
-  Deliver with a bare `MEDIA:/abs/path` line. Moving a keeper into a Group's
-  typed surface or a draft job, or deleting the folder, follows the layout in
-  `read_file` of
-  `~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md`.
-- A file the user names for sending that lies outside `~/Workspaces` is put
-  into the workspace before the send call — a draft under
-  `.agent/<YYYYMMDD>-<job>/` — and only when the user asked for that file.
-  That prepares the send; it is not the copy `whatsapp-tools:files` forbids as
-  a way round a refusal. Once the tool has refused a file, tell the user and
-  stop: never copy, rename or repack it in answer. A saved received file is
-  already in the workspace and can be sent on as it is.
