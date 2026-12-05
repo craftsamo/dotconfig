@@ -31,6 +31,9 @@ change is prepared, approved and checked.
 - **Live is real money.** Use `mode: test` only when the user is trying
   something out. Never switch mode to get around a refusal.
 - **Denied means stop.** Never retry a denied or expired card unchanged.
+- **Not offered.** Paying out, transferring, charging a card directly, and
+  deleting a customer or a product cannot be done with the tool: say so and
+  leave them to the user in the Stripe Dashboard.
 - **No person, no change.** Where nobody can answer a card (cron, another
   agent's session, a single query) every change is refused. Prepare it with
   `preview=true` and hand the exact call back to whoever can ask the user.

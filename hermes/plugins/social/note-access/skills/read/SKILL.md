@@ -44,6 +44,9 @@ lacks does not apply to you.
 | One draft as Markdown, with `updatable` and `saved` | `draft` | 1 |
 | Views, likes and comments per article for a period | `stats` | 1 |
 
+For `stats`, report the period it returns. Views are page views, not unique
+readers.
+
 ## When it fails
 
 - `note(action="status")` first. A `problem` (no cookie stored, or the
