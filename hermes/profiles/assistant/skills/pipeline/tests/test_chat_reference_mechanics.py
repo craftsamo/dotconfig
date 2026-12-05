@@ -17,23 +17,19 @@ PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 EXCEPTION_SKILLS = 3
 
 MECHANICS = {
-    "x.md": ("rate_limited", "read_at", "reuses what is already there"),
     "git.md": ("never forces", "`conflicts`"),
-    "cloudflare.md": ("CLOUDFLARE_API_TOKEN", "`audit`", "ISO 8601"),
-    "stripe.md": ("minor units", "UNCERTAIN", "preview=true"),
 }
 
 # Mechanics of the services whose reference gave way to the technic.
 MOVED = ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated",
          "always private", "search budget", "uncertain", ".unpacked", "JIDs", "4096",
          "read receipts", "look on the phone", "sent_like_this", "duplicate: true",
-         "`around`", "15 minutes", "Role changes are asked")
+         "`around`", "15 minutes", "Role changes are asked", "rate_limited", "read_at",
+         "reuses what is already there", "CLOUDFLARE_API_TOKEN", "`audit`", "ISO 8601",
+         "minor units", "UNCERTAIN", "preview=true", "note-block", "20 MB")
 
 SKILLS = {
-    "x.md": "x-tools:",
     "git.md": "git-tools:",
-    "cloudflare.md": "cloudflare-tools:",
-    "stripe.md": "stripe-access:",
 }
 
 
@@ -43,6 +39,7 @@ def reference(name):
 
 def plugin_skills(text):
     named = set(re.findall(r"\b([a-z]+-tools):([a-z][a-z-]*)", text))
+    named |= set(re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)+):([a-z][a-z-]*)`", text))
     return named | set(re.findall(r'skill_view\(name="([a-z-]+):([a-z-]+)"', text))
 
 
@@ -115,7 +112,8 @@ class AccountOperations(unittest.TestCase):
     def test_a_service_it_covers_keeps_no_chat_reference(self):
         chat = (ROOT / "chat/SKILL.md").read_text()
         for name in ("google.md", "youtube.md", "messaging.md", "whatsapp.md", "signal.md",
-                     "telegram.md", "discord.md"):
+                     "telegram.md", "discord.md", "x.md", "note.md", "substack.md",
+                     "stripe.md", "cloudflare.md"):
             with self.subTest(name):
                 self.assertFalse((REFERENCES / name).exists())
                 self.assertNotIn(f"references/{name}", chat)

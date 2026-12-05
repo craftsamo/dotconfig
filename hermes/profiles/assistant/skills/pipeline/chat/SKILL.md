@@ -85,27 +85,24 @@ user's own Hermes wallets, or a Hyperliquid order inside a mandate). Read the
 leaf before the first call: it names the plugin skill to load for the work,
 and says what stays in Chat and what is promoted.
 
-Google (Sheets, Gmail, Drive, comments, Cloud Run), YouTube and the user's
-own messaging accounts (WhatsApp, Signal, Telegram, Discord; not the bots you
-answer through) have no leaf: the kernel's
-`skill_view(name="account-operations")` covers them, with the plugin skill
-for the work loaded first. The skill index lists each by its work
+Google (Sheets, Gmail, Drive, comments, Cloud Run), YouTube, the user's own
+messaging accounts (WhatsApp, Signal, Telegram, Discord; not the bots you
+answer through), X, note, Substack, Stripe and Cloudflare have no leaf: the
+kernel's `skill_view(name="account-operations")` covers them, with the plugin
+skill for the work loaded first. The skill index lists each by its work
 (`google-tools:<toolset>`, such as `google-tools:sheets` before any sheet
-work; `signal-tools:sends` before sending a Signal text;
-`discord-tools:search` before a Discord search; `youtube-access:read` for a
-transcript or a download). The user's direct requests about them are done
-inline like the rest.
+work; `signal-tools:sends` before sending a Signal text; `x-tools:posts`
+before reading a post; `stripe-access:manage` before a change in Stripe;
+`youtube-access:read` for a transcript or a download). The user's direct
+requests about them are done inline like the rest, a release they ask for by
+name included (publishing or scheduling a Substack draft); only a marketing
+job stops at an unpublished draft.
 
 | Request | Leaf |
 | --- | --- |
-| X (Twitter), read-only toward X: the user's posts and mentions, a post or thread, a profile, a post's media, checking posts' real authors and counts; a post or X Article draft the user asked to have saved | `references/x.md` |
-| note (note.com): articles, creators, comments, the user's drafts and stats, checking a draft body's format, saving an agreed unpublished draft with images. Any note work loads `skill_view(name="note-access:read")` first | `references/note.md` |
-| The user's own Substack: reading publications, their inbox, drafts and stats; drafting, publishing, scheduling, posting a Note | `references/substack.md` |
 | Blockchains and the user's web3 wallets: a transaction, block, address, token, approval, balance, price, contract or program on an EVM chain or Solana; the user's accounts, a new Hermes wallet, sending, revoking; Hyperliquid's markets, accounts and trading | `references/web3.md` |
 | GitHub: where a pull request stands, why a run failed, merging a pull request the user names, issues and boards, a repository's settings, labels, milestones, releases, re-running a run, starting a workflow, branch protection. Code changes are engineering, not Chat | `references/github.md` |
 | Git: a repository's state, history and where a change came from, listing worktrees or tidying a person's own landed task worktree. Commits, rebases and pushes are engineering, not Chat | `references/git.md` |
-| The user's Cloudflare accounts: zones, DNS records, zone settings and rules, analytics, Workers and Pages and their rollbacks, R2, KV and D1, tunnels, Email Routing and the other products the tools read | `references/cloudflare.md` |
-| The user's Stripe, live or test: balance, payments, customers, subscriptions, invoices, products, prices, payment links, refunds, coupons and promotion codes, and changes to them | `references/stripe.md` |
 
 ## Promotion
 
@@ -120,7 +117,8 @@ creative Execute, which loads `skill_view(name="video-inspection")`.
 
 Work on the user's accounts becomes such production too, however simple each
 call is: preparing an outbound batch is specialist production, and collecting
-many chats or a long history for a document or a summary is research.
+many chats or posts or a long history for a document or a summary, or
+reviewing months of revenue or several zones' traffic, is research.
 
 Your own work stays in Chat however many turns or tool calls it takes: the
 workspace registry and ledgers, work reports, message replies, cron, and Hermes

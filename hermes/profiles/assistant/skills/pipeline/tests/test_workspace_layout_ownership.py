@@ -41,13 +41,11 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
 
     def test_file_disposition_refs_read_the_public_layout_explicitly(self):
         layout = "~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md"
-        refs = [ROOT.parent / "technic" / "account-operations" / "SKILL.md",
-                ROOT / "chat" / "references" / "x.md"]
-        for ref in refs:
-            text = " ".join(ref.read_text(encoding="utf-8").split())
-            self.assertNotIn("~/Workspaces/AGENTS.md", text, ref.name)
-            self.assertIn(layout, text, ref.name)
-            self.assertIn("read_file", text, ref.name)
+        ref = ROOT.parent / "technic" / "account-operations" / "SKILL.md"
+        text = " ".join(ref.read_text(encoding="utf-8").split())
+        self.assertNotIn("~/Workspaces/AGENTS.md", text, ref.name)
+        self.assertIn(layout, text, ref.name)
+        self.assertIn("read_file", text, ref.name)
 
     def test_registry_users_read_the_plugin_skill_explicitly(self):
         call = 'skill_view(name="workspace-registry:manage")'
