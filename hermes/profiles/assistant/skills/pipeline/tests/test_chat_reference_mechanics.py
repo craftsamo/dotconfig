@@ -97,11 +97,18 @@ class AccountOperations(unittest.TestCase):
         text = " ".join(self.text.split())
         for phrase in ('skill_view(name="whatsapp-accounts")', "are not your bots",
                        "their own test server and its test channels", "ask; never pick one",
-                       "no write whose plugin skill says it asks every time",
+                       "never promise the user a fresh card",
+                       "only what it cannot reach, such as the text of an unpublished draft",
                        'suggest answering "once"',
                        "send through one of their messaging accounts",
                        "never after a refusal", ".agent/<YYYYMMDD>-<job>/", "workspace-layout.md",
-                       'skill_view(name="screen-listen:listen")'):
+                       'skill_view(name="screen-listen:listen")',
+                       "For the user's own posts and mentions, pass",
+                       "takes effect only once the gateway has restarted",
+                       "is opened only when the user asks",
+                       "Marketer reads X, note, Substack, Stripe, YouTube and Cloudflare itself",
+                       'skill_view(name="x-draft-post")', 'skill_view(name="x-draft-article")',
+                       "`x_search`, a search of its own beside the X tools"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
