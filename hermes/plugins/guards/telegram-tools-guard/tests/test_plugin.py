@@ -10,7 +10,8 @@ spec.loader.exec_module(plugin)
 
 REAL_TRACKED_CWD = plugin._tracked_cwd
 WRITES = (
-    "telegram_message_send", "telegram_file_send", "telegram_file_save", "telegram_message_edit",
+    "telegram_message_send", "telegram_topic_create", "telegram_file_send", "telegram_file_save",
+    "telegram_message_edit",
     "telegram_message_delete", "telegram_message_react", "telegram_message_pin", "telegram_sync_add",
     "telegram_sync_remove", "telegram_chat_mark_read", "telegram_foo", "telegram_chat_read_all",
     "telegram_chat_unread",
@@ -424,6 +425,7 @@ def test_the_progress_line_names_the_operation_only(monkeypatch):
         return display.build_tool_preview(tool, args, max_len=0)
 
     assert line("telegram_message_send", chat="1", text="the private message") == "send"
+    assert line("telegram_topic_create", chat="1", title="a private title") == "create topic"
     assert line("telegram_file_send", chat="1", files=["/secret.txt"], caption="the private message") == "send files"
     assert line("telegram_file_save", chat="1", id=2, unpack=True) == "save files"
     assert line("telegram_message_edit", text="the private message") == "edit"

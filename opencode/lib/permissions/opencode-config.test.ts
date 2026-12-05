@@ -306,7 +306,14 @@ describe("agent rules over a project's catch-all", () => {
   })
 
   test("a Telegram write asks in build and is denied in plan, where reads stay open", () => {
-    for (const tool of ["telegram_message_send", "telegram_file_send", "telegram_sync_add", "telegram_chat_mark_read", "telegram_grant_create"]) {
+    for (const tool of [
+      "telegram_message_send",
+      "telegram_topic_create",
+      "telegram_file_send",
+      "telegram_sync_add",
+      "telegram_chat_mark_read",
+      "telegram_grant_create",
+    ]) {
       expect([tool, decide("build", tool, "default/-100123")]).toEqual([tool, "ask"])
       expect([tool, decide("plan", tool, "default/-100123")]).toEqual([tool, "deny"])
     }
@@ -571,9 +578,9 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
-  test("writing-tools 0.1.2 is loaded read-only with the text toolset and spaced Latin and units", () => {
+  test("writing-tools 0.1.3 is loaded read-only with the text toolset and spaced Latin and units", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/writing-tools@"))
-    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/writing-tools@0.1.2")
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/writing-tools@0.1.3")
     expect(typeof plugin === "object" && plugin.options).toEqual({
       toolsets: ["text"],
       read_only: true,
