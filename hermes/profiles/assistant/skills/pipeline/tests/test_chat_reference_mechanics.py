@@ -47,6 +47,11 @@ class ChatReferenceMechanics(unittest.TestCase):
                 with self.subTest(name, phrase=phrase):
                     self.assertNotIn(phrase, text)
 
+    def test_private_accounts_are_named_by_technic_only(self):
+        for name, technic in (("whatsapp.md", "whatsapp-accounts"), ("discord.md", "discord-accounts")):
+            with self.subTest(name):
+                self.assertIn(f'skill_view(name="{technic}")', (REFERENCES / name).read_text())
+
     def test_chat_references_still_name_the_plugin_skills(self):
         for name, prefix in SKILLS.items():
             with self.subTest(name):
