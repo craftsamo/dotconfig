@@ -52,5 +52,5 @@ were fixed upstream rather than worked around here.
 
 - A new release is a pin change in `scripts/external-plugins.json` and
   `opencode/opencode.jsonc` together; a test keeps them equal.
-- The package's skills are its own; this repository adds only the Chat
-  reference that says when the Assistant uses Signal.
+- The package's skills are its own; this repository adds only what the
+  Assistant's technic `account-operations` holds around a call.

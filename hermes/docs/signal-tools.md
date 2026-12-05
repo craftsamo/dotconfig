@@ -20,7 +20,7 @@ Signal. Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md
 | Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/signal-tools-guard`                                                                                | Assistant          |
 | Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.signal-tools.settings` in the Assistant's config                                                  | Assistant          |
 | How the tools are used                                                         | the package's skills, `signal-tools:<toolset>` (`account`, `chats`, `contacts`, `sends`, `files`)                  | Assistant          |
-| When the Assistant uses it in Chat                                             | the Chat references `messaging.md` and `signal.md`                                                                 | Assistant          |
+| What the Assistant adds around a call                                          | the Assistant's technic `account-operations`                                                                       | Assistant          |
 | OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
 
 The package joins the account as a linked device through

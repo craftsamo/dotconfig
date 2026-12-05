@@ -83,7 +83,7 @@ _CLI = re.compile(r"(?:^|[\s;&|()`'\"=])(?:[^\s;&|()`'\"]*/)?(?:" + "|".join(map
 # `state//whatsapp-tools`, `state/./whatsapp-tools`, a quoted component or a bare `whatsapp-tools` after a
 # `cd` are caught; `whatsapp-tools-guard`, `whatsapp-tools.md` and `feat-hermes-whatsapp-tools` are not.
 # A bare `whatsapp` component, `whatsapp://` links and the app's bare bundle id are never matched: the
-# download folder is `.inbox/whatsapp`, the chat reference is `whatsapp.md` and the terminal opens links
+# download folder is `.inbox/whatsapp`, a note may be named `whatsapp.md` and the terminal opens links
 # through `open -b net.whatsapp.WhatsApp`; the app's data is matched by its containers and support folder.
 _PATHS = re.compile(r"state/whatsapp-tools|io\.github\.craft-agent\.whatsapp-tools|WHATSAPP_TOOLS_"
                     r"|\.hermes/plugins/whatsapp-tools|@craftsamo/whatsapp-tools|whatsapp-tools/dist/"
