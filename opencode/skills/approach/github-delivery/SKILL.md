@@ -75,8 +75,8 @@ A unit is planned as a **Draft**: a prose outline and, usually,
 4. `github_issue_edit` the whole body: decisions folded into
    `## Requirements`, `## Open decisions` removed, the outline turned into a
    `- [ ]` checklist of stack layers, bottom to top, each line what the layer
-   delivers. Comment on what kickoff changed (the `github-planning` rules for
-   a changed body apply).
+   delivers. Then post one comment for the whole kickoff: each decision
+   settled and its reason, as a list. Never a comment per decision.
 5. Set the unit's Status to In Progress on the board, when it is on one.
 6. Branch (`<Branches>`).
 
@@ -128,6 +128,11 @@ spec in that skill's `<BodyStructure>`:
   line and end it `— #<PR>`.
 - After changing a lower layer: `git_rebase_start`, `git_push_read` `preview`,
   `git_push_send`.
+- A decision taken while implementing that changes the unit's requirements
+  or acceptance goes into its body first (`github_issue_edit`), never into a
+  comment alone: the body is what the next session reads. Then one comment
+  per session covers what changed and why, with the replaced lines quoted
+  (`github-planning` "Changing a plan").
 - A discovery beyond the unit's scope is not absorbed in the current layer:
   add it to the unit's `## Open decisions` (how to build it) or comment on
   the parent (what to build), and keep the layer on scope. Work the goal
@@ -190,6 +195,8 @@ GitHub writes are yours.
 - Landing a unit layer by layer unless the user asks, or under the top
   layer's default message.
 - Implementing a Draft, or absorbing an out-of-scope discovery mid-layer.
+- A decision left in a comment while the unit's body still says the old
+  thing, or a comment per decision.
 - Leaving the plan or its progress in a local TODO, plan or notes file.
 
 </AntiPatterns>
@@ -202,6 +209,8 @@ GitHub writes are yours.
   as implemented; no linked development branch on a multi-layer unit.
 - [ ] Exactly one layer carries `Closes #<unit>`; the others `Refs #<unit>`.
 - [ ] The outline is ticked with each layer's PR as it opens.
+- [ ] Every decision taken along the way is in the unit's body; at most one
+  comment per session says what changed.
 - [ ] The stack lands once, as one merge commit whose message names the goal
   and lists every layer; acceptance ticked or moved, Landing comment posted.
 - [ ] Re-enterable from the board and `github_issue_read` alone.
