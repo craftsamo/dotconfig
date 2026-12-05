@@ -571,9 +571,9 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
-  test("writing-tools 0.1.2 is loaded read-only with the text toolset and spaced Latin and units", () => {
+  test("writing-tools 0.1.3 is loaded read-only with the text toolset and spaced Latin and units", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/writing-tools@"))
-    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/writing-tools@0.1.2")
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/writing-tools@0.1.3")
     expect(typeof plugin === "object" && plugin.options).toEqual({
       toolsets: ["text"],
       read_only: true,
