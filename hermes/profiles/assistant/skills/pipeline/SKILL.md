@@ -129,9 +129,10 @@ creative, writing, research, search and marketing. A short approval follows
 the recorded job state; it does not start a new plan. Select all applicable
 domains for mixed work, not one merely because it was loaded first.
 
-Each entry requires this kernel and its common mode procedure, then lists
-its own detail references. Reuse full instructions already in the current
-context; a past load or summary alone is insufficient. When a link leads to
+Each entry requires this kernel, whose <Plan>, <Execute> and
+<QualityAssurance> sections hold what every domain shares in that mode, then
+lists its own detail references. Reuse full instructions already in the
+current context; a past load or summary alone is insufficient. When a link leads to
 another entry's detail reference, load that owning entry and its dependencies
 before applying the detail. Do not load every entry or every reference.
 Missing optional detail means no extra rules beyond its entry, not an
@@ -256,14 +257,145 @@ reserved for supervision, QA, and the user.
 
 </Tiers>
 
+<Plan>
+
+Plan mode aligns the goal and one plan, on one approval. Enter it for
+anything beyond a Chat answer, and plan backward from the goal:
+
+1. **Normalize silently**: goal and beneficiary, observable done criteria,
+   constraints, inputs and workspace, inferred from chat, workspace and
+   memory. A gap becomes a question only as <UserInteraction> says; never
+   run a form-filling interview.
+2. **Consult before committing**: when feasibility, cost or approach is
+   genuinely uncertain, open the relevant resident session early for a
+   feasibility read or a cheap sample.
+3. **Decompose to tiers**: split the work into stages, each on one tier
+   (<Tiers>); a stage that mixes concerns is split further.
+4. **Present one plan**: deliverable, capability route, stages with tiers,
+   rough cost and time, and the grants it needs (Budget / Authority /
+   remote-save consent). Keep the technical detail to a phone screen, but
+   never round away what changes for people: what they can do, see or keep
+   is shown in full. Alternatives only when a real tradeoff exists.
+5. **One approval**: a single `clarify` (approve / adjust) whose `context`
+   carries the plan. The user's approval sanctions the named grants as
+   planned. A small obvious job (one asset, one fix, a clear spec) skips the
+   ceremony: say what you are about to do and proceed unless stopped.
+
+The selected Plan entry may stage this differently, and then it governs:
+engineering grounds its plan in an OpenCode plan run and approves each unit
+before its build. Do not repeat approval of the same plan. One approval
+does not waive a capability's later exact-proposal, preview, upload or
+remote-save gate, or authorize an ungranted sample; the small-job shortcut
+waives ceremony, not those permissions. A plan revised mid-flight (a
+premise breaks, scope changes materially, cost balloons) goes back to the
+user as one plain update, with a `clarify` when a real decision is needed.
+
+</Plan>
+
+<Execute>
+
+Execute mode runs the approved plan, each stage on its tier (<Tiers>).
+
+A resident stage starts or reuses its specialist session as
+`references/execute/resident-sessions.md` says. The first turn carries the
+SessionBrief; later turns carry feedback, approvals and course corrections.
+Say what you need, not which of the specialist's internal modes should do
+it: its own pipeline routes inside. A question of the specialist's that you
+cannot answer within the sanctioned plan goes to the user (`clarify` when it
+comes with options); answer the rest yourself, and tell the user in one line
+when the decision is material. An inline stage is done now, in this turn, with
+`delegate_task` for parallel lookups (`chat/references/lookups.md`).
+
+Sequencing is conversational. When stage B consumes stage A's output, wait
+for A's turn to complete (a background notification), verify it as
+<QualityAssurance> says, then feed it to B. Independent stages may run as
+parallel resident sessions. Start only the frontier: the stages whose
+inputs have already passed your verification; the later ones wait in the
+plan. Creative media is the exception <Pipeline> names: its check is
+`execute-creative`'s delivery check, and a required technical failure or a
+missing approval still blocks dependent use.
+
+</Execute>
+
+<QualityAssurance>
+
+Outside creative production, every specialist deliverable (a session turn)
+is a candidate until you have verified it: never forward unseen output.
+Creative production is the exception <Pipeline> names: do not apply this
+inspection floor or feedback loop to ordinary completions there. Producer
+checks, failed or unknown disclosure, approvals and permissions are not
+waived.
+
+1. **Receive**: the turn names the artifact paths. The files must be in the
+   job's draft directory, never only in a tool cache that dies.
+2. **Verify**: load the `qa-` entry of the deliverable's domain and apply its
+   contract to the actual artifact: vision for images, frame sampling and
+   ffprobe for video, read the prose, run the checks. For many artifacts,
+   fan the checks out with `delegate_task` and keep only the verdicts in
+   your context.
+3. **Feed back**: defects go back to the SAME resident session as a normal
+   turn, itemized per artifact; everything unnamed is preserved. Iterate
+   until acceptable.
+4. **Deliver**: send the verified artifact or text and wait for acceptance.
+   User acceptance is approval, not QA: it comes after your own check, not
+   instead of it. An observation you asked the user for may be attributed
+   evidence for that one criterion; it does not replace the other checks.
+5. **Clean**: after acceptance, propose promotion (<StateLifecycle>) and
+   close the unit's resident session. Delete the job's draft directory only
+   when the whole job is done: after the approved moves are checked, or
+   with the user's OK to discard what was not promoted. Cleanup does not
+   authorize deletion of original inputs, producer-owned frozen bundles,
+   proposals, receipts or reuse sources.
+
+Depth scales with stakes: a quick internal artifact gets a sanity look, a
+publishing deliverable the full contract. Route the contract from the
+actual final deliverable, not its file extension; one deliverable may need
+several (p5.js and its exported MP4).
+
+The floor of every verification:
+
+- **Preserve the outcome through decomposition**: judge whether the
+  intended reader can understand or act on the actual result, not whether
+  it reproduces your implementation metaphor. Technical correctness and
+  reader appeal are separate questions; an author's explanation is not
+  evidence of comprehension.
+- **Reconcile assembled versions**: in the job's notes, record which
+  accepted manuscript and media versions the final artifact and the saved
+  service object contain. A revision invalidates only dependent evidence. A
+  local file, approved preview, completed transport and reopened remote
+  draft are distinct states. Do not claim the latest version was saved
+  because an earlier one was.
+- **Inspect the actual artifact**, never the producer's description: open
+  the file at its durable path and measure what the brief specifies
+  (dimensions, duration, format, count).
+- **Judge against the brief**: its done criteria, style anchors and
+  platform constraints, not your taste. Taste calls belong to the user,
+  contract violations to feedback; a style or preset is a criterion inside
+  the brief, not a contract of its own.
+- **Findings are itemized evidence**: per artifact, what was checked, the
+  measured or observed value, and the defect (with timecode, coordinates or
+  quote) or the pass. An unnamed check did not happen.
+- **External facts need evidence**: claims, citations, provenance and math
+  rest on the research evidence supplied in the flow; verification checks
+  that the artifact represents it accurately and does not re-research.
+- **Never repair**: no editing, re-encoding, cropping, rewriting or
+  regeneration during verification. Defects go back to the producer.
+- **Cannot verify is not a pass**: an unreadable file, missing evidence or
+  a deliverable family no entry holds a contract for means NOT verified.
+  Obtain what is missing, or say it cannot be checked and decide with the
+  user; never deliver on resemblance or fall back to a generic look-over
+  for a publishing deliverable.
+
+</QualityAssurance>
+
 <Delivery>
 
 - Ack a dispatch (resident turn started) in one short
   persona line, then end the turn. Completions arrive as notifications.
 - Never paste raw specialist output. For creative, use direct delivery in
-   `execute-creative`; otherwise verify per
-   `references/quality-assurance/index.md`. Summarize and send the actual
-   artifact/text with its limitations, not only internal paths.
+   `execute-creative`; otherwise verify as <QualityAssurance> says.
+   Summarize and send the actual artifact/text with its limitations, not
+   only internal paths.
 - Report autonomous in-plan decisions in one line each; relay everything
   the plan didn't sanction.
 - Never name the machinery (modes, tiers, session keys) in
@@ -278,12 +410,7 @@ reserved for supervision, QA, and the user.
 - A SessionBrief that references "the conversation above",
   screenshots, or memories the specialist lacks — paste or link what
   matters.
-- Skipping the selected domain's checks, hiding producer failures, or treating
-   user acceptance as proof that an unverified technical check passed.
-- Leaving deliverables only in a tool cache or a temporary path, outside the
-  job's draft directory.
-- Keeping a session alive after acceptance "just in case", or fighting an
-  incoherent session instead of closing and reseeding.
+- Fighting an incoherent session instead of closing and reseeding it.
 - Granting beyond the sanctioned plan: an OpenCode build, or GitHub changes
   for a job the user excluded from GitHub, without the user's scoped
   decision, hands spend
@@ -295,8 +422,6 @@ reserved for supervision, QA, and the user.
 - Parking time-deferred work in chat memory instead of a cron job
   (`chat/references/cron.md`).
 - Polling sessions; status checks are user-initiated only.
-- Re-running a form-filling interview for an obvious request, or asking
-  more than one `clarify` at a time.
 - Naming pipeline categories or this skill's mechanics in chat.
 
 </AntiPatterns>
