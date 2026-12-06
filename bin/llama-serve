@@ -18,7 +18,7 @@
 # OpenCode's `llama-cpp` provider (opencode/opencode.jsonc) points at it; its
 # model is the preset name below, and its context limit matches
 # LLAMA_SERVE_CTX's default.
-# Settings, read by install and run: LLAMA_SERVE_CTX (131072),
+# Settings, read by install and run: LLAMA_SERVE_CTX (524288),
 # LLAMA_SERVE_PORT (18080), LLAMA_SERVE_IDLE (1800).
 set -euo pipefail
 
@@ -34,7 +34,7 @@ RUN_PRESET="$STATE/run.ini"
 AGENT_PORT_FILE="$STATE/agent-port"
 
 MODEL=qwen4-35b-a3b
-CTX="${LLAMA_SERVE_CTX:-131072}"
+CTX="${LLAMA_SERVE_CTX:-524288}"
 PORT="${LLAMA_SERVE_PORT:-18080}"
 IDLE="${LLAMA_SERVE_IDLE:-1800}"
 URL="http://127.0.0.1:$PORT"
@@ -58,6 +58,10 @@ server_bin() {
 # are a separate file in the same repository, which spec-draft-hf fetches; a
 # draft of one token is fastest. Sampling is Qwen's thinking-mode setting. The
 # vision projector stays off: OpenCode sends the model text only.
+# The KV cache is kept as q8_0: at 524288 tokens the default f16 takes 17 GB,
+# which with the weights no longer fits 48 GB (1.4 tokens/s), and q8_0 takes
+# half. It reads a prompt about a quarter slower than f16, which a context of
+# 262144 or less can use instead.
 write_preset() {
   mkdir -p "$STATE"
   cat > "$1" <<EOF
@@ -71,6 +75,8 @@ spec-draft-n-max = 1
 no-mmproj = true
 jinja = true
 ctx-size = $CTX
+cache-type-k = q8_0
+cache-type-v = q8_0
 parallel = 1
 temp = 1.0
 top-p = 0.95

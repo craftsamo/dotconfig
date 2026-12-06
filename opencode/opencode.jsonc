@@ -906,18 +906,20 @@
     // preset, and the context limit is its ctx-size. llama-server streams
     // thinking in reasoning_content and takes the output limit as max_tokens.
     // After a load or a wake it reads the whole prompt again before it
-    // answers, at up to 650 tokens/s: past about 100k tokens that outlasts
+    // answers, at 400 to 700 tokens/s: past about 120k tokens that outlasts
     // the default five-minute wait for response headers, and a timeout
-    // retries the same read up to three times. headerTimeout allows fifteen.
+    // retries the same read up to three times. A session at the point where
+    // compaction starts (about 418k tokens) reads for seventeen minutes.
+    // headerTimeout allows thirty.
     "llama-cpp": {
       "name": "llama.cpp (local)",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://127.0.0.1:18080/v1",
-        "headerTimeout": 900000,
+        "headerTimeout": 1800000,
       },
       "models": {
-        // The everyday local model: MoE, about 90 tokens/s with MTP.
+        // The everyday local model: MoE, about 65 tokens/s with MTP.
         "qwen4-35b-a3b": {
           "name": "Qwen4 35B-A3B Uncensored (local)",
           "modelID": "qwen4-35b-a3b",
@@ -933,7 +935,7 @@
             "maxTokensField": "max_tokens",
           },
           "limit": {
-            "context": 131072,
+            "context": 524288,
             "output": 32768,
           },
           "cost": [
