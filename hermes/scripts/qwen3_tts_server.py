@@ -4,16 +4,20 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import io
 import json
 import logging
+import math
 import os
 import re
 import tempfile
 import threading
+import time
 import wave
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,6 +31,11 @@ _MAX_TEXT_CHARS = 10_000
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 _REVISION_PATTERN = re.compile(r"[0-9a-f]{40}")
 _VOICE_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
+_DTYPE_NAMES = ("bfloat16", "float16", "float32")
+_DEFAULT_IDLE_UNLOAD_SECONDS = 600.0
+_IDLE_WATCH_MIN_INTERVAL_SECONDS = 1.0
+_IDLE_WATCH_MAX_INTERVAL_SECONDS = 30.0
 
 _CHUNK_MAX_CHARS = 200
 _CHUNK_GAP_SECONDS = 0.15
@@ -651,7 +660,11 @@ def resolve_model_snapshot(model_name: str, revision: str) -> Path:
 
 
 class QwenSynthesizer:
-    """Share one Base model across a bounded cache of cloned voice prompts."""
+    """Share one on-demand Base model across a bounded cache of voice prompts.
+
+    Not thread-safe on its own: the server serializes load, unload and
+    synthesize with its synthesis lock.
+    """
 
     def __init__(
         self,
@@ -662,14 +675,8 @@ class QwenSynthesizer:
         dtype_name: str,
         prompt_cache_size: int,
     ) -> None:
-        import torch
-        from qwen_tts import Qwen3TTSModel
-
-        dtype = {
-            "bfloat16": torch.bfloat16,
-            "float16": torch.float16,
-            "float32": torch.float32,
-        }[dtype_name]
+        if dtype_name not in _DTYPE_NAMES:
+            raise ValueError(f"dtype must be one of: {', '.join(_DTYPE_NAMES)}")
         if prompt_cache_size < 1:
             raise ValueError("prompt cache size must be positive")
         default_voice = catalog.voices[catalog.default_voice_id]
@@ -679,7 +686,10 @@ class QwenSynthesizer:
         self.catalog_sha256 = catalog.catalog_sha256
         self.default_voice_id = catalog.default_voice_id
         self.voices = catalog.voices
-        self._torch = torch
+        self._device = device
+        self._dtype_name = dtype_name
+        self._model: Any = None
+        self._torch: Any = None
         self._prompt_cache_size = prompt_cache_size
         self._voice_prompts: OrderedDict[str, Any] = OrderedDict()
         self._reference_snapshots: dict[str, tuple[Path, str]] = {}
@@ -687,23 +697,44 @@ class QwenSynthesizer:
         self._reference_snapshot_dir = tempfile.TemporaryDirectory(
             prefix="qwen3_tts_refs_"
         )
+
+    @property
+    def loaded(self) -> bool:
+        return self._model is not None
+
+    def load(self) -> None:
+        """Load the model onto the device; a no-op while it is loaded."""
+        if self.loaded:
+            return
+        import torch
+
+        # Kept before the model exists so release_unused_memory() can reach the
+        # device cache after a load that fails half-way.
+        self._torch = torch
+        from qwen_tts import Qwen3TTSModel
+
+        dtype = {
+            "bfloat16": torch.bfloat16,
+            "float16": torch.float16,
+            "float32": torch.float32,
+        }[self._dtype_name]
         logger.info(
             "loading %s at %s on %s (%s)",
             self.model_name,
             self.model_revision,
-            device,
-            dtype_name,
+            self._device,
+            self._dtype_name,
         )
         model_snapshot = resolve_model_snapshot(
             self.model_name, self.model_revision
         )
-        self._model = Qwen3TTSModel.from_pretrained(
+        model = Qwen3TTSModel.from_pretrained(
             str(model_snapshot),
-            device_map=device,
+            device_map=self._device,
             dtype=dtype,
             attn_implementation=None,
         )
-        supported_languages = self._model.get_supported_languages() or []
+        supported_languages = model.get_supported_languages() or []
         supported = {str(language).casefold() for language in supported_languages}
         unsupported = sorted(
             manifest.language
@@ -711,10 +742,48 @@ class QwenSynthesizer:
             if supported and manifest.language.casefold() not in supported
         )
         if unsupported:
+            model = None
+            self._release_device_memory(torch)
             raise ValueError(
                 f"catalog contains unsupported model languages: {', '.join(unsupported)}"
             )
+        self._model = model
         logger.info("model ready with %d registered voices", len(self.voices))
+
+    def unload(self) -> None:
+        """Release the model and the prompts it built; a no-op when not loaded.
+
+        The approved reference snapshots and lexicons stay, so a later load
+        keeps serving the bytes that were validated at first use.
+        """
+        if not self.loaded:
+            return
+        self._model = None
+        self._voice_prompts.clear()
+        self._release_device_memory(self._torch)
+        logger.info("model unloaded")
+
+    def release_unused_memory(self) -> None:
+        """Return cached device memory after a failed load.
+
+        A no-op while the model is loaded or before torch was imported. Call it
+        once the failed load's exception has been dropped: a traceback keeps
+        the frames, and the tensors they hold, alive.
+        """
+        if self.loaded or self._torch is None:
+            return
+        self._release_device_memory(self._torch)
+
+    def _release_device_memory(self, torch: Any) -> None:
+        gc.collect()
+        if self._device.startswith("mps"):
+            empty_cache = getattr(getattr(torch, "mps", None), "empty_cache", None)
+        elif self._device.startswith("cuda"):
+            empty_cache = getattr(getattr(torch, "cuda", None), "empty_cache", None)
+        else:
+            empty_cache = None
+        if empty_cache is not None:
+            empty_cache()
 
     def list_voices(self) -> list[dict[str, str]]:
         return [
@@ -824,6 +893,7 @@ class QwenSynthesizer:
         import soundfile as sf
 
         chunks = self.preprocess(text, voice_id)
+        self.load()
         if len(chunks) > 1:
             logger.info("synthesizing %d chunks for %s", len(chunks), voice_id)
         segments, sample_rate = self._generate_segments(chunks, voice_id)
@@ -853,10 +923,89 @@ class QwenSynthesizer:
 class QwenHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address: tuple[str, int], synthesizer: Any) -> None:
+    def __init__(
+        self,
+        address: tuple[str, int],
+        synthesizer: Any,
+        *,
+        idle_unload_seconds: float = 0.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         super().__init__(address, QwenRequestHandler)
         self.synthesizer = synthesizer
         self.synthesis_lock = threading.Lock()
+        self._lifecycle = threading.Condition()
+        self._unloading = False
+        self.idle_unload_seconds = idle_unload_seconds
+        self._clock = clock
+        self._last_used = clock()
+        self._stop_idle_watch = threading.Event()
+
+    def mark_used(self) -> None:
+        self._last_used = self._clock()
+
+    def _is_idle(self) -> bool:
+        return (
+            self.synthesizer.loaded
+            and self._clock() - self._last_used >= self.idle_unload_seconds
+        )
+
+    def begin_synthesis(self) -> bool:
+        """Take the synthesis lock without queueing behind another synthesis.
+
+        Waits out an idle unload, which is not a synthesis, so a lone request
+        is never refused as busy while the model is being released. The caller
+        releases the lock when it returns True.
+        """
+        with self._lifecycle:
+            while self._unloading:
+                self._lifecycle.wait()
+            return self.synthesis_lock.acquire(blocking=False)
+
+    def unload_if_idle(self) -> bool:
+        """Release the model once idle; skip while a synthesis or load runs."""
+        with self._lifecycle:
+            if self.idle_unload_seconds <= 0 or not self._is_idle():
+                return False
+            if not self.synthesis_lock.acquire(blocking=False):
+                return False
+            if not self._is_idle():
+                self.synthesis_lock.release()
+                return False
+            self._unloading = True
+        try:
+            self.synthesizer.unload()
+        except Exception:  # noqa: BLE001 - keep the watcher alive
+            logger.exception("model unload failed")
+            return False
+        finally:
+            with self._lifecycle:
+                self._unloading = False
+                self.synthesis_lock.release()
+                self._lifecycle.notify_all()
+        return True
+
+    def start_idle_watch(self) -> threading.Thread | None:
+        if self.idle_unload_seconds <= 0:
+            return None
+        interval = max(
+            _IDLE_WATCH_MIN_INTERVAL_SECONDS,
+            min(self.idle_unload_seconds, _IDLE_WATCH_MAX_INTERVAL_SECONDS),
+        )
+
+        def watch() -> None:
+            while not self._stop_idle_watch.wait(interval):
+                self.unload_if_idle()
+
+        thread = threading.Thread(
+            target=watch, name="qwen3-tts-idle-watch", daemon=True
+        )
+        thread.start()
+        return thread
+
+    def server_close(self) -> None:
+        self._stop_idle_watch.set()
+        super().server_close()
 
 
 class QwenRequestHandler(BaseHTTPRequestHandler):
@@ -872,6 +1021,12 @@ class QwenRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def _release_unused_memory(self) -> None:
+        try:
+            self.server.synthesizer.release_unused_memory()
+        except Exception:  # noqa: BLE001 - never replace the synthesis error
+            logger.exception("releasing device memory after a failed synthesis failed")
 
     def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
         parsed = urlparse(self.path)
@@ -898,6 +1053,8 @@ class QwenRequestHandler(BaseHTTPRequestHandler):
                     "catalog_sha256": self.server.synthesizer.catalog_sha256,
                     "default_voice": self.server.synthesizer.default_voice_id,
                     "voice_count": len(self.server.synthesizer.voices),
+                    "loaded": bool(self.server.synthesizer.loaded),
+                    "idle_unload_seconds": self.server.idle_unload_seconds,
                 },
             )
             return
@@ -962,18 +1119,29 @@ class QwenRequestHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "requested language does not match voice"})
             return
 
-        if not self.server.synthesis_lock.acquire(blocking=False):
+        if not self.server.begin_synthesis():
             self._send_json(503, {"error": "synthesizer is busy"})
             return
+        failure: str | None = None
         try:
             audio = self.server.synthesizer.synthesize(text, voice_id)
         except Exception as exc:  # noqa: BLE001 - return a useful HTTP error
             logger.exception("synthesis failed")
-            self._send_json(500, {"error": f"synthesis failed: {exc}"})
-            return
+            failure = f"synthesis failed: {exc}"
         finally:
-            self.server.synthesis_lock.release()
+            # Nothing is written to the client until the exception is gone: its
+            # traceback keeps the failed load's tensors alive, and a client
+            # that went away would raise here with that failure as its context.
+            try:
+                if failure is not None:
+                    self._release_unused_memory()
+            finally:
+                self.server.mark_used()
+                self.server.synthesis_lock.release()
 
+        if failure is not None:
+            self._send_json(500, {"error": failure})
+            return
         self.send_response(200)
         self.send_header("Content-Type", "audio/wav")
         self.send_header("Content-Length", str(len(audio)))
@@ -1012,13 +1180,59 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--voice-catalog", type=Path, required=True)
     serve.add_argument("--release-id", required=True)
     serve.add_argument("--device", default="mps")
-    serve.add_argument(
-        "--dtype",
-        choices=("bfloat16", "float16", "float32"),
-        default="bfloat16",
-    )
+    serve.add_argument("--dtype", choices=_DTYPE_NAMES, default="bfloat16")
     serve.add_argument("--prompt-cache-size", type=int, default=8)
+    serve.add_argument(
+        "--idle-unload-seconds",
+        type=float,
+        default=_DEFAULT_IDLE_UNLOAD_SECONDS,
+        help=(
+            "seconds without a speech request before the model is released; "
+            "0 keeps it once loaded"
+        ),
+    )
+
+    check_model = commands.add_parser("check-model")
+    check_model.add_argument("--voice-catalog", type=Path, required=True)
+    check_model.add_argument("--device", default="mps")
+    check_model.add_argument("--dtype", choices=_DTYPE_NAMES, default="bfloat16")
     return parser
+
+
+def _configure_logging() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+
+
+def _check_model(catalog: VoiceCatalog, device: str, dtype_name: str) -> None:
+    """Prove the model loads for the catalog without binding a port."""
+    synthesizer: QwenSynthesizer | None = None
+    try:
+        synthesizer = QwenSynthesizer(
+            catalog=catalog,
+            release_id="check-model",
+            device=device,
+            dtype_name=dtype_name,
+            prompt_cache_size=1,
+        )
+        synthesizer.load()
+        print(
+            json.dumps(
+                {
+                    "status": "ok",
+                    "model": synthesizer.model_name,
+                    "revision": synthesizer.model_revision,
+                    "voice_count": len(synthesizer.voices),
+                }
+            )
+        )
+    except Exception as exc:  # noqa: BLE001 - one failure line for the launcher
+        raise SystemExit(f"model check failed: {exc}") from exc
+    finally:
+        if synthesizer is not None:
+            synthesizer.close()
 
 
 def main() -> None:
@@ -1110,16 +1324,21 @@ def main() -> None:
                 )
             )
             return
-        if args.host not in {"127.0.0.1", "localhost", "::1"}:
-            raise ValueError("refusing non-loopback bind")
+        if args.command == "serve":
+            if args.host not in {"127.0.0.1", "localhost", "::1"}:
+                raise ValueError("refusing non-loopback bind")
+            if not math.isfinite(args.idle_unload_seconds):
+                raise ValueError("idle unload seconds must be a finite number")
+            if args.idle_unload_seconds < 0:
+                raise ValueError("idle unload seconds must not be negative")
         catalog = load_voice_catalog(args.voice_catalog)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
+    _configure_logging()
+    if args.command == "check-model":
+        _check_model(catalog, args.device, args.dtype)
+        return
     synthesizer = QwenSynthesizer(
         catalog=catalog,
         release_id=args.release_id,
@@ -1127,8 +1346,17 @@ def main() -> None:
         dtype_name=args.dtype,
         prompt_cache_size=args.prompt_cache_size,
     )
-    server = QwenHTTPServer((args.host, args.port), synthesizer)
-    logger.info("listening on http://%s:%d", args.host, args.port)
+    server = QwenHTTPServer(
+        (args.host, args.port),
+        synthesizer,
+        idle_unload_seconds=args.idle_unload_seconds,
+    )
+    server.start_idle_watch()
+    logger.info(
+        "listening on http://%s:%d; the model loads on the first speech request",
+        args.host,
+        args.port,
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
