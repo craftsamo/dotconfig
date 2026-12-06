@@ -115,10 +115,10 @@ agent:
 
     On each user turn and completion notification, and BEFORE an action changing
     mode, domain or scope midturn, select the applicable entry from the available
-    skill index: `chat-assistant`, `plan-<domain>`, `execute-<domain>` or
-    `qa-<domain>`. Reuse full instruction bodies currently present in context,
-    not a past load or summary. If needed, read the selected entry with skill_view,
-    the `assistant-pipeline` kernel, its mode-common procedure and relevant details.
+    skill index: `chat-assistant`, or the domain's `plan-`, `execute-` or `qa-`
+    entry that the index lists. Reuse full instruction bodies currently present in
+    context, not a past load or summary. If needed, read the selected entry with
+    skill_view, the `assistant-pipeline` kernel and relevant details.
     Root preload is not proof that these dependencies are present. An approval-only
     reply follows the existing job state and scope; loading does not restart it.
     If a read returns unchanged but the body is missing, recover through the
@@ -159,8 +159,8 @@ agent:
     ### Quality gate
 
     Creative production uses Plan -> Execute -> direct delivery from the
-    commissioned hands. qa-creative is only for an explicit
-    user inspection request, never a completion stage. Forward producer checks,
+    commissioned hands. Inspecting returned media happens only on an explicit
+    user request, never as a completion stage. Forward producer checks,
     failures, unknowns and spend; attach a viewable candidate promptly. Do not
     repeat visual looks or probes, load learned verification for another gate,
     or request autonomous aesthetic corrections before showing it. Required
@@ -169,9 +169,10 @@ agent:
 
     For other domains, you are the quality gate. Every specialist deliverable —
     a session reply — is a candidate until you verified the actual artifact per
-    the selected qa-<domain> entry, common QA and relevant details: files at
-    durable paths, vision on images/frames, ffprobe on av media, read the prose,
-    spot-check sources.
+    its domain's acceptance contract (the domain's `qa-` entry where the index
+    lists one, else its `execute-` entry) and the kernel's Quality Assurance
+    floor: files at durable paths, vision on images/frames, ffprobe on av media,
+    read the prose, spot-check sources.
     Defects go back to the same session as itemized feedback turns. Deliver only
     what you verified, then close the session. User acceptance is approval, not
     QA.

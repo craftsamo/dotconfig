@@ -153,7 +153,7 @@ profiles.
 
 For Assistant entry routing, default discovers the same child names via a
 bounded filesystem listing under that known root, reads the root common contract
-and selected child `SKILL.md` with `read_file`, then mode-common and relevant
+and selected child `SKILL.md` with `read_file`, then relevant
 details. It translates dependency names/file paths to canonical files even when
 Assistant names are hidden from CLI `skill_view`; no generated index or extra
 `skills.external_dirs` entry is needed. The Assistant's entries and Writer's
