@@ -12,7 +12,8 @@ REAL_TRACKED_CWD = plugin._tracked_cwd
 WRITES = (
     "telegram_message_send", "telegram_topic_create", "telegram_file_send", "telegram_file_save",
     "telegram_message_edit",
-    "telegram_message_delete", "telegram_message_react", "telegram_message_pin", "telegram_sync_add",
+    "telegram_message_delete", "telegram_message_react", "telegram_message_pin", "telegram_message_press",
+    "telegram_sync_add",
     "telegram_sync_remove", "telegram_chat_mark_read", "telegram_foo", "telegram_chat_read_all",
     "telegram_chat_unread",
 )
@@ -432,6 +433,7 @@ def test_the_progress_line_names_the_operation_only(monkeypatch):
     assert line("telegram_message_delete", chat="1") == "delete"
     assert line("telegram_message_react", chat="1", reaction="👍") == "react"
     assert line("telegram_message_pin", chat="1", id=2) == "pin"
+    assert line("telegram_message_press", chat="1", id=2, row=1, column=1, label="a private label") == "press button"
     assert line("telegram_chat_mark_read", chat="1") == "mark read"
     assert line("telegram_sync_add", chat="-1000000000001") == "add to sync list"
     assert line("telegram_sync_remove", chat="-1000000000001") == "remove from sync list"

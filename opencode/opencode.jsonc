@@ -30,7 +30,7 @@
     // stay off); the permission rules below cover every tool, so turning one
     // on later needs no new rule. channels and keep_disappearing match the
     // settings the shared sync service is installed with.
-    { "package": "@craftsamo/telegram-tools@0.8.0", "options": { "language": "ja", "channels": true, "keep_disappearing": true } },
+    { "package": "@craftsamo/telegram-tools@0.9.0", "options": { "language": "ja", "channels": true, "keep_disappearing": true } },
     // Discord as a signed-in user (discord-tools): reads and, after an
     // approval that shows what the call carries, sends.
     // The account, its sync service and mirror are shared with Hermes, so pin
