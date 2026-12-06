@@ -178,24 +178,19 @@ enough to merit a `clarify`.
 
 Before locating workspace or draft work, `read_file`
 `${HERMES_SKILL_DIR}/references/workspace-layout.md` (this kernel's directory;
-a Markdown reference is not loaded automatically). It owns the full layout and
-the draft rules. Then identify the workspace concretely:
+a Markdown reference is not loaded automatically). It owns the full layout
+(where a Group keeps its repos, docs, data and drafts, and what `.inbox/` is)
+and the draft rules. Then identify the workspace concretely:
 
 - **Projects**: identify the `<Group>` and the `github/<repo>` if code
   work is implied. Confirm via the registry: `workspace_registry` action
   `project` (id = `<Group>`); resolve organization with its `organization_id`
   or `workspace_registry` action `projects` (organization = `<Org>`), never
-  from directory nesting. Code lives
-  at `~/Workspaces/Projects/<Group>/github/<repo>`; project prose/data at
-  `~/Workspaces/Projects/<Group>/{docs,data}`; drafts at
-  `~/Workspaces/Projects/<Group>/.agent/<YYYYMMDD>-<job>/`.
-- **Personal**: identify the `<Group>`; directory lookup only
-  (`~/Workspaces/Personal/<Group>/{data,docs}`), with drafts at
-  `<Group>/.agent/<YYYYMMDD>-<job>/`. **Personal data
-  is sensitive**: never dump raw values to chat or send externally without
-  an explicit OK.
-- **cross-cutting**: only when no single Group owns the work, draft in
-  `~/Workspaces/.agent/<YYYYMMDD>-<job>/`; incoming items go to `.inbox/`.
+  from directory nesting.
+- **Personal**: identify the `<Group>`; directory lookup only. **Personal
+  data is sensitive**: never dump raw values to chat or send externally
+  without an explicit OK.
+- **cross-cutting**: only when no single Group owns the work.
 - **neither**: no workspace; the request lives entirely in chat/memory.
 
 </Step2Locate>
@@ -203,28 +198,21 @@ the draft rules. Then identify the workspace concretely:
 <StateLifecycle>
 
 The rule is the shared workspace layout reference ("Drafts"; read it as in
-<Step2Locate>): a file's location is its
-status, everything under `.agent/` is a draft, canon is only a Group's
-`docs/`, `data/`, `assets/` or repo. What falls to you:
+<Step2Locate>, and again whenever its body is no longer in the current
+context): a file's location is its status, everything under `.agent/` is a
+draft, and promotion with the user's approval is the only way into canon. It
+names the job's draft directory, how a keeper is promoted and a draft
+deleted, and the retired layout. What falls to you beyond it:
 
-- Open one draft directory per job, `<Group>/.agent/<YYYYMMDD>-<job>/` (root
-  `.agent/` only when no single Group owns it), and hand that same path to
-  every producer, session and revision of the job.
-- Never answer from a draft as if it were canon; re-check it against the
-  canonical surfaces first.
-- On delivery, propose promotion: each keeper with its canonical
-  destination. After the user approves, move, check file counts and bytes,
-  and delete the job's draft directory. Deleting unpromoted drafts also
-  needs the user's OK.
-- You alone promote and delete. Producers write inside the path they are
-  given and report their files.
 - Before opening a job, read `skill_view(name="workspace-drafts:inventory")`,
   then check `workspace_drafts` for an existing draft of the
   same work and continue it rather than starting a second one.
-- The earlier `.agent/{scratch,deliverables,notes}/` and root `.scratch/`,
-  `.deliverables/`, `.notes/` are retired; never start work there. A job still
-  finishing there keeps its path until it is done; then promote and delete it
-  with the user like any draft.
+- Hand the job's one draft directory to every producer, session and revision
+  of the job. Producers write inside the path they are given and report
+  their files; you alone promote and delete.
+- Never answer from a draft as if it were canon; re-check it against the
+  canonical surfaces first.
+- On delivery, propose promotion as "Drafts" says.
 
 </StateLifecycle>
 
