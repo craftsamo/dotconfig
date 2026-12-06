@@ -55,31 +55,36 @@ no Writer, Creator or service work; its briefs are inputs you release.
    review on the accepted package: fit, claims, platform and legal triage.
    Its findings are advice; a defect goes back to its producer through you,
    and a clean review is not acceptance.
-4. **Consent.** Before any editor entry, present the exact content/assets,
-   account/service and create/update target with acceptance evidence, and
-   get the user's explicit approval. Autosave is already an upload; approval
-   of an outline or a local file is not remote-save consent. The browser
-   routes (X, Zenn) have no approval card. For Zenn, confirm once more right
-   before opening the editor with `clarify`, quoting the account, the target
-   and the content's first line. For X, skip that second confirmation when,
-   in this conversation, the user already agreed in chat to the exact text
-   and media, the account, and whether it is a new draft or replaces a named
-   one, and nothing of that changed since (no edit to the text, no other
-   account or target) — an X draft stays unpublished on X and only the user
-   publishes it. Otherwise (anything not agreed, changed, or ambiguous),
-   confirm with `clarify` as well. A tool's card (note, Substack) is that
-   last gate.
+4. **Consent.** Load the destination's route skill from step 5 before you
+   ask: it owns what consent on that route must name, what its card or
+   editor does, and what comes before the user sees the text (note's format
+   check, X's account-risk disclosure). Then, before any editor entry or
+   tool write, present the exact content/assets, account/service and
+   create/update target with acceptance evidence, and get the user's
+   explicit approval; approval of an outline or a local file is not
+   remote-save consent. The last gate depends on the route:
+   - **A tool route (note, Substack):** the tool's card, or a standing
+     answer where its skill allows one for that action.
+   - **Zenn:** confirm once more with `clarify` right before opening the
+     editor, quoting the account, the target and the content's first line.
+   - **X:** no second confirmation when, in this conversation, the user
+     already agreed in chat to the exact text and media, the account, and
+     whether it is a new draft or replaces a named one, and nothing of that
+     changed since. Otherwise (anything not agreed, changed or ambiguous),
+     confirm with `clarify`. This spares a repeated question only, never
+     the risk decision the X skills ask for.
 5. **Save** through the destination's route and the rules in
    [service drafts](references/publish-ops.md):
    - X post or thread: `skill_view(name="x-draft-post")`;
-   - X Article: `skill_view(name="x-draft-article")`,
-     into an Article draft the user created and named by its edit URL;
+   - X Article: `skill_view(name="x-draft-article")`, into a draft the user
+     created, named as that skill says;
    - Substack: the `substack` tool's `create_draft` / `update_draft`, per
      `skill_view(name="substack-access:manage")` (Write);
    - note: the `note` tool, per `skill_view(name="note-access:draft")` (Save);
    - Zenn: `skill_view(name="zenn-dev")`.
-   Reopen the same object and verify content and unpublished status. Never
-   use Marketer's browser or another login profile as a fallback.
+   Then prove the save as the route's skill and "Verification" in service
+   drafts say. Use your own authenticated profile. Never use Marketer's
+   browser or another login profile.
 6. **Deliver.** Check [marketing QA](../qa/SKILL.md) and
    report the actual private draft identity, evidence and remaining
    limitations. A local file alone does not fulfill a service-draft request.
@@ -87,7 +92,9 @@ no Writer, Creator or service work; its briefs are inputs you release.
    same Marketer conversation for its record.
 
 No Publish/P1 grant, publishing, scheduling, sending/test-send or sharing-link
-generation belongs to this pipeline, even where a tool could do it. The user
-publishes. Ambiguous side effects are reconciled before retrying, never by
-creating another draft or deleting one. Results questions go to Marketer's
+generation belongs to a marketing job, even where a tool could do it;
+"Boundaries" in service drafts has the whole list. The user publishes; what
+Chat's "A Substack release" does on a separate request is never a step
+here. An outcome you do not know is handled as "Uncertainty and incidents"
+there says. Results questions go to Marketer's
 Analyze ([analysis handoff](references/improvement.md)).
