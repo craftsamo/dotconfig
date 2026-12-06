@@ -59,6 +59,7 @@ LABELS = {
     "telegram_message_delete": "delete",
     "telegram_message_react": "react",
     "telegram_message_pin": "pin",
+    "telegram_message_press": "press button",
     "telegram_chat_mark_read": "mark read",
     "telegram_sync_add": "add to sync list",
     "telegram_sync_remove": "remove from sync list",
