@@ -14,15 +14,14 @@ metadata:
 
 Re-evaluate the entry when the request, mode or domain changes, including within a turn.
 Reuse full-body instructions only while present in the current context, not a past load or summary.
-Check the kernel and common mode procedure independently. Load each whose full body is missing:
+When the kernel body is missing, load:
 
 ```text
 skill_view(name="assistant-pipeline")
-skill_view(name="assistant-pipeline", file_path="references/quality-assurance/index.md")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md` and `${HERMES_SKILL_DIR}/../../references/quality-assurance/index.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -56,14 +55,13 @@ request selects; do not copy either file's text into this repo.
 
 The skill is missing, unreadable, or the named file does not resolve: this
 acceptance is BLOCKED. Do not fall back to a generic review, invent criteria,
-or accept on Writer's self-report alone — the common floor's "cannot verify ≠
+or accept on Writer's self-report alone — the kernel's "cannot verify is not a
 pass" rule extends to the contract itself. Record the exact skill/file name
 and the failure in the job's QA record, and return the unit unresolved rather
 than deliver a guessed pass.
 
 ## What stays here
 
-Nothing acceptance-specific. Planning routes to `../plan/SKILL.md` from
-`../../references/plan/index.md`; execution mechanics after acceptance live in
-`../execute/SKILL.md`; this file is only the pointer the writing
-capability row resolves to.
+Nothing acceptance-specific. Planning is `../plan/SKILL.md`; execution
+mechanics after acceptance live in `../execute/SKILL.md`; this file only
+points at Writer's contract.

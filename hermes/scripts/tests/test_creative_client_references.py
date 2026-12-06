@@ -208,7 +208,7 @@ class CreativeClientReferencesTestCase(unittest.TestCase):
         self.build_valid_tree()
         path = self.pipeline_dir / "creative/plan/SKILL.md"
         path.write_text(path.read_text() + '\nUse read_file on '
-                        '`${HERMES_SKILL_DIR}/../references/plan/index.md`.\n')
+                        '`${HERMES_SKILL_DIR}/../../references/workspace-layout.md`.\n')
         self.assertEqual([], self.validate())
 
     def test_skill_md_mentions_are_not_treated_as_references(self) -> None:

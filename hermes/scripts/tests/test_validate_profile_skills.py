@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -61,7 +62,7 @@ class SandboxTreeTest(unittest.TestCase):
     def test_ignores_incidental_dotfiles_without_hiding_skills(self) -> None:
         self.build_minimal_tree()
         for path in (
-            ".DS_Store", "references/.DS_Store", "references/plan/.DS_Store",
+            ".DS_Store", "references/.DS_Store", "references/execute/.DS_Store",
             "references/.editor/state", "creative/plan/.SKILL.md.swp",
             "creative/plan/references/.DS_Store",
         ):
@@ -211,10 +212,8 @@ class SandboxTreeTest(unittest.TestCase):
         original = entry_text("plan-engineering")
         for token in (
             'skill_view(name="assistant-pipeline")',
-            'skill_view(name="assistant-pipeline", file_path="references/plan/index.md")',
             "<ReadBeforeWork>", "full body", "Reuse", "not a past summary", "unchanged",
             "read_file", "stop", "${HERMES_SKILL_DIR}/../../SKILL.md",
-            "${HERMES_SKILL_DIR}/../../references/plan/index.md",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, original)
@@ -228,8 +227,7 @@ class SandboxTreeTest(unittest.TestCase):
             up = "../" if mode == "chat" else "../../"
             self.assertIn(f"${{HERMES_SKILL_DIR}}/{up}SKILL.md", text)
             self.assertNotIn("~/.hermes", text)
-            if mode != "chat":
-                self.assertIn(f"${{HERMES_SKILL_DIR}}/{up}references/{mode}/index.md", text)
+            self.assertNotIn("index.md", text)
         self.assertEqual([], self.validate())
 
     def test_hardcoded_home_does_not_replace_portable_fallback(self) -> None:
@@ -241,7 +239,6 @@ class SandboxTreeTest(unittest.TestCase):
         self.write("engineering/plan/SKILL.md", text)
         errors = self.validate()
         self.assertTrue(any("missing canonical fallback ${HERMES_SKILL_DIR}/../../SKILL.md" in e for e in errors))
-        self.assertTrue(any("missing canonical fallback ${HERMES_SKILL_DIR}/../../references/plan/index.md" in e for e in errors))
 
     def test_chat_requires_kernel_without_shared_chat_mode(self) -> None:
         self.build_minimal_tree()
@@ -256,25 +253,53 @@ class SandboxTreeTest(unittest.TestCase):
         (self.root / "references/execute/resident-sessions.md").unlink()
         errors = self.validate()
         self.assertTrue(any("missing chat reference" in e for e in errors))
-        self.assertTrue(any("missing shared mode file" in e for e in errors))
+        self.assertTrue(any("missing kernel reference: references/execute/resident-sessions.md" in e for e in errors))
 
-    def test_shared_indexes_route_six_entries_without_loading_them(self) -> None:
+    def test_retired_mode_indexes_are_rejected(self) -> None:
         self.build_minimal_tree()
-        for mode, prefix in (("plan", "plan"), ("execute", "execute"), ("quality-assurance", "qa")):
-            path = self.root / "references" / mode / "index.md"
-            original = path.read_text()
-            name = f"{prefix}-writing"
-            with self.subTest(mode=mode):
-                path.write_text(original.replace(name, ""))
-                self.assertTrue(any(f"shared {mode} index does not route {name}" in e for e in self.validate()))
-                for call in (
-                    f'skill_view(name="{name}")',
-                    f'skill_view(name="assistant-pipeline", file_path="{name}/SKILL.md")',
-                ):
-                    path.write_text(original + "\n" + call)
-                    self.assertTrue(any("must not recursively load" in e for e in self.validate()))
-                path.write_text(original + f"\n[entry](../../writing/{prefix}/SKILL.md)")
-                self.assertEqual([], self.validate())
+        self.write("references/plan/index.md", "# Retired\n")
+        errors = self.validate()
+        self.assertTrue(any("unexpected shared reference: references/plan" in e for e in errors), errors)
+        (self.root / "references/plan/index.md").unlink()
+        (self.root / "references/plan").rmdir()
+        self.assertEqual([], self.validate())
+        entry = self.root / "writing/execute/SKILL.md"
+        original = entry.read_text()
+        entry.write_text(original + "Load `references/execute/index.md`.\n")
+        errors = self.validate()
+        self.assertTrue(any("retired mode index named: writing/execute/SKILL.md" in e for e in errors), errors)
+        entry.write_text(original)
+        kernel = self.root / "SKILL.md"
+        original = kernel.read_text()
+        kernel.write_text(
+            original + 'skill_view(name="assistant-pipeline", file_path="references/quality-assurance/index.md")\n'
+        )
+        errors = self.validate()
+        self.assertTrue(any("retired mode index named: SKILL.md" in e for e in errors), errors)
+
+    def test_kernel_owns_the_mode_sections_and_routes_its_references(self) -> None:
+        self.build_minimal_tree()
+        kernel = self.root / "SKILL.md"
+        original = kernel.read_text()
+        for tag in VALIDATOR.KERNEL_MODE_SECTIONS:
+            block = re.search(rf"<{tag}>.*?</{tag}>\n", original, re.S)
+            self.assertIsNotNone(block, tag)
+            for case, text in (
+                ("removed", original.replace(block.group(0), "")),
+                ("empty", original.replace(block.group(0), f"<{tag}>\n\n</{tag}>\n")),
+                ("inline", original.replace(block.group(0), f"Prose naming <{tag}> and </{tag}>.\n")),
+            ):
+                with self.subTest(tag=tag, case=case):
+                    kernel.write_text(text)
+                    self.assertIn(f"assistant kernel must own the <{tag}> section", self.validate())
+            kernel.write_text(original)
+        for rel in sorted(VALIDATOR.REQUIRED_KERNEL_REFERENCES):
+            with self.subTest(reference=rel):
+                self.assertIn(f"references/{rel}", original)
+                kernel.write_text(original.replace(f"references/{rel}", ""))
+                self.assertIn(f"assistant kernel does not route reference: references/{rel}", self.validate())
+                kernel.write_text(original)
+        self.assertEqual([], self.validate())
 
     def test_chat_reference_floor_and_no_creative_legacy_shelf(self) -> None:
         self.build_minimal_tree()

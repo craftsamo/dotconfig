@@ -2,6 +2,8 @@ from pathlib import Path
 import re
 import unittest
 
+import hermes_yaml as yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSISTANT_SKILLS = ROOT.parent
@@ -75,9 +77,9 @@ class EngineeringClientTests(unittest.TestCase):
                       "its source), as `opencode-tools:brief` says", plan)
         execute = read("engineering/execute/SKILL.md")
         self.assertIn("never as what the user said or approved", execute)
-        row = next(line for line in (ROOT / "references/plan/index.md").read_text().splitlines()
-                   if line.startswith("| engineering |"))
-        self.assertNotIn("relayed", row)
+        description = yaml.safe_load(
+            (ROOT / "engineering/plan/SKILL.md").read_text().split("---\n", 2)[1])["description"]
+        self.assertNotIn("relayed", description)
 
     def test_briefs_commission_outcomes_and_never_direct_the_method(self):
         execute = read("engineering/execute/SKILL.md")
@@ -113,7 +115,7 @@ class EngineeringClientTests(unittest.TestCase):
         plan = read("engineering/plan/SKILL.md")
         self.assertIn("Phase N is one reviewable layer: one PR, or one layer of the stack", plan)
         self.assertIn("Its approval releases that unit only, all of its layers", plan)
-        self.assertIn("never round away what changes for people", read("references/plan/index.md"))
+        self.assertIn("never round away what changes for people", read("SKILL.md"))
 
     def test_the_unit_is_the_issue_and_a_layer_never_is(self):
         plan = read("engineering/plan/SKILL.md")

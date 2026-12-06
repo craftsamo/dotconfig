@@ -7,10 +7,10 @@
 
 The assistant profile owns a kernel and the selectable entry skills listed
 in `ASSISTANT_ENTRIES`, under profiles/assistant/skills/pipeline/. Each entry
-owns its references; only common phase references remain beside the kernel.
-The `default-pipeline` skill in the shared
+owns its references; the kernel states what the modes share, and only shared
+lookups remain beside it. The `default-pipeline` skill in the shared
 skills/ dir is a thin CLI adapter over that tree. This validator checks the
-tree topology, index routing completeness, worker
+tree topology, entry reference routing completeness, worker
 pipeline/technic topology, plugin enablement, and Git ownership boundaries.
 """
 
@@ -56,7 +56,6 @@ HANDS_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITER_VERBS = ("write", "edit", "analyze")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
 EXPECTED_MODES = ("chat", "plan", "execute", "quality-assurance")
-CAPABILITY_MODES = {"plan", "execute", "quality-assurance"}
 ASSISTANT_ENTRY_PREFIXES = {
     "plan": "plan", "execute": "execute", "quality-assurance": "qa"
 }
@@ -87,15 +86,16 @@ ASSISTANT_ENTRIES = {
 EXPECTED_CAPABILITIES = {
     capability for _, capability in ASSISTANT_ENTRIES.values() if capability
 }
-# Required Chat entry references and extra shared Execute files.
-REQUIRED_MODE_FILES = {
-    "chat": {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md"},
-    "execute": {"resident-sessions.md"},
-}
-# Kernel-root references beside the mode directories (shared workspace rules).
-REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md"}
+# References the Chat entry must hold.
+REQUIRED_CHAT_REFERENCES = {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md"}
+# Shared lookups beside the kernel: the workspace rules and the resident-session mechanics.
+REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md"}
+# The kernel sections that state what every domain shares in a mode.
+KERNEL_MODE_SECTIONS = ("Plan", "Execute", "QualityAssurance")
+# The mode indexes the kernel's <Plan>, <Execute> and <QualityAssurance> sections replaced.
+RETIRED_MODE_INDEX = re.compile(r"references/(?:plan|execute|quality-assurance)/index\.md")
 # Verification contracts that must exist (migration-loss guard); extra
-# leaves may grow beside them as long as the dir index routes them.
+# leaves may grow beside them as long as the entry's SKILL.md routes them.
 REQUIRED_QA_CONTRACTS = {
     "research": {
         "evidence-pack.md",
@@ -187,22 +187,6 @@ def assistant_entry_dir(
     return (ASSISTANT_PIPELINE if pipeline is None else pipeline) / assistant_entry_rel(name)
 
 
-def validate_index_routes(directory: Path, errors: list[str]) -> None:
-    """Every non-index .md beside an index.md must be named in it."""
-    index = directory / "index.md"
-    if not index.is_file():
-        errors.append(f"missing index.md: {rel_pipeline(directory)}")
-        return
-    index_text = index.read_text(encoding="utf-8")
-    for leaf in sorted(directory.glob("*.md")):
-        if leaf.name == "index.md":
-            continue
-        if leaf.name not in index_text:
-            errors.append(
-                f"index.md does not route {leaf.name}: {rel_pipeline(directory)}"
-            )
-
-
 def validate_assistant_pipeline(errors: list[str]) -> int:
     """Validate the kernel, exhaustive entry set and owned reference trees.
 
@@ -220,6 +204,14 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         errors.append(f"missing assistant pipeline skill: {skill}")
         return 0
     validate_skill(skill, "assistant-pipeline", errors, expected_category="orchestration")
+    kernel_text = skill.read_text(encoding="utf-8")
+    for tag in KERNEL_MODE_SECTIONS:
+        section = re.search(rf"^<{tag}>\n(.*?)^</{tag}>$", kernel_text, re.S | re.M)
+        if not section or not section.group(1).strip():
+            errors.append(f"assistant kernel must own the <{tag}> section")
+    for rel in sorted(REQUIRED_KERNEL_REFERENCES):
+        if f"references/{rel}" not in kernel_text:
+            errors.append(f"assistant kernel does not route reference: references/{rel}")
 
     allowed = {("SKILL.md",)} | {
         (*assistant_entry_rel(name).parts, "SKILL.md") for name in ASSISTANT_ENTRIES
@@ -241,37 +233,23 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
                     errors.append(f"unexpected assistant pipeline child: {rel_pipeline(grandchild)}")
 
     references = ASSISTANT_PIPELINE / "references"
-    shared_files = {
-        f"{mode}/{name}"
-        for mode in CAPABILITY_MODES
-        for name in {"index.md", *REQUIRED_MODE_FILES.get(mode, set())}
+    required_dirs = {
+        parent.as_posix()
+        for rel in REQUIRED_KERNEL_REFERENCES
+        for parent in Path(rel).parents
+        if parent != Path(".")
     }
-    kernel_files = set(REQUIRED_KERNEL_REFERENCES)
-    for rel in sorted(shared_files | kernel_files):
+    for rel in sorted(REQUIRED_KERNEL_REFERENCES):
         if not (references / rel).is_file():
-            errors.append(f"missing shared mode file: references/{rel}")
+            errors.append(f"missing kernel reference: references/{rel}")
     if references.is_dir():
         for path in sorted(references.rglob("*")):
             rel = path.relative_to(references).as_posix()
             if any(part.startswith(".") for part in Path(rel).parts):
                 continue
-            if (path.is_dir() and rel in CAPABILITY_MODES) or rel in shared_files | kernel_files:
+            if (path.is_dir() and rel in required_dirs) or rel in REQUIRED_KERNEL_REFERENCES:
                 continue
             errors.append(f"unexpected shared reference: references/{rel}")
-    for mode in sorted(CAPABILITY_MODES):
-        index = references / mode / "index.md"
-        if not index.is_file():
-            continue
-        validate_index_routes(index.parent, errors)
-        text = index.read_text(encoding="utf-8")
-        for name, (entry_mode, _) in ASSISTANT_ENTRIES.items():
-            if entry_mode == mode and not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text):
-                errors.append(f"shared {mode} index does not route {name}")
-        if any(
-            re.search(r"(?:chat-assistant|(?:plan|execute|qa)-[a-z]+)", call)
-            for call in re.findall(r"skill_view\s*\([^)]*\)", text, re.S)
-        ):
-            errors.append(f"shared {mode} index must not recursively load an entry")
 
     for name, (mode, capability) in sorted(ASSISTANT_ENTRIES.items()):
         entry = ASSISTANT_PIPELINE / assistant_entry_rel(name)
@@ -295,16 +273,9 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         ):
             errors.append(f"assistant entry description must frontload {prefix}: {name}")
         text = entry_skill.read_text(encoding="utf-8").split("\n---\n", 1)[-1]
-        dependencies = ['skill_view(name="assistant-pipeline")']
-        paths = ["SKILL.md"]
-        if mode != "chat":
-            paths.append(f"references/{mode}/index.md")
-            dependencies.append(
-                f'skill_view(name="assistant-pipeline", file_path="{paths[-1]}")'
-            )
-        for call in dependencies:
-            if call not in text:
-                errors.append(f"assistant entry missing dependency {call}: {name}")
+        dependency = 'skill_view(name="assistant-pipeline")'
+        if dependency not in text:
+            errors.append(f"assistant entry missing dependency {dependency}: {name}")
         read_before = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
         block = " ".join(read_before.group(1).split()) if read_before else ""
         for label, pattern in (
@@ -320,10 +291,9 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             if not re.search(pattern, block, re.I):
                 errors.append(f"assistant entry ReadBeforeWork missing {label}: {name}")
         up = "../" * len(assistant_entry_rel(name).parts)
-        for path in paths:
-            canonical = f"${{HERMES_SKILL_DIR}}/{up}{path}"
-            if canonical not in block:
-                errors.append(f"assistant entry missing canonical fallback {canonical}: {name}")
+        canonical = f"${{HERMES_SKILL_DIR}}/{up}SKILL.md"
+        if canonical not in block:
+            errors.append(f"assistant entry missing canonical fallback {canonical}: {name}")
         for child in sorted(entry.iterdir()):
             if child.name.startswith("."):
                 continue
@@ -331,14 +301,14 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
                 errors.append(f"unexpected assistant entry child: {rel_pipeline(child)}")
         own_refs = entry / "references"
         if mode == "chat":
-            for filename in sorted(REQUIRED_MODE_FILES["chat"]):
+            for filename in sorted(REQUIRED_CHAT_REFERENCES):
                 if not (own_refs / filename).is_file():
                     errors.append(f"missing chat reference: {name}/references/{filename}")
         if own_refs.is_dir():
             for leaf in sorted(own_refs.iterdir()):
                 if leaf.name.startswith("."):
                     continue
-                if mode == "chat" and leaf.name not in REQUIRED_MODE_FILES["chat"]:
+                if mode == "chat" and leaf.name not in REQUIRED_CHAT_REFERENCES:
                     errors.append(f"unexpected chat reference: {rel_pipeline(leaf)}")
                 route = f"references/{leaf.name}" + ("/index.md" if leaf.is_dir() else "")
                 if route not in text:
@@ -357,6 +327,8 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         files += doc.name != "SKILL.md"
         if doc.name == "SKILL.md" and doc.relative_to(ASSISTANT_PIPELINE).parts not in allowed:
             errors.append(f"unexpected skill root: {rel_pipeline(doc)}")
+        if RETIRED_MODE_INDEX.search(doc.read_text(encoding="utf-8")):
+            errors.append(f"retired mode index named: {rel_pipeline(doc)}")
         for link, target in markdown_links(doc):
             if not target.is_relative_to(ASSISTANT_PIPELINE.resolve()):
                 errors.append(f"assistant reference link escapes the pipeline: {link} in {rel_pipeline(doc)}")

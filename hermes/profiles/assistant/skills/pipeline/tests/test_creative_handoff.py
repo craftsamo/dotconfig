@@ -173,13 +173,12 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("frozen bundle, proposal, receipt or original input", ops)
 
     def test_common_modes_preserve_creative_approval_and_evidence_rules(self):
-        plan = text(ROOT / "references/plan/index.md")
-        self.assertNotIn("There is no second approval gate", plan)
-        self.assertIn("does not waive a capability's later exact-proposal", plan)
-        self.assertIn("consultation and reference research alone authorize no production", plan)
-        qa = text(ROOT / "references/quality-assurance/index.md")
-        self.assertIn("do not apply this inspection floor or feedback loop to ordinary completions", qa)
-        self.assertIn("does not authorize deletion of original inputs", qa)
+        kernel = text(ROOT / "SKILL.md")
+        self.assertNotIn("There is no second approval gate", kernel)
+        self.assertIn("does not waive a capability's later exact-proposal", kernel)
+        self.assertIn("consultation and reference research alone authorize no production", text(PLAN_ENTRY))
+        self.assertIn("do not apply this inspection floor or feedback loop to ordinary completions", kernel)
+        self.assertIn("does not authorize deletion of original inputs", kernel)
 
     def test_normal_creative_completion_delivers_without_broker_inspection(self):
         # Static routing contract, not a real-model selection test.
@@ -222,7 +221,7 @@ class CreativeHandoffTest(unittest.TestCase):
                       "your implementation choice and an unapproved suggestion", resident)
 
     def test_qa_version_binding_prevents_latest_saved_assumption(self):
-        qa = text(ROOT / "references/quality-assurance/index.md")
+        qa = text(ROOT / "SKILL.md")
         self.assertIn("Reconcile assembled versions", qa)
         self.assertIn("A local file, approved preview, completed transport and reopened remote "
                        "draft are distinct states", qa)

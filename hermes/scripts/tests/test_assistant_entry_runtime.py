@@ -34,7 +34,6 @@ import tempfile
 import pytest
 
 
-MODES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
 # The entry skills this checkout's tree must expose, listed one by one: a
 # domain has only the modes with an entry of their own.
 ENTRIES = {
@@ -283,9 +282,6 @@ def _child(case, sandbox, candidate_tree, source):
                     assert "${HERMES_SKILL_DIR}" not in payload["content"]
                     assert str(path.parent) in payload["content"]
                     body_matches(view("assistant-pipeline", task=name), tree / "SKILL.md", rendered=True)
-                    if name != "chat-assistant":
-                        common = f"references/{MODES[name.split('-', 1)[0]]}/index.md"
-                        body_matches(view("assistant-pipeline", common, name), tree / common)
                     refs = sorted((path.parent / "references").rglob("*.md"))
                     if refs:
                         relative = str(refs[0].relative_to(path.parent))

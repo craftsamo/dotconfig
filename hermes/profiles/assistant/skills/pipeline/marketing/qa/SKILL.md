@@ -14,15 +14,14 @@ metadata:
 
 Re-evaluate the entry when the request, mode or domain changes, including within a turn.
 Reuse full-body instructions only while present in the current context, not a past load or summary.
-Check the kernel and common mode procedure independently. Load each whose full body is missing:
+When the kernel body is missing, load:
 
 ```text
 skill_view(name="assistant-pipeline")
-skill_view(name="assistant-pipeline", file_path="references/quality-assurance/index.md")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md` and `${HERMES_SKILL_DIR}/../../references/quality-assurance/index.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -33,8 +32,8 @@ Read only applicable detail references below.
 # Marketing acceptance
 
 You execute marketing work, so this is your own acceptance, not a client check
-of someone else's save. The common floor in
-[QA](../../references/quality-assurance/index.md) still applies.
+of someone else's save. The kernel's `<QualityAssurance>` floor still
+applies.
 
 For Marketer's strategy or review, read the actual answer and distinguish
 evidence, hypotheses, unknowns and user decisions. A product need not already
