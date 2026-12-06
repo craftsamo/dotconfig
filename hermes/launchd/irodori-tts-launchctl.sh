@@ -52,11 +52,25 @@ PINNED="$CONFIG_DIR/engines/irodori-tts/pinned.conf"
 LOG="$HOME/Library/Logs/irodori-tts-engine.log"
 LEGACY_LOG="$LOG"
 
-# 120 x 5 s matches IRODORI_MODEL_LOAD_TIMEOUT below: a first install downloads
-# the 12 GB checkpoint inside that window, and a shorter wait reports failure
-# while the engine is still loading.
+# How long the launcher waits for the engine to answer /health after a load.
 STARTUP_ATTEMPTS="${IRODORI_TTS_STARTUP_ATTEMPTS:-120}"
 STARTUP_SLEEP="${IRODORI_TTS_STARTUP_SLEEP_SECONDS:-5}"
+# Seconds the model stays loaded after the last speech request; 0 keeps it once loaded.
+# Unset, the installed plist's value is kept (resolve_idle_unload), so a restart
+# never resets a chosen idle time.
+IDLE_UNLOAD_OVERRIDE="${IRODORI_TTS_IDLE_UNLOAD_SECONDS:-}"
+DEFAULT_IDLE_UNLOAD_SECONDS=600
+IDLE_UNLOAD_SECONDS=""
+# The service loads the model on its first speech request, so a restart no longer
+# shows whether the model loads; the launcher loads it once instead.
+# IRODORI_TTS_MODEL_CHECK=0 skips that.
+MODEL_CHECK="${IRODORI_TTS_MODEL_CHECK:-1}"
+IDLE_SERVER="$HOME/.config/hermes/engines/irodori-tts/idle_server.py"
+# The check runs with only the plist's EnvironmentVariables (plus HOME); keep
+# this PATH equal to the one in local.hermes.irodori-tts.engine.plist.tmpl.
+SERVICE_PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+# The checkpoint file the model check resolved; pinned into .env only while set.
+CHECKPOINT_PATH=""
 
 ACTION="${1:-install}"
 shift || true
@@ -81,6 +95,16 @@ while [ $# -gt 0 ]; do
 done
 
 die() { echo "error: $*" >&2; exit 1; }
+
+is_seconds() {
+  case "$1" in
+    ""|*[!0-9]*) return 1 ;;
+  esac
+}
+
+if [ -n "$IDLE_UNLOAD_OVERRIDE" ] && ! is_seconds "$IDLE_UNLOAD_OVERRIDE"; then
+  die "IRODORI_TTS_IDLE_UNLOAD_SECONDS must be a non-negative integer: $IDLE_UNLOAD_OVERRIDE"
+fi
 
 [ -f "$PINNED" ] || die "missing pin file: $PINNED"
 # shellcheck disable=SC1090
@@ -220,13 +244,33 @@ registered_ids() {
   return 0
 }
 
+require_installed() {
+  local hint="run '$(basename "$0") install' first"
+  [ -d "$SERVER_DIR" ] || die "no server directory at $SERVER_DIR; $hint"
+  [ -x "$VENV_PYTHON" ] || die "no venv at $VENV_PYTHON; $hint"
+  [ -f "$IDLE_SERVER" ] || die "missing $IDLE_SERVER; $hint"
+  [ -f "$TMPL" ] || die "missing template: $TMPL; $hint"
+}
+
 restart_agent() {
-  write_env
   if [ -f "$DEST" ]; then
+    # Everything the reload needs is checked before .env or the plist is touched:
+    # a refused restart leaves the running agent's settings, pin included, as the
+    # next relaunch of the unchanged plist will read them.
+    require_installed
+    # The plist is rendered again so an agent installed before the current
+    # definition never reloads its old one.
+    render_plist
+    write_env
     # The voice catalog is read at startup, so a changed voice needs a restart.
     unload_agent
+    check_model || true
+    write_env
     load_agent
     wait_healthy || true
+  else
+    [ -d "$SERVER_DIR" ] || die "no server directory at $SERVER_DIR; run '$(basename "$0") install' first"
+    write_env
   fi
 }
 
@@ -311,6 +355,13 @@ write_env() {
     echo "IRODORI_HOST=127.0.0.1"
     echo "IRODORI_PORT=$IRODORI_PORT"
     echo "IRODORI_HF_CHECKPOINT=$IRODORI_HF_CHECKPOINT"
+    if [ -n "$CHECKPOINT_PATH" ]; then
+      # The service loads the checkpoint the launcher's model check resolved, so
+      # a reload between two requests cannot fetch another one. Single quotes
+      # keep the dotenv reader from altering the path; check_model refuses a
+      # path they cannot hold.
+      echo "IRODORI_CHECKPOINT='$CHECKPOINT_PATH'"
+    fi
     echo "IRODORI_CODEC_REPO=$IRODORI_CODEC_REPO"
     echo "IRODORI_MODEL_NAME=irodori-tts"
     echo "IRODORI_MODEL_DEVICE=$IRODORI_MODEL_DEVICE"
@@ -319,9 +370,10 @@ write_env() {
     echo "IRODORI_CODEC_PRECISION=$IRODORI_PRECISION"
     echo "IRODORI_COMPILE_MODEL=false"
     echo "IRODORI_COMPILE_DYNAMIC=false"
-    # Load at startup so a failure shows up in the log immediately instead of
-    # stalling the first reply that needs speech.
-    echo "IRODORI_PRELOAD=true"
+    # The model loads on the first speech request and is released when idle
+    # (idle_server.py does both); the launcher's model check is what shows a
+    # load failure at once.
+    echo "IRODORI_PRELOAD=false"
     echo "IRODORI_MODEL_LOAD_TIMEOUT=600"
     echo "IRODORI_MAX_CONCURRENT_SYNTHESIS=1"
     echo "IRODORI_SYNTHESIS_WAIT_TIMEOUT=600"
@@ -332,17 +384,58 @@ write_env() {
     echo "IRODORI_DEFAULT_CHUNKING_ENABLED=true"
     echo "IRODORI_DEFAULT_CHUNK_MIN_CHARS=80"
   } > "$SERVER_DIR/.env"
-  echo "wrote $SERVER_DIR/.env (default voice: ${voice:-none})"
+  local checkpoint="resolved by the service from $IRODORI_HF_CHECKPOINT"
+  [ -z "$CHECKPOINT_PATH" ] || checkpoint="pinned to $CHECKPOINT_PATH"
+  echo "wrote $SERVER_DIR/.env (default voice: ${voice:-none}; checkpoint $checkpoint)"
+}
+
+# The argument after --idle-unload-seconds in the installed plist; fails when
+# there is no plist or it predates that argument.
+installed_idle_unload() {
+  [ -f "$DEST" ] || return 1
+  local n=0 arg prev=""
+  while arg="$(plutil -extract "ProgramArguments.$n" raw -o - "$DEST" 2>/dev/null)"; do
+    if [ "$prev" = "--idle-unload-seconds" ]; then
+      printf '%s\n' "$arg"
+      return 0
+    fi
+    prev="$arg"
+    n=$((n + 1))
+  done
+  return 1
+}
+
+resolve_idle_unload() {
+  local installed source
+  if [ -n "$IDLE_UNLOAD_OVERRIDE" ]; then
+    IDLE_UNLOAD_SECONDS="$IDLE_UNLOAD_OVERRIDE"
+    source="override"
+  elif installed="$(installed_idle_unload)"; then
+    if is_seconds "$installed"; then
+      IDLE_UNLOAD_SECONDS="$installed"
+      source="installed plist"
+    else
+      echo "warning: installed plist has an invalid idle time '$installed'; using the default" >&2
+      IDLE_UNLOAD_SECONDS="$DEFAULT_IDLE_UNLOAD_SECONDS"
+      source="default"
+    fi
+  else
+    IDLE_UNLOAD_SECONDS="$DEFAULT_IDLE_UNLOAD_SECONDS"
+    source="default"
+  fi
+  echo "idle unload: ${IDLE_UNLOAD_SECONDS}s ($source)"
 }
 
 render_plist() {
   [ -f "$TMPL" ] || die "missing template: $TMPL"
+  resolve_idle_unload
   local tmp
   tmp="$(mktemp)"
   sed -e "s|__PYTHON__|$VENV_PYTHON|g" \
       -e "s|__SERVER_DIR__|$SERVER_DIR|g" \
       -e "s|__RUNTIME_DIR__|$RUNTIME_DIR|g" \
       -e "s|__PORT__|$IRODORI_PORT|g" \
+      -e "s|__IDLE_UNLOAD_SECONDS__|$IDLE_UNLOAD_SECONDS|g" \
       -e "s|__HOME__|$HOME|g" \
       "$TMPL" > "$tmp"
   plutil -lint "$tmp" >/dev/null || { rm -f "$tmp"; die "rendered plist is invalid"; }
@@ -391,14 +484,57 @@ load_agent() {
 wait_healthy() {
   local i
   for i in $(seq 1 "$STARTUP_ATTEMPTS"); do
-    if curl -fsS -m 3 "$HEALTH" 2>/dev/null | grep -q '"loaded": *true'; then
-      echo "engine ready after $(( i * STARTUP_SLEEP ))s"
+    if curl -fsS -m 3 "$HEALTH" 2>/dev/null | grep -q '"status": *"ok"'; then
+      echo "engine up after $(( i * STARTUP_SLEEP ))s; the model loads on the first speech request"
       return 0
     fi
     sleep "$STARTUP_SLEEP"
   done
-  echo "warning: engine did not report loaded within $(( STARTUP_ATTEMPTS * STARTUP_SLEEP ))s" >&2
+  echo "warning: engine did not answer within $(( STARTUP_ATTEMPTS * STARTUP_SLEEP ))s" >&2
   echo "         check $LOG" >&2
+  return 1
+}
+
+# The decoded checkpoint of the last JSON line a check printed (the libraries it
+# imports may print other lines); plutil decodes escapes and rejects non-JSON.
+checkpoint_from() {
+  local line
+  line="$(printf '%s\n' "$1" | grep '^{' | tail -n 1 || true)"
+  [ -n "$line" ] || return 1
+  printf '%s\n' "$line" | plutil -extract checkpoint raw -o - - 2>/dev/null
+}
+
+check_model() {
+  CHECKPOINT_PATH=""
+  if [ "$MODEL_CHECK" = "0" ]; then
+    echo "model check skipped; the service resolves $IRODORI_HF_CHECKPOINT itself on each load"
+    return 0
+  fi
+  # Same environment as the plist, so an exported IRODORI_CHECKPOINT, HF_HUB_CACHE
+  # or the like in this shell cannot make the check differ from the service.
+  local check_env out checkpoint
+  check_env=(HOME="$HOME" PATH="$SERVICE_PATH" HF_HOME="$RUNTIME_DIR/cache" \
+             PYTORCH_ENABLE_MPS_FALLBACK=1 TOKENIZERS_PARALLELISM=false)
+  if out="$( cd "$SERVER_DIR" \
+             && env -i "${check_env[@]}" "$VENV_PYTHON" "$IDLE_SERVER" check-model )"; then
+    echo "model check passed"
+    checkpoint="$(checkpoint_from "$out" || true)"
+    if [ -z "$checkpoint" ] || [ ! -f "$checkpoint" ]; then
+      echo "warning: the model check named no checkpoint file; the service resolves $IRODORI_HF_CHECKPOINT itself on each load" >&2
+    else
+      # The pin is written in single quotes, which cannot hold these, and the
+      # server's dotenv reader expands ${NAME} even inside them.
+      case "$checkpoint" in
+        *\'*|*\\*|*$'\n'*|*'${'*)
+          echo "warning: the checkpoint path cannot be written to .env; the service resolves $IRODORI_HF_CHECKPOINT itself on each load" >&2 ;;
+        *) CHECKPOINT_PATH="$checkpoint" ;;
+      esac
+    fi
+    return 0
+  fi
+  echo "warning: the model did not load; speech will fail until this is fixed" >&2
+  echo "         the service resolves $IRODORI_HF_CHECKPOINT itself on each load" >&2
+  echo "         re-run for the error: cd $(printf '%q' "$SERVER_DIR") && env -i $(printf '%q ' "${check_env[@]}" "$VENV_PYTHON" "$IDLE_SERVER")check-model" >&2
   return 1
 }
 
@@ -412,6 +548,8 @@ case "$ACTION" in
     render_plist
     retire_legacy
     unload_agent
+    check_model || true
+    write_env
     load_agent
     wait_healthy || true
     ;;

@@ -260,6 +260,37 @@ class StyleFeatureTest(unittest.TestCase):
         )
 
 
+class StatusResponse(FakeResponse):
+    def __init__(self, status: int, body: bytes) -> None:
+        super().__init__(body)
+        self.status = status
+
+
+class AvailabilityTest(unittest.TestCase):
+    """A healthy server is available whether or not the model is loaded."""
+
+    def _available(self, urlopen) -> bool:
+        with patch.object(MODULE.urllib.request, "urlopen", urlopen):
+            return MODULE.IrodoriTTSProvider().is_available()
+
+    def test_cold_server_is_available(self) -> None:
+        body = json.dumps({"status": "ok", "runtime": {"loaded": False}}).encode()
+        self.assertTrue(self._available(lambda *a, **k: StatusResponse(200, body)))
+
+    def test_loaded_server_is_available(self) -> None:
+        body = json.dumps({"status": "ok", "runtime": {"loaded": True}}).encode()
+        self.assertTrue(self._available(lambda *a, **k: StatusResponse(200, body)))
+
+    def test_unreachable_server_is_unavailable(self) -> None:
+        def refuse(*args, **kwargs):
+            raise OSError("connection refused")
+
+        self.assertFalse(self._available(refuse))
+
+    def test_non_2xx_is_unavailable(self) -> None:
+        self.assertFalse(self._available(lambda *a, **k: StatusResponse(503, b"{}")))
+
+
 class LanguageGateTest(unittest.TestCase):
     """Emoji must not shift the Japanese-ratio gate that routes the chain."""
 

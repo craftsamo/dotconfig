@@ -603,16 +603,12 @@ class IrodoriTTSProvider(TTSProvider):
         try:
             req = urllib.request.Request(self._base_url() + "/health")
             with urllib.request.urlopen(req, timeout=_AVAILABILITY_TIMEOUT) as resp:
-                if not 200 <= resp.status < 300:
-                    return False
-                payload = json.loads(resp.read().decode("utf-8"))
+                # The model loads on the first speech request and that request
+                # waits for it, so a healthy server is available whether or not
+                # the model is in memory.
+                return 200 <= resp.status < 300
         except Exception:
             return False
-        # The server answers /health before the model finishes loading, and a
-        # synthesis request during that window blocks or 503s. Report unavailable
-        # so the chain moves on instead of stalling the reply.
-        runtime = payload.get("runtime", {}) if isinstance(payload, dict) else {}
-        return bool(runtime.get("loaded", True))
 
     def list_voices(self) -> List[Dict[str, Any]]:
         try:

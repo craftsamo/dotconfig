@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import http.client
 import io
 import json
+import logging
 import os
 import plistlib
 import shutil
@@ -16,6 +18,7 @@ import types
 import unittest
 import urllib.request
 import wave
+import weakref
 from pathlib import Path
 from unittest import mock
 
@@ -149,6 +152,12 @@ class FakeSynthesizer:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
+        self.loaded = False
+        self.unload_calls = 0
+        self.unload_error: Exception | None = None
+        self.unloaded = threading.Event()
+        self.release_calls = 0
+        self.release_error: Exception | None = None
 
     def list_voices(self) -> list[dict[str, str]]:
         return [
@@ -161,8 +170,34 @@ class FakeSynthesizer:
         ]
 
     def synthesize(self, text: str, voice_id: str) -> bytes:
+        self.loaded = True
         self.calls.append((text, voice_id))
         return b"RIFF-test-wave"
+
+    def unload(self) -> None:
+        self.unload_calls += 1
+        if self.unload_error is not None:
+            raise self.unload_error
+        self.loaded = False
+        self.unloaded.set()
+
+    def release_unused_memory(self) -> None:
+        self.release_calls += 1
+        if self.release_error is not None:
+            raise self.release_error
+
+
+class FailingSynthesizer(FakeSynthesizer):
+    def synthesize(self, text: str, voice_id: str) -> bytes:
+        raise RuntimeError("model exploded")
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
 
 
 class BlockingSynthesizer(FakeSynthesizer):
@@ -176,6 +211,29 @@ class BlockingSynthesizer(FakeSynthesizer):
         if not self.release.wait(timeout=5):
             raise TimeoutError("test did not release synthesizer")
         return super().synthesize(text, language)
+
+
+def wait_for_handler(test: unittest.TestCase, server) -> None:
+    """Wait until the request handler is done with its bookkeeping.
+
+    The handler releases the synthesis lock last, after mark_used() and the
+    failure cleanup, while a client can read a 500 before any of that ran.
+    """
+    test.assertTrue(server.synthesis_lock.acquire(timeout=5))
+    server.synthesis_lock.release()
+
+
+class BlockingUnloadSynthesizer(FakeSynthesizer):
+    def __init__(self) -> None:
+        super().__init__()
+        self.unload_started = threading.Event()
+        self.release_unload = threading.Event()
+
+    def unload(self) -> None:
+        self.unload_started.set()
+        if not self.release_unload.wait(timeout=5):
+            raise TimeoutError("test did not release the unload")
+        super().unload()
 
 
 class TextPreprocessTest(unittest.TestCase):
@@ -629,7 +687,19 @@ class SynthesizerTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.module = load_module("qwen3_tts_synthesizer_test", SERVER_PATH)
 
-    def build_synthesizer(self, catalog, prompt_cache_size: int = 1):
+    def build_synthesizer(
+        self,
+        catalog,
+        prompt_cache_size: int = 1,
+        *,
+        device: str = "mps",
+        load: bool = True,
+    ):
+        """Build a synthesizer whose torch and qwen_tts stubs stay importable.
+
+        The model loads lazily, so the stubs must outlive construction; with
+        ``load`` the model is loaded up front like the first request would.
+        """
         fake_model = mock.Mock()
         fake_model.get_supported_languages.return_value = ["Japanese"]
         fake_model.create_voice_clone_prompt.side_effect = lambda **kwargs: kwargs[
@@ -642,25 +712,365 @@ class SynthesizerTest(unittest.TestCase):
         torch.float16 = object()
         torch.float32 = object()
         torch.manual_seed = mock.Mock()
+        torch.mps = types.SimpleNamespace(empty_cache=mock.Mock())
+        torch.cuda = types.SimpleNamespace(empty_cache=mock.Mock())
         qwen_tts = types.ModuleType("qwen_tts")
         qwen_tts.Qwen3TTSModel = model_class
+        self.torch_stub = torch
 
-        with mock.patch.dict(
-            sys.modules, {"torch": torch, "qwen_tts": qwen_tts}
-        ), mock.patch.object(
-            self.module,
-            "resolve_model_snapshot",
-            return_value=Path("/tmp/model"),
+        for patcher in (
+            mock.patch.dict(sys.modules, {"torch": torch, "qwen_tts": qwen_tts}),
+            mock.patch.object(
+                self.module,
+                "resolve_model_snapshot",
+                return_value=Path("/tmp/model"),
+            ),
         ):
-            synthesizer = self.module.QwenSynthesizer(
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        synthesizer = self.module.QwenSynthesizer(
+            catalog=catalog,
+            release_id="release",
+            device=device,
+            dtype_name="bfloat16",
+            prompt_cache_size=prompt_cache_size,
+        )
+        self.addCleanup(synthesizer.close)
+        if load:
+            synthesizer.load()
+        return synthesizer, model_class, fake_model
+
+    def load_single_voice_catalog(self, root: Path):
+        manifest_path = write_voice_manifest(root / "lethe", "lethe")
+        return self.module.load_voice_catalog(
+            write_voice_catalog(root / "catalog.json", [manifest_path])
+        )
+
+    def stub_audio(self, fake_model):
+        """Stub the audio libraries a single-chunk synthesize imports."""
+        numpy = types.ModuleType("numpy")
+        numpy.asarray = lambda segment: segment
+        soundfile = types.ModuleType("soundfile")
+        soundfile.write = lambda output, audio, rate, **_: output.write(b"RIFF")
+        patcher = mock.patch.dict(
+            sys.modules, {"numpy": numpy, "soundfile": soundfile}
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        fake_model.generate_voice_clone.return_value = ([[0.0] * 4], 24000)
+
+    def test_construction_loads_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+
+            synthesizer, model_class, _ = self.build_synthesizer(
+                catalog, load=False
+            )
+
+            model_class.from_pretrained.assert_not_called()
+            self.assertFalse(synthesizer.loaded)
+            self.assertEqual(synthesizer.list_voices()[0]["id"], "lethe")
+
+    def test_construction_does_not_import_torch_or_qwen_tts(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+
+            with mock.patch.dict(sys.modules, {"torch": None, "qwen_tts": None}):
+                synthesizer = self.module.QwenSynthesizer(
+                    catalog=catalog,
+                    release_id="release",
+                    device="mps",
+                    dtype_name="bfloat16",
+                    prompt_cache_size=1,
+                )
+            self.addCleanup(synthesizer.close)
+
+            self.assertFalse(synthesizer.loaded)
+
+    def test_construction_rejects_bad_dtype_and_cache_size(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            options = dict(
                 catalog=catalog,
                 release_id="release",
                 device="mps",
                 dtype_name="bfloat16",
-                prompt_cache_size=prompt_cache_size,
+                prompt_cache_size=1,
             )
-        self.addCleanup(synthesizer.close)
-        return synthesizer, model_class, fake_model
+
+            with self.assertRaisesRegex(ValueError, "dtype"):
+                self.module.QwenSynthesizer(**{**options, "dtype_name": "int8"})
+            with self.assertRaisesRegex(ValueError, "prompt cache size"):
+                self.module.QwenSynthesizer(**{**options, "prompt_cache_size": 0})
+
+    def test_first_synthesize_loads_once_and_later_ones_reuse_the_model(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, model_class, fake_model = self.build_synthesizer(
+                catalog, load=False
+            )
+            self.stub_audio(fake_model)
+
+            synthesizer.synthesize("一つ目。", "lethe")
+
+            self.assertTrue(synthesizer.loaded)
+            model_class.from_pretrained.assert_called_once()
+            synthesizer.synthesize("二つ目。", "lethe")
+            model_class.from_pretrained.assert_called_once()
+
+    def test_load_is_idempotent(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, model_class, _ = self.build_synthesizer(catalog)
+
+            synthesizer.load()
+
+            model_class.from_pretrained.assert_called_once()
+
+    def test_unload_drops_model_and_prompts_and_keeps_approved_references(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, model_class, fake_model = self.build_synthesizer(
+                catalog, load=False
+            )
+            self.stub_audio(fake_model)
+            synthesizer.synthesize("一つ目。", "lethe")
+            self.assertEqual(list(synthesizer._voice_prompts), ["lethe"])
+
+            synthesizer.unload()
+
+            self.assertFalse(synthesizer.loaded)
+            self.assertEqual(len(synthesizer._voice_prompts), 0)
+            self.torch_stub.mps.empty_cache.assert_called_once_with()
+            self.torch_stub.cuda.empty_cache.assert_not_called()
+
+            catalog.voices["lethe"].reference_audio.write_bytes(b"mutated")
+            synthesizer.synthesize("二つ目。", "lethe")
+
+            self.assertTrue(synthesizer.loaded)
+            self.assertEqual(model_class.from_pretrained.call_count, 2)
+            self.assertEqual(fake_model.create_voice_clone_prompt.call_count, 2)
+
+    def test_unload_releases_the_cuda_cache_for_a_cuda_device(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, _, _ = self.build_synthesizer(catalog, device="cuda:0")
+
+            synthesizer.unload()
+
+            self.torch_stub.cuda.empty_cache.assert_called_once_with()
+            self.torch_stub.mps.empty_cache.assert_not_called()
+
+    def test_unload_when_not_loaded_is_a_no_op(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, _, _ = self.build_synthesizer(catalog, load=False)
+
+            synthesizer.unload()
+
+            self.assertFalse(synthesizer.loaded)
+            self.torch_stub.mps.empty_cache.assert_not_called()
+
+    def test_language_check_failure_leaves_the_model_unloaded(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, _, fake_model = self.build_synthesizer(
+                catalog, load=False
+            )
+            fake_model.get_supported_languages.return_value = ["English"]
+
+            with self.assertRaisesRegex(
+                ValueError, "catalog contains unsupported model languages: Japanese"
+            ):
+                synthesizer.load()
+
+            self.assertFalse(synthesizer.loaded)
+            self.torch_stub.mps.empty_cache.assert_called_once_with()
+
+    def test_failed_load_leaves_the_cache_to_release_unused_memory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, model_class, _ = self.build_synthesizer(
+                catalog, load=False
+            )
+            model_class.from_pretrained.side_effect = RuntimeError("out of memory")
+
+            with self.assertRaisesRegex(RuntimeError, "out of memory"):
+                synthesizer.load()
+
+            self.assertFalse(synthesizer.loaded)
+            self.torch_stub.mps.empty_cache.assert_not_called()
+
+            synthesizer.release_unused_memory()
+
+            self.torch_stub.mps.empty_cache.assert_called_once_with()
+
+    def test_release_unused_memory_is_a_no_op_while_loaded(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, _, _ = self.build_synthesizer(catalog)
+
+            synthesizer.release_unused_memory()
+
+            self.assertTrue(synthesizer.loaded)
+            self.torch_stub.mps.empty_cache.assert_not_called()
+
+    def test_release_unused_memory_is_a_no_op_before_torch_was_imported(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, _, _ = self.build_synthesizer(catalog, load=False)
+
+            synthesizer.release_unused_memory()
+
+            self.torch_stub.mps.empty_cache.assert_not_called()
+
+    def test_failed_cold_load_releases_the_cache_after_the_request(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = self.load_single_voice_catalog(Path(directory))
+            synthesizer, model_class, fake_model = self.build_synthesizer(
+                catalog, load=False
+            )
+            self.stub_audio(fake_model)
+            model_class.from_pretrained.side_effect = RuntimeError("out of memory")
+            server = self.serve(synthesizer)
+
+            with self.assertRaises(urllib.error.HTTPError) as raised:
+                self.post_speech(server)
+            self.assertEqual(raised.exception.code, 500)
+            raised.exception.close()
+            wait_for_handler(self, server)
+
+            self.assertFalse(synthesizer.loaded)
+            self.torch_stub.mps.empty_cache.assert_called_once_with()
+
+    def serve(self, synthesizer, **options):
+        server = self.module.QwenHTTPServer(("127.0.0.1", 0), synthesizer, **options)
+        self.addCleanup(server.server_close)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+        return server
+
+    def post_speech(self, server) -> bytes:
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{server.server_port}/v1/audio/speech",
+            data=json.dumps({"input": "hello"}).encode(),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request) as response:
+            return response.read()
+
+    def drop_server_log_records(self) -> None:
+        """Keep the server's log records from outliving the request.
+
+        A handler that retains records (pytest's capture does) keeps each
+        record's traceback, and with it the frames of the failed load.
+        """
+        logger = self.module.logger
+        sink = logging.NullHandler()
+        patcher = mock.patch.object(logger, "propagate", False)
+        patcher.start()
+        logger.addHandler(sink)
+        self.addCleanup(logger.removeHandler, sink)
+        self.addCleanup(patcher.stop)
+
+    def stub_failing_load(self, model_class) -> dict[str, object]:
+        """Make from_pretrained allocate, then fail; the cache release notes
+        whether that allocation was already freed when it ran."""
+        seen: dict[str, object] = {"allocation": None, "freed_at_release": []}
+
+        class Allocation:
+            pass
+
+        def failing_load(*args, **kwargs):
+            allocation = Allocation()
+            seen["allocation"] = weakref.ref(allocation)
+            raise RuntimeError("out of memory")
+
+        model_class.from_pretrained.side_effect = failing_load
+        self.torch_stub.mps.empty_cache = lambda: seen["freed_at_release"].append(
+            seen["allocation"]() is None
+        )
+        return seen
+
+    def failing_load_server(self, **options):
+        catalog = self.load_single_voice_catalog(
+            Path(self.enterContext(tempfile.TemporaryDirectory()))
+        )
+        synthesizer, model_class, fake_model = self.build_synthesizer(
+            catalog, load=False
+        )
+        self.stub_audio(fake_model)
+        seen = self.stub_failing_load(model_class)
+        self.drop_server_log_records()
+        return synthesizer, self.serve(synthesizer, **options), seen
+
+    def test_failed_load_is_freed_before_the_cache_is_released(self) -> None:
+        _, server, seen = self.failing_load_server()
+
+        with self.assertRaises(urllib.error.HTTPError) as raised:
+            self.post_speech(server)
+        raised.exception.close()
+        wait_for_handler(self, server)
+
+        self.assertEqual(seen["freed_at_release"], [True])
+
+    def test_cache_is_released_after_the_load_failed_even_if_the_client_left(
+        self,
+    ) -> None:
+        clock = FakeClock()
+        synthesizer, server, seen = self.failing_load_server(clock=clock)
+        clock.now = 50.0
+        server.handle_error = lambda request, client_address: None
+
+        with mock.patch.object(
+            self.module.QwenRequestHandler,
+            "_send_json",
+            side_effect=BrokenPipeError("client went away"),
+        ) as send_json:
+            with self.assertRaises((OSError, http.client.HTTPException)):
+                self.post_speech(server)
+            wait_for_handler(self, server)
+
+        send_json.assert_called_once_with(
+            500, {"error": "synthesis failed: out of memory"}
+        )
+        self.assertEqual(seen["freed_at_release"], [True])
+        self.assertEqual(server._last_used, 50.0)
+        self.assertFalse(synthesizer.loaded)
+        self.assertTrue(server.synthesis_lock.acquire(blocking=False))
+        server.synthesis_lock.release()
+
+    def test_lock_is_released_and_use_marked_when_the_audio_cannot_be_sent(
+        self,
+    ) -> None:
+        clock = FakeClock()
+        catalog = self.load_single_voice_catalog(
+            Path(self.enterContext(tempfile.TemporaryDirectory()))
+        )
+        synthesizer, _, fake_model = self.build_synthesizer(catalog, load=False)
+        self.stub_audio(fake_model)
+        server = self.serve(synthesizer, clock=clock)
+        clock.now = 50.0
+        server.handle_error = lambda request, client_address: None
+
+        with mock.patch.object(
+            self.module.QwenRequestHandler,
+            "send_response",
+            side_effect=BrokenPipeError("client went away"),
+        ):
+            with self.assertRaises((OSError, http.client.HTTPException)):
+                self.post_speech(server)
+            wait_for_handler(self, server)
+
+        self.assertTrue(synthesizer.loaded)
+        self.assertEqual(server._last_used, 50.0)
+        self.assertTrue(server.synthesis_lock.acquire(blocking=False))
+        server.synthesis_lock.release()
 
     def test_model_is_shared_and_prompt_cache_is_bounded(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -911,14 +1321,30 @@ class LaunchctlScriptTest(unittest.TestCase):
             encoding="utf-8",
         )
         python3.chmod(0o755)
+        # The release interpreter answers `check-model` itself (the real one
+        # would need torch and the model): it logs the call and its environment
+        # and fails on request. The check runs under `env -i`, so the failure
+        # switch is a file under HOME, not a variable.
+        venv_python = fake_bin / "venv-python"
+        venv_python.write_text(
+            "#!/bin/sh\n"
+            "if [ \"${1:-}\" = \"--version\" ]; then echo \"Python 3.12.11\"; exit 0; fi\n"
+            "if [ \"${2:-}\" = check-model ]; then\n"
+            "  printf '%s\\n' \"HF_HOME=$HF_HOME $*\" >> \"$HOME/model-check.log\"\n"
+            "  env > \"$HOME/model-check.env\"\n"
+            "  if [ -e \"$HOME/fail-model-check\" ]; then echo \"fake load failure\" >&2; exit 1; fi\n"
+            "  exit 0\n"
+            "fi\n"
+            f"exec \"{sys.executable}\" \"$@\"\n",
+            encoding="utf-8",
+        )
+        venv_python.chmod(0o755)
         uv = fake_bin / "uv"
         uv.write_text(
             "#!/bin/sh\n"
             "if [ \"${1:-}\" = venv ]; then\n"
             "  mkdir -p \"$2/bin\"\n"
-            "  printf '%s\\n' '#!/bin/sh' > \"$2/bin/python\"\n"
-            "  printf '%s\\n' 'if [ \"${1:-}\" = \"--version\" ]; then echo \"Python 3.12.11\"; exit 0; fi' >> \"$2/bin/python\"\n"
-            f"  printf '%s\\n' 'exec \"{sys.executable}\" \"$@\"' >> \"$2/bin/python\"\n"
+            f"  printf '%s\\n' '#!/bin/sh' 'exec \"{venv_python}\" \"$@\"' > \"$2/bin/python\"\n"
             "  chmod +x \"$2/bin/python\"\n"
             "fi\n"
             "exit 0\n",
@@ -971,6 +1397,8 @@ class LaunchctlScriptTest(unittest.TestCase):
         env["PATH"] = f"{fake_bin}:/usr/bin:/bin:/usr/sbin:/sbin"
         env["QWEN3_TTS_STARTUP_ATTEMPTS"] = "1"
         env["QWEN3_TTS_STARTUP_SLEEP_SECONDS"] = "0"
+        env["QWEN3_TTS_MODEL_CHECK"] = "0"
+        env.pop("QWEN3_TTS_IDLE_UNLOAD_SECONDS", None)
         return home, env
 
     def seed_catalog(
@@ -1089,6 +1517,314 @@ class LaunchctlScriptTest(unittest.TestCase):
             health_call = (home / "curl.log").read_text(encoding="utf-8")
             self.assertIn("release_id=", health_call)
             self.assertIn("catalog_sha256=", health_call)
+
+    def installed_arguments(self, home: Path) -> list[str]:
+        plist = (
+            home / "Library" / "LaunchAgents"
+            / "local.hermes.qwen3-tts.engine.plist"
+        )
+        with plist.open("rb") as handle:
+            return plistlib.load(handle)["ProgramArguments"]
+
+    def test_rendered_plist_carries_device_dtype_and_idle_unload(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "123"
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = self.installed_arguments(home)
+            self.assertEqual(arguments[arguments.index("--device") + 1], "mps")
+            self.assertEqual(arguments[arguments.index("--dtype") + 1], "bfloat16")
+            self.assertEqual(
+                arguments[arguments.index("--idle-unload-seconds") + 1], "123"
+            )
+            self.assertFalse(any("__" in argument for argument in arguments))
+
+    def test_idle_unload_defaults_to_ten_minutes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = self.installed_arguments(home)
+            self.assertEqual(
+                arguments[arguments.index("--idle-unload-seconds") + 1], "600"
+            )
+
+    def idle_seconds(self, home: Path) -> str:
+        arguments = self.installed_arguments(home)
+        return arguments[arguments.index("--idle-unload-seconds") + 1]
+
+    def test_idle_unload_without_installed_plist_reports_the_default(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "600")
+            self.assertIn("idle unload: 600s (default)", result.stdout)
+
+    def test_catalog_change_keeps_the_installed_idle_unload_seconds(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            lethe = write_voice_manifest(root / "lethe", "lethe")
+            echo = write_voice_manifest(root / "echo", "echo")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "0"
+            first = self.run_action(
+                env, "install", "--voice-manifest", str(lethe)
+            )
+            env.pop("QWEN3_TTS_IDLE_UNLOAD_SECONDS")
+
+            second = self.run_action(
+                env, "register", "--voice-manifest", str(echo)
+            )
+            third = self.run_action(env, "unregister", "--voice", "echo")
+
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertIn("idle unload: 0s (override)", first.stdout)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertEqual(self.idle_seconds(home), "0")
+            self.assertIn("idle unload: 0s (installed plist)", second.stdout)
+            self.assertEqual(third.returncode, 0, third.stderr)
+            self.assertIn("idle unload: 0s (installed plist)", third.stdout)
+
+    def test_empty_override_counts_as_unset(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            lethe = write_voice_manifest(root / "lethe", "lethe")
+            echo = write_voice_manifest(root / "echo", "echo")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "90"
+            self.run_action(env, "install", "--voice-manifest", str(lethe))
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = ""
+
+            result = self.run_action(
+                env, "register", "--voice-manifest", str(echo)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "90")
+
+    def test_explicit_override_replaces_the_installed_idle_unload_seconds(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            lethe = write_voice_manifest(root / "lethe", "lethe")
+            echo = write_voice_manifest(root / "echo", "echo")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "0"
+            self.run_action(env, "install", "--voice-manifest", str(lethe))
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "45"
+
+            result = self.run_action(
+                env, "register", "--voice-manifest", str(echo)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "45")
+            self.assertIn("idle unload: 45s (override)", result.stdout)
+
+    def write_plist_arguments(self, path: Path, arguments: list[str]) -> None:
+        with path.open("wb") as handle:
+            plistlib.dump({"ProgramArguments": arguments}, handle)
+
+    def test_installed_plist_without_the_argument_falls_back_to_the_default(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            plist = (
+                home / "Library" / "LaunchAgents"
+                / "local.hermes.qwen3-tts.engine.plist"
+            )
+            self.write_plist_arguments(plist, ["python", "--idle-unload-seconds"])
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "600")
+            self.assertIn("idle unload: 600s (default)", result.stdout)
+
+    def test_invalid_installed_idle_unload_seconds_warns_and_uses_the_default(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            plist = (
+                home / "Library" / "LaunchAgents"
+                / "local.hermes.qwen3-tts.engine.plist"
+            )
+            self.write_plist_arguments(
+                plist, ["python", "--idle-unload-seconds", "soon"]
+            )
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "600")
+            self.assertIn("installed idle unload seconds", result.stderr)
+            self.assertIn("idle unload: 600s (default)", result.stdout)
+
+    def test_idle_unload_seconds_are_read_from_the_legacy_plist(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            legacy, _, _ = self.seed_legacy_plist(home)
+            self.write_plist_arguments(
+                legacy, ["python", "serve", "--idle-unload-seconds", "77"]
+            )
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "77")
+            self.assertIn("idle unload: 77s (installed plist)", result.stdout)
+
+    def test_invalid_idle_unload_seconds_is_refused(self) -> None:
+        for bad in ("abc", "-5", "1.5"):
+            with self.subTest(value=bad), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                home, env = self.make_home(root)
+                old_manifest = write_voice_manifest(root / "old", "old-voice")
+                new_manifest = write_voice_manifest(root / "new", "new-voice")
+                catalog = self.seed_catalog(home, [old_manifest], "old-voice")
+                original_catalog = catalog.read_bytes()
+                env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = bad
+
+                result = self.run_action(
+                    env, "install", "--voice-manifest", str(new_manifest)
+                )
+
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("QWEN3_TTS_IDLE_UNLOAD_SECONDS", result.stderr)
+                self.assertEqual(catalog.read_bytes(), original_catalog)
+                self.assertFalse((home / "launchctl.log").exists())
+
+    def test_model_check_runs_with_service_settings_before_the_swap(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_MODEL_CHECK"] = "1"
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            runtime = home / ".hermes" / "local" / "qwen3-tts"
+            checks = (home / "model-check.log").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(checks), 1)
+            self.assertIn(f"HF_HOME={runtime / 'cache'} ", checks[0])
+            self.assertIn("check-model --voice-catalog ", checks[0])
+            self.assertIn("--device mps --dtype bfloat16", checks[0])
+
+    def test_model_check_sees_the_service_environment_not_the_callers(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_MODEL_CHECK"] = "1"
+            env["HF_HUB_CACHE"] = str(root / "caller-hub-cache")
+            env["HF_HUB_OFFLINE"] = "1"
+            env["CALLER_ONLY_VARIABLE"] = "leaks"
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            seen = dict(
+                line.split("=", 1)
+                for line in (home / "model-check.env")
+                .read_text(encoding="utf-8")
+                .splitlines()
+                if "=" in line
+            )
+            for leaked in ("HF_HUB_CACHE", "HF_HUB_OFFLINE", "CALLER_ONLY_VARIABLE"):
+                self.assertNotIn(leaked, seen)
+            runtime = home / ".hermes" / "local" / "qwen3-tts"
+            with PLIST_PATH.open("rb") as handle:
+                service_environment = plistlib.load(handle)["EnvironmentVariables"]
+            for name, value in service_environment.items():
+                self.assertEqual(
+                    seen[name], value.replace("__HF_HOME__", str(runtime / "cache"))
+                )
+            self.assertEqual(seen["HOME"], str(home))
+
+    def test_model_check_failure_leaves_catalog_plist_and_job_untouched(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            old_manifest = write_voice_manifest(root / "old", "old-voice")
+            new_manifest = write_voice_manifest(root / "new", "new-voice")
+            catalog = self.seed_catalog(home, [old_manifest], "old-voice")
+            original_catalog = catalog.read_bytes()
+            old_plist = home / "Library" / "LaunchAgents" / "local.hermes.qwen3-tts.engine.plist"
+            old_plist.write_text("old plist", encoding="utf-8")
+            env["QWEN3_TTS_MODEL_CHECK"] = "1"
+            (home / "fail-model-check").touch()
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(new_manifest)
+            )
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(
+                "model check failed; the catalog and service were not changed",
+                result.stderr,
+            )
+            self.assertEqual(catalog.read_bytes(), original_catalog)
+            self.assertEqual(old_plist.read_text(encoding="utf-8"), "old plist")
+            self.assertFalse((home / "launchctl.log").exists())
+            self.assertFalse((home / "curl.log").exists())
+            self.assertEqual(
+                sorted(path.name for path in catalog.parent.glob(".*")), []
+            )
+
+    def test_model_check_can_be_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_MODEL_CHECK"] = "0"
+            (home / "fail-model-check").touch()
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((home / "model-check.log").exists())
 
     def test_successful_install_prunes_inactive_releases(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -1601,6 +2337,501 @@ class ServerTest(unittest.TestCase):
         self.synthesizer.release.set()
         first.join(timeout=2)
         self.assertEqual(first_result, [b"RIFF-test-wave"])
+
+
+class IdleUnloadServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.module = load_module("qwen3_tts_idle_unload_test", SERVER_PATH)
+
+    def start_server(
+        self,
+        synthesizer: FakeSynthesizer,
+        *,
+        idle_unload_seconds: float = 5.0,
+        clock: FakeClock | None = None,
+        serve: bool = True,
+    ):
+        server = self.module.QwenHTTPServer(
+            ("127.0.0.1", 0),
+            synthesizer,
+            idle_unload_seconds=idle_unload_seconds,
+            **({"clock": clock} if clock is not None else {}),
+        )
+        self.addCleanup(server.server_close)
+        if serve:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            self.addCleanup(thread.join, 2)
+            self.addCleanup(server.shutdown)
+        return server
+
+    def get_json(self, server, path: str) -> dict:
+        url = f"http://127.0.0.1:{server.server_port}{path}"
+        with urllib.request.urlopen(url) as response:
+            return json.loads(response.read())
+
+    def post_speech(self, server, text: str = "hello") -> bytes:
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{server.server_port}/v1/audio/speech",
+            data=json.dumps({"input": text}).encode(),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request) as response:
+            return response.read()
+
+    def test_health_reports_loaded_state_and_idle_setting(self) -> None:
+        synthesizer = FakeSynthesizer()
+        server = self.start_server(synthesizer, idle_unload_seconds=42.0)
+
+        before = self.get_json(server, "/health")
+        self.post_speech(server)
+        after = self.get_json(server, "/health")
+
+        self.assertIs(before["loaded"], False)
+        self.assertIs(after["loaded"], True)
+        self.assertEqual(before["idle_unload_seconds"], 42.0)
+        self.assertEqual(before["voice_count"], 2)
+
+    def test_health_and_voices_do_not_load_the_model(self) -> None:
+        synthesizer = FakeSynthesizer()
+        server = self.start_server(synthesizer)
+
+        self.get_json(server, "/health")
+        self.get_json(server, "/v1/audio/voices")
+
+        self.assertFalse(synthesizer.loaded)
+        self.assertEqual(synthesizer.calls, [])
+
+    def test_unload_if_idle_waits_for_the_idle_time(self) -> None:
+        clock = FakeClock()
+        synthesizer = FakeSynthesizer()
+        server = self.start_server(synthesizer, clock=clock, serve=False)
+        synthesizer.loaded = True
+
+        clock.now = 4.9
+        self.assertFalse(server.unload_if_idle())
+        self.assertTrue(synthesizer.loaded)
+
+        clock.now = 5.0
+        self.assertTrue(server.unload_if_idle())
+        self.assertFalse(synthesizer.loaded)
+        self.assertEqual(synthesizer.unload_calls, 1)
+
+    def test_unload_if_idle_is_false_when_nothing_is_loaded(self) -> None:
+        clock = FakeClock()
+        synthesizer = FakeSynthesizer()
+        server = self.start_server(synthesizer, clock=clock, serve=False)
+
+        clock.now = 100.0
+
+        self.assertFalse(server.unload_if_idle())
+        self.assertEqual(synthesizer.unload_calls, 0)
+
+    def test_unload_if_idle_is_disabled_by_zero_seconds(self) -> None:
+        clock = FakeClock()
+        synthesizer = FakeSynthesizer()
+        server = self.start_server(
+            synthesizer, idle_unload_seconds=0.0, clock=clock, serve=False
+        )
+        synthesizer.loaded = True
+
+        clock.now = 10_000.0
+
+        self.assertFalse(server.unload_if_idle())
+        self.assertTrue(synthesizer.loaded)
+
+    def test_unload_if_idle_skips_while_the_synthesis_lock_is_held(self) -> None:
+        clock = FakeClock()
+        synthesizer = FakeSynthesizer()
+        server = self.start_server(synthesizer, clock=clock, serve=False)
+        synthesizer.loaded = True
+        clock.now = 100.0
+
+        self.assertTrue(server.synthesis_lock.acquire(blocking=False))
+        try:
+            self.assertFalse(server.unload_if_idle())
+        finally:
+            server.synthesis_lock.release()
+
+        self.assertEqual(synthesizer.unload_calls, 0)
+        self.assertTrue(server.unload_if_idle())
+
+    def test_unload_failure_is_contained_and_releases_the_lock(self) -> None:
+        clock = FakeClock()
+        synthesizer = FakeSynthesizer()
+        synthesizer.unload_error = RuntimeError("device went away")
+        server = self.start_server(synthesizer, clock=clock, serve=False)
+        synthesizer.loaded = True
+        clock.now = 100.0
+
+        with self.assertLogs("qwen3-tts-server", level="ERROR"):
+            self.assertFalse(server.unload_if_idle())
+
+        self.assertTrue(server.synthesis_lock.acquire(blocking=False))
+        server.synthesis_lock.release()
+
+    def test_idle_time_counts_from_the_end_of_a_failed_synthesis(self) -> None:
+        clock = FakeClock()
+        synthesizer = FailingSynthesizer()
+        server = self.start_server(synthesizer, clock=clock)
+        synthesizer.loaded = True
+        clock.now = 100.0
+
+        with self.assertRaises(urllib.error.HTTPError) as raised:
+            self.post_speech(server)
+        self.assertEqual(raised.exception.code, 500)
+        raised.exception.close()
+        wait_for_handler(self, server)
+
+        clock.now = 104.0
+        self.assertFalse(server.unload_if_idle())
+        clock.now = 105.0
+        self.assertTrue(server.unload_if_idle())
+
+    def test_failed_synthesis_releases_unused_memory_and_success_does_not(
+        self,
+    ) -> None:
+        failing = FailingSynthesizer()
+        failing_server = self.start_server(failing)
+        succeeding = FakeSynthesizer()
+        succeeding_server = self.start_server(succeeding)
+
+        self.post_speech(succeeding_server)
+        wait_for_handler(self, succeeding_server)
+        with self.assertRaises(urllib.error.HTTPError) as raised:
+            self.post_speech(failing_server)
+        raised.exception.close()
+        wait_for_handler(self, failing_server)
+
+        self.assertEqual(succeeding.release_calls, 0)
+        self.assertEqual(failing.release_calls, 1)
+
+    def test_failing_memory_release_does_not_replace_the_error_response(self) -> None:
+        clock = FakeClock()
+        synthesizer = FailingSynthesizer()
+        synthesizer.release_error = RuntimeError("cache gone")
+        server = self.start_server(synthesizer, clock=clock)
+        synthesizer.loaded = True
+        clock.now = 100.0
+
+        with self.assertLogs("qwen3-tts-server", level="ERROR"):
+            with self.assertRaises(urllib.error.HTTPError) as raised:
+                self.post_speech(server)
+            body = json.loads(raised.exception.read())
+            raised.exception.close()
+            wait_for_handler(self, server)
+
+        self.assertEqual(raised.exception.code, 500)
+        self.assertEqual(body, {"error": "synthesis failed: model exploded"})
+        self.assertEqual(synthesizer.release_calls, 1)
+        clock.now = 105.0
+        self.assertTrue(server.unload_if_idle())
+
+    def test_begin_synthesis_refuses_only_while_a_synthesis_holds_the_lock(
+        self,
+    ) -> None:
+        server = self.start_server(FakeSynthesizer(), serve=False)
+
+        self.assertTrue(server.begin_synthesis())
+        self.assertFalse(server.begin_synthesis())
+        server.synthesis_lock.release()
+
+        self.assertTrue(server.begin_synthesis())
+        server.synthesis_lock.release()
+
+    def test_request_during_an_idle_unload_waits_for_it_and_loads_again(self) -> None:
+        clock = FakeClock()
+        synthesizer = BlockingUnloadSynthesizer()
+        server = self.start_server(synthesizer, clock=clock)
+        synthesizer.loaded = True
+        clock.now = 100.0
+        reached_begin = threading.Event()
+        begin_synthesis = server.begin_synthesis
+
+        def announce_begin() -> bool:
+            reached_begin.set()
+            return begin_synthesis()
+
+        unloads: list[bool] = []
+        unloader = threading.Thread(
+            target=lambda: unloads.append(server.unload_if_idle()), daemon=True
+        )
+        unloader.start()
+        self.assertTrue(synthesizer.unload_started.wait(timeout=5))
+
+        outcome: list[object] = []
+
+        def request() -> None:
+            try:
+                outcome.append(self.post_speech(server))
+            except urllib.error.HTTPError as error:
+                outcome.append(error.code)
+                error.close()
+
+        with mock.patch.object(server, "begin_synthesis", announce_begin):
+            requester = threading.Thread(target=request, daemon=True)
+            requester.start()
+            self.assertTrue(reached_begin.wait(timeout=5))
+            requester.join(timeout=0.3)
+            self.assertTrue(requester.is_alive())
+            self.assertEqual(outcome, [])
+            self.assertEqual(synthesizer.calls, [])
+
+            synthesizer.release_unload.set()
+            unloader.join(timeout=5)
+            requester.join(timeout=5)
+
+        self.assertFalse(requester.is_alive())
+        self.assertEqual(unloads, [True])
+        self.assertEqual(outcome, [b"RIFF-test-wave"])
+        self.assertEqual(synthesizer.calls, [("hello", "lethe")])
+        self.assertTrue(synthesizer.loaded)
+
+    def test_request_during_a_synthesis_is_still_refused_at_once(self) -> None:
+        clock = FakeClock()
+        synthesizer = BlockingSynthesizer()
+        server = self.start_server(synthesizer, clock=clock)
+        first = threading.Thread(
+            target=lambda: self.post_speech(server, "first"), daemon=True
+        )
+        first.start()
+        self.assertTrue(synthesizer.started.wait(timeout=5))
+
+        started = time.monotonic()
+        with self.assertRaises(urllib.error.HTTPError) as raised:
+            self.post_speech(server, "second")
+        elapsed = time.monotonic() - started
+
+        self.assertEqual(raised.exception.code, 503)
+        self.assertEqual(
+            json.loads(raised.exception.read()), {"error": "synthesizer is busy"}
+        )
+        raised.exception.close()
+        self.assertLess(elapsed, 1.0)
+        synthesizer.release.set()
+        first.join(timeout=5)
+
+    def test_speech_after_an_idle_unload_loads_again(self) -> None:
+        clock = FakeClock()
+        synthesizer = FakeSynthesizer()
+        server = self.start_server(synthesizer, clock=clock)
+        self.post_speech(server, "first")
+        self.assertTrue(synthesizer.loaded)
+
+        clock.now = 60.0
+        self.assertTrue(server.unload_if_idle())
+        self.assertFalse(synthesizer.loaded)
+
+        self.assertEqual(self.post_speech(server, "second"), b"RIFF-test-wave")
+        self.assertTrue(synthesizer.loaded)
+        self.assertEqual(
+            synthesizer.calls, [("first", "lethe"), ("second", "lethe")]
+        )
+
+    def test_idle_watch_is_not_started_when_disabled(self) -> None:
+        server = self.start_server(
+            FakeSynthesizer(), idle_unload_seconds=0.0, serve=False
+        )
+
+        self.assertIsNone(server.start_idle_watch())
+
+    def test_idle_watch_unloads_and_server_close_stops_it(self) -> None:
+        synthesizer = FakeSynthesizer()
+        server = self.module.QwenHTTPServer(
+            ("127.0.0.1", 0), synthesizer, idle_unload_seconds=0.01
+        )
+        self.addCleanup(server.server_close)
+        synthesizer.loaded = True
+
+        watcher = server.start_idle_watch()
+
+        self.assertIsNotNone(watcher)
+        self.assertTrue(watcher.daemon)
+        self.assertTrue(synthesizer.unloaded.wait(timeout=5))
+        server.server_close()
+        watcher.join(timeout=5)
+        self.assertFalse(watcher.is_alive())
+
+
+class CommandLineTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.module = load_module("qwen3_tts_cli_test", SERVER_PATH)
+
+    def make_catalog_path(self) -> Path:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        manifest = write_voice_manifest(root / "lethe", "lethe")
+        return write_voice_catalog(root / "catalog.json", [manifest])
+
+    def stub_model_runtime(self):
+        fake_model = mock.Mock()
+        fake_model.get_supported_languages.return_value = ["Japanese"]
+        model_class = mock.Mock()
+        model_class.from_pretrained.return_value = fake_model
+        torch = types.ModuleType("torch")
+        torch.bfloat16 = object()
+        torch.float16 = object()
+        torch.float32 = object()
+        torch.mps = types.SimpleNamespace(empty_cache=mock.Mock())
+        qwen_tts = types.ModuleType("qwen_tts")
+        qwen_tts.Qwen3TTSModel = model_class
+        for patcher in (
+            mock.patch.dict(sys.modules, {"torch": torch, "qwen_tts": qwen_tts}),
+            mock.patch.object(
+                self.module,
+                "resolve_model_snapshot",
+                return_value=Path("/tmp/model"),
+            ),
+            mock.patch.object(self.module.logging, "basicConfig"),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return model_class
+
+    def run_main(self, *arguments: str) -> str:
+        output = io.StringIO()
+        with mock.patch.object(
+            sys, "argv", ["qwen3_tts_server.py", *arguments]
+        ), mock.patch("sys.stdout", output):
+            self.module.main()
+        return output.getvalue()
+
+    def test_check_model_prints_ok_without_binding_a_port(self) -> None:
+        catalog_path = self.make_catalog_path()
+        model_class = self.stub_model_runtime()
+
+        with mock.patch.object(self.module, "QwenHTTPServer") as http_server:
+            output = self.run_main(
+                "check-model", "--voice-catalog", str(catalog_path)
+            )
+
+        self.assertEqual(
+            json.loads(output),
+            {
+                "status": "ok",
+                "model": "test-model-Base",
+                "revision": "a" * 40,
+                "voice_count": 1,
+            },
+        )
+        model_class.from_pretrained.assert_called_once()
+        http_server.assert_not_called()
+
+    def test_check_model_fails_with_a_message_and_still_closes(self) -> None:
+        catalog_path = self.make_catalog_path()
+        model_class = self.stub_model_runtime()
+        model_class.from_pretrained.side_effect = RuntimeError("weights missing")
+        close = self.module.QwenSynthesizer.close
+
+        with mock.patch.object(
+            self.module.QwenSynthesizer, "close", autospec=True, side_effect=close
+        ) as spy:
+            with self.assertRaises(SystemExit) as raised:
+                self.run_main("check-model", "--voice-catalog", str(catalog_path))
+
+        self.assertEqual(
+            raised.exception.code, "model check failed: weights missing"
+        )
+        spy.assert_called_once()
+
+    def test_check_model_reports_a_missing_runtime(self) -> None:
+        catalog_path = self.make_catalog_path()
+
+        with mock.patch.dict(sys.modules, {"torch": None, "qwen_tts": None}):
+            with self.assertRaises(SystemExit) as raised:
+                self.run_main("check-model", "--voice-catalog", str(catalog_path))
+
+        self.assertTrue(str(raised.exception.code).startswith("model check failed"))
+
+    def test_check_model_rejects_an_invalid_catalog(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "catalog.json"
+
+            with self.assertRaises(SystemExit) as raised:
+                self.run_main("check-model", "--voice-catalog", str(missing))
+
+        self.assertIn("cannot read voice catalog", str(raised.exception.code))
+
+    def test_serve_rejects_negative_idle_unload_seconds(self) -> None:
+        catalog_path = self.make_catalog_path()
+
+        with mock.patch.object(
+            self.module, "QwenHTTPServer"
+        ) as http_server, mock.patch.object(
+            self.module, "QwenSynthesizer"
+        ) as synthesizer:
+            with self.assertRaises(SystemExit) as raised:
+                self.run_main(
+                    "serve",
+                    "--voice-catalog", str(catalog_path),
+                    "--release-id", "release",
+                    "--idle-unload-seconds=-1",
+                )
+
+        self.assertEqual(
+            raised.exception.code, "idle unload seconds must not be negative"
+        )
+        http_server.assert_not_called()
+        synthesizer.assert_not_called()
+
+    def test_serve_rejects_non_finite_idle_unload_seconds(self) -> None:
+        catalog_path = self.make_catalog_path()
+
+        for value in ("nan", "inf", "-inf"):
+            with self.subTest(value=value), mock.patch.object(
+                self.module, "QwenHTTPServer"
+            ) as http_server, mock.patch.object(
+                self.module, "QwenSynthesizer"
+            ) as synthesizer:
+                with self.assertRaises(SystemExit) as raised:
+                    self.run_main(
+                        "serve",
+                        "--voice-catalog", str(catalog_path),
+                        "--release-id", "release",
+                        f"--idle-unload-seconds={value}",
+                    )
+
+                self.assertEqual(
+                    raised.exception.code,
+                    "idle unload seconds must be a finite number",
+                )
+                http_server.assert_not_called()
+                synthesizer.assert_not_called()
+
+    def test_serve_starts_the_idle_watch_and_loads_no_model(self) -> None:
+        catalog_path = self.make_catalog_path()
+
+        with mock.patch.object(
+            self.module, "QwenHTTPServer"
+        ) as http_server, mock.patch.object(
+            self.module.logging, "basicConfig"
+        ), mock.patch.dict(sys.modules, {"torch": None, "qwen_tts": None}):
+            self.run_main(
+                "serve",
+                "--port", "0",
+                "--voice-catalog", str(catalog_path),
+                "--release-id", "release",
+                "--idle-unload-seconds", "30",
+            )
+
+        server = http_server.return_value
+        self.assertEqual(
+            http_server.call_args.kwargs, {"idle_unload_seconds": 30.0}
+        )
+        server.start_idle_watch.assert_called_once_with()
+        server.serve_forever.assert_called_once_with()
+        server.server_close.assert_called_once_with()
+
+    def test_serve_defaults_to_ten_minutes_idle_unload(self) -> None:
+        args = self.module.build_parser().parse_args(
+            ["serve", "--voice-catalog", "catalog.json", "--release-id", "r"]
+        )
+
+        self.assertEqual(args.idle_unload_seconds, 600.0)
 
 
 class FakeResponse:

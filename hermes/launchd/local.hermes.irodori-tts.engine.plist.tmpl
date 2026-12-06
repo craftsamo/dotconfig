@@ -10,12 +10,14 @@
   <array>
     <string>__HOME__/.config/hermes/launchd/bin/hermes-irodori-tts-engine</string>
     <string>__PYTHON__</string>
-    <string>-m</string>
-    <string>irodori_openai_tts</string>
+    <string>__HOME__/.config/hermes/engines/irodori-tts/idle_server.py</string>
+    <string>serve</string>
     <string>--host</string>
     <string>127.0.0.1</string>
     <string>--port</string>
     <string>__PORT__</string>
+    <string>--idle-unload-seconds</string>
+    <string>__IDLE_UNLOAD_SECONDS__</string>
   </array>
 
   <!-- The server reads its settings from .env in the working directory. -->
