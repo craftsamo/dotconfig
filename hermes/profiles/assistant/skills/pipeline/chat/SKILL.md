@@ -77,15 +77,9 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
 
 ## Accounts and services
 
-Each of the user's accounts and services is reached only through its own
-tools: never the terminal, the service's command line or the service in the
-browser, except by a route `account-operations` names. A write waits for the
-user's answer on its card, or on the `clarify` that the route's skill names;
-the only writes with neither are those a plugin skill names (for example a
-transfer to one of the user's own Hermes wallets, or a Hyperliquid order
-inside a mandate).
-
-No service has a reference of its own here. The kernel's
+The kernel's `<Accounts>` says how the accounts are reached and what a write
+waits for, here as in every mode. No service has a reference of its own
+here. The kernel's
 `skill_view(name="account-operations")` covers them all, with the plugin
 skill for the work loaded first; the skill index lists each by its work
 (`google-tools:<toolset>`, such as `google-tools:sheets` before any sheet

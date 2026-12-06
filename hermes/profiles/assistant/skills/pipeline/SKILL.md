@@ -232,7 +232,13 @@ status, everything under `.agent/` is a draft, canon is only a Group's
 
 The user's accounts and services (mail, sheets and files, video channels,
 messaging, publishing, repositories, wallets, payments, cloud) are reached only
-through their own tools, and a write waits for the user's answer on its card.
+through their own tools: never the terminal, the service's command line or the
+service in the browser, except by a route `account-operations` names. A write
+through a service's tool follows the card rule its plugin skill describes,
+standing answers and the card-free writes it names included (for example a
+transfer to one of the user's own Hermes wallets, or a Hyperliquid order
+inside a mandate). A write on a route `account-operations` opens beside the
+tools follows that route's own consent rule.
 Before the first such call, in any mode, load
 `skill_view(name="account-operations")` unless its full body is in the current
 context (its file is `${HERMES_SKILL_DIR}/../technic/account-operations/SKILL.md`):
