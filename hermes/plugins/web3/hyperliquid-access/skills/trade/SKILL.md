@@ -24,7 +24,9 @@ first. This skill owns the two trade actions of the `hyperliquid` tool:
   read suggests it; an idea of yours is a proposal to the user, not a quote.
   A strategy the user put in force is that request for exactly the quotes
   its gate lists (`hyperliquid-access:run-strategy`), and nothing
-  more.
+  more. When the user keeps asking for the same kind of trade, offer a rule
+  strategy; load `hyperliquid-access:configure-strategy` only if they ask to
+  set one up.
 - **Name the network.** Testnet and mainnet are separate venues; mainnet is
   real money. When the user has not said which, ask. Say which one in every
   reply about a trade.

@@ -20,7 +20,7 @@ of our own: [decision](decisions/github-tools-plugin.md). Common rules:
 | Settings (toolsets, card language)                                                     | `plugins.entries.github-tools.settings` in the Assistant's config                                                         | Assistant |
 | How the tools are used                                                                 | the package's skills, `github-tools:<name>`: one per toolset, and `planning`                                              | Assistant |
 | What the user expects of tracking, pull requests and repositories                      | the Assistant's technics `github-tracking` and `github`                                                                   | Assistant |
-| When the Assistant uses it in Chat                                                     | the Chat reference `github.md`                                                                                            | Assistant |
+| What the Assistant adds around a call                                                  | the Assistant's technics `account-operations` and `github`                                                                | Assistant |
 | OpenCode                                                                               | `opencode/opencode.jsonc` (the npm package), writes denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode  |
 
 Only the Assistant has it. The settings enable all six toolsets (`issues`,

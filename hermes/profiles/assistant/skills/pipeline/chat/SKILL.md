@@ -75,34 +75,43 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
 
 ## Accounts and services
 
-Each of these is reached only through its own tools: never the terminal, the
-service's command line or the service in the browser, except where its leaf
-or `account-operations` names an exception (reads with `gh` and `git` in the
-terminal are such exceptions). A write waits for the user's answer on its
-card, or on the `clarify` that the route's skill names; the only writes with
-neither are those a leaf's skill names (for example a transfer to one of the
-user's own Hermes wallets, or a Hyperliquid order inside a mandate). Read the
-leaf before the first call: it names the plugin skill to load for the work,
-and says what stays in Chat and what is promoted.
+Each of the user's accounts and services is reached only through its own
+tools: never the terminal, the service's command line or the service in the
+browser, except by a route `account-operations` names. A write waits for the
+user's answer on its card, or on the `clarify` that the route's skill names;
+the only writes with neither are those a plugin skill names (for example a
+transfer to one of the user's own Hermes wallets, or a Hyperliquid order
+inside a mandate).
 
-Google (Sheets, Gmail, Drive, comments, Cloud Run) and YouTube have no leaf:
-the kernel's `skill_view(name="account-operations")` covers them, with the
-plugin skill for the work loaded first (`google-tools:<toolset>`, such as
-`google-tools:sheets` before any sheet work; `youtube-access:read` for a
-transcript or a download). The user's direct requests about them are done
-inline like the rest.
+No service has a reference of its own here. The kernel's
+`skill_view(name="account-operations")` covers them all, with the plugin
+skill for the work loaded first; the skill index lists each by its work
+(`google-tools:<toolset>`, such as `google-tools:sheets` before any sheet
+work; `signal-tools:sends` before sending a Signal text; `x-tools:posts`
+before reading a post; `stripe-access:manage` before a change in Stripe;
+`hyperliquid-access:trade` before any trade; `github-tools:pull-requests`
+for a pull request; `youtube-access:read` for a transcript or a download).
 
-| Request | Leaf |
-| --- | --- |
-| The user's WhatsApp, Signal, own Telegram account and own Discord account, not the bots you answer through: reading chats, saving a file someone sent, sending a message or a workspace file, and what each service's tools add; also what is said or shown in a Discord voice channel or stream | `references/messaging.md`, then `references/whatsapp.md`, `references/signal.md`, `references/telegram.md` or `references/discord.md` |
-| X (Twitter), read-only toward X: the user's posts and mentions, a post or thread, a profile, a post's media, checking posts' real authors and counts; a post or X Article draft the user asked to have saved | `references/x.md` |
-| note (note.com): articles, creators, comments, the user's drafts and stats, checking a draft body's format, saving an agreed unpublished draft with images. Any note work loads `skill_view(name="note-access:read")` first | `references/note.md` |
-| The user's own Substack: reading publications, their inbox, drafts and stats; drafting, publishing, scheduling, posting a Note | `references/substack.md` |
-| Blockchains and the user's web3 wallets: a transaction, block, address, token, approval, balance, price, contract or program on an EVM chain or Solana; the user's accounts, a new Hermes wallet, sending, revoking; Hyperliquid's markets, accounts and trading | `references/web3.md` |
-| GitHub: where a pull request stands, why a run failed, merging a pull request the user names, issues and boards, a repository's settings, labels, milestones, releases, re-running a run, starting a workflow, branch protection. Code changes are engineering, not Chat | `references/github.md` |
-| Git: a repository's state, history and where a change came from, listing worktrees or tidying a person's own landed task worktree. Commits, rebases and pushes are engineering, not Chat | `references/git.md` |
-| The user's Cloudflare accounts: zones, DNS records, zone settings and rules, analytics, Workers and Pages and their rollbacks, R2, KV and D1, tunnels, Email Routing and the other products the tools read | `references/cloudflare.md` |
-| The user's Stripe, live or test: balance, payments, customers, subscriptions, invoices, products, prices, payment links, refunds, coupons and promotion codes, and changes to them | `references/stripe.md` |
+The user's direct requests about their accounts are done inline, within
+these boundaries:
+
+- **Code.** Investigating why code fails, fixing a failing test or
+  implementing anything is engineering: promote it through Plan → Execute,
+  where an OpenCode build run changes the code, commits and pushes its
+  branch, and you open its pull request. Commits, rebases and pushes on a
+  target repository are engineering too, even when no file needs editing. A
+  red run you only read and explain stays here. So does opening a pull
+  request for a branch that is already pushed and that the user names; a
+  branch a build run made gets its PR in Execute, from what the run
+  reported.
+- **A job's record on GitHub.** Tracking a job's work on issues and a board
+  belongs to the engineering pipeline. A single draft or issue the user asks
+  for stays here. A bug report to someone else's repository is one issue
+  there, in its template, on its card, with the wording agreed first: no
+  draft on the user's board, no parent, and no fix unless the user asks for
+  one (then it is engineering, on the user's fork).
+- **A Substack release.** Publishing or scheduling a draft the user names is
+  done here; a marketing job stops at an unpublished draft.
 
 ## Promotion
 
@@ -114,6 +123,15 @@ session). Starting inline and promoting is normal; doing a
 specialist's job inline is not. A request to inspect or review existing
 videos (often a received message with links) is such work: promote it to
 creative Execute, which loads `skill_view(name="video-inspection")`.
+
+Work on the user's accounts becomes such production too, however simple each
+call is: preparing an outbound batch is specialist production, and collecting
+many chats or posts or a long history for a document or a summary, or
+reviewing months of revenue, several zones' traffic or many wallets or
+tokens, checking a token-risk finding against the source, preparing a
+backtest dataset, or broadly comparing trading rules, is research. The
+backtests needed to set up one strategy the user asked for stay inline, its
+variants and markets included.
 
 Your own work stays in Chat however many turns or tool calls it takes: the
 workspace registry and ledgers, work reports, message replies, cron, and Hermes

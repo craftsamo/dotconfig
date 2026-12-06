@@ -191,7 +191,7 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("Nothing enforces it: a build never starts without the issue entry or, for a job with no "
                       "issue at all, the tracking entry", text)
         self.assertIn("A build writes nothing to its issue: you tick its layers and move its Status yourself, from "
-                      "the run's reports and the PRs it opened", text)
+                      "the run's reports and the PRs you opened", text)
         ops = read("engineering/execute/references/github-ops.md")
         self.assertIn("**OpenCode reads; every Issue and board write is yours.**", ops)
         self.assertIn("OpenCode reads GitHub and pushes its task branch (`git_push_send`), which asks you and you "
@@ -291,7 +291,7 @@ class EngineeringClientTests(unittest.TestCase):
                       "step 3", execute)
         self.assertIn("an `origin` that is the upstream itself goes to the user before the build", execute)
         self.assertIn("On someone else's repository the checkout's `origin` must be the user's fork", execute)
-        chat = read("chat/references/github.md")
+        chat = read("chat/SKILL.md")
         self.assertIn("A bug report to someone else's repository is one issue there, in its template, on its card",
                       chat)
         self.assertIn("no draft on the user's board, no parent, and no fix unless the user asks for one", chat)

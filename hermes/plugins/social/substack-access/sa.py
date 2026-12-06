@@ -1203,7 +1203,7 @@ def card(plan: dict, prepared: dict, staged: list[dict]) -> str:
     """The shared card shape (plugins/_shared/card.py), the body (if any) last: names and titles
     shrink first so the facts and the start of the body fit what the chat shows; a longer body is
     cut on the card and what is not shown is counted. Its full wording is agreed with the user in
-    chat beforehand (the Assistant's reference); except for a private draft action (approval_tier)
+    chat beforehand (`substack-access:manage`); except for a private draft action (approval_tier)
     the approval key still binds the exact text. A card whose facts do not fit even with the
     shortest names is refused."""
     for clip in CARD_CLIPS:

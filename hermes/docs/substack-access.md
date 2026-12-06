@@ -17,7 +17,7 @@ Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 | One Substack call per request in the engine venv; reads the cookies                                                                | `plugins/social/substack-access/bridge.py`                           | all                 |
 | `substack` tool and its `pre_tool_call` hooks (toolset `substack_access`)                                                          | `plugins/social/substack-access/__init__.py`                         | Assistant, Marketer |
 | Engine venv                                                                                                                        | `scripts/substack-access.sh`, `engines/python-substack/`             | people              |
-| When and how the Assistant uses it                                                                                                 | the Assistant's private Chat reference `substack.md`                 | Assistant           |
+| What the Assistant adds around a call                                                                                              | the Assistant's technic `account-operations`                         | Assistant           |
 | When Marketer may read with it                                                                                                     | `profiles/marketer/skills/pipeline/references/platforms/substack.md` | Marketer            |
 
 Substack has no general API for this: its Developer API covers public profile

@@ -17,6 +17,11 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
                        "workspace_drafts", "Promotion is the only way into canon", "`legacy`"):
             self.assertIn(needle, text)
 
+    def test_an_inbox_file_is_delivered_from_where_it_was_saved(self):
+        text = " ".join(LAYOUT.read_text(encoding="utf-8").split())
+        self.assertIn("When the user asks for the file in this chat, deliver it from that path "
+                      "as it is, on a bare `MEDIA:/abs/path` line.", text)
+
     def test_areas_come_from_the_machine_layout_not_the_text(self):
         """The default names stay readable, but the reference says how to learn this machine's
         areas and which of them are sensitive, and the kernel points there."""
@@ -36,12 +41,11 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
 
     def test_file_disposition_refs_read_the_public_layout_explicitly(self):
         layout = "~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md"
-        refs = [ROOT / "chat" / "references" / f"{name}.md" for name in ("messaging", "x")]
-        for ref in refs:
-            text = " ".join(ref.read_text(encoding="utf-8").split())
-            self.assertNotIn("~/Workspaces/AGENTS.md", text, ref.name)
-            self.assertIn(layout, text, ref.name)
-            self.assertIn("read_file", text, ref.name)
+        ref = ROOT.parent / "technic" / "account-operations" / "SKILL.md"
+        text = " ".join(ref.read_text(encoding="utf-8").split())
+        self.assertNotIn("~/Workspaces/AGENTS.md", text, ref.name)
+        self.assertIn(layout, text, ref.name)
+        self.assertIn("read_file", text, ref.name)
 
     def test_registry_users_read_the_plugin_skill_explicitly(self):
         call = 'skill_view(name="workspace-registry:manage")'

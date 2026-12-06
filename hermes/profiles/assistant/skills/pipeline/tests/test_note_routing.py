@@ -30,14 +30,13 @@ class NoteRouting(unittest.TestCase):
         self.assertIn("`check`", texts["check-format"])
         self.assertIn("preview", texts["draft"])
 
-    def test_chat_loads_the_skills_and_keeps_no_mechanics(self):
-        kernel = (ROOT / "chat/SKILL.md").read_text()
-        self.assertIn('skill_view(name="note-access:read")', kernel)
-        reference = (ROOT / "chat/references/note.md").read_text()
-        for name in ("read", "check-format", "draft"):
-            self.assertIn(f'skill_view(name="note-access:{name}")', reference)
-        for mechanic in ("`base`", "note-block", "UNCERTAIN", "20 MB"):
-            self.assertNotIn(mechanic, reference)
+    def test_chat_keeps_no_note_reference_and_the_skills_chain_themselves(self):
+        self.assertNotIn("references/note.md", (ROOT / "chat/SKILL.md").read_text())
+        self.assertFalse((ROOT / "chat/references/note.md").exists())
+        skills = public_root() / "hermes/plugins/social/note-access/skills"
+        draft = " ".join((skills / "draft/SKILL.md").read_text().split())
+        self.assertIn("`note-access:read`", draft)
+        self.assertIn("`note-access:check-format`; load both before saving", draft)
 
     def test_marketing_saves_every_destination_itself(self):
         execute = " ".join((ROOT / "marketing/execute/SKILL.md").read_text().split())
