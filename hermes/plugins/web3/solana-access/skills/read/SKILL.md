@@ -58,10 +58,11 @@ signed or sent.
   Token-2022 extension, the Metaplex metadata's update authority and
   mutability — says whether each holder is a wallet, an SPL multisig (m-of-n)
   or a program-owned account, and how much the largest token accounts hold.
-  No score: report the findings by severity with their evidence. The largest
-  accounts are token accounts, not people (pools, exchanges and locks hold
-  for many), and public RPCs often refuse that list for big tokens: it is
-  then an `unknown`.
+  No score, and never "safe" or "a scam": report the findings by severity
+  with their evidence, what each authority can do and who holds it, and what
+  `unknowns` says was not read. The largest accounts are token accounts, not
+  people (pools, exchanges and locks hold for many), and public RPCs often
+  refuse that list for big tokens: it is then an `unknown`.
 - The deployed program's bytes are not readable as source. An Anchor IDL is
   the IDL authority's description of the interface and can lag or differ from
   the deployed code; it is optional, and its absence says nothing about the
