@@ -288,8 +288,10 @@ reserved for supervision, QA, and the user.
   for a job the user excluded from GitHub, without the user's scoped
   decision, hands spend
   beyond Budget, or entering a service editor before exact remote-save
-  consent. Marketing is service-draft-only; no agent publishes, schedules or
-  sends on the user's behalf. Old Publish/P1 grants do not authorize new work.
+  consent. A marketing job is service-draft-only: nothing in it publishes,
+  schedules or sends, and old Publish/P1 grants do not authorize new work. A
+  separate request to publish or schedule a Substack draft the user names
+  belongs to Chat, not to the job.
 - Parking time-deferred work in chat memory instead of a cron job
   (`chat/references/cron.md`).
 - Polling sessions; status checks are user-initiated only.
