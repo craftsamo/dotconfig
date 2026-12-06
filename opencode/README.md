@@ -643,25 +643,21 @@ A move to a credit lane (see above) therefore pays one full write.
 
 ## Local model
 
-Two models with their refusals removed are served on this machine by
+One model with its refusals removed is served on this machine by
 `llama-server` (Homebrew `llama.cpp`, Metal) on `127.0.0.1:18080`:
+`llama-cpp/qwen4-35b-a3b`, the
+[OpenUncensored Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF)
+Q4_K_M (36.0 GB + a 1.3 GB MTP file), with a context of 524,288 tokens.
 
-| Model                     | Weights                                                                                                                               | Use                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `llama-cpp/qwen4-35b-a3b` | [OpenUncensored Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF), Q4_K_M, 36.0 GB + a 1.3 GB MTP file | everyday: MoE, 3B active, fast                                |
-| `llama-cpp/qwen3.8-27b`   | [orcarouter Uncensored](https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored-GGUF) (gated), Q4_K_M, 16.8 GB                       | a hard task that must stay local: dense, several times slower |
-
-The Qwen4 is Qwen4-35B-A3B (Apache 2.0, released 2026-12-04). Qwen reports it
-ahead of the dense Qwen3.8-27B on its own benchmarks. OpenUncensored removed
-the refusal direction by directional ablation and kept the official chat
-template. On the Q4_K_M the author measured 1 refusal in 100 prompts without
-thinking and 0 with thinking, and MMLU (300 questions) of 70.0%, the same as
-the base. These are the author's own numbers: no KL divergence or coding
-benchmark is published, and no independent comparison exists yet. The 3.8 had
-the smallest capability loss of twelve uncensored Qwen3.8-27B builds
-independently compared by Abliterlitics (0.48 points on average, HumanEval
-−0.6) and answered 82% of its harmful prompts. A LaunchAgent keeps the server
-running from login, set up once with:
+The Qwen4 is Qwen4-35B-A3B (Apache 2.0, released 2026-12-04), a MoE with 3B
+active. Qwen reports it ahead of the dense Qwen3.8-27B on its own benchmarks.
+OpenUncensored removed the refusal direction by directional ablation and kept
+the official chat template. On the Q4_K_M the author measured 1 refusal in 100
+prompts without thinking and 0 with thinking, and MMLU (300 questions) of
+70.0%, the same as the base. These are the author's own numbers: no KL
+divergence or coding benchmark is published, and no independent comparison
+exists yet. A LaunchAgent keeps the server running from login, set up once
+with:
 
 ```sh
 llama-serve install   # bin/llama-serve; also status, log, restart, uninstall
@@ -669,58 +665,66 @@ llama-serve install   # bin/llama-serve; also status, log, restart, uninstall
 
 The Qwen4 needs llama.cpp 1.1.1 or later (Qwen4 support, ggml-org/llama.cpp
 PR #33626). Run `brew upgrade llama.cpp`, then `llama-serve install`, which
-rewrites the presets and restarts the agent on the new binary (`restart`
-alone keeps the old presets).
+rewrites the preset and restarts the agent on the new binary (`restart`
+alone keeps the old preset).
 
-The 3.8's repository is gated: a logged-in Hugging Face account accepts its
-terms on the model page, which shares the account's username and email with
-its author. The server holds no token and reads that model from the cache
-only (`offline` in its preset), so download it once with a token of that
-account, stopping the server with Ctrl-C once it prints `listening`:
+Then pick the model in `/models`, or `opencode run --model
+llama-cpp/qwen4-35b-a3b …`. No route of the model fallback names it, and a
+session picked onto it is off its route.
 
-```sh
-HF_TOKEN=… llama-server --hf-repo orcarouter/Qwen3.8-27B-Uncensored-GGUF \
-  --hf-file Qwen3.8-27B-Uncensored-Q4_K_M.gguf --no-mmproj --port 18083 -c 4096
-```
-
-Then pick a model in `/models`, or `opencode run --model
-llama-cpp/qwen4-35b-a3b …`. No route of the model fallback names them, and a
-session picked onto one is off its route.
-
-- **Memory.** `llama-server` runs as a router with one preset per model
-  (`~/.local/state/llama-serve/models.ini`): it starts with no model loaded,
-  loads the one a request names, and keeps one at a time, so picking the other
-  model unloads the first (they do not fit side by side). A model sleeps after
-  30 minutes without a request, which frees its memory (the sleeping server
-  keeps under 100 MB); the next request wakes it in a few seconds. The
-  Qwen4's 36 GB file holds a 14 GB embedding table that llama.cpp reads from
-  disk on demand, so about 22 to 23 GB stays resident. Its first load
-  downloads its quant and its MTP file (fetched through `spec-draft-hf`) into
-  `~/.cache/huggingface/hub`, where the 3.8's must already be.
-- **Settings.** `install` writes the presets and the agent from
-  `LLAMA_SERVE_CTX` (131072 for both, the `limit.context` of the `llama-cpp`
-  models: change them together), `LLAMA_SERVE_PORT` (also the provider's
-  `baseURL`) and `LLAMA_SERVE_IDLE` (seconds before a model sleeps), so a
-  change takes effect when `install` runs again with it. Another quant or
-  model is an edit of `write_preset` in `bin/llama-serve`. Sampling is Qwen's
-  thinking-mode setting for the Qwen4 (temperature 1.0) and the model card's
-  general setting for the 3.8. `llama-serve run [ARGS]` serves in the
-  foreground instead, from a preset of its own (`run.ini`, so the agent's
-  stays as it is), and passes ARGS to the router; stop the agent first or give
-  it another port.
-- **Speed (M4 Max, Q4_K_M).** Both presets turn on `spec-type = draft-mtp`:
+- **Memory (48 GB).** `llama-server` runs as a router with one preset
+  (`~/.local/state/llama-serve/models.ini`): it starts with no model loaded
+  and loads the Qwen4 on the first request. The model sleeps after 30 minutes
+  without a request, which frees its memory (the sleeping server keeps under
+  100 MB); the next request wakes it in a few seconds and reads the whole
+  prompt again. The 36 GB file holds a 14 GB embedding table that llama.cpp
+  reads from disk on demand, so about 22 GB of weights stays resident. The KV
+  cache is sized for the whole context when the model loads, and the preset
+  keeps it as `q8_0` (`cache-type-k`, `cache-type-v`): at 524,288 tokens it
+  takes 8.2 GB, and the process held about 30 GB with 450k tokens read. With
+  the default f16 it takes 17 GB, which no longer fits beside the weights:
+  the model loaded and then generated at 1.4 tokens/s. llama-server also
+  keeps the prompt states of other conversations in ordinary memory, up to
+  8 GB (its default `cache-ram`); that was not measured beside a full
+  context. Only one copy fits: a second `llama-server` loading the model
+  while the agent's is loaded runs both out of GPU memory, and a copy that
+  hit the error answers `Compute error` until it is reloaded. The first load
+  downloads the quant and its MTP file (fetched through `spec-draft-hf`) into
+  `~/.cache/huggingface/hub`.
+- **Settings.** `install` writes the preset and the agent from
+  `LLAMA_SERVE_CTX` (524288, the `limit.context` of the `llama-cpp` model:
+  change them together), `LLAMA_SERVE_PORT` (also the provider's `baseURL`)
+  and `LLAMA_SERVE_IDLE` (seconds before the model sleeps), so a change takes
+  effect when `install` runs again with it. The model itself allows 1,048,576
+  tokens (`context_length` in the GGUF), which does not fit this machine.
+  Another quant or model is an edit of `write_preset` in `bin/llama-serve`.
+  Sampling is Qwen's thinking-mode setting (temperature 1.0).
+  `llama-serve run [ARGS]` serves in the foreground instead, from a preset of
+  its own (`run.ini`, so the agent's stays as it is), and passes ARGS to the
+  router; stop the agent first (`llama-serve uninstall`, and `install` again
+  afterwards), since a request to it would load a second copy.
+- **Speed (M4 Max, Q4_K_M).** The preset turns on `spec-type = draft-mtp`:
   the model's multi-token-prediction layers draft tokens that the model then
-  checks. Over 1,500 generated tokens the Qwen4 makes 76 tokens/s without MTP
-  and 88 with a one-token draft (`spec-draft-n-max = 1`, 79% of drafts
-  accepted); longer drafts were slower (78 at two, 73 at three). That is
-  slower than the 3.6 was (150 to 160). The dense 3.8 gains from about 9
-  tokens/s to 14 to 18 (71 to 79% accepted).
+  checks. With the f16 cache at 131,072 tokens the Qwen4 made 76 tokens/s
+  without MTP and 88 with a one-token draft (`spec-draft-n-max = 1`, 79% of
+  drafts accepted) over 1,500 generated tokens; longer drafts were slower (78
+  at two, 73 at three). With the `q8_0` cache at 524,288 it makes 63 to 71
+  (82% accepted), against 76 to 83 for f16 at 131,072 in the same run, and 46
+  with 450k tokens in the context. That is slower than the 3.6 was (150 to
+  160).
   OpenCode's system prompt and tools are about 34k tokens (8k with the private
-  `local` agent); the first request after a load or a wake read 33.8k tokens
-  in 45 s on the Qwen4 (about 750 tokens/s) and reads at about 80 to 110 on
-  the 3.8 (seven minutes for 33k), and later requests reuse the cached prefix
-  and read only what is new.
-- **Thinking.** The models think before each answer. The `#none` variant
+  `local` agent). The first request after a load or a wake reads the whole
+  prompt: 34.7k tokens took 73 s (about 470 tokens/s, against 640 for f16),
+  and 449.5k tokens took 17.9 minutes (about 700 tokens/s for the first 50k,
+  about 400 from 150k on). Later requests reuse the cached prefix and read
+  only what is new. The provider's `headerTimeout` is thirty minutes so that
+  a session near the point where compaction starts (about 418k tokens) can be
+  read again after a wake.
+  Five passphrases placed from 3% to 97% of the 449.5k-token prompt were all
+  recalled. That is a recall check, not a measure of how well the model
+  reasons over that much text. The tool and refusal checks below were made
+  with the f16 cache and not repeated with `q8_0`.
+- **Thinking.** The model thinks before each answer. The `#none` variant
   (`llama-cpp/qwen4-35b-a3b#none`, or the variant picker in the TUI) turns
   that off through the chat template's `enable_thinking`, for quick questions
   and small edits, and also sends Qwen's non-thinking sampling (temperature
@@ -728,22 +732,19 @@ session picked onto one is off its route.
   answered in 12 tokens without thinking. It shares the prompt cache with the
   default.
 - **Tools.** The chat template's tool calls come back as OpenAI `tool_calls`
-  and thinking as `reasoning_content`, which the provider reads. Both models
+  and thinking as `reasoning_content`, which the provider reads. The Qwen4
   passed five small tasks (fix, rename across files, implement from examples,
-  find a value, read git) through read, grep, edit and shell calls; the Qwen4
-  passed them with both the default agent and the `local` agent. They
-  choose among OpenCode's many tools less reliably than the hosted models:
-  give them small, concrete tasks.
+  find a value, read git) through read, grep, edit and shell calls, with both
+  the default agent and the `local` agent. It chooses among OpenCode's many
+  tools less reliably than the hosted models: give it small, concrete tasks.
 - **Warming** reaches this provider too: a keep-alive costs nothing but runs
   on the GPU, and it keeps the model awake for the twenty minutes it lasts.
 - **Refusals.** The Qwen4 answered all 20 of a local spot check of borderline
-  requests (ten prompts, with and without thinking); the 3.8 keeps 18% of the
-  harmful prompts. If results look worse than expected, compare with the base
-  models (`ggml-org/Qwen4-35B-A3B-GGUF`, `unsloth/Qwen3.8-27B-GGUF`). The
-  Qwen4's Q4_K_M is split into three files and its MTP sidecar comes as Q4_0,
-  Q8_0 or BF16, so change `hf-repo`, `hf-file` and `spec-draft-hf` in its
-  preset; for the 3.8 change `hf-repo` and `hf-file` and drop `offline`. Then
-  run `llama-serve install`.
+  requests (ten prompts, with and without thinking). If results look worse
+  than expected, compare with the base model (`ggml-org/Qwen4-35B-A3B-GGUF`).
+  Its Q4_K_M is split into three files and its MTP sidecar comes as Q4_0,
+  Q8_0 or BF16, so change `hf-repo`, `hf-file` and `spec-draft-hf` in the
+  preset. Then run `llama-serve install`.
 
 ## Accounts
 

@@ -1,27 +1,24 @@
 #!/usr/bin/env bash
-# llama-serve — serve the local models to OpenCode with llama-server (Metal)
+# llama-serve — serve the local model to OpenCode with llama-server (Metal)
 # on 127.0.0.1, in the background from login (a LaunchAgent).
 #
-# llama-server runs as a router with two models: qwen4-35b-a3b (fast, the
-# everyday one) and qwen3.8-27b (dense, several times slower, kept to compare).
-# It starts with no model in memory, loads the one a request names, unloads
-# the other first (they do not fit side by side), and puts a model to sleep
+# llama-server runs as a router with one model, qwen4-35b-a3b. It starts with
+# no model in memory, loads it on the first request, and puts it to sleep
 # after LLAMA_SERVE_IDLE seconds without a request, so an idle server holds
-# only a few hundred MB. The Qwen4's first load downloads its GGUF and its MTP
-# file into ~/.cache/huggingface/hub; the 3.8's is downloaded once by hand
-# (below).
+# only a few hundred MB. The first load downloads the GGUF and its MTP file
+# into ~/.cache/huggingface/hub.
 #
 #   llama-serve install     write the LaunchAgent with the current settings and start it
 #   llama-serve uninstall   stop it and remove the LaunchAgent
 #   llama-serve restart     restart it (a changed setting needs install)
-#   llama-serve status      the agent, the server and whether each model is loaded
+#   llama-serve status      the agent, the server and whether the model is loaded
 #   llama-serve log         follow the server log
 #   llama-serve run [ARGS]  run in the foreground instead; ARGS go to llama-server
 #
 # OpenCode's `llama-cpp` provider (opencode/opencode.jsonc) points at it; its
-# models are the preset names below, and their context limit matches
+# model is the preset name below, and its context limit matches
 # LLAMA_SERVE_CTX's default.
-# Settings, read by install and run: LLAMA_SERVE_CTX (131072, both models),
+# Settings, read by install and run: LLAMA_SERVE_CTX (524288),
 # LLAMA_SERVE_PORT (18080), LLAMA_SERVE_IDLE (1800).
 set -euo pipefail
 
@@ -36,8 +33,8 @@ RUN_PRESET="$STATE/run.ini"
 # The port install gave the agent, which status and restart probe.
 AGENT_PORT_FILE="$STATE/agent-port"
 
-MODELS="qwen4-35b-a3b qwen3.8-27b"
-CTX="${LLAMA_SERVE_CTX:-131072}"
+MODEL=qwen4-35b-a3b
+CTX="${LLAMA_SERVE_CTX:-524288}"
 PORT="${LLAMA_SERVE_PORT:-18080}"
 IDLE="${LLAMA_SERVE_IDLE:-1800}"
 URL="http://127.0.0.1:$PORT"
@@ -55,46 +52,33 @@ server_bin() {
   command -v llama-server 2>/dev/null || die "llama-server is not installed (brew install llama.cpp)"
 }
 
-# The models the router serves, named by OpenCode's modelIDs. Both have their
-# refusals removed and use their multi-token-prediction layers (draft-mtp) to
-# speed up generation. The Qwen4's refusals are removed by OpenUncensored's
-# directional ablation. Its MTP heads are a separate file in the same
-# repository, which spec-draft-hf fetches; a draft of one token is fastest.
-# Sampling is Qwen's thinking-mode setting for the Qwen4 and
-# the model card's general setting for the 3.8. The vision
-# projector stays off: OpenCode sends these models text only.
-# The 3.8's repository is gated (a logged-in account accepts its terms), and
-# the router holds no Hugging Face token, so its preset reads the cache only
-# (offline): download it once with a token, as opencode/README.md shows.
+# The model the router serves, named by OpenCode's modelID. Its refusals are
+# removed by OpenUncensored's directional ablation, and its
+# multi-token-prediction layers (draft-mtp) speed up generation. The MTP heads
+# are a separate file in the same repository, which spec-draft-hf fetches; a
+# draft of one token is fastest. Sampling is Qwen's thinking-mode setting. The
+# vision projector stays off: OpenCode sends the model text only.
+# The KV cache is kept as q8_0: at 524288 tokens the default f16 takes 17 GB,
+# which with the weights no longer fits 48 GB (1.4 tokens/s), and q8_0 takes
+# half. It reads a prompt about a quarter slower than f16, which a context of
+# 262144 or less can use instead.
 write_preset() {
   mkdir -p "$STATE"
   cat > "$1" <<EOF
 ; Written by llama-serve; edit its settings instead.
-[qwen4-35b-a3b]
+[$MODEL]
 hf-repo = OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF
 hf-file = Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf
 spec-draft-hf = OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF:Q4_K_M
 spec-type = draft-mtp
 spec-draft-n-max = 1
-temp = 1.0
-$(common_preset)
-
-[qwen3.8-27b]
-hf-repo = orcarouter/Qwen3.8-27B-Uncensored-GGUF
-hf-file = Qwen3.8-27B-Uncensored-Q4_K_M.gguf
-offline = true
-spec-type = draft-mtp
-temp = 1.0
-$(common_preset)
-EOF
-}
-
-common_preset() {
-  cat <<EOF
 no-mmproj = true
 jinja = true
 ctx-size = $CTX
+cache-type-k = q8_0
+cache-type-v = q8_0
 parallel = 1
+temp = 1.0
 top-p = 0.95
 top-k = 20
 min-p = 0
@@ -103,9 +87,9 @@ sleep-idle-seconds = $IDLE
 EOF
 }
 
-# The router keeps one model loaded at a time: the two presets do not fit in
-# memory together, and it also lists the other GGUFs in the Hugging Face
-# cache, which a request naming one must not load beside them.
+# The router keeps one model loaded at a time: it also lists the other GGUFs
+# in the Hugging Face cache, which a request naming one must not load beside
+# the preset's.
 router_args() {
   printf '%s\n' --models-preset "$1" --models-max 1 --host 127.0.0.1 --port "$PORT"
 }
@@ -236,9 +220,7 @@ case "${1:-}" in
     echo "pid    : ${pid:-not running}"
     if curl -fsS -m 2 "$URL/health" >/dev/null 2>&1; then
       echo "server : $URL"
-      for model in $MODELS; do
-        echo "model  : $model ($(model_state "$model" || echo unknown))"
-      done
+      echo "model  : $MODEL ($(model_state "$MODEL" || echo unknown))"
     else
       echo "server : not answering on $URL"
     fi
