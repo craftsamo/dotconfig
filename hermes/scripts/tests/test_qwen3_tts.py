@@ -1321,14 +1321,30 @@ class LaunchctlScriptTest(unittest.TestCase):
             encoding="utf-8",
         )
         python3.chmod(0o755)
+        # The release interpreter answers `check-model` itself (the real one
+        # would need torch and the model): it logs the call and its environment
+        # and fails on request. The check runs under `env -i`, so the failure
+        # switch is a file under HOME, not a variable.
+        venv_python = fake_bin / "venv-python"
+        venv_python.write_text(
+            "#!/bin/sh\n"
+            "if [ \"${1:-}\" = \"--version\" ]; then echo \"Python 3.12.11\"; exit 0; fi\n"
+            "if [ \"${2:-}\" = check-model ]; then\n"
+            "  printf '%s\\n' \"HF_HOME=$HF_HOME $*\" >> \"$HOME/model-check.log\"\n"
+            "  env > \"$HOME/model-check.env\"\n"
+            "  if [ -e \"$HOME/fail-model-check\" ]; then echo \"fake load failure\" >&2; exit 1; fi\n"
+            "  exit 0\n"
+            "fi\n"
+            f"exec \"{sys.executable}\" \"$@\"\n",
+            encoding="utf-8",
+        )
+        venv_python.chmod(0o755)
         uv = fake_bin / "uv"
         uv.write_text(
             "#!/bin/sh\n"
             "if [ \"${1:-}\" = venv ]; then\n"
             "  mkdir -p \"$2/bin\"\n"
-            "  printf '%s\\n' '#!/bin/sh' > \"$2/bin/python\"\n"
-            "  printf '%s\\n' 'if [ \"${1:-}\" = \"--version\" ]; then echo \"Python 3.12.11\"; exit 0; fi' >> \"$2/bin/python\"\n"
-            f"  printf '%s\\n' 'exec \"{sys.executable}\" \"$@\"' >> \"$2/bin/python\"\n"
+            f"  printf '%s\\n' '#!/bin/sh' 'exec \"{venv_python}\" \"$@\"' > \"$2/bin/python\"\n"
             "  chmod +x \"$2/bin/python\"\n"
             "fi\n"
             "exit 0\n",
@@ -1381,6 +1397,8 @@ class LaunchctlScriptTest(unittest.TestCase):
         env["PATH"] = f"{fake_bin}:/usr/bin:/bin:/usr/sbin:/sbin"
         env["QWEN3_TTS_STARTUP_ATTEMPTS"] = "1"
         env["QWEN3_TTS_STARTUP_SLEEP_SECONDS"] = "0"
+        env["QWEN3_TTS_MODEL_CHECK"] = "0"
+        env.pop("QWEN3_TTS_IDLE_UNLOAD_SECONDS", None)
         return home, env
 
     def seed_catalog(
@@ -1499,6 +1517,314 @@ class LaunchctlScriptTest(unittest.TestCase):
             health_call = (home / "curl.log").read_text(encoding="utf-8")
             self.assertIn("release_id=", health_call)
             self.assertIn("catalog_sha256=", health_call)
+
+    def installed_arguments(self, home: Path) -> list[str]:
+        plist = (
+            home / "Library" / "LaunchAgents"
+            / "local.hermes.qwen3-tts.engine.plist"
+        )
+        with plist.open("rb") as handle:
+            return plistlib.load(handle)["ProgramArguments"]
+
+    def test_rendered_plist_carries_device_dtype_and_idle_unload(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "123"
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = self.installed_arguments(home)
+            self.assertEqual(arguments[arguments.index("--device") + 1], "mps")
+            self.assertEqual(arguments[arguments.index("--dtype") + 1], "bfloat16")
+            self.assertEqual(
+                arguments[arguments.index("--idle-unload-seconds") + 1], "123"
+            )
+            self.assertFalse(any("__" in argument for argument in arguments))
+
+    def test_idle_unload_defaults_to_ten_minutes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = self.installed_arguments(home)
+            self.assertEqual(
+                arguments[arguments.index("--idle-unload-seconds") + 1], "600"
+            )
+
+    def idle_seconds(self, home: Path) -> str:
+        arguments = self.installed_arguments(home)
+        return arguments[arguments.index("--idle-unload-seconds") + 1]
+
+    def test_idle_unload_without_installed_plist_reports_the_default(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "600")
+            self.assertIn("idle unload: 600s (default)", result.stdout)
+
+    def test_catalog_change_keeps_the_installed_idle_unload_seconds(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            lethe = write_voice_manifest(root / "lethe", "lethe")
+            echo = write_voice_manifest(root / "echo", "echo")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "0"
+            first = self.run_action(
+                env, "install", "--voice-manifest", str(lethe)
+            )
+            env.pop("QWEN3_TTS_IDLE_UNLOAD_SECONDS")
+
+            second = self.run_action(
+                env, "register", "--voice-manifest", str(echo)
+            )
+            third = self.run_action(env, "unregister", "--voice", "echo")
+
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertIn("idle unload: 0s (override)", first.stdout)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertEqual(self.idle_seconds(home), "0")
+            self.assertIn("idle unload: 0s (installed plist)", second.stdout)
+            self.assertEqual(third.returncode, 0, third.stderr)
+            self.assertIn("idle unload: 0s (installed plist)", third.stdout)
+
+    def test_empty_override_counts_as_unset(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            lethe = write_voice_manifest(root / "lethe", "lethe")
+            echo = write_voice_manifest(root / "echo", "echo")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "90"
+            self.run_action(env, "install", "--voice-manifest", str(lethe))
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = ""
+
+            result = self.run_action(
+                env, "register", "--voice-manifest", str(echo)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "90")
+
+    def test_explicit_override_replaces_the_installed_idle_unload_seconds(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            lethe = write_voice_manifest(root / "lethe", "lethe")
+            echo = write_voice_manifest(root / "echo", "echo")
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "0"
+            self.run_action(env, "install", "--voice-manifest", str(lethe))
+            env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = "45"
+
+            result = self.run_action(
+                env, "register", "--voice-manifest", str(echo)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "45")
+            self.assertIn("idle unload: 45s (override)", result.stdout)
+
+    def write_plist_arguments(self, path: Path, arguments: list[str]) -> None:
+        with path.open("wb") as handle:
+            plistlib.dump({"ProgramArguments": arguments}, handle)
+
+    def test_installed_plist_without_the_argument_falls_back_to_the_default(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            plist = (
+                home / "Library" / "LaunchAgents"
+                / "local.hermes.qwen3-tts.engine.plist"
+            )
+            self.write_plist_arguments(plist, ["python", "--idle-unload-seconds"])
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "600")
+            self.assertIn("idle unload: 600s (default)", result.stdout)
+
+    def test_invalid_installed_idle_unload_seconds_warns_and_uses_the_default(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            plist = (
+                home / "Library" / "LaunchAgents"
+                / "local.hermes.qwen3-tts.engine.plist"
+            )
+            self.write_plist_arguments(
+                plist, ["python", "--idle-unload-seconds", "soon"]
+            )
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "600")
+            self.assertIn("installed idle unload seconds", result.stderr)
+            self.assertIn("idle unload: 600s (default)", result.stdout)
+
+    def test_idle_unload_seconds_are_read_from_the_legacy_plist(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            legacy, _, _ = self.seed_legacy_plist(home)
+            self.write_plist_arguments(
+                legacy, ["python", "serve", "--idle-unload-seconds", "77"]
+            )
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.idle_seconds(home), "77")
+            self.assertIn("idle unload: 77s (installed plist)", result.stdout)
+
+    def test_invalid_idle_unload_seconds_is_refused(self) -> None:
+        for bad in ("abc", "-5", "1.5"):
+            with self.subTest(value=bad), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                home, env = self.make_home(root)
+                old_manifest = write_voice_manifest(root / "old", "old-voice")
+                new_manifest = write_voice_manifest(root / "new", "new-voice")
+                catalog = self.seed_catalog(home, [old_manifest], "old-voice")
+                original_catalog = catalog.read_bytes()
+                env["QWEN3_TTS_IDLE_UNLOAD_SECONDS"] = bad
+
+                result = self.run_action(
+                    env, "install", "--voice-manifest", str(new_manifest)
+                )
+
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("QWEN3_TTS_IDLE_UNLOAD_SECONDS", result.stderr)
+                self.assertEqual(catalog.read_bytes(), original_catalog)
+                self.assertFalse((home / "launchctl.log").exists())
+
+    def test_model_check_runs_with_service_settings_before_the_swap(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_MODEL_CHECK"] = "1"
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            runtime = home / ".hermes" / "local" / "qwen3-tts"
+            checks = (home / "model-check.log").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(checks), 1)
+            self.assertIn(f"HF_HOME={runtime / 'cache'} ", checks[0])
+            self.assertIn("check-model --voice-catalog ", checks[0])
+            self.assertIn("--device mps --dtype bfloat16", checks[0])
+
+    def test_model_check_sees_the_service_environment_not_the_callers(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_MODEL_CHECK"] = "1"
+            env["HF_HUB_CACHE"] = str(root / "caller-hub-cache")
+            env["HF_HUB_OFFLINE"] = "1"
+            env["CALLER_ONLY_VARIABLE"] = "leaks"
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            seen = dict(
+                line.split("=", 1)
+                for line in (home / "model-check.env")
+                .read_text(encoding="utf-8")
+                .splitlines()
+                if "=" in line
+            )
+            for leaked in ("HF_HUB_CACHE", "HF_HUB_OFFLINE", "CALLER_ONLY_VARIABLE"):
+                self.assertNotIn(leaked, seen)
+            runtime = home / ".hermes" / "local" / "qwen3-tts"
+            with PLIST_PATH.open("rb") as handle:
+                service_environment = plistlib.load(handle)["EnvironmentVariables"]
+            for name, value in service_environment.items():
+                self.assertEqual(
+                    seen[name], value.replace("__HF_HOME__", str(runtime / "cache"))
+                )
+            self.assertEqual(seen["HOME"], str(home))
+
+    def test_model_check_failure_leaves_catalog_plist_and_job_untouched(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            old_manifest = write_voice_manifest(root / "old", "old-voice")
+            new_manifest = write_voice_manifest(root / "new", "new-voice")
+            catalog = self.seed_catalog(home, [old_manifest], "old-voice")
+            original_catalog = catalog.read_bytes()
+            old_plist = home / "Library" / "LaunchAgents" / "local.hermes.qwen3-tts.engine.plist"
+            old_plist.write_text("old plist", encoding="utf-8")
+            env["QWEN3_TTS_MODEL_CHECK"] = "1"
+            (home / "fail-model-check").touch()
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(new_manifest)
+            )
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(
+                "model check failed; the catalog and service were not changed",
+                result.stderr,
+            )
+            self.assertEqual(catalog.read_bytes(), original_catalog)
+            self.assertEqual(old_plist.read_text(encoding="utf-8"), "old plist")
+            self.assertFalse((home / "launchctl.log").exists())
+            self.assertFalse((home / "curl.log").exists())
+            self.assertEqual(
+                sorted(path.name for path in catalog.parent.glob(".*")), []
+            )
+
+    def test_model_check_can_be_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home, env = self.make_home(root)
+            manifest = write_voice_manifest(root / "voice")
+            env["QWEN3_TTS_MODEL_CHECK"] = "0"
+            (home / "fail-model-check").touch()
+
+            result = self.run_action(
+                env, "install", "--voice-manifest", str(manifest)
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((home / "model-check.log").exists())
 
     def test_successful_install_prunes_inactive_releases(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
