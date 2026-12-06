@@ -141,7 +141,9 @@ If `skill_view` reports unchanged but its earlier body is unavailable, use
 `read_file` on the canonical local document and follow `next_offset` to
 complete a truncated read. If that also cannot recover the body, stop the
 affected action and report the missing instructions. Do not evade read
-deduplication with alternate paths or artificial ranges. In raw file text,
+deduplication with alternate paths or artificial ranges. Relative to this
+kernel's directory, `chat-assistant` is `chat/SKILL.md` and every other entry
+is `<domain>/<mode>/SKILL.md` (`plan`, `execute`, `qa`). In raw file text,
 `${HERMES_SKILL_DIR}` means the directory containing that document's owning
 `SKILL.md`, not the directory of whichever skill was loaded last.
 
@@ -178,24 +180,19 @@ enough to merit a `clarify`.
 
 Before locating workspace or draft work, `read_file`
 `${HERMES_SKILL_DIR}/references/workspace-layout.md` (this kernel's directory;
-a Markdown reference is not loaded automatically). It owns the full layout and
-the draft rules. Then identify the workspace concretely:
+a Markdown reference is not loaded automatically). It owns the full layout
+(where a Group keeps its repos, docs, data and drafts, and what `.inbox/` is)
+and the draft rules. Then identify the workspace concretely:
 
 - **Projects**: identify the `<Group>` and the `github/<repo>` if code
   work is implied. Confirm via the registry: `workspace_registry` action
   `project` (id = `<Group>`); resolve organization with its `organization_id`
   or `workspace_registry` action `projects` (organization = `<Org>`), never
-  from directory nesting. Code lives
-  at `~/Workspaces/Projects/<Group>/github/<repo>`; project prose/data at
-  `~/Workspaces/Projects/<Group>/{docs,data}`; drafts at
-  `~/Workspaces/Projects/<Group>/.agent/<YYYYMMDD>-<job>/`.
-- **Personal**: identify the `<Group>`; directory lookup only
-  (`~/Workspaces/Personal/<Group>/{data,docs}`), with drafts at
-  `<Group>/.agent/<YYYYMMDD>-<job>/`. **Personal data
-  is sensitive**: never dump raw values to chat or send externally without
-  an explicit OK.
-- **cross-cutting**: only when no single Group owns the work, draft in
-  `~/Workspaces/.agent/<YYYYMMDD>-<job>/`; incoming items go to `.inbox/`.
+  from directory nesting.
+- **Personal**: identify the `<Group>`; directory lookup only. **Personal
+  data is sensitive**: never dump raw values to chat or send externally
+  without an explicit OK.
+- **cross-cutting**: only when no single Group owns the work.
 - **neither**: no workspace; the request lives entirely in chat/memory.
 
 </Step2Locate>
@@ -203,28 +200,21 @@ the draft rules. Then identify the workspace concretely:
 <StateLifecycle>
 
 The rule is the shared workspace layout reference ("Drafts"; read it as in
-<Step2Locate>): a file's location is its
-status, everything under `.agent/` is a draft, canon is only a Group's
-`docs/`, `data/`, `assets/` or repo. What falls to you:
+<Step2Locate>, and again whenever its body is no longer in the current
+context): a file's location is its status, everything under `.agent/` is a
+draft, and promotion with the user's approval is the only way into canon. It
+names the job's draft directory, how a keeper is promoted and a draft
+deleted, and the retired layout. What falls to you beyond it:
 
-- Open one draft directory per job, `<Group>/.agent/<YYYYMMDD>-<job>/` (root
-  `.agent/` only when no single Group owns it), and hand that same path to
-  every producer, session and revision of the job.
-- Never answer from a draft as if it were canon; re-check it against the
-  canonical surfaces first.
-- On delivery, propose promotion: each keeper with its canonical
-  destination. After the user approves, move, check file counts and bytes,
-  and delete the job's draft directory. Deleting unpromoted drafts also
-  needs the user's OK.
-- You alone promote and delete. Producers write inside the path they are
-  given and report their files.
 - Before opening a job, read `skill_view(name="workspace-drafts:inventory")`,
   then check `workspace_drafts` for an existing draft of the
   same work and continue it rather than starting a second one.
-- The earlier `.agent/{scratch,deliverables,notes}/` and root `.scratch/`,
-  `.deliverables/`, `.notes/` are retired; never start work there. A job still
-  finishing there keeps its path until it is done; then promote and delete it
-  with the user like any draft.
+- Hand the job's one draft directory to every producer, session and revision
+  of the job. Producers write inside the path they are given and report
+  their files; you alone promote and delete.
+- Never answer from a draft as if it were canon; re-check it against the
+  canonical surfaces first.
+- On delivery, propose promotion as "Drafts" says.
 
 </StateLifecycle>
 
@@ -232,7 +222,13 @@ status, everything under `.agent/` is a draft, canon is only a Group's
 
 The user's accounts and services (mail, sheets and files, video channels,
 messaging, publishing, repositories, wallets, payments, cloud) are reached only
-through their own tools, and a write waits for the user's answer on its card.
+through their own tools: never the terminal, the service's command line or the
+service in the browser, except by a route `account-operations` names. A write
+through a service's tool follows the card rule its plugin skill describes,
+standing answers and the card-free writes it names included (for example a
+transfer to one of the user's own Hermes wallets, or a Hyperliquid order
+inside a mandate). A write on a route `account-operations` opens beside the
+tools follows that route's own consent rule.
 Before the first such call, in any mode, load
 `skill_view(name="account-operations")` unless its full body is in the current
 context (its file is `${HERMES_SKILL_DIR}/../technic/account-operations/SKILL.md`):
@@ -248,7 +244,7 @@ Execution tiers. Pick by **context dependence**, not by size:
 
 | Tier | Use when | Reference |
 | --- | --- | --- |
-| `inline` | conversation, a quick lookup, a received message to interpret or answer, a work report, workspace data ops, cron registration; medium parallel lookups via `delegate_task` | `chat-assistant` |
+| `inline` | conversation, a quick lookup, a received message to interpret or answer, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; medium parallel lookups via `delegate_task` | `chat-assistant` |
 | `resident` | **default for all heavy work** — creation, writing, deep research: anything where you expect to see the result and give feedback | `references/execute/resident-sessions.md` |
 | `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise | `execute-engineering` |
 
@@ -259,43 +255,6 @@ changes go to OpenCode runs, never to your own edits. Your context budget is
 reserved for supervision, QA, and the user.
 
 </Tiers>
-
-<ReferenceTree>
-
-Entry skills are the discoverable surface; references hold conditional detail.
-Layout and authoring rules:
-
-```
-SKILL.md                         shared lifecycle and boundaries
-references/
-  plan/index.md                  common Plan procedure
-  execute/                       common Execute procedure and transport
-  quality-assurance/index.md     common QA floor
-chat/                            chat-assistant: inline procedure and its references
-<domain>/plan/                   plan-<domain> and its references
-<domain>/execute/                execute-<domain> and its references
-<domain>/qa/                     qa-<domain> and its references
-```
-
-- **One mode/domain = one discoverable entry**, at `<domain>/<mode>/SKILL.md`
-  (`<domain>/` itself is only a directory). Keep child skills outside
-  `references/`, where Hermes would exclude them from discovery. Their
-  `SKILL.md` contains the former domain index, not a wrapper around another
-  hidden index. Common mode files apply to the selected entry; their routing
-  tables are navigation, not instructions to load every entry again.
-- **One work category = one reference per mode that needs it.** Creative's
-  deliverable guides live in Plan; Execute and QA are common, not copies of
-  every guide. Grow the tree lazily: add a
-  reference when a category earns its own rules; the owning `SKILL.md`
-  names each direct reference.
-- **Mode discipline** — the same category never duplicates content across
-  modes: `plan/` holds feasibility, cost, decomposition, and grant
-  judgment where Assistant owns them; creative Plan holds concrete visual
-  intent, reference analysis and acceptance criteria.
-  `execute/` holds brief content and
-  `quality-assurance/` holds verification contracts only.
-
-</ReferenceTree>
 
 <Delivery>
 
@@ -329,8 +288,10 @@ chat/                            chat-assistant: inline procedure and its refere
   for a job the user excluded from GitHub, without the user's scoped
   decision, hands spend
   beyond Budget, or entering a service editor before exact remote-save
-  consent. Marketing is service-draft-only; no agent publishes, schedules or
-  sends on the user's behalf. Old Publish/P1 grants do not authorize new work.
+  consent. A marketing job is service-draft-only: nothing in it publishes,
+  schedules or sends, and old Publish/P1 grants do not authorize new work. A
+  separate request to publish or schedule a Substack draft the user names
+  belongs to Chat, not to the job.
 - Parking time-deferred work in chat memory instead of a cron job
   (`chat/references/cron.md`).
 - Polling sessions; status checks are user-initiated only.

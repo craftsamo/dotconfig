@@ -1,6 +1,6 @@
 ---
 name: chat-assistant
-description: "Chat: handle inline conversation, lookups, received messages (meaning and reply drafts), work reports and workspace tasks. Register recurring requests; promote specialist production to Plan and Execute, never dispatch inline."
+description: "Chat: handle inline conversation, lookups, received messages (meaning and reply drafts), work reports, workspace tasks, and the user's direct requests about their accounts and services or a project's own tooling. Register recurring requests; promote specialist production to Plan and Execute, and never dispatch a specialist session from Chat (an in-turn `delegate_task` lookup is not one)."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -31,8 +31,10 @@ Read only applicable detail references below.
 
 # Chat mode — inline execution
 
-Load for work you do yourself: no dispatch, no ack/notification
-mechanics. Most of it ends in one turn; your own multi-turn work (a report,
+Load for work you do yourself: no specialist session is dispatched from
+here, so there are no ack or notification mechanics. An in-turn
+`delegate_task` lookup is not a dispatch: its children run inside your own
+turn. Most of the work ends in one turn; your own multi-turn work (a report,
 registry or ledger upkeep, Hermes upkeep) stays here across turns.
 
 ## What stays in Chat
@@ -75,15 +77,9 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
 
 ## Accounts and services
 
-Each of the user's accounts and services is reached only through its own
-tools: never the terminal, the service's command line or the service in the
-browser, except by a route `account-operations` names. A write waits for the
-user's answer on its card, or on the `clarify` that the route's skill names;
-the only writes with neither are those a plugin skill names (for example a
-transfer to one of the user's own Hermes wallets, or a Hyperliquid order
-inside a mandate).
-
-No service has a reference of its own here. The kernel's
+The kernel's `<Accounts>` says how the accounts are reached and what a write
+waits for, here as in every mode. No service has a reference of its own
+here. The kernel's
 `skill_view(name="account-operations")` covers them all, with the plugin
 skill for the work loaded first; the skill index lists each by its work
 (`google-tools:<toolset>`, such as `google-tools:sheets` before any sheet
