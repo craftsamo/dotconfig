@@ -148,15 +148,6 @@ is `<domain>/<mode>/SKILL.md` (`plan`, `execute`, `qa`). In raw file text,
 `${HERMES_SKILL_DIR}` means the directory containing that document's owning
 `SKILL.md`, not the directory of whichever skill was loaded last.
 
-Creative starts with `plan-creative`: Assistant concretizes visual
-intent with deliverable-first guides and conditional reference research. For
-new authored video it owns intent and acceptance; the producer designs the
-storyboard the user approves. The hands own
-technical production proposals and methods; Execute owns forms and sequencing.
-Creator only proposes directions for an open look. A general Plan approval does not
-pre-approve a specialist's later proposal/preview, nor any grant
-expansion beyond what was already sanctioned.
-
 </Pipeline>
 
 <Step1Classify>
