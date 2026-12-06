@@ -31,31 +31,30 @@ The single source of truth is the assistant's tree:
 
 ```
 ~/.hermes/profiles/assistant/skills/pipeline/
-  SKILL.md
+  SKILL.md                            # kernel, with what the modes share
   chat/SKILL.md                       # chat-assistant
-  <domain>/{plan,execute,qa}/SKILL.md # {plan,execute,qa}-<domain>
-  <entry dir>/references/             # entry-owned details, creative legacy
-  references/plan/index.md
-  references/execute/{index,resident-sessions}.md
-  references/quality-assurance/index.md
+  <domain>/<mode>/SKILL.md            # plan-, execute- or qa-<domain>
+  <entry dir>/references/             # entry-owned details
+  references/workspace-layout.md
+  references/execute/resident-sessions.md
 ```
 
-Use `read_file` on the known root's `SKILL.md` for the common contract
-and tier litmus. Discover available mode/domain entries
-with a bounded filesystem listing of that root: `chat/SKILL.md`, and under
-each domain directory (engineering, creative, writing, research, search,
-marketing) the `plan/`, `execute/` and `qa/` directories' `SKILL.md`. Each
-declares the same name as the root map: `chat-assistant` and
-`plan-<domain>` / `execute-<domain>` /
-`qa-<domain>`. Do not generate another index or add these 19 skills
-to default's `skills.external_dirs`; clones must not inherit an expanded
+Use `read_file` on the known root's `SKILL.md` for the common contract,
+the tier litmus and what every domain shares in a mode. Discover available
+mode/domain entries with a bounded filesystem listing of that root:
+`chat/SKILL.md`, and under each domain directory the `plan/`, `execute/`
+and `qa/` directories it has, each with its `SKILL.md`. A domain need not
+have every mode. Each entry declares its name: `chat-assistant`, or the
+mode prefix and the domain (`plan-<domain>`, `execute-<domain>`,
+`qa-<domain>`). Do not generate another index or add these entries to
+default's `skills.external_dirs`; clones must not inherit an expanded
 skill menu.
 
 On each user turn and completion, and BEFORE an action changing mode, domain
 or scope midturn, select the applicable entry from that filesystem index.
-Read its `SKILL.md`, the kernel and required mode-common procedure,
-then relevant details. Reuse full instruction bodies currently in context,
-not a past load or summary; root preload does not prove dependencies present.
+Read its `SKILL.md` and the kernel, then relevant details. Reuse full
+instruction bodies currently in context, not a past load or summary; root
+preload does not prove dependencies present.
 An approval-only reply follows existing job state and scope, never restarts
 planning or expands a grant. Everything in the tree applies here unless a
 delta below overrides it.

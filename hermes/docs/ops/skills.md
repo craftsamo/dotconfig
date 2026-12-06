@@ -53,8 +53,8 @@ skills=` in its summary) and `skills list` does not show them;
   for the work, and the Chat entry names the pattern with a few examples. A
   rule every holder of a tool needs goes into that tool's plugin skill
   instead.
-- **The Assistant's `assistant-pipeline`** (kernel, entries, shared mode
-  references, including the shared workspace layout) is tracked here like every other pipeline (only the
+- **The Assistant's `assistant-pipeline`** (kernel, entries and the shared
+  lookups beside the kernel, including the workspace layout) is tracked here like every other pipeline (only the
   private technic shelf, `config.yaml` and `SOUL.md` live in the overlay; see
   [`tracking.md`](./tracking.md) "Tracked vs ignored"). Its pinned Telegram
   topics bind no skill; their contracts are `channel_prompts` entries. Its tests
