@@ -141,7 +141,9 @@ If `skill_view` reports unchanged but its earlier body is unavailable, use
 `read_file` on the canonical local document and follow `next_offset` to
 complete a truncated read. If that also cannot recover the body, stop the
 affected action and report the missing instructions. Do not evade read
-deduplication with alternate paths or artificial ranges. In raw file text,
+deduplication with alternate paths or artificial ranges. Relative to this
+kernel's directory, `chat-assistant` is `chat/SKILL.md` and every other entry
+is `<domain>/<mode>/SKILL.md` (`plan`, `execute`, `qa`). In raw file text,
 `${HERMES_SKILL_DIR}` means the directory containing that document's owning
 `SKILL.md`, not the directory of whichever skill was loaded last.
 
@@ -253,43 +255,6 @@ changes go to OpenCode runs, never to your own edits. Your context budget is
 reserved for supervision, QA, and the user.
 
 </Tiers>
-
-<ReferenceTree>
-
-Entry skills are the discoverable surface; references hold conditional detail.
-Layout and authoring rules:
-
-```
-SKILL.md                         shared lifecycle and boundaries
-references/
-  plan/index.md                  common Plan procedure
-  execute/                       common Execute procedure and transport
-  quality-assurance/index.md     common QA floor
-chat/                            chat-assistant: inline procedure and its references
-<domain>/plan/                   plan-<domain> and its references
-<domain>/execute/                execute-<domain> and its references
-<domain>/qa/                     qa-<domain> and its references
-```
-
-- **One mode/domain = one discoverable entry**, at `<domain>/<mode>/SKILL.md`
-  (`<domain>/` itself is only a directory). Keep child skills outside
-  `references/`, where Hermes would exclude them from discovery. Their
-  `SKILL.md` contains the former domain index, not a wrapper around another
-  hidden index. Common mode files apply to the selected entry; their routing
-  tables are navigation, not instructions to load every entry again.
-- **One work category = one reference per mode that needs it.** Creative's
-  deliverable guides live in Plan; Execute and QA are common, not copies of
-  every guide. Grow the tree lazily: add a
-  reference when a category earns its own rules; the owning `SKILL.md`
-  names each direct reference.
-- **Mode discipline** — the same category never duplicates content across
-  modes: `plan/` holds feasibility, cost, decomposition, and grant
-  judgment where Assistant owns them; creative Plan holds concrete visual
-  intent, reference analysis and acceptance criteria.
-  `execute/` holds brief content and
-  `quality-assurance/` holds verification contracts only.
-
-</ReferenceTree>
 
 <Delivery>
 

@@ -68,6 +68,22 @@ holds only `plan/index.md`, `execute/{index,resident-sessions}.md` and
 `quality-assurance/index.md`. No aliases, generated index, new overlay/symlink
 install mapping or default `skills.external_dirs` expansion.
 
+Authoring rules for the tree (no profile reads them at runtime, so they live
+here and not in the kernel):
+
+- **One work category, one reference per mode that needs it.** Creative Plan
+  owns the deliverable guides and creative Execute the commissioning
+  reference for each served subject; Plan's guides are never copied into
+  Execute or QA. The tree grows lazily: a reference is added when a category
+  earns its own rules, and the owning `SKILL.md` names each direct reference.
+- **Mode discipline.** A category never repeats content across modes: `plan/`
+  holds feasibility, cost, decomposition and grant judgment where the
+  Assistant owns them (creative Plan holds concrete visual intent, reference
+  analysis and acceptance criteria), `execute/` holds brief content, and
+  `quality-assurance/` holds verification contracts only.
+- **Common mode files apply to the selected entry.** Their routing tables are
+  navigation, never an instruction to load every entry.
+
 Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract);
 an approval-only reply follows existing job state and scope and never restarts
 planning or widens a grant. Default's CLI adapter reads the same tree (see
