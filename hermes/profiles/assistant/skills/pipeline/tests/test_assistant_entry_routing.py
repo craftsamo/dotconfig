@@ -6,22 +6,11 @@ import unittest
 
 import hermes_yaml as yaml
 
+from _entries import ENTRIES, entry_dir
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MODES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
-CAPABILITIES = ("engineering", "creative", "writing", "research", "search", "marketing")
-ENTRIES = {"chat-assistant": ("chat", None)} | {
-    f"{prefix}-{capability}": (mode, capability)
-    for prefix, mode in MODES.items()
-    for capability in CAPABILITIES
-}
-
-
-def entry_dir(name):
-    if name == "chat-assistant":
-        return "chat"
-    mode, _, domain = name.partition("-")
-    return f"{domain}/{mode}"
 
 
 class AssistantEntryRoutingTest(unittest.TestCase):
@@ -33,7 +22,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         self.assertEqual(len(blocks), 1, name)
         return yaml.safe_load(frontmatter), body, " ".join(blocks[0].split())
 
-    def test_all_19_entries_have_actual_discovery_metadata(self):
+    def test_every_entry_has_actual_discovery_metadata(self):
         self.assertEqual({p.parent.relative_to(ROOT).as_posix()
                           for p in list(ROOT.glob("*/SKILL.md")) + list(ROOT.glob("*/*/SKILL.md"))},
                          {entry_dir(name) for name in ENTRIES})
