@@ -416,6 +416,16 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
   [docs/ops/tts-engines.md "Local TTS engines"](docs/ops/tts-engines.md).
 - Engine pins stay hash-locked in `engines/`; private voice/lexicon paths go
   through the launchers' `register*` commands, never into tracked files.
+- **The local TTS engines hold their model only while it is used, and a cold
+  engine must stay usable.** A check that reads "not loaded" as "not ready"
+  (a provider's `is_available()`, a launcher's startup wait) keeps the engine
+  from ever being asked to load, silently for a pinned voice. Irodori's release
+  lives in `engines/irodori-tts/idle_server.py`, which reaches internals of the
+  pinned server: after a re-pin, check in the engine log that the model is
+  still released (`model released`), or it stays loaded. Never make that
+  release call the server's own unload or drop a runtime something still
+  references: a cancelled request leaves a worker using it
+  ([docs/ops/tts-engines.md](docs/ops/tts-engines.md)).
 - **`prosody-ja.py` keeps its inline dependencies pinned with `==`.** It is
   the one leaf runtime outside `hermes-python` and `engines/` (`uv run
   --script`, torch and pyopenjtalk cannot enter the Hermes interpreter); a
