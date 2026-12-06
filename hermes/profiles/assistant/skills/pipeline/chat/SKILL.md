@@ -1,6 +1,6 @@
 ---
 name: chat-assistant
-description: "Chat: handle inline conversation, lookups, received messages (meaning and reply drafts), work reports and workspace tasks. Register recurring requests; promote specialist production to Plan and Execute, never dispatch inline."
+description: "Chat: handle inline conversation, lookups, received messages (meaning and reply drafts), work reports, workspace tasks, and the user's direct requests about their accounts and services or a project's own tooling. Register recurring requests; promote specialist production to Plan and Execute, and never dispatch a specialist session from Chat (an in-turn `delegate_task` lookup is not one)."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -31,8 +31,10 @@ Read only applicable detail references below.
 
 # Chat mode — inline execution
 
-Load for work you do yourself: no dispatch, no ack/notification
-mechanics. Most of it ends in one turn; your own multi-turn work (a report,
+Load for work you do yourself: no specialist session is dispatched from
+here, so there are no ack or notification mechanics. An in-turn
+`delegate_task` lookup is not a dispatch: its children run inside your own
+turn. Most of the work ends in one turn; your own multi-turn work (a report,
 registry or ledger upkeep, Hermes upkeep) stays here across turns.
 
 ## What stays in Chat

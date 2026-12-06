@@ -93,7 +93,7 @@ planning or widens a grant. Default's CLI adapter reads the same tree (see
   starts a session on the refreshed index but carries nothing of the previous
   session over ("Reaching a previous session" below).
 - The flow (Classify → Locate → Mode → Deliver), the question policy and tier
-  choice (`inline` / resident session / cron) are owned by the root `SKILL.md`
+  choice (`inline` / resident session / OpenCode run) are owned by the root `SKILL.md`
   and `references/execute/index.md`. The contract here: tier follows context
   dependence, not size; anything the user will give feedback on is a resident
   session started through `specialist_call(kind="work")`.

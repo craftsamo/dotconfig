@@ -248,7 +248,7 @@ Execution tiers. Pick by **context dependence**, not by size:
 
 | Tier | Use when | Reference |
 | --- | --- | --- |
-| `inline` | conversation, a quick lookup, a received message to interpret or answer, a work report, workspace data ops, cron registration; medium parallel lookups via `delegate_task` | `chat-assistant` |
+| `inline` | conversation, a quick lookup, a received message to interpret or answer, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; medium parallel lookups via `delegate_task` | `chat-assistant` |
 | `resident` | **default for all heavy work** — creation, writing, deep research: anything where you expect to see the result and give feedback | `references/execute/resident-sessions.md` |
 | `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise | `execute-engineering` |
 
