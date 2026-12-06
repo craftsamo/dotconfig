@@ -86,11 +86,23 @@ corpus of private names belongs in the private overlay, not the tracked corpus.
 The `tts/qwen3-tts` plugin sends JSON speech requests to its loopback server;
 the plugin applies `tts.speed` and output encoding with `ffmpeg`.
 
-The server keeps one catalog-selected Base model resident on Apple MPS with BF16
-and shares it across all registered voices. FP16 is intentionally not used: the
-Base ICL path can overflow in its code predictor on MPS. Every registered
-manifest must pin the same model and exact Hugging Face commit; the server loads
-that local snapshot so processor/tokenizer lookups cannot drift to `main`.
+The server shares one catalog-selected Base model on Apple MPS with BF16 across
+all registered voices. FP16 is intentionally not used: the Base ICL path can
+overflow in its code predictor on MPS. Every registered manifest must pin the
+same model and exact Hugging Face commit; the server loads that local snapshot
+so processor/tokenizer lookups cannot drift to `main`.
+
+The model is in memory only while it is used. The server starts without it
+(about 20 MB), the first speech request loads it and waits for the load (a few
+seconds), and ten minutes without a request release it again: about 8 GB while
+loaded, under 1 GB afterwards. `QWEN3_TTS_IDLE_UNLOAD_SECONDS` sets that time
+(`0` keeps the model once loaded); without it a later `install`, `register` or
+`unregister` keeps the installed plist's value. The process and its port stay
+up throughout, so `/health` (its `loaded` field says whether the model is in
+memory) and the voice list answer from a cold server and never load it. A
+request that arrives while the model is being released waits for that. One that
+arrives during a load or another synthesis gets 503, which the chain reads as a
+failed tier.
 
 Voice-specific settings live in the private character library, not in this
 public repo: `characters sync` copies a character's reference files into a
@@ -120,12 +132,17 @@ LaunchAgents: `hermes/launchd/qwen3-tts-launchctl.sh` takes `install` /
 `install` creates an isolated venv under the machine-local `~/.hermes/local/qwen3-tts/`,
 stores absolute private manifest locations only in the machine-local `catalog.json`,
 synchronizes the hash-locked `engines/qwen3-tts/requirements.lock`, validates
-every manifest, renders the LaunchAgent and atomically activates the catalog. A
-failed registration, service load or identity-bound health check restores the
-previous catalog and service. The tracked plist template contains only placeholders for the
-catalog and cache paths. `uninstall` keeps the catalog, venv and model cache. Dependencies
-stay hash-locked: `requirements.in` is the top level and
-`tested-constraints.txt` the verified environment; review before recompiling.
+every manifest, loads the model once (`check-model`, which binds no port),
+renders the LaunchAgent and atomically activates the catalog. The model check is
+there because a service that loads on its first request starts healthy even when
+the model cannot load; it runs before anything is swapped, and
+`QWEN3_TTS_MODEL_CHECK=0` skips it. A failed registration, model check, service
+load or identity-bound health check leaves or restores the previous catalog and
+service. The tracked plist template contains only placeholders for the catalog
+and cache paths, the device, the dtype and the idle time. `uninstall` keeps the
+catalog, venv and model cache. Dependencies stay hash-locked: `requirements.in`
+is the top level and `tested-constraints.txt` the verified environment; review
+before recompiling.
 
 ### Irodori voice registration
 
