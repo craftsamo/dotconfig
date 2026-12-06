@@ -5,9 +5,9 @@
 # ///
 """Validate Hermes skill topology, metadata, routing, and Git ownership.
 
-The assistant profile owns a kernel and 19 flat, selectable entry skills
-under profiles/assistant/skills/pipeline/. Each entry owns its
-references; only common phase references remain beside the kernel.
+The assistant profile owns a kernel and the selectable entry skills listed
+in `ASSISTANT_ENTRIES`, under profiles/assistant/skills/pipeline/. Each entry
+owns its references; only common phase references remain beside the kernel.
 The `default-pipeline` skill in the shared
 skills/ dir is a thin CLI adapter over that tree. This validator checks the
 tree topology, index routing completeness, worker
@@ -56,25 +56,36 @@ HANDS_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITER_VERBS = ("write", "edit", "analyze")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
 EXPECTED_MODES = ("chat", "plan", "execute", "quality-assurance")
-EXPECTED_CAPABILITIES = {
-    "creative",
-    "writing",
-    "research",
-    "search",
-    "engineering",
-    "marketing",
-}
 CAPABILITY_MODES = {"plan", "execute", "quality-assurance"}
 ASSISTANT_ENTRY_PREFIXES = {
     "plan": "plan", "execute": "execute", "quality-assurance": "qa"
 }
+# The Assistant's entry skills, one row each: skill name -> (mode, capability).
+# A capability lists only the modes that have an entry of their own, so a row
+# is added or removed here on purpose.
 ASSISTANT_ENTRIES = {
     "chat-assistant": ("chat", None),
-    **{
-        f"{prefix}-{capability}": (mode, capability)
-        for mode, prefix in ASSISTANT_ENTRY_PREFIXES.items()
-        for capability in EXPECTED_CAPABILITIES
-    },
+    "plan-creative": ("plan", "creative"),
+    "execute-creative": ("execute", "creative"),
+    "qa-creative": ("quality-assurance", "creative"),
+    "plan-engineering": ("plan", "engineering"),
+    "execute-engineering": ("execute", "engineering"),
+    "qa-engineering": ("quality-assurance", "engineering"),
+    "plan-marketing": ("plan", "marketing"),
+    "execute-marketing": ("execute", "marketing"),
+    "qa-marketing": ("quality-assurance", "marketing"),
+    "plan-research": ("plan", "research"),
+    "execute-research": ("execute", "research"),
+    "qa-research": ("quality-assurance", "research"),
+    "plan-search": ("plan", "search"),
+    "execute-search": ("execute", "search"),
+    "qa-search": ("quality-assurance", "search"),
+    "plan-writing": ("plan", "writing"),
+    "execute-writing": ("execute", "writing"),
+    "qa-writing": ("quality-assurance", "writing"),
+}
+EXPECTED_CAPABILITIES = {
+    capability for _, capability in ASSISTANT_ENTRIES.values() if capability
 }
 # Required Chat entry references and extra shared Execute files.
 REQUIRED_MODE_FILES = {
@@ -157,6 +168,12 @@ def assistant_entry_rel(name: str) -> Path:
     return Path(capability) / ASSISTANT_ENTRY_PREFIXES[mode]
 
 
+def assistant_entry_modes(capability: str) -> tuple[str, ...]:
+    """The modes that have an entry for a capability, in ``EXPECTED_MODES`` order."""
+    present = {mode for mode, owner in ASSISTANT_ENTRIES.values() if owner == capability}
+    return tuple(mode for mode in EXPECTED_MODES if mode in present)
+
+
 def assistant_entry_dir(
     mode: str, capability: str | None = None, pipeline: Path | None = None
 ) -> Path:
@@ -216,10 +233,11 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             errors.append(f"unexpected assistant pipeline child: {child.name}")
         elif child.name in EXPECTED_CAPABILITIES:
             # A domain directory only groups its mode entries; nothing else lives there.
+            mode_dirs = {ASSISTANT_ENTRY_PREFIXES[mode] for mode in assistant_entry_modes(child.name)}
             for grandchild in sorted(child.iterdir()):
                 if grandchild.name.startswith("."):
                     continue
-                if grandchild.name not in ASSISTANT_ENTRY_PREFIXES.values():
+                if grandchild.name not in mode_dirs:
                     errors.append(f"unexpected assistant pipeline child: {rel_pipeline(grandchild)}")
 
     references = ASSISTANT_PIPELINE / "references"
@@ -1785,10 +1803,10 @@ def creative_doc_references(doc: Path) -> list[tuple[str, Path]]:
 
 
 def validate_creative_references(pipeline_dir: Path, errors: list[str]) -> None:
-    """Local document references across the three creative entries, confined
+    """Local document references across the creative entries, confined
     to the pipeline root and never pointing at a retired shelf."""
     root = pipeline_dir.resolve()
-    for mode in ("plan", "execute", "quality-assurance"):
+    for mode in assistant_entry_modes("creative"):
         tree = assistant_entry_dir(mode, "creative", pipeline_dir)
         if not tree.is_dir():
             continue
