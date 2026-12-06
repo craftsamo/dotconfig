@@ -6,6 +6,7 @@ import unittest
 
 import hermes_yaml as yaml
 
+from _entries import ENTRIES
 from _pair import PUBLIC_ROOT, private_config
 
 
@@ -190,10 +191,10 @@ class ResearchSearchHandoffTest(unittest.TestCase):
                    for stage in STAGES}
         phases |= {f"{phase}-{domain}er" for domain in UNITS for phase in STAGES}
         entries = [*ROOT.glob("*/SKILL.md"), *ROOT.glob("*/*/SKILL.md")]
-        self.assertEqual(len(entries), 19)
+        self.assertEqual(len(entries), len(ENTRIES))
         declared = {re.search(r"^name:\s*(\S+)", p.read_text(encoding="utf-8"), re.M).group(1)
                     for p in entries}
-        self.assertEqual(len(declared), 19)
+        self.assertEqual(len(declared), len(ENTRIES))
         self.assertTrue(phases.isdisjoint(declared))
         for path in [ROOT / "SKILL.md", *ROOT.glob("references/*/index.md")]:
             self.assertFalse(phases.intersection(re.findall(r'skill_view\(name="([^"]+)"', text(path))))

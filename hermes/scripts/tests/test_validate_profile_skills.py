@@ -75,11 +75,11 @@ class SandboxTreeTest(unittest.TestCase):
         outside = tempfile.TemporaryDirectory()
         self.addCleanup(outside.cleanup)
         target = Path(outside.name) / "entry"
-        entry = self.root / "search" / "qa"
+        entry = self.root / "engineering" / "qa"
         entry.rename(target)
         entry.symlink_to(target)
         self.assertEqual(
-            ["assistant pipeline must not contain symlinks: search/qa"],
+            ["assistant pipeline must not contain symlinks: engineering/qa"],
             self.validate(),
         )
 
@@ -126,15 +126,31 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_exhaustive_entry_allowlist(self) -> None:
         self.build_minimal_tree()
-        self.assertEqual(19, len(VALIDATOR.ASSISTANT_ENTRIES))
-        for name in VALIDATOR.ASSISTANT_ENTRIES:
+        for name, (mode, capability) in VALIDATOR.ASSISTANT_ENTRIES.items():
             with self.subTest(name=name):
+                expected = (
+                    "chat-assistant" if mode == "chat"
+                    else f"{VALIDATOR.ASSISTANT_ENTRY_PREFIXES[mode]}-{capability}"
+                )
+                self.assertEqual(expected, name)
                 rel = VALIDATOR.assistant_entry_rel(name).as_posix()
                 skill = self.root / rel / "SKILL.md"
                 text = skill.read_text()
                 skill.unlink()
                 self.assertTrue(any(f"missing assistant entry skill: {rel}/SKILL.md" in e for e in self.validate()))
                 skill.write_text(text)
+
+    def test_a_capability_may_omit_a_mode(self) -> None:
+        entries = {k: v for k, v in VALIDATOR.ASSISTANT_ENTRIES.items() if k != "qa-engineering"}
+        with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRIES", entries):
+            self.build_minimal_tree()
+            self.assertEqual([], self.validate())
+            self.assertEqual(("plan", "execute"), VALIDATOR.assistant_entry_modes("engineering"))
+            self.write("engineering/qa/references/leftover.md", "# Leftover\n")
+            errors = self.validate()
+            self.assertTrue(any("unexpected assistant pipeline child: engineering/qa" in e for e in errors), errors)
+            self.write("engineering/qa/SKILL.md", entry_text("qa-engineering"))
+            self.assertTrue(any("unexpected skill root" in e and "engineering/qa/SKILL.md" in e for e in self.validate()))
 
     def test_rejects_extra_skill_roots_even_in_fixtures(self) -> None:
         self.build_minimal_tree()
@@ -328,8 +344,8 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
 
     def test_entry_helper_explicit_and_call_time_roots(self) -> None:
         with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", Path("candidate")):
-            self.assertEqual(Path("candidate/writing/qa"),
-                             VALIDATOR.assistant_entry_dir("quality-assurance", "writing"))
+            self.assertEqual(Path("candidate/engineering/qa"),
+                             VALIDATOR.assistant_entry_dir("quality-assurance", "engineering"))
             self.assertEqual(Path("explicit/chat"),
                              VALIDATOR.assistant_entry_dir("chat", pipeline=Path("explicit")))
             with self.assertRaises(ValueError):

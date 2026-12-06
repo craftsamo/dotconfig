@@ -3,7 +3,6 @@
 import hermes_yaml as yaml
 
 
-CAPABILITIES = ("engineering", "creative", "writing", "research", "search", "marketing")
 PHASES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
 
 
@@ -42,20 +41,21 @@ def build_assistant_tree(write, validator):
     write("references/workspace-layout.md", "# Layout\n")
     for prefix, phase in PHASES.items():
         extras = ("resident-sessions.md",) if prefix == "execute" else ()
-        write(f"references/{phase}/index.md", "\n".join(
-            [f"{prefix}-{cap}" for cap in CAPABILITIES] + list(extras)
-        ))
+        names = sorted(
+            name for name, (mode, _) in validator.ASSISTANT_ENTRIES.items() if mode == phase
+        )
+        write(f"references/{phase}/index.md", "\n".join([*names, *extras]))
         for filename in extras:
             write(f"references/{phase}/{filename}", "# Common\n")
-        for cap in CAPABILITIES:
-            name = f"{prefix}-{cap}"
-            entry = f"{cap}/{prefix}"
+        for name in names:
+            cap = validator.ASSISTANT_ENTRIES[name][1]
+            entry = validator.assistant_entry_rel(name).as_posix()
             routes = []
             if prefix == "qa":
-                names = validator.REQUIRED_QA_CONTRACTS.get(cap, set())
-                for filename in names:
+                contracts = validator.REQUIRED_QA_CONTRACTS.get(cap, set())
+                for filename in contracts:
                     write(f"{entry}/references/{filename}", "# Contract\n")
-                routes = [f"references/{filename}" for filename in sorted(names)]
+                routes = [f"references/{filename}" for filename in sorted(contracts)]
             write(f"{entry}/SKILL.md", entry_text(name, routes))
     chat_files = ("workspace-ops.md", "message-reply.md", "cron.md", "lookups.md")
     write("chat/SKILL.md", entry_text(
