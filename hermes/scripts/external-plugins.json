@@ -82,8 +82,8 @@
   },
   "writing-tools": {
     "repo": "craft-agent/writing-tools",
-    "version": "0.1.3",
-    "commit": "a498a307bcecbb50f216987bd0c810051eb83992",
+    "version": "0.2.0",
+    "commit": "c92b79ad71f6eef38807896c87975286afaf3cdb",
     "npm": "@craftsamo/writing-tools",
     "skills": ["japanese-writing"],
     "requires": ["writing-tools-guard"],
