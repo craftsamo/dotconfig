@@ -23,6 +23,21 @@ PYTHON_VERSION="3.12.11"
 RELEASE_SCHEMA="2"
 STARTUP_ATTEMPTS="${QWEN3_TTS_STARTUP_ATTEMPTS:-60}"
 STARTUP_SLEEP_SECONDS="${QWEN3_TTS_STARTUP_SLEEP_SECONDS:-5}"
+# Device and dtype the service runs the model on; the model check loads it the same way.
+DEVICE=mps
+DTYPE=bfloat16
+# Seconds the model stays loaded after the last speech request (0 keeps it once loaded).
+# An explicit QWEN3_TTS_IDLE_UNLOAD_SECONDS wins; otherwise the installed plist's value
+# is kept, so a catalog change never resets it, and only without one is the default used.
+IDLE_UNLOAD_OVERRIDE="${QWEN3_TTS_IDLE_UNLOAD_SECONDS:-}"
+DEFAULT_IDLE_UNLOAD_SECONDS=600
+IDLE_UNLOAD_SECONDS=""
+# The environment the service runs in; keep both in step with EnvironmentVariables in
+# local.hermes.qwen3-tts.engine.plist.tmpl (HF_HOME is set where the check runs).
+SERVICE_PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+# The service loads the model on its first request, so it no longer proves the load
+# at start: deploy proves it first. QWEN3_TTS_MODEL_CHECK=0 skips that check.
+MODEL_CHECK="${QWEN3_TTS_MODEL_CHECK:-1}"
 
 ACTION="${1:-install}"
 if [ "$#" -gt 0 ]; then
@@ -109,7 +124,58 @@ require_runtime() {
   [ -f "$SERVER" ] || { echo "server not found: $SERVER" >&2; exit 1; }
   [ -f "$LOCK" ] || { echo "dependency lock not found: $LOCK" >&2; exit 1; }
   command -v uv >/dev/null 2>&1 || { echo "uv not found" >&2; exit 1; }
+  if [ -n "$IDLE_UNLOAD_OVERRIDE" ] && ! is_non_negative_integer "$IDLE_UNLOAD_OVERRIDE"; then
+    echo "QWEN3_TTS_IDLE_UNLOAD_SECONDS must be a non-negative integer: $IDLE_UNLOAD_OVERRIDE" >&2
+    exit 1
+  fi
   mkdir -p "$RUNTIME_DIR" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+}
+
+is_non_negative_integer() {
+  case "$1" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+}
+
+# Print the idle time of the installed plist (the argument after --idle-unload-seconds),
+# or nothing when there is no plist or it carries none.
+installed_idle_unload_seconds() {
+  INSTALLED_PLIST="$DEST"
+  if [ ! -f "$INSTALLED_PLIST" ] && [ -f "$LEGACY_DEST" ]; then
+    INSTALLED_PLIST="$LEGACY_DEST"
+  fi
+  [ -f "$INSTALLED_PLIST" ] || return 0
+  ARGUMENT_INDEX=0
+  PREVIOUS_ARGUMENT=""
+  while ARGUMENT=$(plutil -extract "ProgramArguments.$ARGUMENT_INDEX" raw -o - "$INSTALLED_PLIST" 2>/dev/null); do
+    if [ "$PREVIOUS_ARGUMENT" = "--idle-unload-seconds" ]; then
+      printf '%s\n' "$ARGUMENT"
+      return 0
+    fi
+    PREVIOUS_ARGUMENT="$ARGUMENT"
+    ARGUMENT_INDEX=$((ARGUMENT_INDEX + 1))
+  done
+  return 0
+}
+
+resolve_idle_unload_seconds() {
+  if [ -n "$IDLE_UNLOAD_OVERRIDE" ]; then
+    IDLE_UNLOAD_SECONDS="$IDLE_UNLOAD_OVERRIDE"
+    IDLE_UNLOAD_SOURCE="override"
+  else
+    IDLE_UNLOAD_SECONDS="$DEFAULT_IDLE_UNLOAD_SECONDS"
+    IDLE_UNLOAD_SOURCE="default"
+    INSTALLED_IDLE_UNLOAD_SECONDS=$(installed_idle_unload_seconds)
+    if [ -n "$INSTALLED_IDLE_UNLOAD_SECONDS" ]; then
+      if is_non_negative_integer "$INSTALLED_IDLE_UNLOAD_SECONDS"; then
+        IDLE_UNLOAD_SECONDS="$INSTALLED_IDLE_UNLOAD_SECONDS"
+        IDLE_UNLOAD_SOURCE="installed plist"
+      else
+        echo "warning: installed idle unload seconds is not a non-negative integer ($INSTALLED_IDLE_UNLOAD_SECONDS); using the default" >&2
+      fi
+    fi
+  fi
+  echo "idle unload: ${IDLE_UNLOAD_SECONDS}s ($IDLE_UNLOAD_SOURCE)"
 }
 
 normalize_manifest_source() {
@@ -170,7 +236,14 @@ deploy_catalog() {
   }
   UV_NO_CONFIG=1 uv pip sync --python "$VENV/bin/python" --require-hashes --strict "$LOCK"
   CATALOG_HASH=$("$VENV/bin/python" "$RELEASE_SERVER" check-catalog "$CANDIDATE_CATALOG" --digest)
+  if [ "$MODEL_CHECK" != 0 ]; then
+    env -i HOME="$HOME" PATH="$SERVICE_PATH" HF_HOME="$RUNTIME_DIR/cache" PYTORCH_ENABLE_MPS_FALLBACK=1 TOKENIZERS_PARALLELISM=false "$VENV/bin/python" "$RELEASE_SERVER" check-model --voice-catalog "$CANDIDATE_CATALOG" --device "$DEVICE" --dtype "$DTYPE" >/dev/null || {
+      echo "model check failed; the catalog and service were not changed" >&2
+      exit 1
+    }
+  fi
 
+  resolve_idle_unload_seconds
   TMP_PLIST="$DEST.$$"
   OLD_CATALOG="$RUNTIME_DIR/.previous.$$.catalog.json"
   OLD_PLIST="$RUNTIME_DIR/.previous.$$.plist"
@@ -180,6 +253,9 @@ deploy_catalog() {
   CATALOG_ESCAPED=$(printf '%s\n' "$CATALOG" | sed 's/[&|]/\\&/g')
   RELEASE_ID_ESCAPED=$(printf '%s\n' "$RELEASE_ID" | sed 's/[&|]/\\&/g')
   CACHE_ESCAPED=$(printf '%s\n' "$RUNTIME_DIR/cache" | sed 's/[&|]/\\&/g')
+  DEVICE_ESCAPED=$(printf '%s\n' "$DEVICE" | sed 's/[&|]/\\&/g')
+  DTYPE_ESCAPED=$(printf '%s\n' "$DTYPE" | sed 's/[&|]/\\&/g')
+  IDLE_UNLOAD_SECONDS_ESCAPED=$(printf '%s\n' "$IDLE_UNLOAD_SECONDS" | sed 's/[&|]/\\&/g')
   sed \
     -e "s|__HF_HOME__|$CACHE_ESCAPED|g" \
     -e "s|__HOME__|$HOME_ESCAPED|g" \
@@ -187,6 +263,9 @@ deploy_catalog() {
     -e "s|__SERVER__|$SERVER_ESCAPED|g" \
     -e "s|__VOICE_CATALOG__|$CATALOG_ESCAPED|g" \
     -e "s|__RELEASE_ID__|$RELEASE_ID_ESCAPED|g" \
+    -e "s|__DEVICE__|$DEVICE_ESCAPED|g" \
+    -e "s|__DTYPE__|$DTYPE_ESCAPED|g" \
+    -e "s|__IDLE_UNLOAD_SECONDS__|$IDLE_UNLOAD_SECONDS_ESCAPED|g" \
     "$TMPL" > "$TMP_PLIST"
   plutil -lint "$TMP_PLIST" >/dev/null
 
