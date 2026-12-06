@@ -10,7 +10,6 @@ from _entries import ENTRIES, entry_dir
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
 
 
 class AssistantEntryRoutingTest(unittest.TestCase):
@@ -49,22 +48,14 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 self.assertNotIn(description[:60], prefixes)
                 prefixes.add(description[:60])
 
-    def test_dependency_calls_and_independent_missing_body_conditions(self):
-        for name, (mode, _) in ENTRIES.items():
+    def test_every_entry_depends_on_the_kernel_alone(self):
+        for name in ENTRIES:
             with self.subTest(entry=name):
                 _, _, contract = self.document(name)
-                calls = ['skill_view(name="assistant-pipeline")']
-                if mode == "chat":
-                    self.assertIn("When the kernel body is missing, load:", contract)
-                    self.assertNotIn("common mode procedure", contract)
-                else:
-                    calls.append(f'skill_view(name="assistant-pipeline", '
-                                 f'file_path="references/{mode}/index.md")')
-                    condition = ("Check the kernel and common mode procedure independently. "
-                                 "Load each whose full body is missing:")
-                    self.assertIn(condition + " ```text " + " ".join(calls) + " ```", contract)
-                    self.assertNotIn("When the kernel body is missing, load:", contract)
-                self.assertEqual(re.findall(r"skill_view\([^)]*\)", contract), calls)
+                self.assertIn("When the kernel body is missing, load:", contract)
+                self.assertNotIn("common mode procedure", contract)
+                self.assertEqual(re.findall(r"skill_view\([^)]*\)", contract),
+                                 ['skill_view(name="assistant-pipeline")'])
 
     def test_creative_inspiration_is_visible_before_reading_the_body(self):
         metadata, _, _ = self.document("plan-creative")
@@ -95,8 +86,6 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 _, _, contract = self.document(name)
                 up = "../" if mode == "chat" else "../../"
                 fallback = f"`${{HERMES_SKILL_DIR}}/{up}SKILL.md`"
-                if mode != "chat":
-                    fallback += f" and `${{HERMES_SKILL_DIR}}/{up}references/{mode}/index.md`"
                 self.assertIn("If a tool returns unchanged while the earlier body is unavailable, "
                               "use read_file on " + fallback + ".", contract)
                 self.assertIn("Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.",
@@ -107,19 +96,26 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                               "and report it, never infer a pass.", contract)
 
     def test_entries_reference_shared_bodies_without_copying_them(self):
-        shared_paths = [ROOT / "SKILL.md"] + [
-            ROOT / "references" / mode / "index.md" for mode in MODES.values()
-        ]
-        for shared_path in shared_paths:
-            shared = shared_path.read_text(encoding="utf-8")
-            if shared.startswith("---\n"):
-                shared = shared.split("---\n", 2)[2]
-            shared = " ".join(shared.split())
-            self.assertTrue(shared, shared_path)
-            for name in ENTRIES:
-                with self.subTest(entry=name, shared=shared_path.relative_to(ROOT)):
+        kernel = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        sections = {}
+        for tag in ("Plan", "Execute", "QualityAssurance"):
+            found = re.search(rf"^<{tag}>\n(.*?)^</{tag}>$", kernel, re.S | re.M)
+            self.assertIsNotNone(found, tag)
+            sections[tag] = " ".join(found.group(1).split())
+            self.assertTrue(sections[tag], tag)
+        for name in ENTRIES:
+            for tag, shared in sections.items():
+                with self.subTest(entry=name, section=tag):
                     for path in (ROOT / entry_dir(name)).rglob("*.md"):
                         self.assertNotIn(shared, " ".join(path.read_text(encoding="utf-8").split()), path)
+
+    def test_no_document_names_a_retired_mode_index(self):
+        for mode in ("plan", "execute", "quality-assurance"):
+            index = f"references/{mode}/index.md"
+            self.assertFalse((ROOT / index).exists(), index)
+            for path in ROOT.rglob("*.md"):
+                with self.subTest(index=index, path=path.relative_to(ROOT).as_posix()):
+                    self.assertNotIn(index, path.read_text(encoding="utf-8"))
 
     def test_tests_do_not_introduce_discoverable_skills(self):
         self.assertEqual(list((ROOT / "tests").rglob("SKILL.md")), [])

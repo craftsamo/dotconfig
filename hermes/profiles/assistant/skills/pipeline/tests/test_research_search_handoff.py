@@ -196,9 +196,9 @@ class ResearchSearchHandoffTest(unittest.TestCase):
                     for p in entries}
         self.assertEqual(len(declared), len(ENTRIES))
         self.assertTrue(phases.isdisjoint(declared))
-        for path in [ROOT / "SKILL.md", *ROOT.glob("references/*/index.md")]:
-            self.assertFalse(phases.intersection(re.findall(r'skill_view\(name="([^"]+)"', text(path))))
-            self.assertNotIn("skills.external_dirs", text(path))
+        kernel = text(ROOT / "SKILL.md")
+        self.assertFalse(phases.intersection(re.findall(r'skill_view\(name="([^"]+)"', kernel)))
+        self.assertNotIn("skills.external_dirs", kernel)
 
     def test_caller_resource_paths_resolve_from_the_actual_owning_entry(self):
         for domain in UNITS:

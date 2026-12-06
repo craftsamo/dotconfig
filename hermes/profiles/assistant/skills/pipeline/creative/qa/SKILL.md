@@ -14,15 +14,14 @@ metadata:
 
 Re-evaluate the entry when the request, mode or domain changes, including within a turn.
 Reuse full-body instructions only while present in the current context, not a past load or summary.
-Check the kernel and common mode procedure independently. Load each whose full body is missing:
+When the kernel body is missing, load:
 
 ```text
 skill_view(name="assistant-pipeline")
-skill_view(name="assistant-pipeline", file_path="references/quality-assurance/index.md")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md` and `${HERMES_SKILL_DIR}/../../references/quality-assurance/index.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -38,11 +37,11 @@ Inspecting videos the hands did not produce for this job is
 Execute's `video-inspection` technic, not this pass.
 Inspect the named artifacts and criteria once, then return findings. Do not
 chain inspections, launch an
-autonomous correction or iterate until acceptable. The common QA procedure's
-automatic feedback loop does not apply here. A correction requires a client
+autonomous correction or iterate until acceptable. The feedback loop in the
+kernel's `<QualityAssurance>` does not apply here. A correction requires a client
 request and the original scoped release, budget and proposal/preview gates.
 
-Apply the [common QA floor](../../references/quality-assurance/index.md) to the actual returned artifacts
+Apply the floor in the kernel's `<QualityAssurance>` to the actual returned artifacts
 and the acceptance criteria carried in the brief. The hands own production QA;
 you judge whether their result meets the user's intended outcome.
 

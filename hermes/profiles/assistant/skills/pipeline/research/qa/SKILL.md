@@ -14,15 +14,14 @@ metadata:
 
 Re-evaluate the entry when the request, mode or domain changes, including within a turn.
 Reuse full-body instructions only while present in the current context, not a past load or summary.
-Check the kernel and common mode procedure independently. Load each whose full body is missing:
+When the kernel body is missing, load:
 
 ```text
 skill_view(name="assistant-pipeline")
-skill_view(name="assistant-pipeline", file_path="references/quality-assurance/index.md")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md` and `${HERMES_SKILL_DIR}/../../references/quality-assurance/index.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -33,7 +32,7 @@ Read only applicable detail references below.
 # Research QA — the per-unit gate
 
 Open the load-bearing sources — never judge a conclusion from the
-reply's prose. The common floor in `../../references/quality-assurance/index.md` applies; the
+reply's prose. The kernel's `<QualityAssurance>` floor applies; the
 researcher's own floors (citation integrity, evidence/inference
 separation) are its non-waivable side, and your gate is
 evidence-based on top, per unit. Searcher retrieval gates through
@@ -53,8 +52,9 @@ unchanged. Missing relayed baseline or authorized original settled brief means
 unverified: request the missing baseline as a spec-gap through the primary (or directly from Researcher).
 No acceptance from purpose alone, conclusions alone or specialist self-QA.
 Researcher's specialist self-check, Build's last step, is a self-check, not an
-external pass: the immediate primary Client independently accepts its evidence,
-and Assistant still gates the returned deliverable. Do not copy the public
+external pass: the immediate Client independently accepts its evidence (you,
+on a direct call; else the consuming primary), and Assistant still gates the
+returned deliverable. Do not copy the public
 specialist self-check procedure here or relax any scoring, criteria or correction limit.
 
 1. **Evidence check** — every nontrivial claim traces to a scored
