@@ -180,6 +180,12 @@ attribution and request hashes are not human-approval authentication.
   liveness proof. The record says `client_stopped`, not `transport_stopped`:
   the dead group is the runner's shell and its turn client, and the turn inside
   the gateway is not known to have ended (only a confirmed cancel knows that).
+- The reconciliation record, not the latest status, makes a conversation
+  reconcile-only: once recorded, the only turns it dispatches are
+  `kind="reconcile"` turns, whatever a later one ends as. A reconcile turn that
+  ends `failed` may be tried again directly; one that ends `unknown` first
+  needs `specialist_session(reconcile, evidence=...)` again, under the same
+  checks, and until then it can be neither continued nor closed.
 - Caller observations remain unverified external effects even after the
   bookkeeping closes.
 
