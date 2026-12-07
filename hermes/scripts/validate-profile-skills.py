@@ -74,7 +74,6 @@ ASSISTANT_ENTRIES = {
     "execute-marketing": ("execute", "marketing"),
     "plan-research": ("plan", "research"),
     "execute-research": ("execute", "research"),
-    "qa-research": ("quality-assurance", "research"),
     "plan-writing": ("plan", "writing"),
     "execute-writing": ("execute", "writing"),
 }
@@ -89,18 +88,23 @@ REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.
 KERNEL_MODE_SECTIONS = ("Plan", "Execute", "QualityAssurance")
 # The mode indexes the kernel's <Plan>, <Execute> and <QualityAssurance> sections replaced.
 RETIRED_MODE_INDEX = re.compile(r"references/(?:plan|execute|quality-assurance)/index\.md")
-# Verification contracts that must exist (migration-loss guard); extra
-# leaves may grow beside them as long as the entry's SKILL.md routes them.
+# Verification contracts that must exist (migration-loss guard), per
+# capability: the mode whose entry holds them, then the files under its
+# references/. Extra leaves may grow beside them as long as the entry's
+# SKILL.md routes them.
 REQUIRED_QA_CONTRACTS = {
-    "research": {
-        "evidence-pack.md",
-        "tradeoff-matrix.md",
-        "fact-check.md",
-        "guidance.md",
-        "lookup.md",
-        "sweep.md",
-        "hunt.md",
-    },
+    "research": (
+        "execute",
+        {
+            "evidence-pack.md",
+            "tradeoff-matrix.md",
+            "fact-check.md",
+            "guidance.md",
+            "lookup.md",
+            "sweep.md",
+            "hunt.md",
+        },
+    ),
 }
 # Files beside the subject references in execute-creative's references/
 # that are not hands subjects.
@@ -331,8 +335,8 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             elif not target.is_file():
                 errors.append(f"assistant reference link is broken: {link} in {rel_pipeline(doc)}")
 
-    for capability, required in REQUIRED_QA_CONTRACTS.items():
-        directory = assistant_entry_dir("quality-assurance", capability) / "references"
+    for capability, (mode, required) in REQUIRED_QA_CONTRACTS.items():
+        directory = assistant_entry_dir(mode, capability) / "references"
         present = (
             {p.name for p in directory.glob("*.md")} if directory.is_dir() else set()
         )
@@ -1884,16 +1888,20 @@ def validate_writing_alignment(errors: list[str]) -> None:
 # Every research plan leaf, depth and retrieval alike, must name the QA
 # contract that gates its unit (the literal `QA `contract`` mapping line),
 # and every research QA contract must be claimed by at least one leaf — a
-# new unit can never ship with an ungated contract mapping.
+# new unit can never ship with an ungated contract mapping. The contracts
+# live in the references of the Execute entry, which accepts research.
 
 def validate_research_alignment(errors: list[str]) -> None:
     plan_dir = assistant_entry_dir("plan", "research") / "references"
-    qa_dir = assistant_entry_dir("quality-assurance", "research") / "references"
-    if not (plan_dir.is_dir() and qa_dir.is_dir()):
-        return  # missing roots are reported by the tree validators
+    contract_dir = assistant_entry_dir("execute", "research") / "references"
+    if not plan_dir.is_dir():
+        return  # a missing entry is reported by the tree validator
+    if not contract_dir.is_dir():
+        errors.append(f"research QA contracts missing: {rel_pipeline(contract_dir)}")
+        return
 
     contracts = {
-        path.stem for path in qa_dir.glob("*.md")
+        path.stem for path in contract_dir.glob("*.md")
     }
     claimed: set[str] = set()
     for leaf in sorted(plan_dir.glob("*.md")):

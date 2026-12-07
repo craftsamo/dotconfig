@@ -211,7 +211,7 @@ list after acceptance.
   writer/creator/OpenCode work consuming the unit.
 - **Evidence, not artifact QA.** Artifact-vs-brief verdicts belong
   to your own QA pass; the researcher supplies the claim ledger it
-  reads (`../qa/SKILL.md`).
+  reads (`../execute/SKILL.md`).
 - **Quick facts stay in Chat** — a one-minute lookup is inline,
   parallel in-turn lookups are `delegate_task`
   (`../../chat/references/lookups.md`). Research units exist for supervised

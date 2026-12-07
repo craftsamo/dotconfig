@@ -118,10 +118,10 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_rejects_missing_qa_contract(self) -> None:
         self.build_minimal_tree()
-        (self.root / "research/qa/references/evidence-pack.md").unlink()
+        (self.root / "research/execute/references/evidence-pack.md").unlink()
         errors = self.validate()
         self.assertTrue(
-            any("research/qa/references/evidence-pack.md" in e for e in errors), errors
+            any("research/execute/references/evidence-pack.md" in e for e in errors), errors
         )
 
 
@@ -329,14 +329,14 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             plan = root / "research" / "plan" / "references"
-            qa = root / "research" / "qa" / "references"
+            contracts = root / "research" / "execute" / "references"
             plan.mkdir(parents=True)
-            qa.mkdir(parents=True)
+            contracts.mkdir(parents=True)
             (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
-            (qa / "synthetic-contract.md").write_text("# Contract\n")
+            (contracts / "synthetic-contract.md").write_text("# Contract\n")
             # Entry bodies are not type leaves or QA contracts.
             (plan.parent / "SKILL.md").write_text("# Entry, not a mapped leaf\n")
-            (qa.parent / "SKILL.md").write_text("# Entry, not an unclaimed contract\n")
+            (contracts.parent / "SKILL.md").write_text("# Entry, not an unclaimed contract\n")
             with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", root):
                 errors = []
                 VALIDATOR.validate_research_alignment(errors)
@@ -345,6 +345,17 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                 VALIDATOR.validate_research_alignment(errors)
                 self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
                 self.assertTrue(any("claimed by no plan leaf" in e for e in errors), errors)
+
+    def test_research_mapping_requires_the_execute_contracts_to_exist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plan = root / "research" / "plan" / "references"
+            plan.mkdir(parents=True)
+            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", root):
+                errors = []
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertEqual(["research QA contracts missing: research/execute/references"], errors)
 
     def test_writing_mapping_resolves_to_writer_acceptance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

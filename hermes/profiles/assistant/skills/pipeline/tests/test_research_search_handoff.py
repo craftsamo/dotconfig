@@ -54,12 +54,13 @@ class ResearchSearchHandoffTest(unittest.TestCase):
     def test_seven_caller_contracts_match_all_public_modes(self):
         self.assertEqual(sum(map(len, UNITS.values())), 7)
         every_unit = {unit for units in UNITS.values() for unit in units}
-        for phase in ("plan", "qa"):
+        self.assertFalse((CALLER / "qa").exists())
+        for phase in ("plan", "execute"):
             self.assertEqual(
                 {p.stem for p in (CALLER / phase / "references").glob("*.md")}, every_unit)
         for role, units in UNITS.items():
             public = public_pipeline(role)
-            for phase in ("plan", "qa"):
+            for phase in ("plan", "execute"):
                 caller = CALLER / phase
                 for unit in units:
                     with self.subTest(role=role, phase=phase, unit=unit):
@@ -171,8 +172,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
             self.assertIn("bounded preliminary depth discovery", contract.lower())
         self.assertIn("When routing through a primary, require the primary to return the agreed research proposal/scope alongside conclusions", caller)
         self.assertIn("questions, done criteria, source policy, budget and approved changes", caller)
-        self.assertIn("Missing baseline means unverified", caller)
-        self.assertIn("spec-gap through the primary before acceptance", caller)
+        self.assertIn('"Acceptance" below says what a missing one means', caller)
         config = text(private_config())
         calls = config.split("### Specialist calls", 1)[1].split("Execution claims", 1)[0]
         self.assertIn("research/search planning dialogue before release", calls)
@@ -181,7 +181,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
 
     def test_self_check_never_replaces_requester_acceptance(self):
         for role, units in UNITS.items():
-            caller = text(CALLER / "qa" / "SKILL.md")
+            caller = text(CALLER / "execute" / "SKILL.md")
             public = kernel_stage(role, "Build")
             self.assertIn("agreed proposal or explicitly released settled brief", caller)
             self.assertIn("self-check, not an external pass", caller)
@@ -191,19 +191,33 @@ class ResearchSearchHandoffTest(unittest.TestCase):
             self.assertIn("remaining budget", public)
             self.assertIn("Plan", public)
             self.assertNotIn(public, caller)
-            for path in (CALLER / "qa" / "references" / f"{unit}.md" for unit in units):
-                entry = public_pipeline(role) / MODES[role][path.stem] / "build/SKILL.md"
+            for unit in units:
+                path = CALLER / "execute" / "references" / f"{unit}.md"
+                entry = public_pipeline(role) / MODES[role][unit] / "build/SKILL.md"
                 verification = entry.read_text(encoding="utf-8")
                 verification = verification.split("\n## Verification", 1)[1].split("\n## Handoff", 1)[0]
                 self.assertNotIn(" ".join(verification.split()), text(path))
-        research = text(CALLER / "qa/SKILL.md")
-        self.assertIn("require the primary-relayed agreed research proposal/scope", research)
+        research = text(CALLER / "execute/SKILL.md")
+        self.assertIn("the baseline is the agreed research proposal/scope the primary relayed", research)
         self.assertIn("questions, done criteria, source policy, budget and approved changes", research)
         self.assertIn("explicitly authorized original settled brief only while unchanged", research)
         self.assertIn("Missing relayed baseline or authorized original settled brief means unverified", research)
-        self.assertIn("request the missing baseline as a spec-gap through the primary", research)
+        self.assertIn("request the missing baseline as a spec-gap through the primary (or directly from "
+                      "Researcher) before acceptance", research)
         self.assertIn("No acceptance from purpose alone, conclusions alone or specialist self-QA", research)
         self.assertIn("Assistant must not reconstruct it from the original purpose", research)
+
+    def test_research_accepts_in_execute(self):
+        self.assertFalse((CALLER / "qa").exists())
+        execute = text(CALLER / "execute/SKILL.md")
+        acceptance = execute.split("## Acceptance", 1)[1].split("## Long retrievals", 1)[0]
+        for phrase in ("agreed proposal or explicitly released settled brief",
+                       "No acceptance from purpose alone, conclusions alone or specialist self-QA",
+                       "A missing coverage statement means not gateable",
+                       "a citation the researcher never retrieved fails the unit",
+                       "pattern-filled URL fails the unit",
+                       *(f"references/{unit}.md" for units in UNITS.values() for unit in units)):
+            self.assertIn(phrase, acceptance)
 
     def test_assistant_menu_does_not_import_specialist_mode_entries(self):
         phases = {f"{mode}-{role}" for role in UNITS for mode in MODES[role].values()}
@@ -221,7 +235,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
         self.assertNotIn("skills.external_dirs", kernel)
 
     def test_caller_resource_paths_resolve_from_the_actual_owning_entry(self):
-        for phase in ("plan", "execute", "qa"):
+        for phase in ("plan", "execute"):
             entry = CALLER / phase
             for path in entry.rglob("*.md"):
                 raw = path.read_text(encoding="utf-8")

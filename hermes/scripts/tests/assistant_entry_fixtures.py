@@ -37,7 +37,7 @@ def build_assistant_tree(write, validator):
           "<QualityAssurance>\nVerify first.\n</QualityAssurance>\n")
     write("references/workspace-layout.md", "# Layout\n")
     write("references/execute/resident-sessions.md", "# Common\n")
-    for prefix, phase in PHASES.items():
+    for phase in PHASES.values():
         names = sorted(
             name for name, (mode, _) in validator.ASSISTANT_ENTRIES.items() if mode == phase
         )
@@ -45,8 +45,8 @@ def build_assistant_tree(write, validator):
             cap = validator.ASSISTANT_ENTRIES[name][1]
             entry = validator.assistant_entry_rel(name).as_posix()
             routes = []
-            if prefix == "qa":
-                contracts = validator.REQUIRED_QA_CONTRACTS.get(cap, set())
+            contract_mode, contracts = validator.REQUIRED_QA_CONTRACTS.get(cap, (None, set()))
+            if phase == contract_mode:
                 for filename in contracts:
                     write(f"{entry}/references/{filename}", "# Contract\n")
                 routes = [f"references/{filename}" for filename in sorted(contracts)]

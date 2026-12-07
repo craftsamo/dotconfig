@@ -68,15 +68,13 @@ specialist Plan for purpose-first work, agrees the proposed same-role units
 within its granted scope, then releases Build. It escalates material human-only
 or out-of-scope decisions through you. Researcher's Build ends with a specialist
 self-check; the primary independently accepts conclusions and returns its own
-deliverable for your acceptance. Self-QA is not an external pass.
+deliverable for your acceptance.
 
 When routing through a primary, require the primary to return the agreed research proposal/scope alongside
 conclusions: questions, done criteria, source policy, budget and approved changes
 (explicitly none when unchanged). The primary owns this agreement; Assistant
-uses the relayed baseline for acceptance, never reconstructs it from purpose.
-An explicitly authorized original settled brief is the alternative baseline
-when it remains unchanged. Missing baseline means unverified: request it as a
-spec-gap through the primary before acceptance.
+uses the relayed baseline for acceptance, and "Acceptance" below says what a
+missing one means.
 
 A bounded authorized researcher inquiry may be one-shot (directly over A2A or via the primary's
 configured peer route); `kind="inquiry"` alone is not authorization. An explicitly
@@ -131,14 +129,97 @@ kernel's `<Execute>` says.
    (sweep: matrix + floor met; hunt: source map + trail notes + gaps),
    `Open for researcher` items named, interpretation labeled when the brief was
    assumed-on. Researcher's Build ends with its self-check; through a primary,
-   the primary accepts conclusions and returns its own deliverable with the
-   relayed baseline.
+   the primary returns its own deliverable with the relayed baseline.
 3. **Independently gate** — self-QA is not an external pass;
-   apply `../qa/SKILL.md`, by
-   unit type. Feedback turns are itemized and scope-anchored
+   as "Acceptance" below says, with the contract of the unit's kind.
+   Feedback turns are itemized and scope-anchored
    ("floor未達のセルはEU圏のみ再掃引", "この2件のリンクが死んでいる");
    everything unnamed is preserved.
 4. **Accept → hand off or release the next unit.**
+
+## Acceptance
+
+Open the load-bearing sources and links — never judge a conclusion or a
+retrieval from the reply's prose. The kernel's `<QualityAssurance>` floor
+applies; each specialist's own floors (Researcher: citation integrity,
+evidence/inference separation; Searcher: link integrity, retrieval-only output,
+dated claims) are its non-waivable side, and your gate is evidence-based on top,
+per unit.
+
+Use the agreed proposal or explicitly released settled brief as the acceptance
+baseline, including approved changes, scope and budget. A Plan proposal is
+neither a researched conclusion nor retrieved findings.
+
+For purpose-first Researcher work routed through a primary, the baseline is the
+agreed research proposal/scope the primary relayed ("Routing" above); Assistant
+must not reconstruct it from the original purpose. For direct calls, Assistant
+retains the baseline it agreed directly. Alternatively use the explicitly
+authorized original settled brief only while unchanged. Missing relayed baseline
+or authorized original settled brief means unverified: request the missing
+baseline as a spec-gap through the primary (or directly from Researcher) before
+acceptance. No acceptance from purpose alone, conclusions alone or specialist
+self-QA.
+
+Each specialist's check, Build's last step, is a self-check, not an
+external pass: the immediate Client independently accepts its evidence. That is
+you for a unit you released; it is the consuming primary for a Researcher unit
+routed through it and for a Searcher unit it released within its grant, and
+Assistant still gates the deliverable that primary returns. Do not copy the
+public specialist self-check procedure here or relax any scoring, criteria or
+correction limit.
+
+1. **Evidence check** — Researcher: every nontrivial claim traces to a scored
+   source, a direct observation, or a stated uncertainty; per-claim
+   confidence present; counterevidence was searched, not just
+   confirmation. A conclusion without its evidence is not gateable.
+   Searcher: the report holds what step 2 of the loop lists — per-claim sources
+   with dates, a coverage statement matching the unit type, labeled
+   interpretation when the brief was assumed-on. A missing
+   coverage statement means not gateable.
+2. **Source / link spot-check** — open the load-bearing URLs: they
+   resolve, the quotes match, the dates/versions are right. Researcher: a
+   citation the researcher never retrieved fails the unit
+   regardless of the rest. Searcher: a reconstructed
+   or pattern-filled URL fails the unit regardless of the rest.
+3. **Completeness / coverage check** — Researcher: measure against the brief's done
+   criteria: sub-questions closed, every option scored on every
+   criterion (or explicitly `Unknown`), every claim verdicted, every
+   decision point closed or explicitly open. Searcher: measure against the
+   brief's claim: floor counts met, exclusions honored, freshness window
+   respected.
+4. **Boundary check** — Researcher: conclusions only: no crafted artifact
+   slipped in, no artifact-quality verdicts, inference never
+   presented as observation; a defect traced to a consumed retrieval
+   part goes back as a retrieval gap, not a researcher fault. Searcher:
+   retrieval only: no verdicts, rankings, or
+   recommendations slipped in; open judgments named under
+   `Open for researcher`, not silently resolved.
+5. **Verdict** — pass → accept; the conclusion or findings become a part
+   ("Part handoff" below) or the delivery. Fail →
+   itemized, scope-anchored feedback as step 3 of the loop says, through the
+   route the unit traveled: the same session as a feedback turn for a Searcher
+   unit you released, the direct researcher conversation, or the consuming
+   primary's session/peer request for a unit that primary released.
+
+Read the contract of the unit's kind before gating it:
+
+| Unit | Contract |
+| --- | --- |
+| Evidence-pack — synthesis of an open question | `references/evidence-pack.md` |
+| Tradeoff-matrix — options × criteria + recommendation | `references/tradeoff-matrix.md` |
+| Fact-check — per-claim verdicts | `references/fact-check.md` |
+| Guidance — directives for a downstream worker | `references/guidance.md` |
+| Lookup — specific sourced answer | `references/lookup.md` |
+| Sweep — enumeration / survey | `references/sweep.md` |
+| Hunt — exhaustive multi-hop hunt | `references/hunt.md` |
+
+A part fails its CONSUMER's needs (Researcher: a ledger your QA pass cannot
+adjudicate from, guidance the writer cannot act on without the sources;
+Searcher: a table missing the fields the decision needs, a source map the
+researcher cannot adjudicate from) → the defect returns by the route Verdict
+names, as a normal feedback turn when the
+brief asked for it, or to Plan as a spec gap when it did not; the consumer never
+re-researches or re-retrieves.
 
 ## Long retrievals
 

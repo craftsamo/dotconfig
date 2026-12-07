@@ -16,7 +16,6 @@ ENTRIES = {
     "execute-marketing": ("execute", "marketing"),
     "plan-research": ("plan", "research"),
     "execute-research": ("execute", "research"),
-    "qa-research": ("quality-assurance", "research"),
     "plan-writing": ("plan", "writing"),
     "execute-writing": ("execute", "writing"),
 }
