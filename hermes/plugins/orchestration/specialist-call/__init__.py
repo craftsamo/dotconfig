@@ -875,15 +875,21 @@ def specialist_call(args, **kwargs):
                 data = _owned(root, cid, owner)
                 if data["target"] != target:
                     raise ValueError("Target mismatch; no dispatch")
+                # The record, not the status, decides: a reconcile turn can itself end `failed`,
+                # which no status check tells apart from a failed ordinary turn.
+                marked = isinstance(data.get("reconciliation"), dict)
                 if kind == "reconcile":
                     # The one permitted continuation of an interrupted conversation: the same
                     # resident session inspects and reconciles the child runs only it owns.
-                    if data["backend"] != "resident" or data["status"] not in {"interrupted", "reconciled"}:
+                    if data["backend"] != "resident" or not (
+                            data["status"] in {"interrupted", "reconciled"} or (marked and data["status"] == "failed")):
                         raise ValueError("reconcile requires a resident conversation already recorded as interrupted")
                     if not data.get("resident_id"):
                         raise ValueError("Interrupted conversation never established a resident session; nothing to reconcile")
                 elif data["status"] in BUSY | {"interrupted", "reconciled", "closed"}:
                     raise ValueError("Conversation busy/uncertain/interrupted/closed; no dispatch")
+                elif marked:
+                    raise ValueError("Conversation was interrupted and accepts only kind=reconcile; no dispatch")
                 _policy(home, target, data["backend"], data.get("endpoint"), data.get("tenant", ""))
                 if data["backend"] == "a2a" and kind == "work":
                     raise ValueError("A2A conversation is inquiry-only; release work as a new resident conversation")

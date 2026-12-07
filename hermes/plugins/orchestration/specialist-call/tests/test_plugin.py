@@ -1652,6 +1652,173 @@ def test_reconcile_turn_that_dies_can_be_reconciled_and_repeated(caller, monkeyp
     assert call(conversation_id=cid, kind="reconcile", message="Second attempt.")["status"] == "reconciled"
 
 
+RECONCILE_TURN = dict(kind="reconcile", message="Reconcile children.")
+
+
+def _interrupted_conversation(caller):
+    home, _ = caller
+    cid = call(kind="work")["conversation_id"]
+    record = home / "specialist-sessions" / (cid + ".json")
+    data = p._read(record)
+    data.update(status="running", pgid=_dead_pgid())
+    p._write(record, data)
+    assert reconcile(cid)["status"] == "interrupted"
+    return cid, record
+
+
+def _recording_resident(monkeypatch):
+    dispatched = []
+
+    def resident(home, data, message):
+        dispatched.append(message)
+        data.update(status="completed", resident_id="resident-sid", result="resident reply")
+
+    monkeypatch.setattr(p, "_resident", resident)
+    return dispatched
+
+
+def _assert_reconcile_only(record, cid, dispatched):
+    """Every ordinary continuation, whatever its kind, is refused before anything is written."""
+    stored = p._read(record)
+    assert stored["reconciliation"]["resume_permitted"] is False
+    for kind in ({"kind": "work"}, {"kind": "inquiry"}, {}):
+        reply = json.loads(p.specialist_call(
+            {"target": "creator", "message": "resume work", "conversation_id": cid, **kind}, task_id="task-owner"))
+        assert "accepts only kind=reconcile" in reply.get("error", ""), reply
+        assert p._read(record) == stored
+    assert not dispatched
+
+
+def _resident_not_dispatched(home, data, message):
+    raise p.NotDispatched("Resident deadline expired before launch")
+
+
+def _end_with_not_dispatched(caller, m, tmp_path, cid):
+    m.setattr(p, "_resident", _resident_not_dispatched)
+    return call(conversation_id=cid, **RECONCILE_TURN)
+
+
+def _end_with_resident_exit(code):
+    def end(caller, m, tmp_path, cid):
+        commands = background(caller, m)
+        script = tmp_path / "resident-exit.sh"
+        script.write_text(f"exit {code}\n")
+        m.setattr(p, "_resident", RESIDENT_IMPL)
+        m.setattr(p, "RESIDENT", script)
+        assert call(conversation_id=cid, **RECONCILE_TURN)["status"] == "accepted"
+        return p._run(Path(shlex.split(commands[-1]["command"])[-1]))
+    return end
+
+
+def _end_with_spawn_failure(caller, m, tmp_path, cid):
+    m.setattr(p, "_execute_sync", EXECUTE_SYNC)
+    m.setattr(p.subprocess, "Popen", lambda *a, **kw: (_ for _ in ()).throw(FileNotFoundError()))
+    return call(conversation_id=cid, **RECONCILE_TURN)
+
+
+def _end_with_launch_rejection(caller, m, tmp_path, cid):
+    import tools.terminal_tool
+    background(caller, m)
+    m.setattr(tools.terminal_tool, "terminal_tool",
+              lambda **kw: json.dumps({"status": "rejected", "exit_code": -1, "error": "refused"}))
+    return call(conversation_id=cid, **RECONCILE_TURN)
+
+
+def _end_with_runner_exit_while_accepted(caller, m, tmp_path, cid):
+    m.setattr(p, "_execute_sync", EXECUTE_SYNC)
+    m.setattr(p, "runner_command", lambda *a: ["/bin/sh", "-c", "exit 3"])
+    return call(conversation_id=cid, **RECONCILE_TURN)
+
+
+RECONCILE_TURN_ENDINGS = {
+    "not-dispatched": _end_with_not_dispatched,
+    "resident-exit-1": _end_with_resident_exit(1),
+    "resident-exit-75": _end_with_resident_exit(75),
+    "spawn-failure": _end_with_spawn_failure,
+    "launch-rejection": _end_with_launch_rejection,
+    "runner-exit-while-accepted": _end_with_runner_exit_while_accepted,
+}
+
+
+@pytest.mark.parametrize("end_turn", RECONCILE_TURN_ENDINGS.values(), ids=RECONCILE_TURN_ENDINGS.keys())
+def test_failed_reconcile_turn_never_reopens_ordinary_dispatch(caller, monkeypatch, tmp_path, end_turn):
+    cid, record = _interrupted_conversation(caller)
+    with monkeypatch.context() as m:
+        failed = end_turn(caller, m, tmp_path, cid)
+    assert failed["status"] == "failed", failed
+    assert p._read(record)["status"] == "failed" and p._read(record)["turn_kind"] == "reconcile"
+    dispatched = _recording_resident(monkeypatch)
+    _assert_reconcile_only(record, cid, dispatched)
+    # The failed turn may be tried again, and a backend that succeeds ends it reconciled.
+    assert call(conversation_id=cid, **RECONCILE_TURN)["status"] == "reconciled"
+    assert len(dispatched) == 1
+
+
+def test_settled_reconcile_failure_is_observable_and_closable(caller, monkeypatch, tmp_path):
+    cid, record = _interrupted_conversation(caller)
+    with monkeypatch.context() as m:
+        failed = _end_with_not_dispatched(caller, m, tmp_path, cid)
+    assert failed["status"] == "failed" and failed["error"]
+    assert not (record.parent / (failed["job_id"] + ".request")).exists()
+    status = session("status", cid)
+    listed = next(row for row in session("list") if row["conversation_id"] == cid)
+    for row in (status, listed):
+        assert row["status"] == "failed" and row["error"] == failed["error"]
+    waited = session_args(action="wait", conversation_id=cid)
+    assert waited["pending"] == [] and not waited["timed_out"]
+    assert waited["conversations"][0]["status"] == "failed"
+    dispatched = _recording_resident(monkeypatch)
+    _assert_reconcile_only(record, cid, dispatched)
+    assert session("close", cid)["status"] == "closed"
+    assert "error" in call(conversation_id=cid, **RECONCILE_TURN)
+    assert "error" in call(conversation_id=cid, kind="work")
+    assert "error" in call(conversation_id=cid)
+    assert not dispatched
+
+
+def test_persisted_failed_reconcile_record_remains_reconcile_only(caller, monkeypatch):
+    home, _ = caller
+    cid = call(kind="work")["conversation_id"]
+    record = home / "specialist-sessions" / (cid + ".json")
+    data = p._read(record)
+    data.update(status="failed", turn_kind="reconcile", resident_id="resident-sid",
+                error="Resident deadline expired before launch", reconciliation={"resume_permitted": False})
+    p._write(record, data)
+    dispatched = _recording_resident(monkeypatch)
+    _assert_reconcile_only(record, cid, dispatched)
+    assert call(conversation_id=cid, **RECONCILE_TURN)["status"] == "reconciled"
+    assert len(dispatched) == 1
+
+
+@pytest.mark.parametrize("status", ["accepted", "running", "unknown", "closed"])
+def test_a_recorded_reconciliation_alone_never_admits_a_reconcile_turn(caller, monkeypatch, status):
+    home, _ = caller
+    cid = call(kind="work")["conversation_id"]
+    record = home / "specialist-sessions" / (cid + ".json")
+    data = p._read(record)
+    data.update(status=status, resident_id="resident-sid", reconciliation={"resume_permitted": False})
+    p._write(record, data)
+    dispatched = _recording_resident(monkeypatch)
+    assert "already recorded as interrupted" in call(conversation_id=cid, **RECONCILE_TURN)["error"]
+    assert p._read(record) == data and not dispatched
+
+
+def test_a_failed_ordinary_turn_can_still_be_continued(caller, monkeypatch):
+    home, _ = caller
+    monkeypatch.setattr(p, "_resident", _resident_not_dispatched)
+    failed = call(kind="work")
+    cid = failed["conversation_id"]
+    assert failed["status"] == "failed"
+    record = home / "specialist-sessions" / (cid + ".json")
+    assert "reconciliation" not in p._read(record)
+    dispatched = _recording_resident(monkeypatch)
+    # The refusal covers only a conversation once recorded as interrupted, not every failed one.
+    assert "already recorded as interrupted" in call(conversation_id=cid, **RECONCILE_TURN)["error"]
+    assert call(conversation_id=cid, kind="work", message="Try again.")["status"] == "completed"
+    assert call(conversation_id=cid)["status"] == "completed"
+    assert len(dispatched) == 2
+
+
 def test_reconcile_turn_marks_child_environment(tmp_path):
     env = p._child_env(tmp_path, deadline=123.0, turn_kind="reconcile")
     assert env["RESIDENT_TURN_KIND"] == "reconcile" and env["RESIDENT_DEADLINE"] == "123.0"
