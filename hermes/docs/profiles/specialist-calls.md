@@ -4,7 +4,11 @@ How callers open, continue and close conversations with specialists and hands
 (`plugins/orchestration/specialist-call`), and what survives a failure. Read it
 before changing call, wait, cancel or deadline behavior. Part of the Hermes
 design docs — index: [`PROFILES.md`](../../PROFILES.md). Install/enable steps
-live in [`ops/plugins.md`](../ops/plugins.md) "Transports".
+live in [`ops/plugins.md`](../ops/plugins.md) "Transports". How a caller uses
+the two tools while working is the plugin skill
+`specialist-call:manage-conversations`
+(`plugins/orchestration/specialist-call/skills/manage-conversations/`),
+registered for every caller on the roster; this page is the contract behind it.
 
 ## Specialist calls
 

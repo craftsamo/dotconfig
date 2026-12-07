@@ -158,7 +158,9 @@ user keys.
   `specialist` in the relevant `platform_toolsets` lists, and configure the
   explicit `specialist_call.resident_targets` allowlist. A profile kept in
   the private overlay is added to the plugin's roster by the overlay's
-  `local_targets.json`, linked into `~/.hermes/plugin-data/specialist-call/`. Behavior:
+  `local_targets.json`, linked into `~/.hermes/plugin-data/specialist-call/`.
+  It ships the skill `specialist-call:manage-conversations` to the same
+  callers. Behavior:
   [`../profiles/specialist-calls.md`](../profiles/specialist-calls.md).
 - **orchestration/session-history** gives the assistant `hermes_history` (toolset
   `session_history`) and the `/activity` command, and is the code behind
