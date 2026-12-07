@@ -47,9 +47,11 @@ acceptance stage:
 - Required failures still block final readiness and dependent use, but a
   viewable preview may be shown with them disclosed. Delivery is not acceptance;
   an early preview establishes neither final readiness nor approval.
-- `qa-creative` is the explicit user-requested inspection entry, never
-  an automatic completion step: one scoped findings pass, not a repair grant or a
-  chain of reviews.
+- A check of returned media against its brief runs only on the user's explicit
+  request, from `execute-creative` (its `references/inspection.md`), never as
+  an automatic completion step: one scoped findings pass, not a repair grant or
+  a chain of reviews. An item-by-item defect inspection of videos is the
+  `video-inspection` technic instead.
 - Unresolved direction gets an early representative sample (for a moving
   reference, composition and progression, not a static frame); rejecting the
   idea returns to interpretation, not polish. Samples keep their approval and
@@ -65,9 +67,10 @@ lifecycle, grants and delivery policy; its independent child skills are
 writing, research and marketing, the domain's `plan-`, `execute-` and
 `qa-` entries (at `pipeline/<domain>/<mode>/`); research serves both Researcher
 and Searcher. The `qa-` entry is optional:
-a domain keeps one where acceptance is a stage of its own, creative's is for
-an explicitly requested inspection only, and writing, marketing and research
-have none because they accept in their Execute entries.
+a domain keeps one where acceptance is a stage of its own, which only
+engineering does. Writing, marketing and research accept in their Execute
+entries; creative's Execute entry delivers directly and holds the explicitly
+requested inspection.
 A domain directory only groups its entries; each child's `SKILL.md` owns its
 mode/domain index. No entry
 lives below the parent's `references/`, which holds only the shared lookups
