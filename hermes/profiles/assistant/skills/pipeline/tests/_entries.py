@@ -23,7 +23,6 @@ ENTRIES = {
     "qa-search": ("quality-assurance", "search"),
     "plan-writing": ("plan", "writing"),
     "execute-writing": ("execute", "writing"),
-    "qa-writing": ("quality-assurance", "writing"),
 }
 
 

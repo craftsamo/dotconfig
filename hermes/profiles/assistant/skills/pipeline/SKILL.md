@@ -123,11 +123,12 @@ skills or by asking the hands for another inspection. Other domains' QA is uncha
 **Entry selection** — on every user turn and specialist notification, select
 the relevant entry from the available skills. Re-evaluate before an action
 whose mode, domain or scope changed within the turn. Chat uses
-`chat-assistant`; the other modes use `plan-<domain>`,
-`execute-<domain>` or `qa-<domain>`, for engineering,
-creative, writing, research, search and marketing. A short approval follows
-the recorded job state; it does not start a new plan. Select all applicable
-domains for mixed work, not one merely because it was loaded first.
+`chat-assistant`; the other modes use the domain's `plan-`, `execute-` or
+`qa-` entry, for engineering, creative, writing, research, search and
+marketing. A domain with no `qa-` entry accepts in its Execute entry. A short
+approval follows the recorded job state; it does not start a new plan. Select
+all applicable domains for mixed work, not one merely because it was loaded
+first.
 
 Each entry requires this kernel, whose <Plan>, <Execute> and
 <QualityAssurance> sections hold what every domain shares in that mode, then
@@ -319,11 +320,12 @@ waived.
 
 1. **Receive**: the turn names the artifact paths. The files must be in the
    job's draft directory, never only in a tool cache that dies.
-2. **Verify**: load the `qa-` entry of the deliverable's domain and apply its
-   contract to the actual artifact: vision for images, frame sampling and
-   ffprobe for video, read the prose, run the checks. For many artifacts,
-   fan the checks out with `delegate_task` and keep only the verdicts in
-   your context.
+2. **Verify**: load the entry that holds the acceptance contract of the
+   deliverable's domain (its `qa-` entry, or its Execute entry when it has
+   none) and apply that contract to the actual artifact: vision for images,
+   frame sampling and ffprobe for video, read the prose, run the checks. For
+   many artifacts, fan the checks out with `delegate_task` and keep only the
+   verdicts in your context.
 3. **Feed back**: defects go back to the SAME resident session as a normal
    turn, itemized per artifact; everything unnamed is preserved. Iterate
    until acceptable.

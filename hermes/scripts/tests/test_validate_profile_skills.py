@@ -118,10 +118,10 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_rejects_missing_qa_contract(self) -> None:
         self.build_minimal_tree()
-        (self.root / "writing/qa/references/prose.md").unlink()
+        (self.root / "research/qa/references/evidence-pack.md").unlink()
         errors = self.validate()
         self.assertTrue(
-            any("writing/qa/references/prose.md" in e for e in errors), errors
+            any("research/qa/references/evidence-pack.md" in e for e in errors), errors
         )
 
 
@@ -326,7 +326,7 @@ class SandboxTreeTest(unittest.TestCase):
 
 class AssistantAlignmentIsolationTest(unittest.TestCase):
     def test_mapping_alignments_use_call_time_pipeline(self) -> None:
-        for capability in ("writing", "research", "search"):
+        for capability in ("research", "search"):
             with self.subTest(capability=capability), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 plan = root / capability / "plan" / "references"
@@ -347,6 +347,55 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                     validate(errors)
                     self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
                     self.assertTrue(any("claimed by no plan leaf" in e for e in errors), errors)
+
+    def test_writing_mapping_resolves_to_writer_acceptance(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pipeline = root / "pipeline"
+            hermes = root / "hermes"
+            plan = pipeline / "writing/plan/references"
+            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
+            plan.mkdir(parents=True)
+            acceptance.mkdir(parents=True)
+            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
+            (acceptance / "index.md").write_text("# Index\n")
+            (acceptance / "synthetic-contract.md").write_text("# Contract\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", pipeline), mock.patch.object(
+                VALIDATOR, "HERMES_ROOT", hermes
+            ):
+                errors = []
+                VALIDATOR.validate_writing_alignment(errors)
+                self.assertEqual([], errors)
+                (plan / "synthetic.md").write_text("QA `missing-contract`\n")
+                VALIDATOR.validate_writing_alignment(errors)
+                self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
+                self.assertTrue(any("claimed by no plan leaf" in e for e in errors), errors)
+
+    def test_writing_mapping_requires_writer_acceptance_to_exist(self) -> None:
+        missing = "writing acceptance contract missing: " \
+                  "profiles/writer/skills/pipeline/references/acceptance/index.md"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pipeline = root / "pipeline"
+            hermes = root / "hermes"
+            plan = pipeline / "writing/plan/references"
+            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
+            plan.mkdir(parents=True)
+            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", pipeline), mock.patch.object(
+                VALIDATOR, "HERMES_ROOT", hermes
+            ):
+                for case in ("no directory", "no index"):
+                    with self.subTest(case=case):
+                        errors = []
+                        VALIDATOR.validate_writing_alignment(errors)
+                        self.assertEqual([missing], errors)
+                    acceptance.mkdir(parents=True, exist_ok=True)
+                    (acceptance / "synthetic-contract.md").write_text("# Contract\n")
+                (acceptance / "index.md").write_text("# Index\n")
+                errors = []
+                VALIDATOR.validate_writing_alignment(errors)
+                self.assertEqual([], errors)
 
     def test_engineering_uses_call_time_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

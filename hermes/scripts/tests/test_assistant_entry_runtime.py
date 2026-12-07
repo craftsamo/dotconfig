@@ -43,7 +43,7 @@ ENTRIES = {
     "plan-marketing", "execute-marketing", "qa-marketing",
     "plan-research", "execute-research", "qa-research",
     "plan-search", "execute-search", "qa-search",
-    "plan-writing", "execute-writing", "qa-writing",
+    "plan-writing", "execute-writing",
 }
 EXPECTED = ENTRIES | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
@@ -309,11 +309,11 @@ def _child(case, sandbox, candidate_tree, source):
                 assert result.get("success") is False
 
             elif case.startswith("writer_"):
-                qa = view("qa-writing")
-                body_matches(qa, tree / "writing/qa/SKILL.md", rendered=True)
-                calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)', qa["content"])
+                execute = view("execute-writing")
+                body_matches(execute, tree / "writing/execute/SKILL.md", rendered=True)
+                calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)', execute["content"])
                 writer_calls = [(name, path) for name, path in calls if name == "writer-pipeline"]
-                assert writer_calls, "QA must declare a Writer acceptance dependency"
+                assert writer_calls, "Execute must declare a Writer acceptance dependency"
                 writer = sandbox / "external/writer-pipeline"
                 if case != "writer_missing_skill":
                     writer.mkdir(parents=True)
@@ -332,14 +332,11 @@ def _child(case, sandbox, candidate_tree, source):
                         target.write_text(f"# Synthetic acceptance\nFixture branch: {relative}\n", encoding="utf-8")
                         body_matches(view("writer-pipeline", relative), target)
                     assert set(rows(index())) == EXPECTED | {"writer-pipeline"}
-                    for branch in ("prose", "script"):
-                        relative = f"references/{branch}.md"
-                        body_matches(view("qa-writing", relative), tree / "writing/qa" / relative)
                 else:
                     for name, relative in writer_calls:
                         result = view(name, relative)
                         assert result.get("success") is False and "content" not in result
-                    assert "BLOCKED" in qa["content"]
+                    assert "BLOCKED" in execute["content"]
                     # This proves unresolved tool loads + the documented stop policy,
                     # not that an LLM obeyed the policy or performed acceptance.
 

@@ -42,8 +42,9 @@ production or remote uploads, and a clean Marketer review is advice, not
 acceptance.
 
 Before asking for remote-save consent, the package must have passed your
-independent [writing QA](../../writing/qa/SKILL.md) under the shared
-requester contract and the relevant media/factual/legal evidence; Writer
+independent writing QA under the shared requester contract ("Acceptance" in
+[`execute-writing`](../../writing/execute/SKILL.md); load that entry when its
+body is not in context) and the relevant media/factual/legal evidence; Writer
 self-review is not acceptance. Changes go back to the responsible producer,
 never a local rewrite. Marketer's review findings that you did not resolve
 are reported to the user with the consent request, not dropped.

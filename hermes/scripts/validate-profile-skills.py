@@ -81,7 +81,6 @@ ASSISTANT_ENTRIES = {
     "qa-search": ("quality-assurance", "search"),
     "plan-writing": ("plan", "writing"),
     "execute-writing": ("execute", "writing"),
-    "qa-writing": ("quality-assurance", "writing"),
 }
 EXPECTED_CAPABILITIES = {
     capability for _, capability in ASSISTANT_ENTRIES.values() if capability
@@ -104,7 +103,6 @@ REQUIRED_QA_CONTRACTS = {
         "guidance.md",
     },
     "search": {"lookup.md", "sweep.md", "hunt.md"},
-    "writing": {"prose.md", "script.md"},
 }
 # Files beside the subject references in execute-creative's references/
 # that are not hands subjects.
@@ -1843,18 +1841,29 @@ def validate_engineering_alignment(errors: list[str]) -> None:
 # ── Writing plan-QA alignment ───────────────────────────────────────────
 #
 # Every writing Plan reference must declare its QA contract via a
-# "QA `<contract>`" mapping line, the named contract file must exist,
-# and every writing QA contract must be claimed by at least one leaf —
-# a new text type can never ship with an ungated contract mapping.
+# "QA `<contract>`" mapping line that resolves to one of Writer's public
+# acceptance branches (the profile's references/acceptance/, index
+# excluded), and every such branch must be claimed by at least one leaf —
+# a new text type can never ship with an ungated contract mapping. The
+# contract's index must exist: execute-writing loads it before any branch.
 
 def validate_writing_alignment(errors: list[str]) -> None:
     plan_dir = assistant_entry_dir("plan", "writing") / "references"
-    qa_dir = assistant_entry_dir("quality-assurance", "writing") / "references"
-    if not (plan_dir.is_dir() and qa_dir.is_dir()):
-        return  # missing roots are reported by the tree validators
+    if not plan_dir.is_dir():
+        return  # a missing entry is reported by the tree validator
+    acceptance_dir = (
+        HERMES_ROOT / "profiles" / "writer" / "skills" / "pipeline"
+        / "references" / "acceptance"
+    )
+    index = acceptance_dir / "index.md"
+    if not index.is_file():
+        errors.append(
+            f"writing acceptance contract missing: {index.relative_to(HERMES_ROOT).as_posix()}"
+        )
+        return
 
     contracts = {
-        path.stem for path in qa_dir.glob("*.md")
+        path.stem for path in acceptance_dir.glob("*.md") if path.stem != "index"
     }
     claimed: set[str] = set()
     for leaf in sorted(plan_dir.glob("*.md")):

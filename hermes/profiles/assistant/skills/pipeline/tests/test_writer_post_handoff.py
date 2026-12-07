@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import unittest
 
-from _public_writer_acceptance import public_raw, public_text
+from _public_writer_acceptance import public_acceptance_dir, public_raw, public_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,7 +46,7 @@ class WriterPostHandoffTest(unittest.TestCase):
         for leaf in (ROOT / "writing/plan/references").glob("*.md"):
             match = re.search(r"QA `([a-z-]+)`", leaf.read_text())
             self.assertIsNotNone(match, leaf)
-            self.assertTrue((ROOT / "writing/qa/references" / f"{match[1]}.md").is_file())
+            self.assertTrue((public_acceptance_dir() / f"{match[1]}.md").is_file())
 
 
 if __name__ == "__main__":
