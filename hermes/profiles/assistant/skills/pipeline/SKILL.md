@@ -291,8 +291,10 @@ user as one plain update, with a `clarify` when a real decision is needed.
 Execute mode runs the approved plan, each stage on its tier (<Tiers>).
 
 A resident stage starts or reuses its specialist session as
-`references/execute/resident-sessions.md` says. The first turn carries the
-SessionBrief; later turns carry feedback, approvals and course corrections.
+`references/execute/resident-sessions.md` says; how the two specialist tools
+behave is `skill_view(name="specialist-call:manage-conversations")`. The first
+turn carries the SessionBrief; later turns carry feedback, approvals and
+course corrections.
 Say what you need, not which of the specialist's internal modes should do
 it: its own pipeline routes inside. A question of the specialist's that you
 cannot answer within the sanctioned plan goes to the user (`clarify` when it

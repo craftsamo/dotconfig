@@ -1,49 +1,17 @@
 # Resident sessions — the default for heavy work
 
-A resident session is a persistent `hermes -p <profile> chat` conversation.
-For new work, use `specialist_call(target, message, kind="work")` and keep its
-`conversation_id`; send follow-ups with that id and the same target. Use
-`specialist_session(action="status"|"list"|"close")` for your originating
-session's conversations, `wait` and `cancel` for parallel work and stopping a
-turn (see "Parallel conversations, waiting and cancelling"); `reconcile`
-additionally inspects abandoned resident transport as described below. Short consultations use `kind="inquiry"`, which
-selects a configured A2A peer when available. Metered work is never inquiry.
-The route stays pinned; never retry an unknown result or switch its backend.
+A resident session is a persistent `hermes -p <profile> chat` conversation
+with a specialist: the `work` kind of `specialist_call`. How the two
+specialist tools behave (kinds and routes, where a result arrives, the
+statuses, parallel conversations and `wait`, `cancel`, uncertain results and
+`reconcile`, `close`) is the plugin's own skill: load
+`skill_view(name="specialist-call:manage-conversations")` before the first
+call unless its full body is in the current context. This reference is what
+you add around the tools: what a session is told, what it may spend, where its
+results live and how the work reads in the chat.
 
-The plugin retains the initial request without truncation and records each
-agent request separately. Its runtime handoff header distinguishes your message
-from direct human input; it does not authenticate a human approval. In follow-ups,
-separate the user's actual decision (source, affected proposal and scope), your
-implementation choice and an unapproved suggestion. Preserve original purpose,
-audience, must-keep conditions and consumed grants. Do not rewrite them to make
-a restricted implementation look acceptable, or renew an old grant on resume.
+## The brief and what follows it
 
-The original wrapper remains for pre-existing keys and explicit maintenance;
-do not adopt a key into the plugin by guessing its owner:
-
-```
-~/.hermes/profiles/assistant/scripts/resident-session.sh \
-    start <key> --profile <name> [--topic "<t>"] (-q "<brief>" | -f <file>)
-resident-session.sh send  <key> (-q "<msg>" | -f <file>) [--image <path>]
-resident-session.sh status [<key>] | list [--open|--all]
-resident-session.sh close <key> [--note "<n>"]
-resident-session.sh prune [--older-than <days>] [--yes]
-```
-
-## Mechanics
-
-- **Let the plugin choose the execution lifetime.** Verified live Telegram
-  and Discord calls return an accepted job and later completion notification.
-  CLI and nested resident calls wait synchronously with the resident deadline;
-  do not promise notifications there. A2A inbound allows only synchronous peer
-  inquiries and rejects work before launch; reissue work through resident.
-  For old keys on live messaging only, use terminal background execution with
-  `notify_on_complete`. The gateway watcher still polls every five seconds.
-- **Key = `<topic>-<profile>[-<purpose>]`** (e.g. `12116-video-creator-pv`).
-  One live session per key; turns are serialized per key by the wrapper
-  (busy → exit 75: wait for the in-flight notification instead of
-  retrying). The wrapper re-captures the session id every turn, so
-  compaction never strands a key.
 - **The session cannot see this chat.** The first turn carries a
   self-contained SessionBrief:
 
@@ -64,6 +32,11 @@ resident-session.sh prune [--older-than <days>] [--yes]
   After the first turn the session accumulates its own context;
   follow-up turns are ordinary conversation ("C2 with the book open",
   "eyes open for the last two seconds").
+- **Say whose decision it is.** In follow-ups,
+  separate the user's actual decision (source, affected proposal and scope), your
+  implementation choice and an unapproved suggestion. Preserve original purpose,
+  audience, must-keep conditions and consumed grants. Do not rewrite them to make
+  a restricted implementation look acceptable, or renew an old grant on resume.
 - **Grants live in the conversation.** State them in the brief and expand
   them in later turns; the session log is the record:
   - `Budget:` (hands) — generation-spend caps; omitted = the leaf's
@@ -75,7 +48,10 @@ resident-session.sh prune [--older-than <days>] [--yes]
 - **Deliverables are files at durable paths + a reply that names them.**
   Plan/assessment replies need no invented file merely to fit the
   production-artifact convention. Sessions must never leave results only in scratch dirs or tool caches.
-- **Lifecycle: close on acceptance.** A resident session is per-
+
+## Lifecycle
+
+- **Close on acceptance.** A resident session is per-
   deliverable, not immortal — `close` it once the user accepts, so
   context rot never accumulates. A follow-up request after close starts a
   fresh session, seeded with the canonical keeper or the user's accepted
@@ -87,36 +63,67 @@ resident-session.sh prune [--older-than <days>] [--yes]
   job's draft directory is deleted only when the whole job is done: after
   the approved moves are checked, or with the user's OK to discard what was
   not promoted.
-- **Failure handling** — a nonzero turn or timeout: inspect the returned
-  status, exit code, and resident log. An unknown result is not proof that
-  execution stopped: never retry it, close it, or dispatch a replacement
-  automatically. Inspect outputs, child jobs and external effects first. For a
-  plugin-owned resident, `specialist_session(action="reconcile", conversation_id=...,
-  evidence=...)` requires a recorded dead process group and no live, foreign or
-  unverifiable shell lock. A lock naming that same dead group stays as evidence,
-  never removed. It records `interrupted`, keeps effects `unknown`, and never permits
-  continuation of WORK in that conversation. Closing it is bookkeeping, not acceptance.
-  Missing handles/locks need separate investigation; A2A has no local liveness
-  proof and remains blocked. The evidence text is your report, not proof of
-  external completion. Do not signal stored PIDs or steal locks. If a
-  session has gone incoherent (context rot), close it and start a fresh
-  one seeded with the surviving artifacts — never fight a rotten session.
-  Read the exit code first: **75** the key is busy (wait for the in-flight
-  notification), **124** the turn was stopped at `TURN_TIMEOUT` and the
-  gateway confirmed the stop — the log holds what it had; **143** means
-  INT/TERM interruption confirmed by the gateway, `status: interrupted`,
-  partial logs and session identity retained, not confirmed completion;
-  **125** the turn was admitted but its outcome is unknown (the stop was not
-  confirmed, or the gateway went away) — inspect before anything else.
-  Anything else is the turn's own failure. A plugin conversation you cancelled
-  is different: its `cancelled` status already carries the gateway's
-  confirmation and may be continued as described in "Parallel conversations,
-  waiting and cancelling".
-- **Turn budget is 90 minutes and the handoff says so.** Every resident turn
-  carries a "Turn budget" line; the specialist is expected to checkpoint
-  before it. Your side of that contract is turn sizing: release one
-  verifiable increment per turn and continue in the same conversation, rather
-  than one turn that must reach the finish line.
+- **A turn that did not end `completed`**: the plugin skill's status table
+  says what its status permits. An uncertain one (`unknown`, `interrupted`, a
+  timeout) follows the skill's "Uncertain results" before any resend, close or
+  replacement.
+- **Context rot.** If a session has gone incoherent, close it and start a
+  fresh one seeded with the surviving artifacts — never fight a rotten
+  session.
+
+## Parallel work and stops in the chat
+
+- **Parallel units need their own paths and their own spend.** Units released
+  side by side (e.g. three Writer drafts to compare) share one `group` label
+  and each name a distinct output path in their brief.
+  Nothing here widens a grant: N parallel drafts spend N times, so the release
+  must cover that.
+- **Collect a comparison in one message.** After launching, call
+  `specialist_session(action="wait", group=<label>)` in the same turn; here it
+  waits up to 15 minutes. All settled: compare and reply once.
+  Limit reached: reply once that the drafts are in progress, then answer each
+  following completion notification of that group with `[SILENT]` until its
+  `group_progress` shows nothing pending, and only then send the comparison.
+  A notification for a conversation you already reported is also `[SILENT]`.
+- **A wait released by a new user message** (`released_by`): answer the
+  message; do not cancel unless asked.
+- **"Stop it" / "stop B and change X"** means `specialist_session(action=
+  "cancel", conversation_id=<B>)`. On `cancelled`, send the correction in the
+  SAME turn, so the user gets one reply. Still `running`: say that the stop is
+  not confirmed yet. `cancel_too_late`: show that result and ask whether the
+  change still applies.
+- **"What is running?"** answers from `specialist_session(action="list")`.
+
+## Revision escalation
+
+When a deliverable fails your QA and the fix is not a mechanical
+re-render, do NOT restart from scratch: reuse (or open) the capability's
+resident session seeded with the artifact paths + itemized defects, and
+iterate there.
+
+## The original wrapper
+
+The original wrapper remains for pre-existing keys and explicit maintenance;
+do not adopt a key into the plugin by guessing its owner:
+
+```
+~/.hermes/profiles/assistant/scripts/resident-session.sh \
+    start <key> --profile <name> [--topic "<t>"] (-q "<brief>" | -f <file>)
+resident-session.sh send  <key> (-q "<msg>" | -f <file>) [--image <path>]
+resident-session.sh status [<key>] | list [--open|--all]
+resident-session.sh close <key> [--note "<n>"]
+resident-session.sh prune [--older-than <days>] [--yes]
+```
+
+- **Old keys on live messaging only**: use terminal background execution with
+  `notify_on_complete`. The gateway watcher still polls every five seconds.
+- **Key = `<topic>-<profile>[-<purpose>]`** (e.g. `12116-video-creator-pv`).
+  One live session per key; turns are serialized per key by the wrapper
+  (busy → exit 75: wait for the in-flight notification instead of
+  retrying). The wrapper re-captures the session id every turn, so
+  compaction never strands a key. Its other exit codes read as the plugin
+  skill's "Uncertain results" lists them; the wrapper's own registry then
+  says `timeout` (124), `interrupted` (143) or `unknown` (125).
 - **A key whose first turn died never established a conversation.** Its
   following wrapper restart procedure is for explicit maintenance after effects
   are reconciled, not a bypass for an unknown specialist conversation. Its
@@ -129,49 +136,3 @@ resident-session.sh prune [--older-than <days>] [--yes]
   ones (`--all` to see them). Once closures pile up, `prune` archives the
   long-closed entries into `resident-sessions/archive/` with their logs
   gzipped; it only lists until you pass `--yes`.
-
-## Parallel conversations, waiting and cancelling
-
-- **Parallel = separate conversations.** Independent units (e.g. three Writer
-  drafts to compare) each get their own `specialist_call(kind="work")` with a
-  shared `group` label and a distinct output path in each brief. At most four
-  run at once per chat; one conversation never takes a second turn while busy.
-  Nothing here widens a grant: N parallel drafts spend N times, so the release
-  must cover that.
-- **Collect a comparison in one message.** After launching, call
-  `specialist_session(action="wait", group=<label>)` in the same turn. It waits
-  up to 15 minutes without spending turns. All settled: compare and reply once.
-  Limit reached: reply once that the drafts are in progress, then answer each
-  following completion notification of that group with `[SILENT]` until its
-  `group_progress` shows nothing pending, and only then send the comparison.
-  A notification for a conversation you already reported is also `[SILENT]`.
-- **A new user message during a wait** releases the wait (`released_by`); the
-  specialists keep running. Answer the message; do not cancel unless asked.
-- **"Stop it" / "stop B and change X"** means `specialist_session(action=
-  "cancel", conversation_id=<B>)`. It waits up to 40 s for the stop. If it
-  returns `cancelled`, send the correction in the SAME turn with
-  `specialist_call(target, conversation_id=<B>, message=<correction>)`, so the
-  user gets one reply (the correction is a new released turn: same scope and
-  grants, never a widened one). The specialist resumes its own session and is told the
-  step in flight may or may not have taken effect. Other conversations keep
-  running. If the reply is still `running` (stop not confirmed), say so and do
-  not resend; check `status` before acting. A `completed` reply with
-  `cancel_too_late` means the turn had already finished: show that result and
-  ask whether the change still applies. `cancelled` confirms only the
-  specialist's own turn (the gateway's receipt says it ended). The hands'
-  conversations are stopped by their own runners when it exits, possibly a few
-  seconds later, and end as `unknown` on their side, so the resumed turn first
-  inspects and reconciles them. Spend already incurred is not refunded.
-- **"What is running?"** answers from `specialist_session(action="list")`:
-  target, status and `elapsed_seconds` per conversation.
-- `/stop` hard-stops the specialists launched in that turn. Check `list`
-  afterwards: a `cancelled` one can be resumed as above; one left `running` or
-  `unknown` (the reaper killed it before the stop was recorded) needs inspection
-  and `reconcile`, never a resend.
-
-## Revision escalation
-
-When a deliverable fails your QA and the fix is not a mechanical
-re-render, do NOT restart from scratch: reuse (or open) the capability's
-resident session seeded with the artifact paths + itemized defects, and
-iterate there.
