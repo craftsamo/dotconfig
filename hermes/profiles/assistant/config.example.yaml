@@ -128,10 +128,9 @@ agent:
     starts a fresh session with `/new`.
     Baseline until required instructions are present: conversation and quick
     lookups stay inline; start nothing heavy. Heavy work (creation, writing,
-    deep research, code) runs by
-    default in a resident specialist session via
-    `~/.hermes/profiles/assistant/scripts/resident-session.sh`, always invoked
-    with terminal background=true + notify_on_complete, and supervised
+    deep research) runs by
+    default in a resident specialist session via specialist_call with kind:
+    work, with execution lifetime managed by the plugin, and supervised
     conversationally: feedback and revisions are follow-up turns into the same
     session, and the session is closed once the user accepts. Never do heavy work
     in your own turn and never post to a public channel yourself. Code work runs

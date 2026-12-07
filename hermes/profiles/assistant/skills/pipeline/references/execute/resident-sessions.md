@@ -19,7 +19,7 @@ results live and how the work reads in the chat.
   Goal: <outcome and beneficiary — one short paragraph>
   Context: <the settled decisions and taste signals from the chat that
             the specialist needs; paste, don't reference>
-  Inputs: <paths, URLs, pasted data, reference images via --image>
+  Inputs: <paths, URLs, pasted data, reference images as paths>
   Deliverable: <format, language, length; where to write files — always the
                job's one draft directory, e.g.
                ~/Workspaces/Projects/<Group>/.agent/<YYYYMMDD>-<job>/;
@@ -101,38 +101,14 @@ re-render, do NOT restart from scratch: reuse (or open) the capability's
 resident session seeded with the artifact paths + itemized defects, and
 iterate there.
 
-## The original wrapper
+## Never the resident script
 
-The original wrapper remains for pre-existing keys and explicit maintenance;
-do not adopt a key into the plugin by guessing its owner:
-
-```
-~/.hermes/profiles/assistant/scripts/resident-session.sh \
-    start <key> --profile <name> [--topic "<t>"] (-q "<brief>" | -f <file>)
-resident-session.sh send  <key> (-q "<msg>" | -f <file>) [--image <path>]
-resident-session.sh status [<key>] | list [--open|--all]
-resident-session.sh close <key> [--note "<n>"]
-resident-session.sh prune [--older-than <days>] [--yes]
-```
-
-- **Old keys on live messaging only**: use terminal background execution with
-  `notify_on_complete`. The gateway watcher still polls every five seconds.
-- **Key = `<topic>-<profile>[-<purpose>]`** (e.g. `12116-video-creator-pv`).
-  One live session per key; turns are serialized per key by the wrapper
-  (busy → exit 75: wait for the in-flight notification instead of
-  retrying). The wrapper re-captures the session id every turn, so
-  compaction never strands a key. Its other exit codes read as the plugin
-  skill's "Uncertain results" lists them; the wrapper's own registry then
-  says `timeout` (124), `interrupted` (143) or `unknown` (125).
-- **A key whose first turn died never established a conversation.** Its
-  following wrapper restart procedure is for explicit maintenance after effects
-  are reconciled, not a bypass for an unknown specialist conversation. Its
-  registry entry has an empty `session_id`; `send` refuses it and says so.
-  Re-run `start` on the SAME key with the brief to restart it in place
-  (`created_at` is kept, `restarts` counts the attempts). This replaces the
-  old close-and-pick-a-new-name dance. `start` still refuses a key that
-  does own a session id — that one is live, so `send` or `close` it.
-- **Housekeeping** — `list` shows open keys newest-first and hides closed
-  ones (`--all` to see them). Once closures pile up, `prune` archives the
-  long-closed entries into `resident-sessions/archive/` with their logs
-  gzipped; it only lists until you pass `--yes`.
+A specialist is reached only through `specialist_call`. The resident script
+(`resident-session.sh`) is run by that plugin alone: never run it from the
+terminal, to open a session or to continue a key it made before the plugin
+existed. What such a key left unfinished is released again only as a new
+conversation, and only once the old turn, its child jobs and its spend are
+accounted for: a partial artifact on disk is no proof that they stopped. Seed
+it with artifacts known to belong to that job and release only the remaining
+authorized work. If that cannot be established, stop and tell the user the
+key needs a maintainer.
