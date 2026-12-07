@@ -9,11 +9,12 @@ entries, gate or topics. Part of the Hermes design docs — index:
 
 For non-creative work, the assistant is the quality gate. Every specialist
 deliverable (a resident session reply) is a candidate until the assistant has
-verified the actual artifact per the `qa-<domain>` entries under
-`profiles/assistant/skills/pipeline/` and the floor in the kernel's
-`<QualityAssurance>` section. Writing QA uses Writer's public
-acceptance contract ([writer.md](./writer.md) "Writer craft and independent
-editorial QA"), which is not copied into the Assistant's entries.
+verified the actual artifact per its domain's acceptance contract under
+`profiles/assistant/skills/pipeline/` (the domain's `qa-` entry, or its
+Execute entry where acceptance is part of execution) and the floor in the
+kernel's `<QualityAssurance>` section. Writing acceptance uses Writer's public
+contract ([writer.md](./writer.md) "Writer craft and independent editorial
+QA"), which `execute-writing` loads and no Assistant entry copies.
 
 - Defects go back to the same resident session as itemized feedback; the
   session is closed on acceptance.
@@ -59,11 +60,15 @@ acceptance stage:
 The `assistant-pipeline` root is tracked in this repository like every other
 pipeline. Names of private accounts, businesses and people stay on the private
 technic shelf, which the entries reach by skill name only. The root owns
-lifecycle, grants and delivery policy; its 19 independent child skills are
-`chat-assistant` (at `pipeline/chat/`) plus `{plan,execute,qa}-<domain>`
-(at `pipeline/<domain>/{plan,execute,qa}/`) for engineering, creative,
-writing, research, search and marketing. A domain directory only groups its
-three entries; each child's `SKILL.md` owns its mode/domain index. No entry
+lifecycle, grants and delivery policy; its independent child skills are
+`chat-assistant` (at `pipeline/chat/`) plus, for engineering, creative,
+writing, research, search and marketing, the domain's `plan-`, `execute-` and
+`qa-` entries (at `pipeline/<domain>/<mode>/`). The `qa-` entry is optional:
+a domain keeps one where acceptance is a stage of its own, creative's is for
+an explicitly requested inspection only, and writing has none because it
+accepts in `execute-writing`.
+A domain directory only groups its entries; each child's `SKILL.md` owns its
+mode/domain index. No entry
 lives below the parent's `references/`, which holds only the shared lookups
 `workspace-layout.md` and `execute/resident-sessions.md`; what every domain
 shares in a mode is the kernel's `<Plan>`, `<Execute>` and

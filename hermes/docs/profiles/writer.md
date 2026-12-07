@@ -67,7 +67,7 @@ acceptance does not certify assembly or publication. Editing preserves protected
 claims and marker bindings. The requester's independent QA uses the served leaf
 contract, not legacy lint or the four-pass receipt.
 
-Article is the Writer Client-guide pilot: Assistant's `plan/writing/article.md`
+Article is the Writer Client-guide pilot: Assistant's `writing/plan/references/article.md`
 holds outcome questions, optional reference comparison and acceptance, not a
 second form catalog; Writer owns craft.
 
@@ -183,8 +183,9 @@ Publish approvals remain separate.
 
 The canonical requester contract is public at
 `profiles/writer/skills/pipeline/references/acceptance/{index,prose,script}.md`
-and is not copied elsewhere. Assistant's private QA files are thin adapters;
-caller external skill roots must expose Writer's pipeline for name-based reads
+and is not copied elsewhere. The Assistant's `execute-writing` loads it and
+holds no copy; caller external skill roots must expose Writer's pipeline for
+name-based reads
 (default's filesystem fallback: see [topology](../topology.md) "Default is the
 assistant's CLI counterpart"). All 19 Writer non-kernel names stay disabled on
 the Assistant (18 production leaves plus `consult-writer`) so reference access
