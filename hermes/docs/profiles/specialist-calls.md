@@ -4,7 +4,11 @@ How callers open, continue and close conversations with specialists and hands
 (`plugins/orchestration/specialist-call`), and what survives a failure. Read it
 before changing call, wait, cancel or deadline behavior. Part of the Hermes
 design docs — index: [`PROFILES.md`](../../PROFILES.md). Install/enable steps
-live in [`ops/plugins.md`](../ops/plugins.md) "Transports".
+live in [`ops/plugins.md`](../ops/plugins.md) "Transports". How a caller uses
+the two tools while working is the plugin skill
+`specialist-call:manage-conversations`
+(`plugins/orchestration/specialist-call/skills/manage-conversations/`),
+registered for every caller on the roster; this page is the contract behind it.
 
 ## Specialist calls
 
@@ -35,6 +39,8 @@ localhost peer identity to every profile but the Assistant and the root one.
 Short inquiries use an allowed target's existing `a2a_agents` RPC endpoint when
 one exists; no endpoint is ever discovered from model text or a supplied URL.
 Work always uses the resident script (`assistant/scripts/resident-session.sh`).
+The plugin is its only caller: no profile is told to run it, so a profile
+outside the roster (default included) opens no resident session.
 
 Call `specialist_call(target, message, kind="inquiry"|"work")`, then continue
 with the same `target`, the returned `conversation_id` and the next `message`;

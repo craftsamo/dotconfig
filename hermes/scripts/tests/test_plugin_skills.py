@@ -52,7 +52,14 @@ EXPECTED = {
     "workspace/workspace-drafts": {"inventory": {"assistant"}},
     "workspace/workspace-registry": {"manage": {"assistant"}},
     "inspection/screen-listen": {"listen": {"assistant"}, "attend-discord": {"assistant"}},
+    "orchestration/specialist-call": {"manage-conversations": {"assistant", "creator", "marketer"}},
 }
+
+
+@pytest.fixture(autouse=True)
+def public_roster(tmp_path, monkeypatch):
+    """A private overlay may add callers to specialist-call's roster; the table is the public one."""
+    monkeypatch.setenv("HOME", str(tmp_path))
 
 
 class Ctx:

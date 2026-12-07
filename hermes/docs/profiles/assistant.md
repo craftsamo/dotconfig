@@ -102,7 +102,7 @@ here and not in the kernel):
 Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract);
 an approval-only reply follows existing job state and scope and never restarts
 planning or widens a grant. Default's CLI adapter reads the same tree (see
-[topology](../topology.md) "Default is the assistant's CLI counterpart").
+[topology](../topology.md) "Default is the neutral CLI baseline").
 
 ### Routing and tiers
 

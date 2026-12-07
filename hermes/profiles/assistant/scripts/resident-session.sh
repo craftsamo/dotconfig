@@ -1,14 +1,14 @@
 #!/bin/sh
-# resident-session — conversational specialist sessions (Workflow v5).
+# resident-session — conversational specialist sessions.
 #
 # The primitive for the "resident session" execution tier: heavy
 # interactive work (creation, writing, research) runs in a
 # persistent `hermes -p <profile> chat` session that the CALLER supervises
-# conversationally. The caller is the
-# assistant by default; since the 2026-09 director rebuild other primaries such
-# as the creator (its hands) and marketer supervise sessions of their own, so the
-# registry lives under the calling profile's home (derived from the
-# HERMES_HOME the caller's turn runs with; override: RESIDENT_SESSION_DIR).
+# conversationally. The specialist-call plugin is the only caller (its runner
+# for a turn, its `close` for the registry); no profile is told to run this
+# script, and `status`, `list` and `prune` are a maintainer's. The
+# registry lives under the calling profile's home (the plugin passes
+# RESIDENT_SESSION_DIR; otherwise derived from HERMES_HOME).
 #
 #   resident-session.sh start <key> --profile <name> [--topic "<t>"] \
 #       (-q "<brief>" | -f <file> | stdin)
@@ -19,9 +19,9 @@
 #   resident-session.sh close <key> [--note "<note>"]
 #   resident-session.sh prune [--older-than <days>] [--yes]
 #
-# Contract (see assistant-pipeline references/execute/resident-sessions.md):
-#   - One key = one live specialist session, scoped to a chat topic and
-#     purpose (e.g. "12116-creator-pv"). Keys are [a-zA-Z0-9._-]+.
+# Contract (the callers' side is docs/profiles/specialist-calls.md):
+#   - One key = one live specialist session; the plugin uses the
+#     conversation id. Keys are [a-zA-Z0-9._-]+.
 #   - Turns are strictly serialized per key (mkdir lock). A busy key
 #     fails fast with exit 75 — never queue blindly; wait for the
 #     completion notification of the in-flight turn. A lock whose holder
@@ -34,8 +34,8 @@
 #     never established a conversation: re-run `start` with the brief to
 #     restart it in place (the attempt is counted in `restarts`). Only a
 #     key that HAS a session id is protected from `start`.
-#   - Long turns are expected: ALWAYS invoke via terminal
-#     background=true + notify_on_complete. Each turn runs inside the gateway
+#   - Long turns are expected; the plugin's runner decides how one is
+#     awaited. Each turn runs inside the gateway
 #     through resident-turn.py, which keeps the gateway's receipt for it: at
 #     TURN_TIMEOUT (default 5400s), or on INT/TERM, it interrupts the turn and
 #     exits 124 / 143 only once the receipt confirms the stop, with whatever

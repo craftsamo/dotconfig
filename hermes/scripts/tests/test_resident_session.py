@@ -15,6 +15,7 @@ import contextlib
 import gzip
 import json
 import os
+import re
 import subprocess
 import signal
 import sys
@@ -533,6 +534,48 @@ with Path({str(sleeps)!r}).open("a") as stream:
         result = self.run_script("resume", "k")
         self.assertNotEqual(0, result.returncode)
         self.assertIn("unknown command", result.stderr)
+
+
+class OnlyThePluginRunsTheScriptTest(unittest.TestCase):
+    """The specialist-call plugin's runner is the script's one caller. No skill or
+    operating contract gives a profile its path or one of its commands."""
+
+    # Its path, one of its commands, or the script named as the means ("via `resident-session.sh`").
+    INVOCATION = re.compile(
+        r"scripts/resident-session\.sh"
+        r"|resident-session\.sh\s+(?:start|send|status|list|close|prune)\b"
+        r"|\b(?:via|with|through|using)\s+`?resident-session\.sh"
+    )
+    # Files that once carried such an instruction; the scan must reach them.
+    REQUIRED = ("skills/pipeline/SKILL.md",
+                "profiles/assistant/skills/pipeline/references/execute/resident-sessions.md",
+                "config.example.yaml", "profiles/assistant/config.example.yaml")
+
+    def instructions(self) -> list[Path]:
+        roots = [HERMES_ROOT / "skills", *sorted((HERMES_ROOT / "profiles").glob("*/skills")),
+                 *sorted((HERMES_ROOT / "plugins").glob("**/skills"))]
+        skills = [path for root in roots for path in sorted(root.rglob("*.md"))
+                  if not {"learned", ".archive", "tests"} & set(path.parts)]
+        contracts = [HERMES_ROOT / "config.example.yaml", *sorted((HERMES_ROOT / "profiles").glob("*/config.example.yaml"))]
+        return skills + contracts
+
+    def test_the_matcher_tells_an_invocation_from_a_prohibition(self) -> None:
+        for text in ("**Resident sessions work normally** via `resident-session.sh` (the wrapper",
+                     "`~/.hermes/profiles/assistant/scripts/resident-session.sh` (terminal",
+                     "resident-session.sh send  <key> (-q \"<msg>\" | -f <file>)"):
+            self.assertRegex(text, self.INVOCATION)
+        for text in ("(`resident-session.sh`) is run by that plugin alone: never run it from the",
+                     "with `hermes -p <profile>` or the resident script."):
+            self.assertNotRegex(text, self.INVOCATION)
+
+    def test_no_instruction_names_the_script_as_a_command(self) -> None:
+        files = self.instructions()
+        scanned = {str(path.relative_to(HERMES_ROOT)) for path in files}
+        self.assertLessEqual(set(self.REQUIRED), scanned)
+        self.assertTrue(any(name.startswith("plugins/") for name in scanned))
+        found = sorted(str(path.relative_to(HERMES_ROOT)) for path in files
+                       if self.INVOCATION.search(path.read_text(encoding="utf-8")))
+        self.assertEqual([], found)
 
 
 if __name__ == "__main__":

@@ -2,26 +2,27 @@
 name: default-pipeline
 description: >-
   CLI front-door adapter for the default profile. The workflow itself —
-  modes Chat / Plan / Execute / Quality Assurance and the two execution
-  tiers — is owned by the assistant's
-  `assistant-pipeline` kernel and child entries; this skill reads that tree and
-  records only the deltas of running it from an interactive terminal
-  instead of the Telegram gateway.
+  modes Chat / Plan / Execute / Quality Assurance — is owned by the
+  assistant's `assistant-pipeline` kernel and child entries; this skill
+  reads that tree and records only the deltas of running it from an
+  interactive terminal, where no specialist is reachable and only the
+  inline tier exists.
 version: 1.0.0
 author: CraftSamo
 license: MIT
 metadata:
   hermes:
-    tags: [orchestration, cli, front-door, modes, resident-session]
+    tags: [orchestration, cli, front-door, modes]
     category: orchestration
     related_skills: []
 ---
 
 <Goal>
 
-Give the CLI front door the same workflow as the messaging assistant —
-plan with the user, supervise specialists, verify deliverables — while
-respecting what a terminal session can and cannot do.
+Give the CLI front door the messaging assistant's workflow for what this
+profile does itself — conversation, lookups and inline work, planned with the
+user and verified the same way — and send what a specialist would do to the
+Assistant.
 
 </Goal>
 
@@ -36,7 +37,6 @@ The single source of truth is the assistant's tree:
   <domain>/<mode>/SKILL.md            # plan-, execute- or qa-<domain>
   <entry dir>/references/             # entry-owned details
   references/workspace-layout.md
-  references/execute/resident-sessions.md
 ```
 
 Use `read_file` on the known root's `SKILL.md` for the common contract,
@@ -71,14 +71,11 @@ If a read reports unchanged while its body is missing, use the entry-local
 canonical `read_file` fallback; if still unavailable, stop the affected action.
 Do not evade dedup with alternate paths or artificial ranges.
 
-Writing QA still belongs to the public Writer pipeline. If `writer-pipeline`
-is unavailable by name in this profile, translate its acceptance dependency
-to `read_file` at
-`~/.hermes/profiles/writer/skills/pipeline/references/acceptance/index.md`
-and the selected `prose.md` or `script.md` alongside it. This is requester
-inspection, not production or permission to expose Writer's authoring leaves.
-Missing required acceptance bodies block acceptance, never a generic-review
-fallback.
+The kernel's Quality Assurance floor applies to your own inline results. A
+specialist's deliverable is accepted where it was released: when the user
+brings one here (a Writer draft to approve, a research report to sign off),
+its feedback and acceptance belong to the Assistant conversation that
+commissioned it. Say so instead of running that domain's acceptance here.
 
 </ReferenceTree>
 
@@ -87,17 +84,20 @@ fallback.
 - **The user is present.** `clarify` renders as arrow-key selection;
   plan approvals happen live. There is no gateway persona ceremony —
   answer plainly in the terminal.
-- **Resident sessions work normally** via `resident-session.sh` (the
-  wrapper is profile-agnostic). Short turns may run foreground; long
-  turns run `background=true` + `notify_on_complete` and surface in this
-  interactive session. In a non-interactive run (`-q` one-shot) there is
-  no wake — don't start long background work you cannot hand back;
-  either wait foreground within the timeout or tell the user to continue
-  from the messaging assistant.
+- **No specialists here.** This profile has no `specialist_call`, so the
+  tree's resident tier does not exist. Work the tree sends to a specialist
+  (creation, writing, deep research, marketing advice) is the Assistant's:
+  tell the user to take it there, in its chat or with
+  `hermes -p assistant chat`. Never do that work inline instead, and never
+  start a specialist from the terminal, with `hermes -p <profile>` or the
+  resident script.
+- **A one-shot run has no wake.** In a non-interactive run (`-q`) don't
+  start background work you cannot hand back; wait in the foreground within
+  the timeout.
 - **No engineering here.** This profile has no OpenCode tools. For code work
   — investigation, diagnosis, review, implementation — tell the user to run
-  OpenCode directly in the repository; do not apply the engineering entries,
-  edit the code yourself or start a resident session for it.
+  OpenCode directly in the repository; do not apply the engineering entries
+  or edit the code yourself.
 
 </CliDeltas>
 
@@ -106,7 +106,6 @@ fallback.
 - Duplicating or paraphrasing assistant-pipeline content here — this
   skill is an adapter; the tree is the authority.
 - Long background work in a one-shot run that nothing will ever collect.
-- Skipping a resident session because the CLI makes it feel
-  heavyweight — supervision cost is the point, not overhead.
+- Doing a specialist's work inline because none is reachable from here.
 
 </AntiPatterns>

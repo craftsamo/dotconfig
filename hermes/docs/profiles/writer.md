@@ -185,9 +185,7 @@ The canonical requester contract is public at
 `profiles/writer/skills/pipeline/references/acceptance/{index,prose,script}.md`
 and is not copied elsewhere. The Assistant's `execute-writing` loads it and
 holds no copy; caller external skill roots must expose Writer's pipeline for
-name-based reads
-(default's filesystem fallback: see [topology](../topology.md) "Default is the
-assistant's CLI counterpart"). All 19 Writer non-kernel names stay disabled on
+name-based reads. All 19 Writer non-kernel names stay disabled on
 the Assistant (18 production leaves plus `consult-writer`) so reference access
 does not import an execution menu. Reading a form or acceptance contract as a
 Client does not execute Writer's procedure; an unavailable contract blocks

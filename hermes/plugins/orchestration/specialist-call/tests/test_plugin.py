@@ -2127,3 +2127,101 @@ def test_runner_command_falls_back_outside_a_managed_install(monkeypatch, tmp_pa
 
     monkeypatch.setattr(builtins, "__import__", no_launchers)
     assert p.runner_command(tmp_path / "x.py", "r") == [sys.executable, str(tmp_path / "x.py"), "r"]
+
+
+SKILL = PLUGIN.parent / "skills" / "manage-conversations" / "SKILL.md"
+SKILL_TOOL_REFERENCE = 'skill_view(name="specialist-call:manage-conversations")'
+
+
+class SkillCtx:
+    def __init__(self, profile, fail=False):
+        self.profile_name, self.tools, self.skills, self.fail = profile, [], {}, fail
+
+    def register_tool(self, **kw):
+        self.tools.append(kw)
+
+    def register_skill(self, name, path, description="", frontmatter=None):
+        if self.fail:
+            raise ValueError("bad")
+        assert path.is_file() and frontmatter["name"] == name and description
+        self.skills[name] = path
+
+
+def load_with_home(monkeypatch, home, local=None):
+    """A fresh plugin module whose roster, and so its skill audience, was read under `home`."""
+    monkeypatch.setenv("HOME", str(home))
+    if local is not None:
+        overlay = home / ".hermes/plugin-data/specialist-call/local_targets.json"
+        overlay.parent.mkdir(parents=True)
+        overlay.write_text(json.dumps(local))
+    module_spec = importlib.util.spec_from_file_location("specialist_call_audience_test", PLUGIN)
+    module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("profile", ["assistant", "creator", "marketer"])
+def test_every_caller_gets_the_conversation_skill(profile, tmp_path, monkeypatch):
+    module = load_with_home(monkeypatch, tmp_path)
+    ctx = SkillCtx(profile)
+    module.register(ctx)
+    assert len(ctx.tools) == 2
+    assert ctx.skills == {"manage-conversations": SKILL}
+
+
+@pytest.mark.parametrize("profile", ["writer", "researcher", "default"])
+def test_a_profile_off_the_roster_gets_neither_tools_nor_skill(profile, tmp_path, monkeypatch):
+    module = load_with_home(monkeypatch, tmp_path)
+    ctx = SkillCtx(profile)
+    module.register(ctx)
+    assert ctx.tools == [] and ctx.skills == {}
+    module.register_skills(ctx, profile)
+    assert ctx.skills == {}
+
+
+def test_an_overlay_caller_gets_the_tools_and_the_skill(tmp_path, monkeypatch):
+    module = load_with_home(monkeypatch, tmp_path, {"advisor": ["researcher"]})
+    ctx = SkillCtx("advisor")
+    module.register(ctx)
+    assert len(ctx.tools) == 2
+    assert ctx.skills == {"manage-conversations": SKILL}
+    other = SkillCtx("writer")
+    module.register(other)
+    assert other.tools == [] and other.skills == {}
+
+
+def test_a_failed_skill_registration_keeps_both_tools(caplog):
+    ctx = SkillCtx("assistant", fail=True)
+    with caplog.at_level("WARNING", logger=p.logger.name):
+        p.register(ctx)
+    assert len(ctx.tools) == 2 and ctx.skills == {}
+    assert any(r.levelname == "WARNING" and "specialist-call" in r.getMessage() for r in caplog.records)
+
+
+def test_both_tool_descriptions_name_the_skill():
+    ctx = SkillCtx("assistant")
+    p.register(ctx)
+    assert len(ctx.tools) == 2
+    assert all(SKILL_TOOL_REFERENCE in tool["description"] for tool in ctx.tools)
+
+
+def test_the_skill_keeps_the_reconcile_and_handoff_semantics():
+    # Static contract check, key meaning only: what a handoff proves and what an uncertain
+    # result permits. Callers' own references point here instead of restating it.
+    text = " ".join(SKILL.read_text(encoding="utf-8").split())
+    for phrase in (
+        "distinguishes your message from direct human input",
+        "does not authenticate a human approval",
+        "never retry it, close it, dispatch a replacement automatically or switch its backend",
+        "requires a recorded dead process group and no live, foreign or unverifiable shell lock",
+        "stays as evidence, never removed",
+        "records `interrupted`, keeps effects `unknown`",
+        "never permits continuation of WORK in that conversation",
+        "Closing it is bookkeeping, not acceptance",
+        "A2A has no local liveness proof and remains blocked",
+        "Do not signal stored PIDs or steal locks",
+        "`interrupted` is not proof that the work stopped",
+        "never send work into a conversation that was once `interrupted`",
+        "waits for, cancels or reconciles each by its actual status",
+    ):
+        assert phrase in text

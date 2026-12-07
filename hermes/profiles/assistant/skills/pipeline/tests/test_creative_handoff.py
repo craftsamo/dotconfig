@@ -213,8 +213,6 @@ class CreativeHandoffTest(unittest.TestCase):
         # require separating WHO decided (with its source/scope) from the
         # agent's own outcome/choice, key meaning only, not an exact sentence.
         resident = text(ROOT / "references/execute/resident-sessions.md")
-        self.assertIn("distinguishes your message from direct human input", resident)
-        self.assertIn("does not authenticate a human approval", resident)
         self.assertIn("separate the user's actual decision (source, affected proposal and scope), "
                        "your implementation choice and an unapproved suggestion", resident)
         self.assertIn("or renew an old grant on resume", resident)
@@ -237,16 +235,17 @@ class CreativeHandoffTest(unittest.TestCase):
                        "draft are distinct states", qa)
         self.assertIn("Do not claim the latest version was saved because an earlier one was", qa)
 
-    def test_resident_reconcile_semantics_never_confirms_completion_or_resume(self):
+    def test_resident_reference_leaves_tool_behavior_to_the_plugin_skill(self):
         resident = text(ROOT / "references/execute/resident-sessions.md")
-        self.assertIn("requires a recorded dead process group and no live, foreign or "
-                       "unverifiable shell lock", resident)
-        self.assertIn("stays as evidence, never removed", resident)
-        self.assertIn("records `interrupted`, keeps effects `unknown`", resident)
-        self.assertIn("never permits continuation of WORK in that conversation", resident)
-        self.assertIn("Closing it is bookkeeping, not acceptance", resident)
-        self.assertIn("A2A has no local liveness proof and remains blocked", resident)
-        self.assertIn("Do not signal stored PIDs or steal locks", resident)
+        kernel = text(ROOT / "SKILL.md")
+        skill_ref = 'skill_view(name="specialist-call:manage-conversations")'
+        self.assertIn(skill_ref, resident)
+        self.assertIn(skill_ref, kernel)
+        self.assertIn("the plugin skill's status table says what its status permits", resident)
+        self.assertIn("An uncertain one (`unknown`, `interrupted`, a timeout) follows the skill's "
+                      "\"Uncertain results\" before any resend, close or replacement", resident)
+        self.assertNotIn("requires a recorded dead process group", resident)
+        self.assertNotIn("Do not signal stored PIDs or steal locks", resident)
 
     def test_user_listening_is_attributed_criterion_evidence(self):
         speech = text(PLAN / "speech.md")
