@@ -21,5 +21,5 @@ safe development/test behavior, never duplicate sends/payments in production.
 
 Accepted Writer text and Creator media keep their own acceptance evidence.
 Engineering checks their integration, not authorship. Refer to
-[writing](../../../writing/qa/SKILL.md) or [creative](../../../creative/qa/SKILL.md) when their
+[writing](../../../writing/execute/SKILL.md) or [creative](../../../creative/execute/SKILL.md) when their
 content, rather than its integration, actually needs a new acceptance decision.

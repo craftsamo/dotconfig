@@ -62,8 +62,8 @@ resident-session.sh prune [--older-than <days>] [--yes]
   ```
 
   After the first turn the session accumulates its own context;
-  follow-up turns are ordinary conversation ("C2の本を開いた状態に",
-  "最後2秒は開眼で").
+  follow-up turns are ordinary conversation ("C2 with the book open",
+  "eyes open for the last two seconds").
 - **Grants live in the conversation.** State them in the brief and expand
   them in later turns; the session log is the record:
   - `Budget:` (hands) — generation-spend caps; omitted = the leaf's

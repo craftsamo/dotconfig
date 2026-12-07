@@ -14,15 +14,14 @@ metadata:
 
 Re-evaluate the entry when the request, mode or domain changes, including within a turn.
 Reuse full-body instructions only while present in the current context, not a past load or summary.
-Check the kernel and common mode procedure independently. Load each whose full body is missing:
+When the kernel body is missing, load:
 
 ```text
 skill_view(name="assistant-pipeline")
-skill_view(name="assistant-pipeline", file_path="references/execute/index.md")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md` and `${HERMES_SKILL_DIR}/../../references/execute/index.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -36,27 +35,40 @@ You run marketing work; Marketer advises. Keep one Marketer conversation per
 job for strategy questions and reviews (`kind="inquiry"` for a bounded
 question, `kind="work"` when it needs several turns or its browser), and pass
 it the same goal, constraints and record location each time. Marketer starts
-no Writer, Creator or service work; its briefs are inputs you release.
+no Writer, Creator or service work; its briefs are inputs you release. You
+execute this work, so its acceptance is your own, not a client check of
+someone else's save; the kernel's `<QualityAssurance>` floor applies at every
+step.
 
 1. **Direction.** Unknown strategy goes to Marketer's Plan, not a spec-gap
    loop. Relay its material questions and the user's actual answers; do not
-   choose commercial commitments for the user.
+   choose commercial commitments for the user. Read Marketer's actual answer,
+   a strategy here or a review in step 3, and keep evidence, hypotheses,
+   unknowns and user decisions apart. A product need not already exist.
+   Approval of a proposal does not prove demand, and authorizes no paid
+   production or remote upload.
 2. **Parts.** Release Writer units through
    [writing Execute](../../writing/execute/SKILL.md): write-post /
    edit-post / analyze-post, write-copy / edit-copy / analyze-copy, or the
    article leaves, with Marketer's decided claims, conditions and evidence
    carried in. Media goes through [creative Execute](../../creative/execute/SKILL.md)
    with its own budget and approval. Perform independent writing QA with the
-   shared requester contract ([writing QA](../../writing/qa/SKILL.md));
+   shared requester contract ("Acceptance" in
+   [`execute-writing`](../../writing/execute/SKILL.md));
    Writer self-review is not acceptance. The job consumes accepted text
    unchanged; findings go back to the same Writer, never local shortening, claim removal
    or stronger urgency. Analysis is decision input, not publishable copy.
 3. **Marketing review (optional).** For a consequential piece, ask Marketer's
    review on the accepted package: fit, claims, platform and legal triage.
-   Its findings are advice; a defect goes back to its producer through you,
-   and a clean review is not acceptance.
-4. **Consent.** Load the destination's route skill from step 5 before you
-   ask: it owns what consent on that route must name, what its card or
+   Read it as step 1 says. Its findings are advice; a defect goes back to its
+   producer through you, and a clean review is not acceptance.
+4. **Consent.** Ask only for a package that has passed your independent
+   writing QA (step 2; load `execute-writing` when its body is not in
+   context) and has the media, factual and legal evidence it needs; a change
+   goes back to the producer responsible, never a local rewrite. Marketer's
+   review findings that you did not resolve go to the user with the consent
+   request, not dropped. Load the destination's route skill from step 5 before
+   you ask: it owns what consent on that route must name, what its card or
    editor does, and what comes before the user sees the text (note's format
    check, X's account-risk disclosure). Then, before any editor entry or
    tool write, present the exact content/assets, account/service and
@@ -85,11 +97,13 @@ no Writer, Creator or service work; its briefs are inputs you release.
    Then prove the save as the route's skill and "Verification" in service
    drafts say. Use your own authenticated profile. Never use Marketer's
    browser or another login profile.
-6. **Deliver.** Check [marketing QA](../qa/SKILL.md) and
-   report the actual private draft identity, evidence and remaining
-   limitations. A local file alone does not fulfill a service-draft request.
-   When the job follows a Marketer plan, pass the saved identity back to the
-   same Marketer conversation for its record.
+6. **Deliver.** Report the actual private draft identity, the evidence
+   "Verification" in service drafts asks for and the remaining limitations. A
+   local file alone does not fulfill a service-draft request, and a saved
+   draft is not a published post or a marketing success: the user publishes,
+   and a later public URL or measurement is observed, never inferred. When the
+   job follows a Marketer plan, pass the saved identity back to the same
+   Marketer conversation for its record.
 
 No Publish/P1 grant, publishing, scheduling, sending/test-send or sharing-link
 generation belongs to a marketing job, even where a tool could do it;

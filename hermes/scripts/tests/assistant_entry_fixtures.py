@@ -3,7 +3,6 @@
 import hermes_yaml as yaml
 
 
-CAPABILITIES = ("engineering", "creative", "writing", "research", "search", "marketing")
 PHASES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
 
 
@@ -16,12 +15,7 @@ def entry_text(name, routes=()):
         "version": "1.0.0",
         "metadata": {"hermes": {"category": "pipeline"}},
     }
-    paths = ["SKILL.md"]
-    calls = ['skill_view(name="assistant-pipeline")']
-    if phase != "chat":
-        paths.append(f"references/{phase}/index.md")
-        calls.append(f'skill_view(name="assistant-pipeline", file_path="{paths[-1]}")')
-    body = "<ReadBeforeWork>\n" + "\n".join(calls) + "\n"
+    body = '<ReadBeforeWork>\nskill_view(name="assistant-pipeline")\n'
     body += (
         "Read the full body of each dependency before work. Reuse only the full body\n"
         "already in this context, not a past summary. If unchanged and the earlier\n"
@@ -29,33 +23,33 @@ def entry_text(name, routes=()):
         "stop if unavailable.\n"
     )
     up = "../" if phase == "chat" else "../../"
-    body += "\n".join(
-        f"${{HERMES_SKILL_DIR}}/{up}{path}" for path in paths
-    )
+    body += f"${{HERMES_SKILL_DIR}}/{up}SKILL.md"
     body += "\n</ReadBeforeWork>\n" + "\n".join(routes) + "\n"
     return "---\n" + yaml.safe_dump(data, sort_keys=False) + "---\n" + body
 
 
 def build_assistant_tree(write, validator):
     write("SKILL.md", "---\nname: assistant-pipeline\nmetadata:\n  hermes:\n"
-          "    category: orchestration\n---\n# Kernel\n")
+          "    category: orchestration\n---\n# Kernel\n"
+          "Layout: `references/workspace-layout.md`.\n"
+          "<Plan>\nPlan together.\n</Plan>\n"
+          "<Execute>\nResident sessions follow `references/execute/resident-sessions.md`.\n</Execute>\n"
+          "<QualityAssurance>\nVerify first.\n</QualityAssurance>\n")
     write("references/workspace-layout.md", "# Layout\n")
-    for prefix, phase in PHASES.items():
-        extras = ("resident-sessions.md",) if prefix == "execute" else ()
-        write(f"references/{phase}/index.md", "\n".join(
-            [f"{prefix}-{cap}" for cap in CAPABILITIES] + list(extras)
-        ))
-        for filename in extras:
-            write(f"references/{phase}/{filename}", "# Common\n")
-        for cap in CAPABILITIES:
-            name = f"{prefix}-{cap}"
-            entry = f"{cap}/{prefix}"
+    write("references/execute/resident-sessions.md", "# Common\n")
+    for phase in PHASES.values():
+        names = sorted(
+            name for name, (mode, _) in validator.ASSISTANT_ENTRIES.items() if mode == phase
+        )
+        for name in names:
+            cap = validator.ASSISTANT_ENTRIES[name][1]
+            entry = validator.assistant_entry_rel(name).as_posix()
             routes = []
-            if prefix == "qa":
-                names = validator.REQUIRED_QA_CONTRACTS.get(cap, set())
-                for filename in names:
+            contract_mode, contracts = validator.REQUIRED_QA_CONTRACTS.get(cap, (None, set()))
+            if phase == contract_mode:
+                for filename in contracts:
                     write(f"{entry}/references/{filename}", "# Contract\n")
-                routes = [f"references/{filename}" for filename in sorted(names)]
+                routes = [f"references/{filename}" for filename in sorted(contracts)]
             write(f"{entry}/SKILL.md", entry_text(name, routes))
     chat_files = ("workspace-ops.md", "message-reply.md", "cron.md", "lookups.md")
     write("chat/SKILL.md", entry_text(

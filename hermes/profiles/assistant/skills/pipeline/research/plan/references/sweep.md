@@ -51,7 +51,9 @@ retain same-role unit boundaries.
 - Per-item fields undecided: specialist Plan proposes them from consumer needs;
   agree before Build rather than retrieve a table that must be rebuilt.
 - The sweep wants the items ranked, scored, or recommended —
-  selection is a researcher unit consuming the sweep as a part.
+  that is a Researcher unit consuming the sweep as a part: a
+  tradeoff-matrix unit for a comparative selection, a fact-check unit
+  for a verdict on each item against a rubric.
 - A coverage claim spanning several populations ("all CI tools and
   their plugins and their pricing history") — granularity finding;
   one population per unit.

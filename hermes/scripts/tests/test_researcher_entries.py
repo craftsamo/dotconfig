@@ -515,22 +515,15 @@ def test_entry_must_link_the_technic_capabilities(tmp_path, name):
     assert f"researcher entry does not link the technic capabilities: {name}" in errors
 
 
-def _technic_rows(text):
-    rows = {}
-    for line in text.splitlines():
-        line = line.strip()
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if line.startswith("| `") and len(cells) >= 3:
-            rows[cells[0].split("`")[1]] = cells[1]
-    return rows
-
-
-@pytest.mark.parametrize("caller", (
-    "assistant/skills/pipeline/research/plan/SKILL.md",
-    "marketer/skills/pipeline/SKILL.md",
+@pytest.mark.parametrize(("caller", "marker"), (
+    ("assistant/skills/pipeline/research/plan/SKILL.md", "**Researcher technics**"),
+    ("marketer/skills/pipeline/SKILL.md", None),
 ))
-def test_callers_name_every_technic_with_its_unit(caller):
-    rows = _technic_rows((HERMES / "profiles" / caller).read_text())
+def test_callers_name_every_technic_with_its_unit(caller, marker):
+    from .technic_tables import technic_rows  # the module also runs as a script child, where a relative import fails
+
+    text = (HERMES / "profiles" / caller).read_text()
+    rows = technic_rows(text, marker)
     assert set(rows) == set(TECHNICS)
     for name in TECHNICS:
         assert rows[name].startswith("fact-check"), (caller, name)

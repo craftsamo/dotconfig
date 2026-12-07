@@ -9,11 +9,12 @@ entries, gate or topics. Part of the Hermes design docs — index:
 
 For non-creative work, the assistant is the quality gate. Every specialist
 deliverable (a resident session reply) is a candidate until the assistant has
-verified the actual artifact per the `qa-<domain>` entries under
-`profiles/assistant/skills/pipeline/` and common QA
-(`references/quality-assurance/index.md`). Writing QA uses Writer's public
-acceptance contract ([writer.md](./writer.md) "Writer craft and independent
-editorial QA"), which is not copied into the Assistant's entries.
+verified the actual artifact per its domain's acceptance contract under
+`profiles/assistant/skills/pipeline/` (the domain's `qa-` entry, or its
+Execute entry where acceptance is part of execution) and the floor in the
+kernel's `<QualityAssurance>` section. Writing acceptance uses Writer's public
+contract ([writer.md](./writer.md) "Writer craft and independent editorial
+QA"), which `execute-writing` loads and no Assistant entry copies.
 
 - Defects go back to the same resident session as itemized feedback; the
   session is closed on acceptance.
@@ -46,9 +47,11 @@ acceptance stage:
 - Required failures still block final readiness and dependent use, but a
   viewable preview may be shown with them disclosed. Delivery is not acceptance;
   an early preview establishes neither final readiness nor approval.
-- `qa-creative` is the explicit user-requested inspection entry, never
-  an automatic completion step: one scoped findings pass, not a repair grant or a
-  chain of reviews.
+- A check of returned media against its brief runs only on the user's explicit
+  request, from `execute-creative` (its `references/inspection.md`), never as
+  an automatic completion step: one scoped findings pass, not a repair grant or
+  a chain of reviews. An item-by-item defect inspection of videos is the
+  `video-inspection` technic instead.
 - Unresolved direction gets an early representative sample (for a moving
   reference, composition and progression, not a static frame); rejecting the
   idea returns to interpretation, not polish. Samples keep their approval and
@@ -59,13 +62,21 @@ acceptance stage:
 The `assistant-pipeline` root is tracked in this repository like every other
 pipeline. Names of private accounts, businesses and people stay on the private
 technic shelf, which the entries reach by skill name only. The root owns
-lifecycle, grants and delivery policy; its 19 independent child skills are
-`chat-assistant` (at `pipeline/chat/`) plus `{plan,execute,qa}-<domain>`
-(at `pipeline/<domain>/{plan,execute,qa}/`) for engineering, creative,
-writing, research, search and marketing. A domain directory only groups its
-three entries; each child's `SKILL.md` owns its mode/domain index. No entry lives below the parent's `references/`, which
-holds only `plan/index.md`, `execute/{index,resident-sessions}.md` and
-`quality-assurance/index.md`. No aliases, generated index, new overlay/symlink
+lifecycle, grants and delivery policy; its independent child skills are
+`chat-assistant` (at `pipeline/chat/`) plus, for engineering, creative,
+writing, research and marketing, the domain's `plan-`, `execute-` and
+`qa-` entries (at `pipeline/<domain>/<mode>/`); research serves both Researcher
+and Searcher. The `qa-` entry is optional:
+a domain keeps one where acceptance is a stage of its own, which only
+engineering does. Writing, marketing and research accept in their Execute
+entries; creative's Execute entry delivers directly and holds the explicitly
+requested inspection.
+A domain directory only groups its entries; each child's `SKILL.md` owns its
+mode/domain index. No entry
+lives below the parent's `references/`, which holds only the shared lookups
+`workspace-layout.md` and `execute/resident-sessions.md`; what every domain
+shares in a mode is the kernel's `<Plan>`, `<Execute>` and
+`<QualityAssurance>` sections. No aliases, generated index, new overlay/symlink
 install mapping or default `skills.external_dirs` expansion.
 
 Authoring rules for the tree (no profile reads them at runtime, so they live
@@ -81,8 +92,12 @@ here and not in the kernel):
   Assistant owns them (creative Plan holds concrete visual intent, reference
   analysis and acceptance criteria), `execute/` holds brief content, and
   `quality-assurance/` holds verification contracts only.
-- **Common mode files apply to the selected entry.** Their routing tables are
-  navigation, never an instruction to load every entry.
+- **What every domain shares in a mode is the kernel's.** A rule that holds in
+  one domain goes into that domain's entry. A procedure every use of an entry
+  needs is never a `references/` file: a session can skip a reference, and
+  after a compaction only a skill can be named for reloading. `references/`
+  holds what applies by case (a subject, a deliverable type), and the entry
+  says which case requires which file.
 
 Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract);
 an approval-only reply follows existing job state and scope and never restarts
@@ -109,8 +124,8 @@ planning or widens a grant. Default's CLI adapter reads the same tree (see
   starts a session on the refreshed index but carries nothing of the previous
   session over ("Reaching a previous session" below).
 - The flow (Classify → Locate → Mode → Deliver), the question policy and tier
-  choice (`inline` / resident session / OpenCode run) are owned by the root `SKILL.md`
-  and `references/execute/index.md`. The contract here: tier follows context
+  choice (`inline` / resident session / OpenCode run) are owned by the root `SKILL.md`.
+  The contract here: tier follows context
   dependence, not size; anything the user will give feedback on is a resident
   session started through `specialist_call(kind="work")`.
 - The org is **flat by design**: profiles are global, resident sessions belong

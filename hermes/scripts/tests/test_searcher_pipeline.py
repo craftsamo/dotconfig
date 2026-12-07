@@ -8,6 +8,8 @@ from unittest.mock import Mock
 import pytest
 import hermes_yaml as yaml
 
+from .technic_tables import table_after, technic_cells, technic_rows
+
 
 HERMES = Path(__file__).resolve().parents[2]
 PIPELINE = HERMES / "profiles/searcher/skills/pipeline"
@@ -572,15 +574,20 @@ def test_public_footprint_keeps_its_floors():
 
 
 def test_the_assistant_names_every_technic_with_its_unit():
-    caller = (HERMES / "profiles/assistant/skills/pipeline/search/plan/SKILL.md").read_text()
-    rows = {}
-    for line in caller.splitlines():
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if line.startswith("| `") and len(cells) >= 3:
-            rows[cells[0].split("`")[1]] = cells[1]
+    caller = (HERMES / "profiles/assistant/skills/pipeline/research/plan/SKILL.md").read_text()
+    rows = technic_rows(caller, "**Searcher technics**")
     assert set(rows) == set(TECHNICS)
     for name, mode in TECHNICS.items():
         assert rows[name].startswith(mode), name
+
+
+def test_the_assistant_lists_technics_only_in_its_two_tables():
+    caller = (HERMES / "profiles/assistant/skills/pipeline/research/plan/SKILL.md").read_text()
+    marked = [name
+              for marker in ("**Researcher technics**", "**Searcher technics**")
+              for name, _ in technic_cells(table_after(caller, marker))]
+    assert len(marked) == len(set(marked)), marked
+    assert sorted(name for name, _ in technic_cells(caller)) == sorted(marked)
 
 
 def test_release_digest_orders_by_date_without_ranking():

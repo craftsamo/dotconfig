@@ -14,15 +14,14 @@ metadata:
 
 Re-evaluate the entry when the request, mode or domain changes, including within a turn.
 Reuse full-body instructions only while present in the current context, not a past load or summary.
-Check the kernel and common mode procedure independently. Load each whose full body is missing:
+When the kernel body is missing, load:
 
 ```text
 skill_view(name="assistant-pipeline")
-skill_view(name="assistant-pipeline", file_path="references/plan/index.md")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md` and `${HERMES_SKILL_DIR}/../../references/plan/index.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -62,12 +61,12 @@ no assembly unit.
   understand or do; for scripts, also the downstream producer.
 - **Medium & destination** — where it appears, and the constraints
   that destination imposes.
-- **Tone** — register (敬体/常体), voice anchors, pasteable samples
-  when they exist; unsettled long-form tone is settled by the
-  outline unit's samples, not mid-draft. For text in a person's or
-  character's own name (本人名義 included), name the `characters`
-  slug as the voice source in any medium; Writer reads the guide
-  itself, so do not paste or restate its rules.
+- **Tone** — register (in Japanese, polite or plain style), voice
+  anchors, pasteable samples when they exist; unsettled long-form tone
+  is settled by the outline unit's samples, not mid-draft. For text in
+  a person's or character's own name (including text in the user's own
+  name), name the `characters` slug as the voice source in any medium;
+  Writer reads the guide itself, so do not paste or restate its rules.
 - **Length / language.**
 - **Sources** — pasted research conclusions, product facts, links
   (`../../research/plan/SKILL.md`); the writer never invents facts, so a

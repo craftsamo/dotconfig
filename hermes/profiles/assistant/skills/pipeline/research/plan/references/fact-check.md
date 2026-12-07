@@ -57,7 +57,7 @@ Build gates; retain same-role unit boundaries.
   section well made?") — artifact-vs-brief verdicts are your own
   QA's; the researcher only transcribes and verifies the claims.
 - Verification hiding a survey ("check whether competitors do
-  this") — the population is a search sweep; verdicts apply to the
+  this") — release a sweep unit for the population; verdicts apply to the
   QA-passed findings.
 - No source requirements — "verify" without what counts as settled
   produces confident-sounding guesses.

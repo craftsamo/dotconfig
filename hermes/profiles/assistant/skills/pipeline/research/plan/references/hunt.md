@@ -47,9 +47,9 @@ retain same-role unit boundaries.
 - Done criteria missing: specialist Plan proposes a bounded stop condition;
   Build release without agreement is a spec-gap finding.
 - The hunt is really a verdict ("find out whether X is true") —
-  retrieval feeds the researcher's verification; the hunt maps
+  release a fact-check unit on what the hunt finds; the hunt maps
   sources, it does not decide.
 - Analysis smuggled into the map ("and summarize the debate") —
-  synthesis is a researcher unit consuming the map as a part.
+  release an evidence-pack unit consuming the map as a part.
 - A hunt released to fill a sweep's thin coverage — that is a
   narrowed gap-fill sweep, not an escalation to hunt.

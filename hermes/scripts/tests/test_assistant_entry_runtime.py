@@ -34,12 +34,18 @@ import tempfile
 import pytest
 
 
-DOMAINS = ("engineering", "creative", "writing", "research", "search", "marketing")
-MODES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
-ENTRIES = {"chat-assistant"} | {
-    f"{mode}-{domain}" for mode in MODES for domain in DOMAINS
+# The entry skills this checkout's tree must expose, listed one by one: a
+# domain has only the modes with an entry of their own.
+ENTRIES = {
+    "chat-assistant",
+    "plan-creative", "execute-creative",
+    "plan-engineering", "execute-engineering", "qa-engineering",
+    "plan-marketing", "execute-marketing",
+    "plan-research", "execute-research",
+    "plan-writing", "execute-writing",
 }
 EXPECTED = ENTRIES | {"assistant-pipeline"}
+COUNT = len(EXPECTED)
 
 
 def entry_dir(name):
@@ -93,7 +99,7 @@ def test_assistant_entry_runtime(case):
         # Child emits only case/name/count diagnostics, never entry bodies.
         assert result.returncode == 0, result.stdout
         report = json.loads(result.stdout)
-        assert report == {"case": case, "assistant_names": sorted(EXPECTED), "count": 20}
+        assert report == {"case": case, "assistant_names": sorted(EXPECTED), "count": COUNT}
         if case == "discovery" and "HERMES_ENTRY_ARTIFACT_DIR" in os.environ:
             output = Path(os.environ["HERMES_ENTRY_ARTIFACT_DIR"]).resolve()
             temp_root = Path(tempfile.gettempdir()).resolve()
@@ -230,15 +236,14 @@ def _child(case, sandbox, candidate_tree, source):
 
         def check_discovery():
             files = list(su.iter_skill_index_files(skills, "SKILL.md"))
-            assert len(files) == 20
+            assert len(files) == COUNT
             assert {su.parse_frontmatter(p.read_text(encoding="utf-8"))[0]["name"] for p in files} == EXPECTED
             found = find_all_skills()
-            assert len(found) == 20 and {s["name"] for s in found} == EXPECTED
+            assert len(found) == COUNT and {s["name"] for s in found} == EXPECTED
             prompt = index()
             visible = rows(prompt)
-            assert len(visible) == 20 and set(visible) == EXPECTED
-            assert len(set(visible.values())) == 20
-            assert "ONLY on explicit user request" in visible["qa-creative"]
+            assert len(visible) == COUNT and set(visible) == EXPECTED
+            assert len(set(visible.values())) == COUNT
             for name, desc in visible.items():
                 assert 0 < len(desc) <= 60
                 path = tree / ("SKILL.md" if name == "assistant-pipeline" else f"{entry_dir(name)}/SKILL.md")
@@ -249,7 +254,7 @@ def _child(case, sandbox, candidate_tree, source):
                     if name != "chat-assistant":
                         assert name.rsplit("-", 1)[1] in desc.lower()
             listing = json.loads(st.skills_list())
-            assert listing["count"] == 20 and {s["name"] for s in listing["skills"]} == EXPECTED
+            assert listing["count"] == COUNT and {s["name"] for s in listing["skills"]} == EXPECTED
             return prompt
 
         try:
@@ -261,7 +266,7 @@ def _child(case, sandbox, candidate_tree, source):
                     "cases": [{"entry": name, "mode": name.split("-", 1)[0],
                                "domain": None if name == "chat-assistant" else name.rsplit("-", 1)[1]}
                               for name in sorted(ENTRIES)],
-                    "runtime_cases": list(CASES), "assistant_count": 20,
+                    "runtime_cases": list(CASES), "assistant_count": COUNT,
                 }, indent=2) + "\n", encoding="utf-8")
 
             elif case == "entry_reads":
@@ -275,9 +280,6 @@ def _child(case, sandbox, candidate_tree, source):
                     assert "${HERMES_SKILL_DIR}" not in payload["content"]
                     assert str(path.parent) in payload["content"]
                     body_matches(view("assistant-pipeline", task=name), tree / "SKILL.md", rendered=True)
-                    if name != "chat-assistant":
-                        common = f"references/{MODES[name.split('-', 1)[0]]}/index.md"
-                        body_matches(view("assistant-pipeline", common, name), tree / common)
                     refs = sorted((path.parent / "references").rglob("*.md"))
                     if refs:
                         relative = str(refs[0].relative_to(path.parent))
@@ -305,11 +307,11 @@ def _child(case, sandbox, candidate_tree, source):
                 assert result.get("success") is False
 
             elif case.startswith("writer_"):
-                qa = view("qa-writing")
-                body_matches(qa, tree / "writing/qa/SKILL.md", rendered=True)
-                calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)', qa["content"])
+                execute = view("execute-writing")
+                body_matches(execute, tree / "writing/execute/SKILL.md", rendered=True)
+                calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)', execute["content"])
                 writer_calls = [(name, path) for name, path in calls if name == "writer-pipeline"]
-                assert writer_calls, "QA must declare a Writer acceptance dependency"
+                assert writer_calls, "Execute must declare a Writer acceptance dependency"
                 writer = sandbox / "external/writer-pipeline"
                 if case != "writer_missing_skill":
                     writer.mkdir(parents=True)
@@ -328,14 +330,11 @@ def _child(case, sandbox, candidate_tree, source):
                         target.write_text(f"# Synthetic acceptance\nFixture branch: {relative}\n", encoding="utf-8")
                         body_matches(view("writer-pipeline", relative), target)
                     assert set(rows(index())) == EXPECTED | {"writer-pipeline"}
-                    for branch in ("prose", "script"):
-                        relative = f"references/{branch}.md"
-                        body_matches(view("qa-writing", relative), tree / "writing/qa" / relative)
                 else:
                     for name, relative in writer_calls:
                         result = view(name, relative)
                         assert result.get("success") is False and "content" not in result
-                    assert "BLOCKED" in qa["content"]
+                    assert "BLOCKED" in execute["content"]
                     # This proves unresolved tool loads + the documented stop policy,
                     # not that an LLM obeyed the policy or performed acceptance.
 
@@ -459,7 +458,7 @@ if __name__ == "__main__":
     try:
         assert len(sys.argv) == 6 and sys.argv[1] == "--child"
         _child(sys.argv[2], *(Path(p).resolve() for p in sys.argv[3:]))
-        print(json.dumps({"case": sys.argv[2], "assistant_names": sorted(EXPECTED), "count": 20}))
+        print(json.dumps({"case": sys.argv[2], "assistant_names": sorted(EXPECTED), "count": COUNT}))
     except BaseException as error:
         frames = [(frame.f_code.co_name, line) for frame, line in traceback.walk_tb(error.__traceback__)]
         print(json.dumps({"case": sys.argv[2], "error_type": type(error).__name__, "frames": frames}))

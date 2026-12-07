@@ -17,8 +17,7 @@ PLAN_ENTRY = ROOT / "creative/plan/SKILL.md"
 PLAN = PLAN_ENTRY.parent / "references"
 EXECUTE_ENTRY = ROOT / "creative/execute/SKILL.md"
 EXECUTE = EXECUTE_ENTRY.parent / "references"
-QA_ENTRY = ROOT / "creative/qa/SKILL.md"
-QA = QA_ENTRY.parent / "references"
+INSPECTION = EXECUTE / "inspection.md"
 GUIDES = {
     "icon", "emoji", "mascot", "reimagine", "kit", "card", "clip",
     "music-video", "ad", "tour", "explainer-video", "speech", "sfx",
@@ -53,7 +52,6 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("the installed hands leaves confirm the actual scope", plan)
         self.assertIn("not a live capability catalog", plan)
         self.assertFalse((PLAN / "character-music-video.md").exists())
-        self.assertFalse(QA.exists() and any((QA / f"{name}.md").exists() for name in GUIDES))
         for subject in GUIDES - {"ui-design"}:
             self.assertTrue((EXECUTE / f"{subject}.md").is_file(), subject)
 
@@ -114,13 +112,13 @@ class CreativeHandoffTest(unittest.TestCase):
             self.assertIn(phrase, execute)
 
     def test_analysis_preview_and_final_are_distinct(self):
-        qa = text(QA_ENTRY)
-        self.assertIn("Analysis findings can be the final deliverable", qa)
-        self.assertIn("A proposal/preview is an approval stop", qa)
-        self.assertIn("Never present an input or reference example", qa)
-        self.assertIn("rather than mandating duplicate measurements", qa)
-        self.assertIn("Required failures block acceptance", qa)
-        self.assertIn("not a listening verdict", qa)
+        inspection = text(INSPECTION)
+        self.assertIn("Analysis findings can be the final deliverable", inspection)
+        self.assertIn("A proposal/preview is an approval stop", inspection)
+        self.assertIn("Never present an input or reference example", inspection)
+        self.assertIn("rather than mandating duplicate measurements", inspection)
+        self.assertIn("Required failures block acceptance", inspection)
+        self.assertIn("not a listening verdict", inspection)
 
     def test_hands_reference_catalog_routes_to_engineering(self):
         plan = text(PLAN_ENTRY)
@@ -143,16 +141,17 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("not a completed musical deliverable", text(PLAN / "music-video.md"))
 
     def test_legacy_shelves_are_gone_and_never_a_fallback(self):
-        for entry in (PLAN_ENTRY, EXECUTE_ENTRY, QA_ENTRY):
+        for entry in (PLAN_ENTRY, EXECUTE_ENTRY):
             self.assertFalse((entry.parent / "references/legacy").exists(), entry)
             self.assertNotIn("references/legacy", text(entry))
+        self.assertNotIn("references/legacy", text(INSPECTION))
         self.assertIn("never a fallback after a failed current Card job", text(PLAN / "card.md"))
         self.assertIn("fall back to an archived method", text(EXECUTE_ENTRY))
         for name in ("generated-video", "html-motion", "composite-media", "pixel-art", "pixel-video"):
             self.assertFalse((PLAN / f"{name}.md").exists())
 
     def test_retired_house_rules_have_no_active_references(self):
-        for entry in (PLAN_ENTRY, EXECUTE_ENTRY, QA_ENTRY):
+        for entry in (PLAN_ENTRY, EXECUTE_ENTRY):
             for path in entry.parent.rglob("*.md"):
                 self.assertNotRegex(
                     path.read_text(encoding="utf-8"),
@@ -173,31 +172,41 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("frozen bundle, proposal, receipt or original input", ops)
 
     def test_common_modes_preserve_creative_approval_and_evidence_rules(self):
-        plan = text(ROOT / "references/plan/index.md")
-        self.assertNotIn("There is no second approval gate", plan)
-        self.assertIn("does not waive a capability's later exact-proposal", plan)
-        self.assertIn("consultation and reference research alone authorize no production", plan)
-        qa = text(ROOT / "references/quality-assurance/index.md")
-        self.assertIn("do not apply this inspection floor or feedback loop to ordinary completions", qa)
-        self.assertIn("does not authorize deletion of original inputs", qa)
+        kernel = text(ROOT / "SKILL.md")
+        self.assertNotIn("There is no second approval gate", kernel)
+        self.assertIn("does not waive a capability's later exact-proposal", kernel)
+        self.assertIn("consultation and reference research alone authorize no production", text(PLAN_ENTRY))
+        self.assertIn("do not apply this inspection floor or feedback loop to ordinary completions", kernel)
+        self.assertIn("does not authorize deletion of original inputs", kernel)
 
     def test_normal_creative_completion_delivers_without_broker_inspection(self):
         # Static routing contract, not a real-model selection test.
         root = text(ROOT / "SKILL.md")
         execute = text(EXECUTE_ENTRY)
-        qa = text(QA_ENTRY)
+        inspection = text(INSPECTION)
         self.assertIn("Plan -> Execute -> Deliver", root)
         self.assertIn("Other domains' QA is unchanged", root)
-        self.assertIn("Stay in Execute on normal completion", execute)
-        self.assertIn("do not load `qa-creative`", execute)
+        self.assertIn("Normal completion ends in delivery", execute)
+        self.assertIn("run no inspection pass of your own and do not ask Creator to review", execute)
+        self.assertNotIn("`qa-creative`", root)
+        self.assertNotIn("`qa-creative`", execute)
+        self.assertIn("runs only on an explicit user inspection request, inside `execute-creative`", root)
+        self.assertIn("Inspect media only on an explicit user inspection request", execute)
+        self.assertIn("For the brief check, read [inspection.md](references/inspection.md) before inspecting",
+                      execute)
+        self.assertIn("Inspect the named artifacts and criteria once, then return findings", execute)
+        self.assertIn("Do not chain inspections, launch an autonomous correction or iterate until acceptable",
+                      execute)
+        self.assertIn("The feedback loop in the kernel's `<QualityAssurance>` does not apply here", execute)
+        self.assertIn("(references/inspection.md)", execute)
         self.assertIn("A required failure still blocks final readiness and dependent use", execute)
         self.assertIn("attach the actual file when supported", execute)
         self.assertIn("composition and progression", execute)
         ops = text(EXECUTE / "media-ops.md")
         self.assertIn("No separate QA acceptance is required before showing a candidate", ops)
         self.assertNotIn("creative/qa/SKILL.md", ops)
-        self.assertIn("only for an explicit user inspection request", qa)
-        self.assertIn("Do not dispatch repairs from this inspection", qa)
+        self.assertIn("Do not dispatch repairs from this inspection", inspection)
+        self.assertIn("Apply the floor in the kernel's `<QualityAssurance>`", inspection)
 
     def test_resident_handoff_distinguishes_outcome_from_authority_source(self):
         # Static contract check only, not live model behavior: the doc must
@@ -222,7 +231,7 @@ class CreativeHandoffTest(unittest.TestCase):
                       "your implementation choice and an unapproved suggestion", resident)
 
     def test_qa_version_binding_prevents_latest_saved_assumption(self):
-        qa = text(ROOT / "references/quality-assurance/index.md")
+        qa = text(ROOT / "SKILL.md")
         self.assertIn("Reconcile assembled versions", qa)
         self.assertIn("A local file, approved preview, completed transport and reopened remote "
                        "draft are distinct states", qa)
@@ -243,7 +252,7 @@ class CreativeHandoffTest(unittest.TestCase):
         speech = text(PLAN / "speech.md")
         self.assertIn("file/version, criterion and user's actual observation", speech)
         self.assertIn("not your own listening verdict", speech)
-        self.assertIn("A general \"accepted\" is not a listening observation", text(QA_ENTRY))
+        self.assertIn("A general \"accepted\" is not a listening observation", text(INSPECTION))
 
     def test_card_revision_pairs_with_real_public_authored_path(self):
         # The Client remains outcome-led; execute the paired producer's validator

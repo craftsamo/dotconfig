@@ -2,7 +2,7 @@
 
 The rubric itself moved to the public writer-pipeline (see
 `_public_writer_acceptance.py`); this file also guards that this repo's own
-adapter stays thin instead of re-accumulating a second copy.
+Execute entry stays thin instead of re-accumulating a second copy.
 """
 
 from pathlib import Path
@@ -19,10 +19,8 @@ def text(path):
 
 class WriterScoringTest(unittest.TestCase):
     def test_scoring_has_one_definition_inside_existing_gate(self):
-        directory = ROOT / "writing" / "qa"
-        self.assertEqual({p.relative_to(directory).as_posix()
-                          for p in directory.rglob("*.md")},
-                         {"SKILL.md", "references/prose.md", "references/script.md"})
+        self.assertFalse((ROOT / "writing" / "qa").exists())
+        self.assertFalse((ROOT / "writing" / "execute" / "references").exists())
         rubric = public_text("index.md")
         for axis in ("Naturalness", "Density and concision", "Function and navigation",
                      "Logical clarity", "Integrity", "Demonstration"):
@@ -95,24 +93,19 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("never a claim of measured duration", script)
         self.assertIn("not a defect in the analysis itself", script)
 
-    def test_private_adapter_points_at_public_source_and_blocks_on_failure(self):
+    def test_execute_entry_points_at_public_source_and_blocks_on_failure(self):
+        entry = text("writing/execute/SKILL.md")
         for name in ("index.md", "prose.md", "script.md"):
-            adapter_path = ("writing/qa/SKILL.md" if name == "index.md"
-                            else f"writing/qa/references/{name}")
-            adapter = text(adapter_path)
             self.assertIn(
                 'skill_view(name="writer-pipeline", '
-                f'file_path="references/acceptance/{name}")', adapter)
-            self.assertIn("BLOCKED", adapter)
-            self.assertIn("do not copy", adapter.lower())
+                f'file_path="references/acceptance/{name}")', entry)
+        self.assertIn("BLOCKED", entry)
+        self.assertIn("do not copy", entry.lower())
         # None of the moved rubric text is duplicated locally anymore.
-        index_adapter = text("writing/qa/SKILL.md")
-        self.assertNotIn("| Naturalness |", index_adapter)
-        self.assertNotIn("at most two corrective returns", index_adapter)
-        prose_adapter = text("writing/qa/references/prose.md")
-        self.assertNotIn("30 satisfied respondents", prose_adapter)
-        script_adapter = text("writing/qa/references/script.md")
-        self.assertNotIn("Narration | Spoken order", script_adapter)
+        self.assertNotIn("| Naturalness |", entry)
+        self.assertNotIn("at most two corrective returns", entry)
+        self.assertNotIn("30 satisfied respondents", entry)
+        self.assertNotIn("Narration | Spoken order", entry)
 
 
 if __name__ == "__main__":

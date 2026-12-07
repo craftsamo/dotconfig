@@ -5,12 +5,12 @@
 # ///
 """Validate Hermes skill topology, metadata, routing, and Git ownership.
 
-The assistant profile owns a kernel and 19 flat, selectable entry skills
-under profiles/assistant/skills/pipeline/. Each entry owns its
-references; only common phase references remain beside the kernel.
-The `default-pipeline` skill in the shared
+The assistant profile owns a kernel and the selectable entry skills listed
+in `ASSISTANT_ENTRIES`, under profiles/assistant/skills/pipeline/. Each entry
+owns its references; the kernel states what the modes share, and only shared
+lookups remain beside it. The `default-pipeline` skill in the shared
 skills/ dir is a thin CLI adapter over that tree. This validator checks the
-tree topology, index routing completeness, worker
+tree topology, entry reference routing completeness, worker
 pipeline/technic topology, plugin enablement, and Git ownership boundaries.
 """
 
@@ -56,48 +56,58 @@ HANDS_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITER_VERBS = ("write", "edit", "analyze")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
 EXPECTED_MODES = ("chat", "plan", "execute", "quality-assurance")
-EXPECTED_CAPABILITIES = {
-    "creative",
-    "writing",
-    "research",
-    "search",
-    "engineering",
-    "marketing",
-}
-CAPABILITY_MODES = {"plan", "execute", "quality-assurance"}
 ASSISTANT_ENTRY_PREFIXES = {
     "plan": "plan", "execute": "execute", "quality-assurance": "qa"
 }
+# The Assistant's entry skills, one row each: skill name -> (mode, capability).
+# A capability lists only the modes that have an entry of their own, so a row
+# is added or removed here on purpose.
 ASSISTANT_ENTRIES = {
     "chat-assistant": ("chat", None),
-    **{
-        f"{prefix}-{capability}": (mode, capability)
-        for mode, prefix in ASSISTANT_ENTRY_PREFIXES.items()
-        for capability in EXPECTED_CAPABILITIES
-    },
+    "plan-creative": ("plan", "creative"),
+    "execute-creative": ("execute", "creative"),
+    "plan-engineering": ("plan", "engineering"),
+    "execute-engineering": ("execute", "engineering"),
+    "qa-engineering": ("quality-assurance", "engineering"),
+    "plan-marketing": ("plan", "marketing"),
+    "execute-marketing": ("execute", "marketing"),
+    "plan-research": ("plan", "research"),
+    "execute-research": ("execute", "research"),
+    "plan-writing": ("plan", "writing"),
+    "execute-writing": ("execute", "writing"),
 }
-# Required Chat entry references and extra shared Execute files.
-REQUIRED_MODE_FILES = {
-    "chat": {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md"},
-    "execute": {"resident-sessions.md"},
+EXPECTED_CAPABILITIES = {
+    capability for _, capability in ASSISTANT_ENTRIES.values() if capability
 }
-# Kernel-root references beside the mode directories (shared workspace rules).
-REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md"}
-# Verification contracts that must exist (migration-loss guard); extra
-# leaves may grow beside them as long as the dir index routes them.
+# References the Chat entry must hold.
+REQUIRED_CHAT_REFERENCES = {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md"}
+# Shared lookups beside the kernel: the workspace rules and the resident-session mechanics.
+REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md"}
+# The kernel sections that state what every domain shares in a mode.
+KERNEL_MODE_SECTIONS = ("Plan", "Execute", "QualityAssurance")
+# The mode indexes the kernel's <Plan>, <Execute> and <QualityAssurance> sections replaced.
+RETIRED_MODE_INDEX = re.compile(r"references/(?:plan|execute|quality-assurance)/index\.md")
+# Verification contracts that must exist (migration-loss guard), per
+# capability: the mode whose entry holds them, then the files under its
+# references/. Extra leaves may grow beside them as long as the entry's
+# SKILL.md routes them.
 REQUIRED_QA_CONTRACTS = {
-    "research": {
-        "evidence-pack.md",
-        "tradeoff-matrix.md",
-        "fact-check.md",
-        "guidance.md",
-    },
-    "search": {"lookup.md", "sweep.md", "hunt.md"},
-    "writing": {"prose.md", "script.md"},
+    "research": (
+        "execute",
+        {
+            "evidence-pack.md",
+            "tradeoff-matrix.md",
+            "fact-check.md",
+            "guidance.md",
+            "lookup.md",
+            "sweep.md",
+            "hunt.md",
+        },
+    ),
 }
 # Files beside the subject references in execute-creative's references/
 # that are not hands subjects.
-COMMISSIONING_SHARED_REFERENCES = {"media-ops.md"}
+COMMISSIONING_SHARED_REFERENCES = {"media-ops.md", "inspection.md"}
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -157,6 +167,12 @@ def assistant_entry_rel(name: str) -> Path:
     return Path(capability) / ASSISTANT_ENTRY_PREFIXES[mode]
 
 
+def assistant_entry_modes(capability: str) -> tuple[str, ...]:
+    """The modes that have an entry for a capability, in ``EXPECTED_MODES`` order."""
+    present = {mode for mode, owner in ASSISTANT_ENTRIES.values() if owner == capability}
+    return tuple(mode for mode in EXPECTED_MODES if mode in present)
+
+
 def assistant_entry_dir(
     mode: str, capability: str | None = None, pipeline: Path | None = None
 ) -> Path:
@@ -168,22 +184,6 @@ def assistant_entry_dir(
     if name not in ASSISTANT_ENTRIES:
         raise ValueError(f"unknown assistant entry: {mode}/{capability}")
     return (ASSISTANT_PIPELINE if pipeline is None else pipeline) / assistant_entry_rel(name)
-
-
-def validate_index_routes(directory: Path, errors: list[str]) -> None:
-    """Every non-index .md beside an index.md must be named in it."""
-    index = directory / "index.md"
-    if not index.is_file():
-        errors.append(f"missing index.md: {rel_pipeline(directory)}")
-        return
-    index_text = index.read_text(encoding="utf-8")
-    for leaf in sorted(directory.glob("*.md")):
-        if leaf.name == "index.md":
-            continue
-        if leaf.name not in index_text:
-            errors.append(
-                f"index.md does not route {leaf.name}: {rel_pipeline(directory)}"
-            )
 
 
 def validate_assistant_pipeline(errors: list[str]) -> int:
@@ -203,6 +203,14 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         errors.append(f"missing assistant pipeline skill: {skill}")
         return 0
     validate_skill(skill, "assistant-pipeline", errors, expected_category="orchestration")
+    kernel_text = skill.read_text(encoding="utf-8")
+    for tag in KERNEL_MODE_SECTIONS:
+        section = re.search(rf"^<{tag}>\n(.*?)^</{tag}>$", kernel_text, re.S | re.M)
+        if not section or not section.group(1).strip():
+            errors.append(f"assistant kernel must own the <{tag}> section")
+    for rel in sorted(REQUIRED_KERNEL_REFERENCES):
+        if f"references/{rel}" not in kernel_text:
+            errors.append(f"assistant kernel does not route reference: references/{rel}")
 
     allowed = {("SKILL.md",)} | {
         (*assistant_entry_rel(name).parts, "SKILL.md") for name in ASSISTANT_ENTRIES
@@ -216,44 +224,31 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             errors.append(f"unexpected assistant pipeline child: {child.name}")
         elif child.name in EXPECTED_CAPABILITIES:
             # A domain directory only groups its mode entries; nothing else lives there.
+            mode_dirs = {ASSISTANT_ENTRY_PREFIXES[mode] for mode in assistant_entry_modes(child.name)}
             for grandchild in sorted(child.iterdir()):
                 if grandchild.name.startswith("."):
                     continue
-                if grandchild.name not in ASSISTANT_ENTRY_PREFIXES.values():
+                if grandchild.name not in mode_dirs:
                     errors.append(f"unexpected assistant pipeline child: {rel_pipeline(grandchild)}")
 
     references = ASSISTANT_PIPELINE / "references"
-    shared_files = {
-        f"{mode}/{name}"
-        for mode in CAPABILITY_MODES
-        for name in {"index.md", *REQUIRED_MODE_FILES.get(mode, set())}
+    required_dirs = {
+        parent.as_posix()
+        for rel in REQUIRED_KERNEL_REFERENCES
+        for parent in Path(rel).parents
+        if parent != Path(".")
     }
-    kernel_files = set(REQUIRED_KERNEL_REFERENCES)
-    for rel in sorted(shared_files | kernel_files):
+    for rel in sorted(REQUIRED_KERNEL_REFERENCES):
         if not (references / rel).is_file():
-            errors.append(f"missing shared mode file: references/{rel}")
+            errors.append(f"missing kernel reference: references/{rel}")
     if references.is_dir():
         for path in sorted(references.rglob("*")):
             rel = path.relative_to(references).as_posix()
             if any(part.startswith(".") for part in Path(rel).parts):
                 continue
-            if (path.is_dir() and rel in CAPABILITY_MODES) or rel in shared_files | kernel_files:
+            if (path.is_dir() and rel in required_dirs) or rel in REQUIRED_KERNEL_REFERENCES:
                 continue
             errors.append(f"unexpected shared reference: references/{rel}")
-    for mode in sorted(CAPABILITY_MODES):
-        index = references / mode / "index.md"
-        if not index.is_file():
-            continue
-        validate_index_routes(index.parent, errors)
-        text = index.read_text(encoding="utf-8")
-        for name, (entry_mode, _) in ASSISTANT_ENTRIES.items():
-            if entry_mode == mode and not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text):
-                errors.append(f"shared {mode} index does not route {name}")
-        if any(
-            re.search(r"(?:chat-assistant|(?:plan|execute|qa)-[a-z]+)", call)
-            for call in re.findall(r"skill_view\s*\([^)]*\)", text, re.S)
-        ):
-            errors.append(f"shared {mode} index must not recursively load an entry")
 
     for name, (mode, capability) in sorted(ASSISTANT_ENTRIES.items()):
         entry = ASSISTANT_PIPELINE / assistant_entry_rel(name)
@@ -277,16 +272,9 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         ):
             errors.append(f"assistant entry description must frontload {prefix}: {name}")
         text = entry_skill.read_text(encoding="utf-8").split("\n---\n", 1)[-1]
-        dependencies = ['skill_view(name="assistant-pipeline")']
-        paths = ["SKILL.md"]
-        if mode != "chat":
-            paths.append(f"references/{mode}/index.md")
-            dependencies.append(
-                f'skill_view(name="assistant-pipeline", file_path="{paths[-1]}")'
-            )
-        for call in dependencies:
-            if call not in text:
-                errors.append(f"assistant entry missing dependency {call}: {name}")
+        dependency = 'skill_view(name="assistant-pipeline")'
+        if dependency not in text:
+            errors.append(f"assistant entry missing dependency {dependency}: {name}")
         read_before = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
         block = " ".join(read_before.group(1).split()) if read_before else ""
         for label, pattern in (
@@ -302,10 +290,9 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             if not re.search(pattern, block, re.I):
                 errors.append(f"assistant entry ReadBeforeWork missing {label}: {name}")
         up = "../" * len(assistant_entry_rel(name).parts)
-        for path in paths:
-            canonical = f"${{HERMES_SKILL_DIR}}/{up}{path}"
-            if canonical not in block:
-                errors.append(f"assistant entry missing canonical fallback {canonical}: {name}")
+        canonical = f"${{HERMES_SKILL_DIR}}/{up}SKILL.md"
+        if canonical not in block:
+            errors.append(f"assistant entry missing canonical fallback {canonical}: {name}")
         for child in sorted(entry.iterdir()):
             if child.name.startswith("."):
                 continue
@@ -313,14 +300,14 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
                 errors.append(f"unexpected assistant entry child: {rel_pipeline(child)}")
         own_refs = entry / "references"
         if mode == "chat":
-            for filename in sorted(REQUIRED_MODE_FILES["chat"]):
+            for filename in sorted(REQUIRED_CHAT_REFERENCES):
                 if not (own_refs / filename).is_file():
                     errors.append(f"missing chat reference: {name}/references/{filename}")
         if own_refs.is_dir():
             for leaf in sorted(own_refs.iterdir()):
                 if leaf.name.startswith("."):
                     continue
-                if mode == "chat" and leaf.name not in REQUIRED_MODE_FILES["chat"]:
+                if mode == "chat" and leaf.name not in REQUIRED_CHAT_REFERENCES:
                     errors.append(f"unexpected chat reference: {rel_pipeline(leaf)}")
                 route = f"references/{leaf.name}" + ("/index.md" if leaf.is_dir() else "")
                 if route not in text:
@@ -339,14 +326,16 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         files += doc.name != "SKILL.md"
         if doc.name == "SKILL.md" and doc.relative_to(ASSISTANT_PIPELINE).parts not in allowed:
             errors.append(f"unexpected skill root: {rel_pipeline(doc)}")
+        if RETIRED_MODE_INDEX.search(doc.read_text(encoding="utf-8")):
+            errors.append(f"retired mode index named: {rel_pipeline(doc)}")
         for link, target in markdown_links(doc):
             if not target.is_relative_to(ASSISTANT_PIPELINE.resolve()):
                 errors.append(f"assistant reference link escapes the pipeline: {link} in {rel_pipeline(doc)}")
             elif not target.is_file():
                 errors.append(f"assistant reference link is broken: {link} in {rel_pipeline(doc)}")
 
-    for capability, required in REQUIRED_QA_CONTRACTS.items():
-        directory = assistant_entry_dir("quality-assurance", capability) / "references"
+    for capability, (mode, required) in REQUIRED_QA_CONTRACTS.items():
+        directory = assistant_entry_dir(mode, capability) / "references"
         present = (
             {p.name for p in directory.glob("*.md")} if directory.is_dir() else set()
         )
@@ -1785,10 +1774,10 @@ def creative_doc_references(doc: Path) -> list[tuple[str, Path]]:
 
 
 def validate_creative_references(pipeline_dir: Path, errors: list[str]) -> None:
-    """Local document references across the three creative entries, confined
+    """Local document references across the creative entries, confined
     to the pipeline root and never pointing at a retired shelf."""
     root = pipeline_dir.resolve()
-    for mode in ("plan", "execute", "quality-assurance"):
+    for mode in assistant_entry_modes("creative"):
         tree = assistant_entry_dir(mode, "creative", pipeline_dir)
         if not tree.is_dir():
             continue
@@ -1853,18 +1842,29 @@ def validate_engineering_alignment(errors: list[str]) -> None:
 # ── Writing plan-QA alignment ───────────────────────────────────────────
 #
 # Every writing Plan reference must declare its QA contract via a
-# "QA `<contract>`" mapping line, the named contract file must exist,
-# and every writing QA contract must be claimed by at least one leaf —
-# a new text type can never ship with an ungated contract mapping.
+# "QA `<contract>`" mapping line that resolves to one of Writer's public
+# acceptance branches (the profile's references/acceptance/, index
+# excluded), and every such branch must be claimed by at least one leaf —
+# a new text type can never ship with an ungated contract mapping. The
+# contract's index must exist: execute-writing loads it before any branch.
 
 def validate_writing_alignment(errors: list[str]) -> None:
     plan_dir = assistant_entry_dir("plan", "writing") / "references"
-    qa_dir = assistant_entry_dir("quality-assurance", "writing") / "references"
-    if not (plan_dir.is_dir() and qa_dir.is_dir()):
-        return  # missing roots are reported by the tree validators
+    if not plan_dir.is_dir():
+        return  # a missing entry is reported by the tree validator
+    acceptance_dir = (
+        HERMES_ROOT / "profiles" / "writer" / "skills" / "pipeline"
+        / "references" / "acceptance"
+    )
+    index = acceptance_dir / "index.md"
+    if not index.is_file():
+        errors.append(
+            f"writing acceptance contract missing: {index.relative_to(HERMES_ROOT).as_posix()}"
+        )
+        return
 
     contracts = {
-        path.stem for path in qa_dir.glob("*.md")
+        path.stem for path in acceptance_dir.glob("*.md") if path.stem != "index"
     }
     claimed: set[str] = set()
     for leaf in sorted(plan_dir.glob("*.md")):
@@ -1882,53 +1882,25 @@ def validate_writing_alignment(errors: list[str]) -> None:
         errors.append(f"writing QA contract claimed by no plan leaf: {name}")
 
 
-# ── Search plan-QA alignment ────────────────────────────────────────────
-#
-# Every search plan leaf must name the QA contract that gates its unit
-# (the literal `QA `contract`` mapping line), and every search QA
-# contract must be claimed by at least one leaf — a new retrieval unit
-# can never ship with an ungated contract mapping.
-
-def validate_search_alignment(errors: list[str]) -> None:
-    plan_dir = assistant_entry_dir("plan", "search") / "references"
-    qa_dir = assistant_entry_dir("quality-assurance", "search") / "references"
-    if not (plan_dir.is_dir() and qa_dir.is_dir()):
-        return  # missing roots are reported by the tree validators
-
-    contracts = {
-        path.stem for path in qa_dir.glob("*.md")
-    }
-    claimed: set[str] = set()
-    for leaf in sorted(plan_dir.glob("*.md")):
-        match = re.search(r"QA `([a-z-]+)`", leaf.read_text(encoding="utf-8"))
-        if not match:
-            errors.append(f"search plan leaf missing QA mapping line: {leaf.name}")
-            continue
-        contract = match.group(1)
-        if contract not in contracts:
-            errors.append(
-                f"search plan leaf {leaf.name} names missing QA contract: {contract}"
-            )
-        claimed.add(contract)
-    for name in sorted(contracts - claimed):
-        errors.append(f"search QA contract claimed by no plan leaf: {name}")
-
-
 # ── Research plan-QA alignment ──────────────────────────────────────────
 #
-# Every research plan leaf must name the QA contract that gates its unit
-# (the literal `QA `contract`` mapping line), and every research QA
-# contract must be claimed by at least one leaf — a new depth unit can
-# never ship with an ungated contract mapping.
+# Every research plan leaf, depth and retrieval alike, must name the QA
+# contract that gates its unit (the literal `QA `contract`` mapping line),
+# and every research QA contract must be claimed by at least one leaf — a
+# new unit can never ship with an ungated contract mapping. The contracts
+# live in the references of the Execute entry, which accepts research.
 
 def validate_research_alignment(errors: list[str]) -> None:
     plan_dir = assistant_entry_dir("plan", "research") / "references"
-    qa_dir = assistant_entry_dir("quality-assurance", "research") / "references"
-    if not (plan_dir.is_dir() and qa_dir.is_dir()):
-        return  # missing roots are reported by the tree validators
+    contract_dir = assistant_entry_dir("execute", "research") / "references"
+    if not plan_dir.is_dir():
+        return  # a missing entry is reported by the tree validator
+    if not contract_dir.is_dir():
+        errors.append(f"research QA contracts missing: {rel_pipeline(contract_dir)}")
+        return
 
     contracts = {
-        path.stem for path in qa_dir.glob("*.md")
+        path.stem for path in contract_dir.glob("*.md")
     }
     claimed: set[str] = set()
     for leaf in sorted(plan_dir.glob("*.md")):
@@ -1985,6 +1957,20 @@ def validate_assistant_dm_topics(config: Path, errors: list[str]) -> None:
         )
 
 
+def validate_assistant_technic_links(technic_dir: Path, errors: list[str]) -> None:
+    """Every inline link to a Markdown file in the Assistant's tracked technics
+    names a file that exists; a link into the pipeline goes stale when an entry
+    moves. Anchors, directories and reference-style links are not checked."""
+    for doc in sorted(technic_dir.rglob("*.md")):
+        for link, target in markdown_links(doc):
+            if target.suffix != ".md" or any(char in link for char in "<>${}*"):
+                continue  # an example in the prose, not a document of this tree
+            if not target.is_file():
+                errors.append(
+                    f"assistant technic link is broken: {link} in {doc.relative_to(technic_dir)}"
+                )
+
+
 def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
     profile_root = HERMES_ROOT / "profiles" / "assistant"
     skills = profile_root / "skills"
@@ -2006,6 +1992,7 @@ def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
             name = path.parent.name
             validate_skill(path, name, errors, expected_category="technic")
             technics[name] = path
+        validate_assistant_technic_links(technic_dir, errors)
     learned, learned_roots = validate_learned_skills(learned_dir, errors)
 
     allowed: set[tuple[str, ...]] = {("pipeline", "SKILL.md")}
@@ -2232,7 +2219,6 @@ def main() -> int:
         validate_creative_alignment(errors)
         validate_engineering_alignment(errors)
         validate_writing_alignment(errors)
-        validate_search_alignment(errors)
         validate_research_alignment(errors)
         for path in tracked_learned_files():
             errors.append(f"learned skill file must not be tracked: {path}")

@@ -118,7 +118,8 @@ on a produced artifact, stop and route through Plan → Execute (a resident
 session). Starting inline and promoting is normal; doing a
 specialist's job inline is not. A request to inspect or review existing
 videos (often a received message with links) is such work: promote it to
-creative Execute, which loads `skill_view(name="video-inspection")`.
+creative Execute, whose "Requested inspection" says which inspection it is; a
+defect inspection of videos loads `skill_view(name="video-inspection")`.
 
 Work on the user's accounts becomes such production too, however simple each
 call is: preparing an outbound batch is specialist production, and collecting

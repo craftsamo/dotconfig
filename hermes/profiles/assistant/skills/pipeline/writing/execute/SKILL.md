@@ -1,6 +1,6 @@
 ---
 name: execute-writing
-description: "Execute writing: supervise released units and revisions. Preserve Writer ownership and the shared acceptance gate; do not patch text, publish or send messages."
+description: "Execute writing: supervise and accept released units against Writer's shared contract, with bounded revisions. Do not patch text, publish or send messages."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -14,15 +14,14 @@ metadata:
 
 Re-evaluate the entry when the request, mode or domain changes, including within a turn.
 Reuse full-body instructions only while present in the current context, not a past load or summary.
-Check the kernel and common mode procedure independently. Load each whose full body is missing:
+When the kernel body is missing, load:
 
 ```text
 skill_view(name="assistant-pipeline")
-skill_view(name="assistant-pipeline", file_path="references/execute/index.md")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md` and `${HERMES_SKILL_DIR}/../../references/execute/index.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -104,20 +103,51 @@ No additional common review workflow is run after a leaf's own checks.
 2. **Receive the report** — the file at its durable path, structure
    summary, tone values, sources consulted, the selected contract's review
    evidence, assumptions labeled. Do not require a fixed pass count or score.
-3. **Gate** — per `../qa/SKILL.md`:
-   outline gate for outline units (structure against the leaf's
-   standard — the cheap moment to restructure), full gate for
-   drafts. Feedback turns are itemized and quote-anchored
-   ("リード文が硬い — 例: …", "第2章は結論を先に"); everything
-   unnamed is preserved.
+3. **Gate** — as "Acceptance" below says: outline gate for outline
+   units (structure against the leaf's standard — the cheap moment to
+   restructure), full gate for drafts. Feedback turns are itemized and
+   quote-anchored ("the lead reads stiff, e.g. …", "chapter 2: conclusion first");
+   everything unnamed is preserved.
 4. **Accept → hand off or release the next piece.** The approved
    outline governs the piece units that follow; tone settled at the
    outline is never re-litigated per piece.
 
+## Acceptance
+
+The acceptance contract is Writer's own public one, the same any caller of
+`specialist_call` reads, so the rubric has one definition. Load it before
+you release a unit, since its criteria and correction budget go into the
+release, and have it in context again when you gate, unless its full body is
+already in the current context:
+
+```text
+skill_view(name="writer-pipeline", file_path="references/acceptance/index.md")
+```
+
+and, through the same skill, the file for the released request's family:
+
+```text
+skill_view(name="writer-pipeline", file_path="references/acceptance/prose.md")
+skill_view(name="writer-pipeline", file_path="references/acceptance/script.md")
+```
+
+`prose.md` gates reader-facing prose (post, article, document, message,
+copy), `script.md` producer-facing scripts. In that file, read only the
+family and operation section the released request selects. Do not copy any
+of the contract's text into this repo. The procedure and floor in the
+kernel's `<QualityAssurance>` apply around the contract.
+
+If the skill is missing or unreadable, or a named file does not resolve, this
+acceptance is BLOCKED. Do not fall back to a generic review, invent criteria
+or accept on Writer's self-report alone: the kernel's "cannot verify is not a
+pass" extends to the contract itself. Record the exact skill and file name
+and the failure in the job's QA record, and return the unit unresolved rather
+than deliver a guessed pass.
+
 ## Bounded QA revisions
 
 For units enrolled in Writing QA scoring ("Evidence-anchored scoring" in the
-Writer acceptance contract that [Writing QA](../qa/SKILL.md) loads),
+Writer acceptance contract that "Acceptance" above loads),
 Assistant owns the scorecard; Writer's self-review, including its full-depth
 final review score, is evidence to read, never a substitute for it.
 Attach each review to the released unit, candidate path or exact permitted

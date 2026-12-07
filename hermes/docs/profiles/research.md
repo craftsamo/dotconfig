@@ -72,8 +72,9 @@ criteria, source policy, budget and approved changes) with conclusions. A
 missing baseline stays unverified: Assistant requests it through that primary,
 never reconstructs acceptance from purpose alone and never continues the
 Researcher handle itself. When calling directly, Assistant owns the conversation
-and agrees the baseline directly. Assistant's separate research/search Plan and QA
-references keep their seven deliverable names (`evidence-pack`,
+and agrees the baseline directly. The Assistant has one research domain whose
+Plan and Execute entries serve both Researcher and Searcher; its Plan guides and
+the Execute entry's acceptance contracts keep the seven deliverable names (`evidence-pack`,
 `tradeoff-matrix`, `fact-check`, `guidance`; `lookup`, `sweep`, `hunt`), which
 map to the investigate, compare, verify and advise modes and to Searcher's
 modes of the same name; the validator enforces that caller-side mapping.
@@ -120,8 +121,8 @@ procedure, the shared stages, the floors or release, and choosing one is not
 release. The mode stays the shape every caller mirrors (the Assistant's units
 and QA contracts are unchanged), so a technic needs no caller-side unit or QA
 contract of its own. The callers name each technic with its unit and the brief
-fields it needs — Searcher's in the Assistant's search Plan entry, Researcher's
-in the Assistant's research Plan entry and Marketer's and Creator's pipelines —
+fields it needs — both specialists' in the Assistant's research Plan entry (a
+table each) and Researcher's also in Marketer's and Creator's pipelines —
 and tests keep those tables equal to `technic/`. `validate_mode_technics`
 checks each leaf's mode, its loading and recovery contract and that its
 capability row routes it to the same mode.

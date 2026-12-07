@@ -27,7 +27,7 @@ permissions still apply; research is not a promise of offline inference.
    published images, motion reels or authorized supplied references. Prefer
    the user's actual audience/use over an unrelated fashionable surface.
    Wide enumeration or X-heavy collection uses the existing
-   [search plan](../../../search/plan/SKILL.md) and [search execution](../../../search/execute/SKILL.md),
+   [research plan](../../../research/plan/SKILL.md) and [research execution](../../../research/execute/SKILL.md),
    not a new creative card. Do not scrape logged-in surfaces or inspect
    private records merely to collect visual inspiration.
 3. Inspect the actual page/image or available video evidence. Record the URL,
