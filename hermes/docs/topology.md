@@ -10,15 +10,14 @@ Process topology, the multiplex gateway and A2A peer graph, delegation layers, t
         default        assistant   ← the PRIMARY bot
          (CLI)              │      (all adapters live in ONE multiplex gateway
           │                │       process, hosted by default)
-          └──────┬─────────┘
-                 │                        peer graph (specialist_call; A2A = localhost HTTP):
-        ┌────────┼──────────────────┐       assistant → creator marketer writer researcher (+ resident searcher)
-        │ resident sessions         │                   + image-creator video-creator audio-creator
-        │ delegate_task             │       creator   → researcher (+ resident searcher)
-        │                           │       marketer  → researcher (+ resident searcher)
-        ▼                           ▼
-  hermes -p <specialist>   anonymous subagents      (writer / researcher / hands: receive-only;
-  chat --resume <id>                       searcher: no endpoint — resident only)
+   delegate_task           │
+   only          ┌─────────┴─────────────────┐    peer graph (specialist_call; A2A = localhost HTTP):
+                 │ resident sessions         │      assistant → creator marketer writer researcher (+ resident searcher)
+                 │ delegate_task             │                  + image-creator video-creator audio-creator
+                 │                           │      creator   → researcher (+ resident searcher)
+                 ▼                           ▼      marketer  → researcher (+ resident searcher)
+        <specialist> session     anonymous subagents      (writer / researcher / hands: receive-only;
+        run by the gateway                       searcher: no endpoint — resident only)
 ```
 
 The assistant is the one **primary**: the messaging front door, with the only
@@ -63,12 +62,14 @@ nothing runs as a cron job.
 | Worker     | **named profile** session with living context                       | anonymous subagent       |
 | Dialogue   | conversational turns (feedback in minutes)                          | none — one shot          |
 | Durability | session registry + durable-path files                               | dies with the turn       |
-| Requires   | terminal + the wrapper script                                       | nothing                  |
+| Requires   | a `specialist_call` caller; the gateway runs the turn               | nothing                  |
 | Use for    | **default for heavy work**: anything you expect to give feedback on | in-turn parallel lookups |
 
-**Fallback story:** resident sessions work whenever `hermes` runs — no gateway
-needed. Gateway up adds cron for fire-and-forget work; gateway down,
-`default` still parallelizes via `delegate_task`. A specialist may itself call
+**Fallback story:** a resident turn runs inside the multiplex gateway
+([specialist-calls](./profiles/specialist-calls.md)), which the turn's client
+starts when none is running: resident sessions need a gateway that is reachable
+or can start, and cron for fire-and-forget work needs it running.
+`delegate_task` needs only the caller's own turn. A specialist may itself call
 `delegate_task` during its run.
 
 ## Profile roster
@@ -78,7 +79,7 @@ is `.` (launch / task workspace) except the assistant's `~/Workspaces`.
 
 | Profile           | Role                                                                                                                                     | Front door           | Gateway               |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------- |
-| **default**       | CLI front door — assistant's CLI counterpart (neutral persona); hosts the multiplex gateway                                              | CLI                  | host                  |
+| **default**       | CLI front door — neutral baseline for chat and inline work, no specialists; hosts the multiplex gateway                                  | CLI                  | host                  |
 | **assistant**     | primary: messaging front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode-tools.md](./opencode-tools.md)) | Telegram + Discord   | served                |
 | **researcher**    | depth modes investigate / compare / verify / advise; serves assistant/creator/marketer, cards refused                                    | — (A2A receive-only) | served (a2a :9906)    |
 | **searcher**      | retrieval modes lookup / sweep / hunt; resident sessions only, cards refused                                                             | — (specialist)       | served (no platforms) |
@@ -138,18 +139,20 @@ Researcher and Searcher likewise own their role-specific proposals and unit
 sequencing from Client purpose; they do not inherit cross-role orchestration.
 Agreement, specialist self-check and caller acceptance remain distinct gates.
 
-### Default is the assistant's CLI counterpart (and stays a clean baseline)
+### Default is the neutral CLI baseline
 
-default and assistant are the two faces of the same front door: identical
-workflow behavior (assistant runs its own `assistant-pipeline`; default runs the
-thin `default-pipeline` adapter over the assistant tree at
-`~/.hermes/profiles/assistant/skills/pipeline/`), the same worker
-roster, the same media-full-delegation rule. The differences: platform (CLI vs
-Telegram gateway), persona (default stays **neutral** — every `--clone` inherits
-its `config.yaml`, so voice/character stays out), and assistant-only surface
-skills (ccc-course-production, codebase-fact-finding). Keep default's `cron/`
-empty and run no bots on it; bots and scheduled automation belong in named
-profiles.
+default follows the assistant's workflow for what it does itself: its thin
+`default-pipeline` adapter reads the assistant tree at
+`~/.hermes/profiles/assistant/skills/pipeline/` for conversation, lookups and
+inline work. It reaches no specialist: it is no `specialist_call` caller, and
+the resident script is run by that plugin alone, never by a profile.
+Work for a specialist goes to the assistant, whose terminal face is
+`hermes -p assistant chat`, and so does the acceptance of a specialist's
+deliverable; code work goes to OpenCode, run by the person.
+default also stays **neutral** — every `--clone` inherits its `config.yaml`, so
+voice/character stays out — and lacks the assistant-only surface skills
+(ccc-course-production, codebase-fact-finding). Keep default's `cron/` empty
+and run no bots on it; bots and scheduled automation belong in named profiles.
 
 For Assistant entry routing, default discovers the same child names via a
 bounded filesystem listing under that known root, reads the root common contract
@@ -159,11 +162,7 @@ Assistant names are hidden from CLI `skill_view`; no generated index or extra
 `skills.external_dirs` entry is needed. The Assistant's entries and Writer's
 production leaves are not imposed on default's menu or its clones. In raw content,
 `${HERMES_SKILL_DIR}` is the owning child's directory, never the adapter's or
-whichever skill was last loaded. When `writer-pipeline` is unavailable by name,
-requester QA reads the documented
-`~/.hermes/profiles/writer/skills/pipeline/references/acceptance/index.md`
-and selected `prose.md`/`script.md` with `read_file`, for inspection only. Do not
-expose Writer's production leaves to solve a reference lookup.
+whichever skill was last loaded.
 
 ### Two working directories per worker
 

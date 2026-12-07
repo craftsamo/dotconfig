@@ -39,6 +39,8 @@ localhost peer identity to every profile but the Assistant and the root one.
 Short inquiries use an allowed target's existing `a2a_agents` RPC endpoint when
 one exists; no endpoint is ever discovered from model text or a supplied URL.
 Work always uses the resident script (`assistant/scripts/resident-session.sh`).
+The plugin is its only caller: no profile is told to run it, so a profile
+outside the roster (default included) opens no resident session.
 
 Call `specialist_call(target, message, kind="inquiry"|"work")`, then continue
 with the same `target`, the returned `conversation_id` and the next `message`;
