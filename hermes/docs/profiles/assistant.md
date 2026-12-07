@@ -62,11 +62,12 @@ pipeline. Names of private accounts, businesses and people stay on the private
 technic shelf, which the entries reach by skill name only. The root owns
 lifecycle, grants and delivery policy; its independent child skills are
 `chat-assistant` (at `pipeline/chat/`) plus, for engineering, creative,
-writing, research, search and marketing, the domain's `plan-`, `execute-` and
-`qa-` entries (at `pipeline/<domain>/<mode>/`). The `qa-` entry is optional:
+writing, research and marketing, the domain's `plan-`, `execute-` and
+`qa-` entries (at `pipeline/<domain>/<mode>/`); research serves both Researcher
+and Searcher. The `qa-` entry is optional:
 a domain keeps one where acceptance is a stage of its own, creative's is for
-an explicitly requested inspection only, and writing and marketing have none
-because they accept in their Execute entries.
+an explicitly requested inspection only, and writing, marketing and research
+have none because they accept in their Execute entries.
 A domain directory only groups its entries; each child's `SKILL.md` owns its
 mode/domain index. No entry
 lives below the parent's `references/`, which holds only the shared lookups
