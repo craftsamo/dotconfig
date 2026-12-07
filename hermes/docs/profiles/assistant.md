@@ -65,8 +65,8 @@ lifecycle, grants and delivery policy; its independent child skills are
 writing, research, search and marketing, the domain's `plan-`, `execute-` and
 `qa-` entries (at `pipeline/<domain>/<mode>/`). The `qa-` entry is optional:
 a domain keeps one where acceptance is a stage of its own, creative's is for
-an explicitly requested inspection only, and writing has none because it
-accepts in `execute-writing`.
+an explicitly requested inspection only, and writing and marketing have none
+because they accept in their Execute entries.
 A domain directory only groups its entries; each child's `SKILL.md` owns its
 mode/domain index. No entry
 lives below the parent's `references/`, which holds only the shared lookups
