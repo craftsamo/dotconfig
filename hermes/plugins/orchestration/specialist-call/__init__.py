@@ -8,6 +8,7 @@ import fcntl
 import hashlib
 import importlib.util
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -81,6 +82,14 @@ ROSTER = _roster(_local_targets())
 
 def _targets():
     return ROSTER
+
+
+# Every caller on the roster holds both tools, so every caller gets the skill. Like the roster,
+# the audience is fixed when the plugin loads.
+PROFILES = set(ROSTER)
+SKILLS = {"manage-conversations": PROFILES}
+PLUGIN = "specialist-call"
+logger = logging.getLogger(__name__)
 
 
 def _shared(name, filename):
@@ -1170,6 +1179,21 @@ def _call_preview(args):
     return " → ".join(part for part in (label, target) if part) or None
 
 
+def register_skills(ctx, profile):
+    """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
+    for name, profiles in SKILLS.items():
+        if profile not in profiles:
+            continue
+        try:
+            from agent.skill_utils import parse_frontmatter
+
+            path = Path(__file__).resolve().parent / "skills" / name / "SKILL.md"
+            meta, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
+            ctx.register_skill(name, path, description=meta["description"], frontmatter=meta)
+        except Exception as exc:
+            logger.warning("%s skill %s not registered: %s", PLUGIN, name, exc)
+
+
 def register(ctx):
     if ctx.profile_name not in _targets():
         return
@@ -1197,7 +1221,7 @@ def register(ctx):
                                                      "description": "Required on initial calls; continuations retain their backend. reconcile: one inspect-and-reconcile turn on a conversation already recorded as interrupted (no work)."},
           "wait": {"type": "boolean", "description": "CLI only (messaging always runs in the background). false: return at once with the conversation_id so several conversations run in parallel; collect them with specialist_session wait before this turn ends."},
           "group": {"type": "string", "description": "Optional label ([A-Za-z0-9._-], max 40) shared by parallel conversations, e.g. one comparison; wait and completion notices report its progress."}},
-         ["target", "message"], "Call an allowed specialist. Short inquiry uses a configured A2A peer; all released/metered work uses resident. Continue with the returned conversation_id. Independent conversations may run in parallel (up to specialist_call.max_active per session). Never retry uncertain work. A cancelled conversation may be continued with a corrected message; an interrupted one accepts only kind=reconcile, so its owning session can reconcile the child runs it holds."),
+         ["target", "message"], "Call an allowed specialist. Short inquiry uses a configured A2A peer; all released/metered work uses resident. Continue with the returned conversation_id. Independent conversations may run in parallel (up to specialist_call.max_active per session). Never retry uncertain work. A cancelled conversation may be continued with a corrected message; an interrupted one accepts only kind=reconcile, so its owning session can reconcile the child runs it holds. How the tools behave: skill_view(name=\"specialist-call:manage-conversations\")."),
         ("specialist_session", specialist_session,
          {"action": {"type": "string", "enum": ["status", "list", "wait", "cancel", "reconcile", "close"]}, "conversation_id": {"type": "string"},
           "conversation_ids": {"type": "array", "items": {"type": "string"}, "description": "Wait only: the conversations to wait for (or use conversation_id or group)."},
@@ -1205,7 +1229,7 @@ def register(ctx):
           "mode": {"type": "string", "enum": ["all", "any"], "description": "Wait only: return when all (default) or any of them settle."},
           "timeout": {"type": "number", "description": "Wait only: seconds; capped by specialist_call.wait_timeout and this caller's tool deadline."},
           "evidence": {"type": "string", "description": "Reconcile only: observations of outputs, child jobs and external effects; not proof of completion."}},
-          ["action"], "Inspect, wait for, cancel or close your own specialist conversations. wait blocks without spending turns and returns early on a new user message, never stopping work. cancel stops a running resident turn and waits until the stop is confirmed (status cancelled; continue with specialist_call and a corrected message) or reports it unconfirmed. Reconcile confirms a stopped resident transport, never completion or safe replay. Close does not cancel work."),
+          ["action"], "Inspect, wait for, cancel or close your own specialist conversations. wait blocks without spending turns and returns early on a new user message, never stopping work. cancel stops a running resident turn and waits until the stop is confirmed (status cancelled; continue with specialist_call and a corrected message) or reports it unconfirmed. Reconcile confirms a stopped resident transport, never completion or safe replay. Close does not cancel work. Statuses, waiting and uncertain results: skill_view(name=\"specialist-call:manage-conversations\")."),
     ]:
         schema = {"name": name, "description": description,
                   "parameters": {"type": "object", "properties": properties,
@@ -1216,6 +1240,7 @@ def register(ctx):
             tool_preview.install(name, _call_preview, schema, ("kind",))
         else:
             tool_preview.enums(name, schema, "action")
+    register_skills(ctx, ctx.profile_name)
 
 
 def _on_stop_signal(*_):
