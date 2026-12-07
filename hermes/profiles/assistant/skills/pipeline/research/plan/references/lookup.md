@@ -48,7 +48,7 @@ retain same-role unit boundaries.
 - "Research X" with purpose and consumer starts specialist Plan to propose a
   question; without usable purpose ask for it, never search without agreement.
 - The lookup actually wants a verdict, ranking, or comparison —
-  that is a researcher unit, however small it looks.
+  release a fact-check or tradeoff-matrix unit, however small it looks.
 - Answer-by-answer follow-ups growing hops mid-unit — a provenance
   chase is a hunt unit (granularity finding), not lookup N+1.
 - A question whose answer you would not accept without analysis —

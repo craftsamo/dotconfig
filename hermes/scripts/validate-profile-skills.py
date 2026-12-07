@@ -75,9 +75,6 @@ ASSISTANT_ENTRIES = {
     "plan-research": ("plan", "research"),
     "execute-research": ("execute", "research"),
     "qa-research": ("quality-assurance", "research"),
-    "plan-search": ("plan", "search"),
-    "execute-search": ("execute", "search"),
-    "qa-search": ("quality-assurance", "search"),
     "plan-writing": ("plan", "writing"),
     "execute-writing": ("execute", "writing"),
 }
@@ -100,8 +97,10 @@ REQUIRED_QA_CONTRACTS = {
         "tradeoff-matrix.md",
         "fact-check.md",
         "guidance.md",
+        "lookup.md",
+        "sweep.md",
+        "hunt.md",
     },
-    "search": {"lookup.md", "sweep.md", "hunt.md"},
 }
 # Files beside the subject references in execute-creative's references/
 # that are not hands subjects.
@@ -1880,44 +1879,12 @@ def validate_writing_alignment(errors: list[str]) -> None:
         errors.append(f"writing QA contract claimed by no plan leaf: {name}")
 
 
-# ── Search plan-QA alignment ────────────────────────────────────────────
-#
-# Every search plan leaf must name the QA contract that gates its unit
-# (the literal `QA `contract`` mapping line), and every search QA
-# contract must be claimed by at least one leaf — a new retrieval unit
-# can never ship with an ungated contract mapping.
-
-def validate_search_alignment(errors: list[str]) -> None:
-    plan_dir = assistant_entry_dir("plan", "search") / "references"
-    qa_dir = assistant_entry_dir("quality-assurance", "search") / "references"
-    if not (plan_dir.is_dir() and qa_dir.is_dir()):
-        return  # missing roots are reported by the tree validators
-
-    contracts = {
-        path.stem for path in qa_dir.glob("*.md")
-    }
-    claimed: set[str] = set()
-    for leaf in sorted(plan_dir.glob("*.md")):
-        match = re.search(r"QA `([a-z-]+)`", leaf.read_text(encoding="utf-8"))
-        if not match:
-            errors.append(f"search plan leaf missing QA mapping line: {leaf.name}")
-            continue
-        contract = match.group(1)
-        if contract not in contracts:
-            errors.append(
-                f"search plan leaf {leaf.name} names missing QA contract: {contract}"
-            )
-        claimed.add(contract)
-    for name in sorted(contracts - claimed):
-        errors.append(f"search QA contract claimed by no plan leaf: {name}")
-
-
 # ── Research plan-QA alignment ──────────────────────────────────────────
 #
-# Every research plan leaf must name the QA contract that gates its unit
-# (the literal `QA `contract`` mapping line), and every research QA
-# contract must be claimed by at least one leaf — a new depth unit can
-# never ship with an ungated contract mapping.
+# Every research plan leaf, depth and retrieval alike, must name the QA
+# contract that gates its unit (the literal `QA `contract`` mapping line),
+# and every research QA contract must be claimed by at least one leaf — a
+# new unit can never ship with an ungated contract mapping.
 
 def validate_research_alignment(errors: list[str]) -> None:
     plan_dir = assistant_entry_dir("plan", "research") / "references"
@@ -2230,7 +2197,6 @@ def main() -> int:
         validate_creative_alignment(errors)
         validate_engineering_alignment(errors)
         validate_writing_alignment(errors)
-        validate_search_alignment(errors)
         validate_research_alignment(errors)
         for path in tracked_learned_files():
             errors.append(f"learned skill file must not be tracked: {path}")

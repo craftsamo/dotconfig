@@ -326,27 +326,25 @@ class SandboxTreeTest(unittest.TestCase):
 
 class AssistantAlignmentIsolationTest(unittest.TestCase):
     def test_mapping_alignments_use_call_time_pipeline(self) -> None:
-        for capability in ("research", "search"):
-            with self.subTest(capability=capability), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                plan = root / capability / "plan" / "references"
-                qa = root / capability / "qa" / "references"
-                plan.mkdir(parents=True)
-                qa.mkdir(parents=True)
-                (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
-                (qa / "synthetic-contract.md").write_text("# Contract\n")
-                # Entry bodies are not type leaves or QA contracts.
-                (plan.parent / "SKILL.md").write_text("# Entry, not a mapped leaf\n")
-                (qa.parent / "SKILL.md").write_text("# Entry, not an unclaimed contract\n")
-                with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", root):
-                    validate = getattr(VALIDATOR, f"validate_{capability}_alignment")
-                    errors = []
-                    validate(errors)
-                    self.assertEqual([], errors)
-                    (plan / "synthetic.md").write_text("QA `missing-contract`\n")
-                    validate(errors)
-                    self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
-                    self.assertTrue(any("claimed by no plan leaf" in e for e in errors), errors)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            plan = root / "research" / "plan" / "references"
+            qa = root / "research" / "qa" / "references"
+            plan.mkdir(parents=True)
+            qa.mkdir(parents=True)
+            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
+            (qa / "synthetic-contract.md").write_text("# Contract\n")
+            # Entry bodies are not type leaves or QA contracts.
+            (plan.parent / "SKILL.md").write_text("# Entry, not a mapped leaf\n")
+            (qa.parent / "SKILL.md").write_text("# Entry, not an unclaimed contract\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", root):
+                errors = []
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertEqual([], errors)
+                (plan / "synthetic.md").write_text("QA `missing-contract`\n")
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
+                self.assertTrue(any("claimed by no plan leaf" in e for e in errors), errors)
 
     def test_writing_mapping_resolves_to_writer_acceptance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -437,7 +435,7 @@ class AssistantCrossProfileStructureTest(unittest.TestCase):
         ):
             errors = []
             refs = VALIDATOR.validate_assistant_pipeline(errors)
-            for capability in ("creative", "engineering", "writing", "research", "search"):
+            for capability in ("creative", "engineering", "writing", "research"):
                 getattr(VALIDATOR, f"validate_{capability}_alignment")(errors)
             for profile in VALIDATOR.WORKER_PROFILES:
                 kernel = public / "profiles" / profile / "skills" / "pipeline/SKILL.md"

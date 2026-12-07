@@ -22,7 +22,7 @@ Build gates; retain same-role unit boundaries.
   one box").
 - **The option set** — closed and named before scoring. Plan may propose from
   supplied material; missing external options need an agreed preliminary Build
-  or a search dependency released by the Client, then main-proposal agreement.
+  or a Searcher dependency released by the Client, then main-proposal agreement.
 - **The criteria** — the axes every option is judged on, with
   weights when the caller has priorities; Researcher may propose the 2-3 axes
   the caller forgot (ops burden, reversibility, maturity), labeling additions
@@ -55,6 +55,6 @@ Build gates; retain same-role unit boundaries.
 - Criteria undecided ("just compare them") — specialist Plan proposes axes
   for Client agreement; unresolved criteria remain a Build spec-gap finding.
 - The matrix wants the options enumerated AND scored in one unit —
-  enumeration is a search sweep; score the QA-passed table.
+  release a sweep unit first and score the QA-passed table.
 - The "comparison" is really one option's feasibility — an
   evidence-pack unit with a settled question, not a matrix.

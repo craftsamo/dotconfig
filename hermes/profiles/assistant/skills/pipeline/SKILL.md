@@ -124,11 +124,12 @@ skills or by asking the hands for another inspection. Other domains' QA is uncha
 the relevant entry from the available skills. Re-evaluate before an action
 whose mode, domain or scope changed within the turn. Chat uses
 `chat-assistant`; the other modes use the domain's `plan-`, `execute-` or
-`qa-` entry, for engineering, creative, writing, research, search and
-marketing. A domain with no `qa-` entry accepts in its Execute entry. A short
-approval follows the recorded job state; it does not start a new plan. Select
-all applicable domains for mixed work, not one merely because it was loaded
-first.
+`qa-` entry, for engineering, creative, writing, research and marketing.
+Research holds both kinds of finding out: retrieval, which Searcher does, and
+depth, which Researcher does. A domain with no `qa-` entry accepts in its
+Execute entry. A short approval follows the recorded job state; it does not
+start a new plan. Select all applicable domains for mixed work, not one merely
+because it was loaded first.
 
 Each entry requires this kernel, whose <Plan>, <Execute> and
 <QualityAssurance> sections hold what every domain shares in that mode, then

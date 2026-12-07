@@ -206,8 +206,8 @@ conversation (`plan-research`).
      topic it is at the reduced size.
 5. **Check the claims.** From each video's `claims.md`, send tier A
    first: one Searcher lookup per batch, `technic: primary-fact-pack`, the
-   claims with figures, dates and ranks as the item list ([search
-   plan](../../pipeline/plan-search/SKILL.md)). Put in
+   claims with figures, dates and ranks as the item list ([research
+   plan](../../pipeline/research/plan/SKILL.md)). Put in
    the request: open the first-party page directly where its address is
    known rather than searching for it, append each item's result to the
    output file as soon as it is in hand, and stop with what was gathered

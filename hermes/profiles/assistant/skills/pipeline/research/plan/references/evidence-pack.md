@@ -30,7 +30,7 @@ Build gates; retain same-role unit boundaries.
   papers, filings) when the domain demands them.
 - **Effort bound** — stakes-sized: a planning input is hours, not
   an exhaustive survey; say which.
-- **Inputs** — QA-passed search parts and prior results pasted into
+- **Inputs** — QA-passed Searcher parts and prior results pasted into
   the brief; heavy breadth gaps found mid-unit come back as a Searcher dependency
   request. Bounded preliminary depth discovery may be proposed separately, but
   gathering waits for primary agreement and never releases the main question.
@@ -50,9 +50,8 @@ Build gates; retain same-role unit boundaries.
 
 ## Red flags
 
-- The question wants a list ("all providers that…") — that is a
-  search sweep; release it to the searcher first and feed the
-  QA-passed table in as a part.
+- The question wants a list ("all providers that…") — release a
+  sweep unit first and feed the QA-passed table in as a part.
 - The question wants a winner between named options — a
   tradeoff-matrix unit, not a pack.
 - Specific claims to verify are hiding in the brief — split them

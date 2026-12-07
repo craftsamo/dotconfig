@@ -42,7 +42,6 @@ ENTRIES = {
     "plan-engineering", "execute-engineering", "qa-engineering",
     "plan-marketing", "execute-marketing",
     "plan-research", "execute-research", "qa-research",
-    "plan-search", "execute-search", "qa-search",
     "plan-writing", "execute-writing",
 }
 EXPECTED = ENTRIES | {"assistant-pipeline"}
