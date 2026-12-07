@@ -521,6 +521,30 @@ class GitBoundarySymlinkTest(unittest.TestCase):
         self.assertTrue(any("must not contain symlinks" in e for e in errors), errors)
 
 
+class AssistantTechnicLinkTest(unittest.TestCase):
+    def test_a_document_link_must_resolve(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            technic = Path(tmp).resolve() / "skills/technic"
+            leaf = technic / "example"
+            (leaf / "references").mkdir(parents=True)
+            entry = technic.parent / "pipeline/creative/execute/SKILL.md"
+            entry.parent.mkdir(parents=True)
+            entry.write_text("# entry\n", encoding="utf-8")
+            (leaf / "references/detail.md").write_text("[back](../SKILL.md)\n", encoding="utf-8")
+            (leaf / "SKILL.md").write_text(
+                "[entry](../../pipeline/creative/execute/SKILL.md) [detail](references/detail.md) "
+                "[stale](../../pipeline/execute-creative/SKILL.md) [example](/absolute/path/after.png) "
+                "[placeholder](<name>.md)\n",
+                encoding="utf-8",
+            )
+            errors: list[str] = []
+            VALIDATOR.validate_assistant_technic_links(technic, errors)
+            self.assertEqual(
+                errors,
+                ["assistant technic link is broken: ../../pipeline/execute-creative/SKILL.md in example/SKILL.md"],
+            )
+
+
 class AssistantPrivateTechnicTest(unittest.TestCase):
     """The private technic shelf mirrors technic/ and is read via external_dirs."""
 

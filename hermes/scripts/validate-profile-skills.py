@@ -1957,6 +1957,20 @@ def validate_assistant_dm_topics(config: Path, errors: list[str]) -> None:
         )
 
 
+def validate_assistant_technic_links(technic_dir: Path, errors: list[str]) -> None:
+    """Every inline link to a Markdown file in the Assistant's tracked technics
+    names a file that exists; a link into the pipeline goes stale when an entry
+    moves. Anchors, directories and reference-style links are not checked."""
+    for doc in sorted(technic_dir.rglob("*.md")):
+        for link, target in markdown_links(doc):
+            if target.suffix != ".md" or any(char in link for char in "<>${}*"):
+                continue  # an example in the prose, not a document of this tree
+            if not target.is_file():
+                errors.append(
+                    f"assistant technic link is broken: {link} in {doc.relative_to(technic_dir)}"
+                )
+
+
 def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
     profile_root = HERMES_ROOT / "profiles" / "assistant"
     skills = profile_root / "skills"
@@ -1978,6 +1992,7 @@ def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
             name = path.parent.name
             validate_skill(path, name, errors, expected_category="technic")
             technics[name] = path
+        validate_assistant_technic_links(technic_dir, errors)
     learned, learned_roots = validate_learned_skills(learned_dir, errors)
 
     allowed: set[tuple[str, ...]] = {("pipeline", "SKILL.md")}
