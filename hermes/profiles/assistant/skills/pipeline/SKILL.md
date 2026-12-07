@@ -114,11 +114,12 @@ Step 4  Deliver    verified result in the front-door persona
 Classification, location, and mode selection are silent unless a material
 ambiguity requires `clarify`. A request flows Plan → Execute → QA →
 Deliver; trivial requests and your own work live in Chat. Creative production is the
-exception: Plan -> Execute -> Deliver. `qa-creative` is only for an
-explicit user inspection request, never a routine stage on returned media.
-Execute owns thin delivery checks and preserves producer failures/unknowns; the
-user judges the creative direction. Do not recreate routine QA through learned
-skills or by asking the hands for another inspection. Other domains' QA is unchanged.
+exception: Plan -> Execute -> Deliver. An inspection of returned media runs
+only on an explicit user inspection request, inside `execute-creative`, never as
+a routine stage. Execute owns thin delivery checks and preserves producer
+failures/unknowns; the user judges the creative direction. Do not recreate
+routine QA through learned skills or by asking the hands for another
+inspection. Other domains' QA is unchanged.
 
 **Entry selection** — on every user turn and specialist notification, select
 the relevant entry from the available skills. Re-evaluate before an action

@@ -44,7 +44,13 @@ class VideoInspectionRouting(unittest.TestCase):
         for entry in ("creative/execute/SKILL.md", "chat/SKILL.md"):
             self.assertIn(LOAD, flat(ROOT / entry), entry)
         self.assertIn("`video-inspection`", flat(ROOT / "creative/plan/references/explainer-video.md"))
-        self.assertIn("`video-inspection`", flat(ROOT / "creative/qa/SKILL.md"))
+        execute = flat(ROOT / "creative/execute/SKILL.md")
+        self.assertIn("Choose by what the request asks before reading either", execute)
+        self.assertIn("whoever made them, this job's own included | the `video-inspection` technic "
+                      '("Choosing the leaf" above), and not the brief check |', execute)
+        self.assertIn("| the brief check below, and not the technic |", execute)
+        self.assertIn("Videos the hands did not produce for this job always go to the technic", execute)
+        self.assertIn('whose "Requested inspection" says which inspection it is', flat(ROOT / "chat/SKILL.md"))
         self.assertIn("`video-inspection`", flat(ROOT / "creative/execute/references/explainer-video.md"))
 
     def test_owners_and_transports(self):

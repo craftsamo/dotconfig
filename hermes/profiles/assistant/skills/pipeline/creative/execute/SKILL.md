@@ -1,6 +1,6 @@
 ---
 name: execute-creative
-description: "Execute creative: commission the media hands directly with filled forms, consult Creator for open looks and vague feedback, relay proposals and approvals, and deliver candidates promptly with producer checks and caveats. Normal completions stay here, without a separate QA stage."
+description: "Execute creative: commission the media hands directly with filled forms, consult Creator for open looks and vague feedback, relay proposals and approvals, and deliver candidates promptly with producer checks and caveats. Normal completions are delivered without an inspection stage; returned media is inspected only on the user's explicit request."
 version: 2.0.0
 author: CraftSamo
 license: MIT
@@ -73,11 +73,12 @@ form field to carry an unsupported requirement. A composite is a sequence of
 forms ordered by what feeds what: fill the first now and each dependent form
 only once its input exists.
 
-An inspection of existing videos (picture, captions, voice, content,
-thumbnail), whoever made them and whatever their release state, is such a
-composite of analyze units plus fact-checks and an optional Writer report:
-load `skill_view(name="video-inspection")` and follow it; its genre
-reference names the picture leaf.
+An item-by-item defect inspection of existing videos (picture, captions,
+voice, content, thumbnail), whoever made them and whatever their release
+state, is such a composite of analyze units plus fact-checks and an optional
+Writer report: load `skill_view(name="video-inspection")` and follow it; its
+genre reference names the picture leaf. "Requested inspection" below tells it
+from a check of this job's result against its brief.
 
 ## Consulting Creator
 
@@ -193,8 +194,8 @@ dependents' evidence.
 
 ## Direct delivery
 
-Stay in Execute on normal completion; do not load `qa-creative` or
-ask Creator to review. Read the report for output kind, paths, required check
+Normal completion ends in delivery: run no inspection pass of your own and do
+not ask Creator to review. Read the report for output kind, paths, required check
 status, obvious conflicts with settled constraints and spend; request a missing
 receipt or a scoped fix from the same producer, or report the blocker. Never
 re-probe, repeat visual looks or spend the corrective allowance on your own
@@ -211,5 +212,24 @@ result, not merely a proposal.
 If the user rejects the overall direction, consult Creator on a different
 reading of the reference and show a supported representative sample before full
 production. For a time-based reference, the sample must show composition and
-progression, not only a frame or an ending. An explicit request to inspect
-routes to [requested inspection](../qa/SKILL.md).
+progression, not only a frame or an ending.
+
+## Requested inspection
+
+Inspect media only on an explicit user inspection request; an inspection is
+never a stage of normal completion. Two inspections exist, and each has its own
+procedure. Choose by what the request asks before reading either:
+
+| The user asks for | Inspection |
+| --- | --- |
+| a check of what the hands returned for this job against its brief and the criteria the user names | the brief check below, and not the technic |
+| an item-by-item inspection of videos for defects (picture, captions, voice, content, thumbnail), whoever made them, this job's own included | the `video-inspection` technic ("Choosing the leaf" above), and not the brief check |
+
+Videos the hands did not produce for this job always go to the technic.
+
+For the brief check, read [inspection.md](references/inspection.md) before
+inspecting. Inspect the named artifacts and criteria once, then return
+findings. Do not chain inspections, launch an autonomous correction or iterate
+until acceptable. The feedback loop in the kernel's `<QualityAssurance>` does
+not apply here. A correction requires a client request and the original scoped
+release, budget and proposal/preview gates.

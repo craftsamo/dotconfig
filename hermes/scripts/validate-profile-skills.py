@@ -66,7 +66,6 @@ ASSISTANT_ENTRIES = {
     "chat-assistant": ("chat", None),
     "plan-creative": ("plan", "creative"),
     "execute-creative": ("execute", "creative"),
-    "qa-creative": ("quality-assurance", "creative"),
     "plan-engineering": ("plan", "engineering"),
     "execute-engineering": ("execute", "engineering"),
     "qa-engineering": ("quality-assurance", "engineering"),
@@ -108,7 +107,7 @@ REQUIRED_QA_CONTRACTS = {
 }
 # Files beside the subject references in execute-creative's references/
 # that are not hands subjects.
-COMMISSIONING_SHARED_REFERENCES = {"media-ops.md"}
+COMMISSIONING_SHARED_REFERENCES = {"media-ops.md", "inspection.md"}
 
 
 def load_yaml(path: Path) -> dict[str, Any]:

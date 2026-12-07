@@ -1,45 +1,9 @@
----
-name: qa-creative
-description: "QA creative: inspect ONLY on explicit user request. Return bounded findings against the named criteria, without automatic revision. Ordinary hands completions use execute-creative for direct delivery."
-version: 1.0.0
-author: CraftSamo
-license: MIT
-metadata:
-  hermes:
-    category: pipeline
-    tags: ["quality-assurance", "creative"]
----
-
-<ReadBeforeWork>
-
-Re-evaluate the entry when the request, mode or domain changes, including within a turn.
-Reuse full-body instructions only while present in the current context, not a past load or summary.
-When the kernel body is missing, load:
-
-```text
-skill_view(name="assistant-pipeline")
-```
-
-These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
-Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
-Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
-If the required instructions remain missing, stop the affected action and report it, never infer a pass.
-Read only applicable detail references below.
-
-</ReadBeforeWork>
-
 # Creative - requested inspection
 
-Use this entry only for an explicit user inspection request. Normal production uses
-[direct delivery](../execute/SKILL.md) without this pass.
-Inspecting videos the hands did not produce for this job is
-Execute's `video-inspection` technic, not this pass.
-Inspect the named artifacts and criteria once, then return findings. Do not
-chain inspections, launch an
-autonomous correction or iterate until acceptable. The feedback loop in the
-kernel's `<QualityAssurance>` does not apply here. A correction requires a client
-request and the original scoped release, budget and proposal/preview gates.
+[The Execute entry](../SKILL.md) "Requested inspection" says when this pass
+runs and what bounds it: only on the user's explicit request to check this
+job's result against its brief, once, findings only. This file is how to do
+the pass; an item-by-item defect inspection of videos is not this pass.
 
 Apply the floor in the kernel's `<QualityAssurance>` to the actual returned artifacts
 and the acceptance criteria carried in the brief. The hands own production QA;
@@ -89,7 +53,7 @@ invent perceived differences from meters. Record the version and reported choice
 5. Report concrete findings and proposed corrections, naming the criterion and
    affected artifact. Do not dispatch repairs from this inspection or repair,
    crop, resynthesize or re-encode it yourself. Return findings and caveats through
-   [media ops](../execute/references/media-ops.md).
+   [media ops](media-ops.md).
 
 Service-side drafts are saved through marketing Execute under separate
 remote-save consent; publication is the user's action, not a producer grant.

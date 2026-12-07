@@ -8,7 +8,6 @@ ENTRIES = {
     "chat-assistant": ("chat", None),
     "plan-creative": ("plan", "creative"),
     "execute-creative": ("execute", "creative"),
-    "qa-creative": ("quality-assurance", "creative"),
     "plan-engineering": ("plan", "engineering"),
     "execute-engineering": ("execute", "engineering"),
     "qa-engineering": ("quality-assurance", "engineering"),

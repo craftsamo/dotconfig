@@ -21,12 +21,12 @@ class MediaCraftClientTests(unittest.TestCase):
         self.assertEqual(pipelines, {"image-creator", "video-creator", "audio-creator"})
         self.assertNotIn("media-craft-direction", config["skills"].get("disabled", []))
 
-    def test_plan_and_qa_read_specific_direction_knowledge(self):
-        for entry, reference in (
-            ("creative/plan", "reference-interpretation.md"),
-            ("creative/qa", "critique-revision.md"),
+    def test_plan_and_inspection_read_specific_direction_knowledge(self):
+        for path, reference in (
+            ("creative/plan/SKILL.md", "reference-interpretation.md"),
+            ("creative/execute/references/inspection.md", "critique-revision.md"),
         ):
-            text = (PIPELINE / entry / "SKILL.md").read_text()
+            text = (PIPELINE / path).read_text()
             self.assertIn('skill_view(name="media-craft-direction")', text)
             self.assertIn(f"references/{reference}", text)
             self.assertIn("read_file", text)

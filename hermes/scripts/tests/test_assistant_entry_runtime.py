@@ -38,7 +38,7 @@ import pytest
 # domain has only the modes with an entry of their own.
 ENTRIES = {
     "chat-assistant",
-    "plan-creative", "execute-creative", "qa-creative",
+    "plan-creative", "execute-creative",
     "plan-engineering", "execute-engineering", "qa-engineering",
     "plan-marketing", "execute-marketing",
     "plan-research", "execute-research",
@@ -244,7 +244,6 @@ def _child(case, sandbox, candidate_tree, source):
             visible = rows(prompt)
             assert len(visible) == COUNT and set(visible) == EXPECTED
             assert len(set(visible.values())) == COUNT
-            assert "ONLY on explicit user request" in visible["qa-creative"]
             for name, desc in visible.items():
                 assert 0 < len(desc) <= 60
                 path = tree / ("SKILL.md" if name == "assistant-pipeline" else f"{entry_dir(name)}/SKILL.md")
