@@ -72,5 +72,4 @@ Marketer writes its strategy record; relay user answers without turning
 hypotheses into decisions.
 
 Marketing remains resident-only. Follow
-[Execute](../execute/SKILL.md) and
-[marketing QA](../qa/SKILL.md).
+[Execute](../execute/SKILL.md), which also holds the job's acceptance.

@@ -56,6 +56,31 @@ class NoteRouting(unittest.TestCase):
         self.assertTrue((public_root() / "hermes/profiles/assistant/skills/technic/x-draft-article/SKILL.md").is_file())
         self.assertTrue((public_root() / "hermes/profiles/assistant/skills/technic/zenn-dev/SKILL.md").is_file())
 
+    def test_marketing_accepts_in_execute(self):
+        self.assertFalse((ROOT / "marketing/qa").exists())
+        execute = " ".join((ROOT / "marketing/execute/SKILL.md").read_text().split())
+        for phrase in ("its acceptance is your own",
+                       "a strategy here or a review in step 3",
+                       "Approval of a proposal does not prove demand",
+                       "a saved draft is not a published post or a marketing success",
+                       "observed, never inferred"):
+            self.assertIn(phrase, execute)
+        # The package rule sits in the consent step, before the request it governs.
+        consent = execute.split("4. **Consent.**", 1)[1].split("5. **Save**", 1)[0]
+        for phrase in ("passed your independent writing QA",
+                       "the media, factual and legal evidence it needs",
+                       "never a local rewrite",
+                       "go to the user with the consent request, not dropped"):
+            self.assertIn(phrase, consent)
+        ops = " ".join((ROOT / "marketing/execute/references/publish-ops.md").read_text().split())
+        verification = ops.split("## Verification", 1)[1].split("## Uncertainty and incidents", 1)[0]
+        for phrase in ("Reopen the same object, by the private identity",
+                       "every other attachment",
+                       "confirm unpublished status from an actual status surface",
+                       "a fresh `draft` read",
+                       "sharing or preview link"):
+            self.assertIn(phrase, verification)
+
 
 if __name__ == "__main__":
     unittest.main()

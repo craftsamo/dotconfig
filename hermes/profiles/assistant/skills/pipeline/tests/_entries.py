@@ -14,7 +14,6 @@ ENTRIES = {
     "qa-engineering": ("quality-assurance", "engineering"),
     "plan-marketing": ("plan", "marketing"),
     "execute-marketing": ("execute", "marketing"),
-    "qa-marketing": ("quality-assurance", "marketing"),
     "plan-research": ("plan", "research"),
     "execute-research": ("execute", "research"),
     "qa-research": ("quality-assurance", "research"),
