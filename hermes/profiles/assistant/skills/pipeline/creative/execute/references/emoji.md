@@ -7,7 +7,7 @@ Read [commissioning](../SKILL.md) first.
 | Deliverable | Leaf | Notes |
 | --- | --- | --- |
 | a custom-emoji pack of ONE character (a face / pet / mascot photo, or described) in a style, across a pack of expressions, for Slack / Discord / Telegram / LINE | `generate-emoji` | metered, TWO rounds: without `anchor` it draws 3 character sheets and stops; the user approves one, then `intent: revise` + `anchor:` draws the pack (default anchor 3 + 1/item + ceil(n/4) correctives) |
-| text emoji (承認 / LGTM / 助かる) as a set | `create-emoji` | free; text travels in the `items` field, never as generated pixels |
+| text emoji (Approved / LGTM / Thanks) as a set | `create-emoji` | free; text travels in the `items` field, never as generated pixels |
 | a photo cropped to a circle / rounded emoji, a flat-background cut-out, an outline, or a delivered pack re-finished for another platform | `edit-emoji` | free; real background removal is not this leaf |
 | findings on an emoji file or pack against a platform (size / format / cap / alpha, 32 px read, identity vs anchor, light / dark), no file | `analyze-emoji` | free |
 | a published emoji glyph (Twemoji, Noto, OpenMoji, Fluent) | `source-icon` | free — `icon: twemoji:rocket`, `size: 128`; there is no source-emoji leaf on purpose |

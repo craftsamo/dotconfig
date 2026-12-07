@@ -87,7 +87,7 @@ Consult Creator first when a required field or the look is open, a reference or
 analogy needs interpreting, or feedback on a storyboard, draft or delivery is
 too vague to map onto a form. The look is open unless the user named it
 concretely (a leaf style or option, a reference to match, colours, typefaces or
-motifs); a mood given only as an adjective or two (「あたたかみのある感じで」,
+motifs); a mood given only as an adjective or two ("make it feel warm",
 "something modern") is open, so get directions from Creator and let the user
 pick before commissioning:
 

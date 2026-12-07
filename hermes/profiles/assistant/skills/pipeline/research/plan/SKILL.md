@@ -206,7 +206,7 @@ list after acceptance.
 - **Depth, not heavy breadth.** Agreed bounded preliminary depth discovery
   stays with Researcher and does not authorize a breadth survey or main
   investigation; Researcher consumes the QA-passed findings of Searcher units.
-- **Conclusions, not artifacts.** Neither specialist drafts the 台本, copy,
+- **Conclusions, not artifacts.** Neither specialist drafts the script, copy,
   media, or code its conclusion or findings feed — that is
   writer/creator/OpenCode work consuming the unit.
 - **Evidence, not artifact QA.** Artifact-vs-brief verdicts belong

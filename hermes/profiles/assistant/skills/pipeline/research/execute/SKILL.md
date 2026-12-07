@@ -133,7 +133,7 @@ kernel's `<Execute>` says.
 3. **Independently gate** — self-QA is not an external pass;
    as "Acceptance" below says, with the contract of the unit's kind.
    Feedback turns are itemized and scope-anchored
-   ("floor未達のセルはEU圏のみ再掃引", "この2件のリンクが死んでいる");
+   ("re-sweep only the EU cells below the coverage floor", "these two links are dead");
    everything unnamed is preserved.
 4. **Accept → hand off or release the next unit.**
 

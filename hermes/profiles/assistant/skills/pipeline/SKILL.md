@@ -68,7 +68,7 @@ Rules:
 - **One question at a time.** `clarify` enforces this; don't stack.
 - **Material goes in `context`.** The user sees only your visible text and
   the card — never your reasoning. A plan, draft, option set or file the
-  question refers to ("この計画で進めていい？") goes in that question's
+  question refers to ("Shall I go ahead with this plan?") goes in that question's
   `context`, written for the user: it is delivered right before the card,
   `MEDIA:` files included. Files never ride in the reply text of a turn that
   asks: they would arrive after the card. A question with nothing on screen

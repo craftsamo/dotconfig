@@ -61,12 +61,12 @@ no assembly unit.
   understand or do; for scripts, also the downstream producer.
 - **Medium & destination** — where it appears, and the constraints
   that destination imposes.
-- **Tone** — register (敬体/常体), voice anchors, pasteable samples
-  when they exist; unsettled long-form tone is settled by the
-  outline unit's samples, not mid-draft. For text in a person's or
-  character's own name (本人名義 included), name the `characters`
-  slug as the voice source in any medium; Writer reads the guide
-  itself, so do not paste or restate its rules.
+- **Tone** — register (in Japanese, polite or plain style), voice
+  anchors, pasteable samples when they exist; unsettled long-form tone
+  is settled by the outline unit's samples, not mid-draft. For text in
+  a person's or character's own name (including text in the user's own
+  name), name the `characters` slug as the voice source in any medium;
+  Writer reads the guide itself, so do not paste or restate its rules.
 - **Length / language.**
 - **Sources** — pasted research conclusions, product facts, links
   (`../../research/plan/SKILL.md`); the writer never invents facts, so a

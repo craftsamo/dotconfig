@@ -106,7 +106,7 @@ No additional common review workflow is run after a leaf's own checks.
 3. **Gate** — as "Acceptance" below says: outline gate for outline
    units (structure against the leaf's standard — the cheap moment to
    restructure), full gate for drafts. Feedback turns are itemized and
-   quote-anchored ("リード文が硬い — 例: …", "第2章は結論を先に");
+   quote-anchored ("the lead reads stiff, e.g. …", "chapter 2: conclusion first");
    everything unnamed is preserved.
 4. **Accept → hand off or release the next piece.** The approved
    outline governs the piece units that follow; tone settled at the
