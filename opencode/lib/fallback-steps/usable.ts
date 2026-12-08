@@ -6,7 +6,7 @@ import type { ModelRef } from "./models"
 import type { Subscription } from "./accounts"
 import type { EmptyLanes } from "./empty-lanes"
 import { freshState, type QuotaProof } from "./policy"
-import { loadQuotaExport, readQuota, SpentWindows } from "./quota"
+import { loadQuotaExport, readCredits, readQuota, SpentWindows } from "./quota"
 import { QuotaRefresher } from "./quota-refresh"
 import type { StepsDeps } from "./deps"
 import type { StepsContext } from "./runtime"
@@ -43,13 +43,17 @@ type ActiveLogin = (providerID: string) => Promise<Subscription | undefined>
 // The decision on one step: the first reason to pass it over
 // (a window a limit held spent, credit lane known empty,
 // subscription spent or without an approved login),
-// else usable. What the fallback package covers itself (the route walk, the
-// catalog, cooldowns) is not here.
+// else usable. A spent subscription whose provider is in `spendCredits`
+// stays usable while Quota reports a credit balance above zero. What the
+// fallback package covers itself (the route walk, the catalog, cooldowns) is
+// not here.
 export function createUsable(
   ctx: StepsContext,
   state: {
     deps: StepsDeps
     creditLanes: readonly string[]
+    // Subscription providers that spend paid credits once quota is spent.
+    spendCredits: readonly string[]
     // Lanes the balance estimate knows are empty, tried once a day.
     empty: EmptyLanes
     // Saves the daily tries for a restart.
@@ -58,7 +62,7 @@ export function createUsable(
     windows: Windows
   },
 ): (input: StepsUsableInput) => Promise<StepsUsableOutput> {
-  const { deps, creditLanes, empty, keep, windows } = state
+  const { deps, creditLanes, spendCredits, empty, keep, windows } = state
   const spent = new SpentWindows()
   const refresher = new QuotaRefresher()
 
@@ -104,16 +108,13 @@ export function createUsable(
     if (!auth) return `no approved ${name} login`
     const { proof } = auth
     const now = deps.now()
-    const quota = spent.recall(
-      proof,
-      readQuota(await exported(model.providerID), proof, now),
-      now,
-    )
-    return spentReason(
-      `the active ${name} login`,
-      quota,
-      now,
-    )
+    const snapshot = await exported(model.providerID)
+    const quota = spent.recall(proof, readQuota(snapshot, proof, now), now)
+    const reason = spentReason(`the active ${name} login`, quota, now)
+    if (!reason || !spendCredits.includes(model.providerID)) return reason
+    const balance = readCredits(snapshot, proof)
+    if (balance === undefined) return reason
+    return balance > 0 ? undefined : `${reason} and no credits left`
   }
 
   // A window a limit held spent comes before anything Quota or the lanes'
