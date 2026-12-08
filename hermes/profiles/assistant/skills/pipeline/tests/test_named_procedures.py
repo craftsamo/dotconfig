@@ -1,17 +1,17 @@
 """The technics the pipeline reaches by name exist under that name."""
 
-from pathlib import Path
 import unittest
 
 import hermes_yaml as yaml
 
+from _entries import KERNEL, SKILLS, entry
 
-ROOT = Path(__file__).resolve().parents[1]
-TECHNIC = ROOT.parent / "technic"
+
+TECHNIC = SKILLS / "technic"
 # Technic name -> the pipeline documents that call it.
 CALLERS = {
-    "cron-jobs": ("SKILL.md",),
-    "message-reply": ("SKILL.md", "writing/plan/references/message.md"),
+    "cron-jobs": (KERNEL / "SKILL.md",),
+    "message-reply": (KERNEL / "SKILL.md", entry("plan-writing") / "references/message.md"),
 }
 
 
@@ -24,7 +24,7 @@ class NamedProceduresTest(unittest.TestCase):
                 self.assertEqual(yaml.safe_load(frontmatter)["name"], name)
                 for caller in callers:
                     self.assertIn(f'skill_view(name="{name}")',
-                                  (ROOT / caller).read_text(encoding="utf-8"), caller)
+                                  caller.read_text(encoding="utf-8"), caller)
 
 
 if __name__ == "__main__":

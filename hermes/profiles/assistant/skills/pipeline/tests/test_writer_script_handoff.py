@@ -1,21 +1,19 @@
 """Script acceptance verifies text boundaries, not an imagined media result."""
 
-from pathlib import Path
 import unittest
 
+from _entries import entry
 from _public_writer_acceptance import public_raw, public_text
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def text(path):
-    return " ".join((ROOT / path).read_text().split())
+    return " ".join(path.read_text().split())
 
 
 class WriterScriptHandoffTest(unittest.TestCase):
     def test_plan_routes_script_operations_and_actual_consumer(self):
-        plan = text("writing/plan/references/script.md")
-        index = text("writing/plan/SKILL.md")
+        plan = text(entry("plan-writing") / "references/script.md")
+        index = text(entry("plan-writing") / "SKILL.md")
         self.assertIn("QA `script`", plan)
         for verb in ("write", "edit", "analyze"):
             self.assertIn(f"`{verb}-script`", plan)
@@ -49,7 +47,7 @@ class WriterScriptHandoffTest(unittest.TestCase):
         self.assertIn("descriptions need not invent faults", analysis)
 
     def test_execution_preserves_approved_payload_and_timing_limits(self):
-        execution = text("writing/execute/SKILL.md")
+        execution = text(entry("execute-writing") / "SKILL.md")
         for verb in ("write", "edit", "analyze"):
             self.assertIn(f"`{verb}-script`", execution)
         self.assertIn("approved raw spoken file, never a structured master", execution)

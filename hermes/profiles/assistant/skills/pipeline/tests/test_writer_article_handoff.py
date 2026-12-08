@@ -1,20 +1,18 @@
 """Article-source acceptance must not imply editor/media completion."""
 
-from pathlib import Path
 import unittest
 
+from _entries import entry
 from _public_writer_acceptance import public_raw, public_text
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def text(path):
-    return " ".join((ROOT / path).read_text().split())
+    return " ".join(path.read_text().split())
 
 
 class WriterArticleHandoffTest(unittest.TestCase):
     def test_plan_names_article_leaves_and_existing_qa(self):
-        plan = text("writing/plan/references/article.md")
+        plan = text(entry("plan-writing") / "references/article.md")
         self.assertIn("QA `prose`", plan)
         for verb in ("write", "edit", "analyze"):
             self.assertIn(f"`{verb}-article`", plan)
@@ -33,11 +31,11 @@ class WriterArticleHandoffTest(unittest.TestCase):
         self.assertIn("not call it publication-ready", prose)
         self.assertIn("Never delete a marker", prose)
         self.assertIn("Article analysis (analyze-article)", prose)
-        execution = text("writing/execute/SKILL.md")
+        execution = text(entry("execute-writing") / "SKILL.md")
         self.assertIn("unresolved asset/editor dependencies intact", execution)
 
     def test_article_client_guide_separates_decisions_and_reference_evidence(self):
-        plan = text("writing/plan/references/article.md")
+        plan = text(entry("plan-writing") / "references/article.md")
         for heading in ("Use", "Client decisions", "References", "Acceptance"):
             self.assertIn(f"## {heading}", plan)
         self.assertIn("Keep editorial decisions here", plan)
@@ -48,14 +46,14 @@ class WriterArticleHandoffTest(unittest.TestCase):
         self.assertNotIn("asset_policy", plan)
 
     def test_bounded_article_work_does_not_restart_new_writing(self):
-        plan = text("writing/plan/references/article.md")
+        plan = text(entry("plan-writing") / "references/article.md")
         self.assertIn("`scope: proofread`", plan)
         self.assertIn("`scope: wording`", plan)
         self.assertIn("no new outline, tone samples, reader research", plan)
         self.assertIn("scope that conflicts with the request needs clarification", plan)
-        index = text("writing/plan/SKILL.md")
+        index = text(entry("plan-writing") / "SKILL.md")
         self.assertIn("does not require every new-writing decision", index)
-        execution = text("writing/execute/SKILL.md")
+        execution = text(entry("execute-writing") / "SKILL.md")
         self.assertIn("existing text as its unit", execution)
         self.assertIn("Accept a checked no-change result", execution)
 

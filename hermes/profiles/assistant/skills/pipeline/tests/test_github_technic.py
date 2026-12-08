@@ -8,6 +8,7 @@ import unittest
 
 import hermes_yaml as yaml
 
+from _entries import ENTRIES, KERNEL, entry, entry_docs, kernel_docs
 from _pair import PUBLIC_ROOT
 
 
@@ -90,18 +91,23 @@ class GithubTechnic(unittest.TestCase):
         git_terminal = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(git_terminal)
         self.assertTrue(git_terminal.blocked("git worktree remove task"))
-        for family in ("pipeline", "technic"):
-            for path in sorted((SKILL_ROOT / family).rglob("*.md")):
-                text = path.read_text()
-                for match in re.finditer(r"```[^\n]*\n(.*?)```|`([^`]+)`", text, re.DOTALL):
-                    code = match.group(1) if match.group(1) is not None else match.group(2)
-                    if not re.search(r"\bgit\s+", code):
-                        continue
-                    prefix = flat(text[:match.start()])
-                    if re.search(r"(?:\bnever|\bdo not|\btell the user to run)$", prefix, re.IGNORECASE):
-                        continue
-                    with self.subTest(path=path.relative_to(SKILL_ROOT), command=code):
-                        self.assertIsNone(git_terminal.blocked(code))
+        pipeline = kernel_docs() + entry_docs()
+        # Every entry's SKILL.md is scanned, so a missing or moved entry cannot pass silently.
+        self.assertEqual({path for path in pipeline if path.name == "SKILL.md"},
+                         {KERNEL / "SKILL.md", *(entry(name) / "SKILL.md" for name in ENTRIES)})
+        technic = sorted((SKILL_ROOT / "technic").rglob("*.md"))
+        self.assertTrue(technic)
+        for path in pipeline + technic:
+            text = path.read_text()
+            for match in re.finditer(r"```[^\n]*\n(.*?)```|`([^`]+)`", text, re.DOTALL):
+                code = match.group(1) if match.group(1) is not None else match.group(2)
+                if not re.search(r"\bgit\s+", code):
+                    continue
+                prefix = flat(text[:match.start()])
+                if re.search(r"(?:\bnever|\bdo not|\btell the user to run)$", prefix, re.IGNORECASE):
+                    continue
+                with self.subTest(path=path.relative_to(SKILL_ROOT), command=code):
+                    self.assertIsNone(git_terminal.blocked(code))
 
     def test_the_conventions_the_references_carry(self):
         pull_requests = flat(self.references["pull-requests.md"])

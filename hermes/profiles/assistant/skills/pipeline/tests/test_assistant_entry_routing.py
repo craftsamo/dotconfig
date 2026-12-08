@@ -1,16 +1,17 @@
 """Assert real entry documents and dependencies, not runtime routing behavior."""
 
-from pathlib import Path
 import re
 import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRIES, entry_dir
+from _entries import (
+    ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, entry, entry_docs, kernel_docs, kernel_fallback,
+    owned_dirs,
+)
 from _pair import private_config
 
 
-ROOT = Path(__file__).resolve().parents[1]
 # What the operating contract says of a mode that has no entry to recover through.
 CHAT_ROUTING = ("select the mode. Chat has no entry: the `assistant-pipeline` kernel's `<Chat>` "
                 "section is all of it.",
@@ -19,7 +20,7 @@ CHAT_ROUTING = ("select the mode. Chat has no entry: the `assistant-pipeline` ke
 
 class AssistantEntryRoutingTest(unittest.TestCase):
     def document(self, name):
-        text = (ROOT / entry_dir(name) / "SKILL.md").read_text(encoding="utf-8")
+        text = (entry(name) / "SKILL.md").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("---\n"), name)
         _, frontmatter, body = text.split("---\n", 2)
         blocks = re.findall(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", body, re.S)
@@ -27,9 +28,11 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         return yaml.safe_load(frontmatter), body, " ".join(blocks[0].split())
 
     def test_every_entry_has_actual_discovery_metadata(self):
-        self.assertEqual({p.parent.relative_to(ROOT).as_posix()
-                          for p in list(ROOT.glob("*/SKILL.md")) + list(ROOT.glob("*/*/SKILL.md"))},
-                         {entry_dir(name) for name in ENTRIES})
+        self.assertEqual({p.parent.relative_to(ENTRY_ROOT).as_posix()
+                          for directory in owned_dirs()
+                          for p in directory.rglob("SKILL.md")
+                          if p != KERNEL / "SKILL.md" and not p.is_relative_to(KERNEL / "tests")},
+                         set(ENTRY_DIRS.values()))
         prefixes = set()
         for name, (mode, capability) in ENTRIES.items():
             with self.subTest(entry=name):
@@ -89,7 +92,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         for name in ENTRIES:
             with self.subTest(entry=name):
                 _, _, contract = self.document(name)
-                fallback = "`${HERMES_SKILL_DIR}/../../SKILL.md`"
+                fallback = "`${HERMES_SKILL_DIR}/" + kernel_fallback(name) + "`"
                 self.assertIn("If a tool returns unchanged while the earlier body is unavailable, "
                               "use read_file on " + fallback + ".", contract)
                 self.assertIn("Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.",
@@ -100,7 +103,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                               "and report it, never infer a pass.", contract)
 
     def test_entries_reference_shared_bodies_without_copying_them(self):
-        kernel = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        kernel = (KERNEL / "SKILL.md").read_text(encoding="utf-8")
         sections = {}
         for tag in ("Chat", "Plan", "Execute", "QualityAssurance"):
             found = re.search(rf"^<{tag}>\n(.*?)^</{tag}>$", kernel, re.S | re.M)
@@ -110,13 +113,13 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         for name in ENTRIES:
             for tag, shared in sections.items():
                 with self.subTest(entry=name, section=tag):
-                    for path in (ROOT / entry_dir(name)).rglob("*.md"):
+                    for path in entry_docs([name]):
                         self.assertNotIn(shared, " ".join(path.read_text(encoding="utf-8").split()), path)
 
     def test_the_kernel_holds_chat_whole(self):
         """Chat has no entry: the kernel sorts the request itself, and names a
         plugin skill for no service (the skill index lists them)."""
-        kernel = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        kernel = (KERNEL / "SKILL.md").read_text(encoding="utf-8")
         found = re.search(r"^<Chat>\n(.*?)^</Chat>$", kernel, re.S | re.M)
         self.assertIsNotNone(found)
         chat = " ".join(found.group(1).split())
@@ -134,7 +137,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 self.assertIn(needle, chat)
         named = re.findall(r'skill_view\(name="[a-z0-9-]+:[a-z-]+"\)|\b[a-z0-9]+-(?:tools|access):[a-z<]', chat)
         self.assertEqual(named, [])
-        self.assertFalse((ROOT / "chat").exists())
+        self.assertFalse((KERNEL / "chat").exists())
         selection = " ".join(kernel.split())
         self.assertIn("select the mode. Chat has no entry", selection)
         self.assertIn("In every other mode, select the relevant entry", selection)
@@ -147,21 +150,25 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         self.assertNotIn("chat-assistant", prompt)
 
     def test_the_operating_contract_routes_chat_to_the_kernel(self):
-        self.operating_contract_routes_chat(ROOT.parents[1] / "config.example.yaml")
+        self.operating_contract_routes_chat(SKILLS.parent / "config.example.yaml")
 
     def test_the_private_contract_routes_chat_the_same(self):
         self.operating_contract_routes_chat(private_config())  # skipped without the paired checkout
 
     def test_no_document_names_a_retired_mode_index(self):
+        docs = kernel_docs() + entry_docs()
+        # Every entry's SKILL.md is scanned, so a missing or moved entry cannot pass silently.
+        self.assertEqual(sorted(p for p in docs if p.name == "SKILL.md"),
+                         sorted([KERNEL / "SKILL.md", *(entry(name) / "SKILL.md" for name in ENTRIES)]))
         for mode in ("plan", "execute", "quality-assurance"):
             index = f"references/{mode}/index.md"
-            self.assertFalse((ROOT / index).exists(), index)
-            for path in ROOT.rglob("*.md"):
-                with self.subTest(index=index, path=path.relative_to(ROOT).as_posix()):
+            self.assertFalse((KERNEL / index).exists(), index)
+            for path in docs:
+                with self.subTest(index=index, path=path.relative_to(SKILLS).as_posix()):
                     self.assertNotIn(index, path.read_text(encoding="utf-8"))
 
     def test_tests_do_not_introduce_discoverable_skills(self):
-        self.assertEqual(list((ROOT / "tests").rglob("SKILL.md")), [])
+        self.assertEqual(list((KERNEL / "tests").rglob("SKILL.md")), [])
 
 
 if __name__ == "__main__":

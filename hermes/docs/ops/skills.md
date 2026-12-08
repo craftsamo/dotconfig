@@ -9,9 +9,9 @@ Part of the Hermes mechanics docs — entry: [`README.md`](../../README.md).
 
 `~/.hermes/skills` and each profile's `skills/` are real machine-local
 directories holding one link per tracked entry of this repo
-(`pipeline`, `technic`); `learned/` and Hermes'
-bookkeeping sit beside those links, never in the repo. Nothing inside the
-repo's skill trees is a link. `scripts/validate-profile-skills.py` enforces
+(`pipeline`, `technic`, and the Assistant's domain directories); `learned/`
+and Hermes' bookkeeping sit beside those links, never in the repo. Nothing
+inside the repo's skill trees is a link. `scripts/validate-profile-skills.py` enforces
 the placement rules below. How an
 entry skill is loaded at runtime is in [`../topology.md`](../topology.md)
 "Entry loading contract"; the maintainer rules for plugin-shipped skills are in
@@ -58,20 +58,23 @@ skills=` in its summary) and `skills list` does not show them;
   `message-reply`, an entry reference, the kernel or a plugin skill) follows
   the order in [`../profiles/assistant.md`](../profiles/assistant.md)
   "Assistant entry routing".
-- **The Assistant's `assistant-pipeline`** (kernel, entries and the shared
-  lookups beside the kernel, including the workspace layout) is tracked here like every other pipeline (only the
-  private technic shelf, `config.yaml` and `SOUL.md` live in the overlay; see
-  [`tracking.md`](./tracking.md) "Tracked vs ignored"). Its pinned Telegram
-  topics bind no skill; their contracts are `channel_prompts` entries. Its tests
-  (`profiles/assistant/skills/pipeline/tests/`) read the private `config.yaml` only through an
-  explicit `HERMES_PRIVATE_ROOT`.
+- **The Assistant's `assistant-pipeline`** is tracked here like every other
+  pipeline: the kernel, its shared lookups (including the workspace layout)
+  and its tests live in `pipeline/`, its entries beside it at
+  `<domain>/<mode>/` (only the private technic shelf, `config.yaml` and
+  `SOUL.md` live in the overlay; see [`tracking.md`](./tracking.md) "Tracked
+  vs ignored"). Its pinned Telegram topics bind no skill; their contracts are
+  `channel_prompts` entries. Its tests
+  (`profiles/assistant/skills/pipeline/tests/`) read the private `config.yaml`
+  only through an explicit `HERMES_PRIVATE_ROOT`.
 - **The Assistant's private technic shelf** holds knowledge that must not be
   public — account names, businesses and people the pipeline routes to by name
   only: the overlay's `hermes/profiles/assistant/skills/technic/` (same flat
   leaf shape as `technic/`), read through one `skills.external_dirs` entry in
   its private `config.yaml`. Never link it into the public `technic/` (its
   names would show in `git status`) and never use an ancestor that also
-  contains `assistant-pipeline` (that indexes it twice). The runtime index
+  contains the kernel or any entry directory (that indexes it twice; the
+  validator checks both). The runtime index
   groups such a leaf under its own name rather than `technic`; loading by name
   is unchanged. The validator checks its shape, its `external_dirs` entry and
   that each name is unique across every source the Assistant reads.
@@ -118,9 +121,11 @@ skills=` in its summary) and `skills list` does not show them;
   `DESCRIPTION.md` is harmless (ignored, no `SKILL.md`; deleting it only invites
   it back). A seeded `SKILL.md` fails `validate-profile-skills.py` with
   `unexpected skill root`. So **after every `hermes update`**, run the validator
-  and delete any category directory under `profiles/*/skills/` that is not
-  `pipeline`, `technic` or `learned`; the skills stay readable via
-  `skills.external_dirs`.
+  and delete any seeded category directory under `profiles/*/skills/`: a real
+  directory, not a link into this repo. Keep every link the installer placed
+  (each tracked top-level directory of the profile's `skills/`: `pipeline`,
+  `technic`, and the Assistant's domain directories) and `learned`; the
+  deleted skills stay readable via `skills.external_dirs`.
 - **Private and shared stores.** The data-skill cluster of the private working
   area lives in the private overlay and is read through `skills.external_dirs`
   as `~/ghq/github.com/craftsamo/private-dotconfig/hermes/skills`. HyperFrames / `media-use` playbooks and

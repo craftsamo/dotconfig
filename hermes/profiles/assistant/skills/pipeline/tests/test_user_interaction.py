@@ -1,14 +1,12 @@
 """What the user reads in a chat: questions before their cards, and long text as a file."""
 
-from pathlib import Path
 import unittest
 
-
-ROOT = Path(__file__).resolve().parents[1]
+from _entries import KERNEL
 
 
 def read(path):
-    return " ".join((ROOT / path).read_text(encoding="utf-8").split())
+    return " ".join((KERNEL / path).read_text(encoding="utf-8").split())
 
 
 class UserInteractionTests(unittest.TestCase):

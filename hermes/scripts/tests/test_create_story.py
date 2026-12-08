@@ -16,11 +16,13 @@ import pytest
 import hermes_yaml as yaml
 from PIL import Image
 
+from .assistant_paths import entry
+
 HERMES_ROOT = Path(__file__).resolve().parents[2]
 VIDEO = HERMES_ROOT / "profiles/video-creator/skills/pipeline"
 LEAF = VIDEO / "story/create"
 CREATOR = HERMES_ROOT / "profiles/creator"
-COMMISSION = HERMES_ROOT / "profiles/assistant/skills/pipeline/creative/execute/references/story.md"
+COMMISSION = entry("execute-creative") / "references/story.md"
 ADVISOR = CREATOR / "skills/pipeline/references/video-creator/story.md"
 
 spec = importlib.util.spec_from_file_location("create_story", LEAF / "scripts/story.py")

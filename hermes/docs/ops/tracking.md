@@ -11,8 +11,9 @@ Part of the Hermes mechanics docs — entry: [`README.md`](../../README.md).
 
 **Tracked:** root `config.example.yaml` / `mcp.json` / `.no-bundled-skills`; per profile
 `config.example.yaml`, `profile.yaml`,
-`.no-bundled-skills`, `skills/pipeline/` and `skills/technic/`,
-`scripts/`, `cron.d/`, `webhook.d/`; every `SOUL.example.md`; `skills/pipeline/`;
+`.no-bundled-skills`, `skills/pipeline/` and `skills/technic/` (the
+Assistant's also `skills/<domain>/`), `scripts/`, `cron.d/`, `webhook.d/`;
+every `SOUL.example.md`; `skills/pipeline/`;
 `plugins/` source; `launchd/`; `engines/`; `scripts/`; docs.
 
 **Not here at all:** everything Hermes writes. `~/.hermes` and each profile
@@ -36,8 +37,8 @@ roster additions, the workspace registry's local integration) is read from
 secrets, state or host-rendered plists (`~/Library/LaunchAgents/…`).
 
 **Skill ownership follows the directory type.** Shared `skills/pipeline/` and
-every profile's `pipeline/` and `technic/` are maintainer-owned and
-tracked normally. What must
+every profile's `pipeline/` and `technic/` (and the Assistant's domain
+directories) are maintainer-owned and tracked normally. What must
 stay private lives in the overlay repo instead: the assistant's private technic
 shelf, the real `config.yaml` files (root and every profile) and the real
 `SOUL.md` files; commit those there.

@@ -147,7 +147,7 @@ If `skill_view` reports unchanged but its earlier body is unavailable, use
 complete a truncated read. If that also cannot recover the body, stop the
 affected action and report the missing instructions. Do not evade read
 deduplication with alternate paths or artificial ranges. Relative to this
-kernel's directory, an entry is `<domain>/<mode>/SKILL.md` (`plan`,
+kernel's directory, an entry is `../<domain>/<mode>/SKILL.md` (`plan`,
 `execute`, `qa`). In raw file text,
 `${HERMES_SKILL_DIR}` means the directory containing that document's owning
 `SKILL.md`, not the directory of whichever skill was loaded last.

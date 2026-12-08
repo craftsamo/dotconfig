@@ -16,6 +16,8 @@ from pathlib import Path
 import pytest
 import hermes_yaml as yaml
 
+from .assistant_paths import entry
+
 HERMES_ROOT = Path(__file__).resolve().parents[2]
 LEAF = HERMES_ROOT / "profiles/video-creator/skills/pipeline/master/create"
 CREATOR = HERMES_ROOT / "profiles/creator/skills/pipeline"
@@ -175,16 +177,14 @@ def test_burned_captions_render_through_hyperframes(tmp_path):
 
 
 def test_assistant_routes_finishing_to_create_master():
-    commission = (CREATOR.parents[1] / "../assistant/skills/pipeline/creative/execute/references/master.md"
-                  ).resolve().read_text(encoding="utf-8")
+    commission = (entry("execute-creative") / "references/master.md").read_text(encoding="utf-8")
     assert "| `create-master` |" in commission and "## Leaves" in commission
     assert 'target="video-creator", message=<the text>, kind="work"' in commission
     assert (CREATOR / "references/video-creator/master.md").is_file()
     assert "[master](references/video-creator/master.md)" in (CREATOR / "SKILL.md").read_text()
     advisor = (CREATOR / "references/video-creator/music-video.md").read_text(encoding="utf-8")
     assert "[master](master.md)" in advisor
-    mv = (CREATOR.parents[1] / "../assistant/skills/pipeline/creative/execute/references/music-video.md"
-          ).resolve().read_text(encoding="utf-8")
+    mv = (entry("execute-creative") / "references/music-video.md").read_text(encoding="utf-8")
     assert "[create-master](master.md)" in mv
     config = yaml.safe_load((CREATOR.parents[1] / "config.example.yaml").read_text())
     assert config["specialist_call"]["resident_targets"] == ["researcher", "searcher"]

@@ -10,12 +10,12 @@ import re
 import tempfile
 import unittest
 
+from _entries import KERNEL, entry, entry_docs
 from _pair import PUBLIC_ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
-PLAN_ENTRY = ROOT / "creative/plan/SKILL.md"
+PLAN_ENTRY = entry("plan-creative") / "SKILL.md"
 PLAN = PLAN_ENTRY.parent / "references"
-EXECUTE_ENTRY = ROOT / "creative/execute/SKILL.md"
+EXECUTE_ENTRY = entry("execute-creative") / "SKILL.md"
 EXECUTE = EXECUTE_ENTRY.parent / "references"
 INSPECTION = EXECUTE / "inspection.md"
 GUIDES = {
@@ -127,7 +127,7 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("Assessing, adding to, or improving managed hands reference catalogs", plan)
         self.assertIn("whether the user wants an asset or a managed reference change", plan)
         self.assertIn("not by words such as card, icon, style or reference alone", plan)
-        target = (ROOT / "engineering/plan/references/existing-change.md").resolve()
+        target = (entry("plan-engineering") / "references/existing-change.md").resolve()
         self.assertTrue(target.is_file(), target)
 
     def test_dependencies_and_publish_are_not_duplicated(self):
@@ -141,9 +141,9 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("not a completed musical deliverable", text(PLAN / "music-video.md"))
 
     def test_legacy_shelves_are_gone_and_never_a_fallback(self):
-        for entry in (PLAN_ENTRY, EXECUTE_ENTRY):
-            self.assertFalse((entry.parent / "references/legacy").exists(), entry)
-            self.assertNotIn("references/legacy", text(entry))
+        for skill in (PLAN_ENTRY, EXECUTE_ENTRY):
+            self.assertFalse((skill.parent / "references/legacy").exists(), skill)
+            self.assertNotIn("references/legacy", text(skill))
         self.assertNotIn("references/legacy", text(INSPECTION))
         self.assertIn("never a fallback after a failed current Card job", text(PLAN / "card.md"))
         self.assertIn("fall back to an archived method", text(EXECUTE_ENTRY))
@@ -151,13 +151,15 @@ class CreativeHandoffTest(unittest.TestCase):
             self.assertFalse((PLAN / f"{name}.md").exists())
 
     def test_retired_house_rules_have_no_active_references(self):
-        for entry in (PLAN_ENTRY, EXECUTE_ENTRY):
-            for path in entry.parent.rglob("*.md"):
-                self.assertNotRegex(
-                    path.read_text(encoding="utf-8"),
-                    r"house-formats/|expressions/|production-facts\.md",
-                    path,
-                )
+        docs = entry_docs(("plan-creative", "execute-creative"))
+        for skill in (PLAN_ENTRY, EXECUTE_ENTRY):
+            self.assertIn(skill, docs)
+        for path in docs:
+            self.assertNotRegex(
+                path.read_text(encoding="utf-8"),
+                r"house-formats/|expressions/|production-facts\.md",
+                path,
+            )
 
     def test_creative_has_no_card_units(self):
         execute = EXECUTE_ENTRY.read_text(encoding="utf-8")
@@ -172,7 +174,7 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("frozen bundle, proposal, receipt or original input", ops)
 
     def test_common_modes_preserve_creative_approval_and_evidence_rules(self):
-        kernel = text(ROOT / "SKILL.md")
+        kernel = text(KERNEL / "SKILL.md")
         self.assertNotIn("There is no second approval gate", kernel)
         self.assertIn("does not waive a capability's later exact-proposal", kernel)
         self.assertIn("consultation and reference research alone authorize no production", text(PLAN_ENTRY))
@@ -181,7 +183,7 @@ class CreativeHandoffTest(unittest.TestCase):
 
     def test_normal_creative_completion_delivers_without_broker_inspection(self):
         # Static routing contract, not a real-model selection test.
-        root = text(ROOT / "SKILL.md")
+        root = text(KERNEL / "SKILL.md")
         execute = text(EXECUTE_ENTRY)
         inspection = text(INSPECTION)
         self.assertIn("Plan -> Execute -> Deliver", root)
@@ -212,7 +214,7 @@ class CreativeHandoffTest(unittest.TestCase):
         # Static contract check only, not live model behavior: the doc must
         # require separating WHO decided (with its source/scope) from the
         # agent's own outcome/choice, key meaning only, not an exact sentence.
-        resident = text(ROOT / "references/execute/resident-sessions.md")
+        resident = text(KERNEL / "references/execute/resident-sessions.md")
         self.assertIn("separate the user's actual decision (source, affected proposal and scope), "
                        "your implementation choice and an unapproved suggestion", resident)
         self.assertIn("or renew an old grant on resume", resident)
@@ -224,20 +226,20 @@ class CreativeHandoffTest(unittest.TestCase):
         self.assertIn("Creator's output is advice: it approves nothing, releases no spend", execute)
         self.assertIn("Keep the original purpose, audience and must-keep conditions in every dependent form",
                       execute)
-        resident = text(ROOT / "references/execute/resident-sessions.md")
+        resident = text(KERNEL / "references/execute/resident-sessions.md")
         self.assertIn("separate the user's actual decision (source, affected proposal and scope), "
                       "your implementation choice and an unapproved suggestion", resident)
 
     def test_qa_version_binding_prevents_latest_saved_assumption(self):
-        qa = text(ROOT / "SKILL.md")
+        qa = text(KERNEL / "SKILL.md")
         self.assertIn("Reconcile assembled versions", qa)
         self.assertIn("A local file, approved preview, completed transport and reopened remote "
                        "draft are distinct states", qa)
         self.assertIn("Do not claim the latest version was saved because an earlier one was", qa)
 
     def test_resident_reference_leaves_tool_behavior_to_the_plugin_skill(self):
-        resident = text(ROOT / "references/execute/resident-sessions.md")
-        kernel = text(ROOT / "SKILL.md")
+        resident = text(KERNEL / "references/execute/resident-sessions.md")
+        kernel = text(KERNEL / "SKILL.md")
         skill_ref = 'skill_view(name="specialist-call:manage-conversations")'
         self.assertIn(skill_ref, resident)
         self.assertIn(skill_ref, kernel)

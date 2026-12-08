@@ -5,10 +5,10 @@ from pathlib import Path
 import re
 import unittest
 
+from _entries import ENTRIES, KERNEL, entry, entry_docs, kernel_docs
 from _pair import PUBLIC_ROOT, private_config
 
 
-ROOT = Path(__file__).resolve().parents[1]
 TECHNIC = PUBLIC_ROOT / "hermes/profiles/assistant/skills/technic/github"
 ACCOUNTS = PUBLIC_ROOT / "hermes/profiles/assistant/skills/technic/account-operations/SKILL.md"
 MERGE = 'skill_view(name="github", file_path="references/merge.md")'
@@ -23,9 +23,17 @@ def flat(path: Path) -> str:
     return " ".join(path.read_text().split())
 
 
+def pipeline_docs() -> list[Path]:
+    """The kernel's and every entry's Markdown, after proving each SKILL.md is among them."""
+    docs = kernel_docs() + entry_docs()
+    skills = {path for path in docs if path.name == "SKILL.md"}
+    assert skills == {KERNEL / "SKILL.md", *(entry(name) / "SKILL.md" for name in ENTRIES)}, skills
+    return docs
+
+
 class GithubRouting(unittest.TestCase):
     def test_chat_routes_github_requests_to_the_skills(self):
-        kernel = flat(ROOT / "SKILL.md")
+        kernel = flat(KERNEL / "SKILL.md")
         self.assertNotIn("references/github.md", kernel)
         self.assertIn("**Code.** Investigating why code fails", kernel)
         accounts = flat(ACCOUNTS)
@@ -58,13 +66,13 @@ class GithubRouting(unittest.TestCase):
             self.assertNotIn(restated, accounts)
 
     def test_engineering_reads_ci_and_merges_through_the_tools(self):
-        qa = flat(ROOT / "engineering/qa/SKILL.md")
+        qa = flat(entry("qa-engineering") / "SKILL.md")
         self.assertIn("`github_pr_read` `view`", qa)
-        acceptance = flat(ROOT / "engineering/qa/references/acceptance.md")
+        acceptance = flat(entry("qa-engineering") / "references/acceptance.md")
         self.assertIn("`github_pr_read` `view`", acceptance.split("Only when the user separately asks")[0])
         self.assertIn("`github_pr_merge`", acceptance)
         self.assertIn(MERGE, acceptance)
-        ops = flat(ROOT / "engineering/execute/references/github-ops.md")
+        ops = flat(entry("execute-engineering") / "references/github-ops.md")
         for name in ("`github_pr_create`", "`github_run_rerun`", "`github_release_publish`",
                      "`github_workflow_run`", 'skill_view(name="github-tools:repos")',
                      'skill_view(name="github", file_path="references/pull-requests.md")',
@@ -75,7 +83,7 @@ class GithubRouting(unittest.TestCase):
                       "`github_stack_link`", ops)
 
     def test_git_reads_keep_their_terminal_route(self):
-        kernel = flat(ROOT / "SKILL.md")
+        kernel = flat(KERNEL / "SKILL.md")
         self.assertNotIn("references/git.md", kernel)
         self.assertIn("Commits, rebases and pushes on a target repository are engineering too, even when "
                       "no file needs editing", kernel)
@@ -86,14 +94,14 @@ class GithubRouting(unittest.TestCase):
 
     def test_every_technic_reference_the_pipeline_names_exists(self):
         named = set()
-        for path in ROOT.rglob("*.md"):
+        for path in pipeline_docs():
             named.update(re.findall(r'skill_view\(name="github", file_path="([^"]+)"\)', flat(path)))
         self.assertIn("references/merge.md", named)
         for file_path in sorted(named):
             self.assertTrue((TECHNIC / file_path).is_file(), file_path)
 
     def test_no_entry_names_the_retired_plugin_or_its_standing_grants(self):
-        for path in sorted([*ROOT.rglob("*.md"), *TECHNIC.parent.rglob("*.md")]):
+        for path in sorted([*pipeline_docs(), *TECHNIC.parent.rglob("*.md")]):
             text = flat(path)
             with self.subTest(path.name):
                 for word in RETIRED:
@@ -104,9 +112,9 @@ class GithubRouting(unittest.TestCase):
         prompt = flat(PUBLIC_ROOT / "hermes/profiles/assistant/config.example.yaml")
         self.assertIn("pull request changes, merges, releases and CI re-runs are yours", prompt)
         self.assertIn("never a gh write in the terminal", prompt)
-        ops = flat(ROOT / "engineering/execute/references/github-ops.md")
+        ops = flat(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("every `github_*` request of a run is reject-only and denied by its rules", ops)
-        kernel = flat(ROOT / "SKILL.md")
+        kernel = flat(KERNEL / "SKILL.md")
         self.assertIn("a branch a build run made gets its PR in Execute, from what the run reported", kernel)
 
     def test_the_private_contract_says_the_same(self):

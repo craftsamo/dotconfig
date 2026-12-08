@@ -1,12 +1,12 @@
 """The shared workspace layout is public and read explicitly."""
 
-from pathlib import Path
 import unittest
 
+from _entries import KERNEL, SKILLS, entry
 
-ROOT = Path(__file__).resolve().parents[1]
-REPO = ROOT.parents[4]
-LAYOUT = ROOT / "references" / "workspace-layout.md"
+
+REPO = KERNEL.parents[4]
+LAYOUT = KERNEL / "references" / "workspace-layout.md"
 
 
 class WorkspaceLayoutOwnershipTest(unittest.TestCase):
@@ -30,7 +30,7 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
                        "Treat every area marked sensitive the way this text treats `Personal/`",
                        "Never create, rename or move an area"):
             self.assertIn(needle, text)
-        kernel = " ".join((ROOT / "SKILL.md").read_text(encoding="utf-8").split())
+        kernel = " ".join((KERNEL / "SKILL.md").read_text(encoding="utf-8").split())
         self.assertIn("`ws-layout` shows this machine's", kernel)
 
     def test_layout_owns_the_sensitive_area_rule(self):
@@ -43,17 +43,17 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
                        "only when no single Group of that area owns the output",
                        "never invent an engine"):
             self.assertIn(needle, text)
-        self.assertFalse((ROOT / "chat").exists())
+        self.assertFalse((KERNEL / "chat").exists())
 
     def test_kernel_requires_reading_the_reference_explicitly(self):
-        text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        text = (KERNEL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("read_file", text)
         self.assertIn("${HERMES_SKILL_DIR}/references/workspace-layout.md", text)
         self.assertNotIn("~/Workspaces/AGENTS.md", text)
 
     def test_file_disposition_refs_read_the_public_layout_explicitly(self):
         layout = "~/.hermes/profiles/assistant/skills/pipeline/references/workspace-layout.md"
-        ref = ROOT.parent / "technic" / "account-operations" / "SKILL.md"
+        ref = SKILLS / "technic" / "account-operations" / "SKILL.md"
         text = " ".join(ref.read_text(encoding="utf-8").split())
         self.assertNotIn("~/Workspaces/AGENTS.md", text, ref.name)
         self.assertIn(layout, text, ref.name)
@@ -62,8 +62,8 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
     def test_registry_users_read_the_plugin_skill_explicitly(self):
         call = 'skill_view(name="workspace-registry:manage")'
         refs = [LAYOUT,
-                ROOT.parent / "technic" / "message-reply" / "SKILL.md",
-                ROOT / "engineering" / "execute" / "references" / "github-ops.md"]
+                SKILLS / "technic" / "message-reply" / "SKILL.md",
+                entry("execute-engineering") / "references" / "github-ops.md"]
         for ref in refs:
             text = " ".join(ref.read_text(encoding="utf-8").split())
             self.assertIn(call, text, ref.name)
@@ -84,7 +84,7 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
 
     def test_draft_users_read_the_plugin_skill_explicitly(self):
         call = 'skill_view(name="workspace-drafts:inventory")'
-        for ref in (LAYOUT, ROOT / "SKILL.md"):
+        for ref in (LAYOUT, KERNEL / "SKILL.md"):
             text = " ".join(ref.read_text(encoding="utf-8").split())
             self.assertIn(call, text, ref.name)
 

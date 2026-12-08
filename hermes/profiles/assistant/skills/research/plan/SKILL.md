@@ -21,7 +21,7 @@ skill_view(name="assistant-pipeline")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../pipeline/SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -214,7 +214,7 @@ list after acceptance.
   reads (`../execute/SKILL.md`).
 - **Quick facts stay in Chat** — a one-minute lookup is inline,
   parallel in-turn lookups are `delegate_task`
-  (`../../references/execute/lookups.md`). Research units exist for supervised
+  (`../../pipeline/references/execute/lookups.md`). Research units exist for supervised
   depth and for durable, supervised retrieval.
 - Searcher reads social platforms; it never posts, replies, likes, or DMs.
   Approved service drafts are saved through marketing Execute; the user publishes.

@@ -142,9 +142,10 @@ Agreement, specialist self-check and caller acceptance remain distinct gates.
 ### Default is the neutral CLI baseline
 
 default follows the assistant's workflow for what it does itself: its thin
-`default-pipeline` adapter reads the assistant tree at
-`~/.hermes/profiles/assistant/skills/pipeline/` for conversation, lookups and
-inline work. It reaches no specialist: it is no `specialist_call` caller, and
+`default-pipeline` adapter reads the Assistant's skills at
+`~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, entries in
+`<domain>/<mode>/`) for conversation, lookups and inline work. It reaches no
+specialist: it is no `specialist_call` caller, and
 the resident script is run by that plugin alone, never by a profile.
 Work for a specialist goes to the assistant, whose terminal face is
 `hermes -p assistant chat`, and so does the acceptance of a specialist's
@@ -155,7 +156,8 @@ voice/character stays out — and lacks the assistant-only surface skills
 and run no bots on it; bots and scheduled automation belong in named profiles.
 
 For Assistant entry routing, default discovers the same child names via a
-bounded filesystem listing under that known root, reads the root common contract
+bounded filesystem listing under that known root (the Assistant's skills
+directory), reads the root common contract at `pipeline/SKILL.md`
 and selected child `SKILL.md` with `read_file`, then relevant
 details. It translates dependency names/file paths to canonical files even when
 Assistant names are hidden from CLI `skill_view`; no generated index or extra
@@ -207,7 +209,9 @@ Three per-profile layers, kept separate:
 - **skills/** — detailed, on-demand playbooks. Ownership types, placement,
   `learned/` creates and the `learned/` → `technic/` promotion:
   [ops/skills.md](ops/skills.md) "Skill placement" and "Skills". Every profile's root skill
-  (`<profile>-pipeline`) is one tracked `pipeline/` directory; a worker adds
+  (`<profile>-pipeline`) is one tracked `pipeline/` directory (the
+  Assistant's entries sit beside it as tracked `<domain>/` directories); a
+  worker adds
   tracked, directly selectable `technic/` leaves, the assistant reads private
   technics through `skills.external_dirs`, and default's `skills/pipeline/` is only
   the thin adapter. A plugin's own tool mechanics ship inside the plugin as
@@ -247,7 +251,8 @@ Three per-profile layers, kept separate:
 ## Entry loading contract
 
 Assistant, Creator, Researcher, Searcher, Writer and Marketer expose
-their modes/phases as independent child skills below an invariant root kernel.
+their modes/phases as independent child skills of an invariant root kernel:
+the Assistant's sit beside its kernel, the others' below theirs.
 Profile docs list only their deltas to this shared contract:
 
 - **Selection.** Re-select the applicable entry on each user/caller, judge/resume

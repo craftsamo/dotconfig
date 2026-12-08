@@ -11,6 +11,8 @@ from pathlib import Path
 
 import hermes_yaml as yaml
 
+from .assistant_paths import entry
+
 HERMES_ROOT = Path(__file__).resolve().parents[2]
 
 VALIDATOR_SCRIPT = HERMES_ROOT / "scripts" / "validate-profile-skills.py"
@@ -77,8 +79,7 @@ class LeafValidatorTest(unittest.TestCase):
 
 # ── commissioning + video-creator config/pipeline describe create-ad / analyze-ad ─
 
-ASSISTANT_CREATIVE = (HERMES_ROOT / "profiles/assistant/skills/pipeline/"
-                      "creative/execute")
+ASSISTANT_CREATIVE = entry("execute-creative")
 CREATOR_PIPELINE = HERMES_ROOT / "profiles/creator/skills/pipeline"
 
 
