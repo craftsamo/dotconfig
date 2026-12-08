@@ -15,6 +15,6 @@ in-turn with `delegate_task`.
 - Wrong for: anything needing follow-up questions to the same child
   (resident session), durable retrieval with a coverage claim — sweeps
   and hunts are Searcher units of the research entries
-  (`../../research/plan/SKILL.md`) — or
+  (`../../../research/plan/SKILL.md`) — or
   depth/synthesis (supervised researcher units, direct or through a primary;
-  `../../research/execute/SKILL.md`).
+  `../../../research/execute/SKILL.md`).

@@ -5,6 +5,7 @@ modes with an entry of their own, so a row is added or removed on purpose.
 Tests reach the kernel and an entry only through this module.
 """
 
+import os
 from pathlib import Path
 
 ENTRIES = {
@@ -28,23 +29,28 @@ ENTRY_ROOT = SKILLS
 # Where each entry lives under ENTRY_ROOT: the one place this suite writes an
 # entry's location (the validator keeps the same table; a test holds them equal).
 ENTRY_DIRS = {
-    "plan-creative": "pipeline/creative/plan",
-    "execute-creative": "pipeline/creative/execute",
-    "plan-engineering": "pipeline/engineering/plan",
-    "execute-engineering": "pipeline/engineering/execute",
-    "qa-engineering": "pipeline/engineering/qa",
-    "plan-marketing": "pipeline/marketing/plan",
-    "execute-marketing": "pipeline/marketing/execute",
-    "plan-research": "pipeline/research/plan",
-    "execute-research": "pipeline/research/execute",
-    "plan-writing": "pipeline/writing/plan",
-    "execute-writing": "pipeline/writing/execute",
+    "plan-creative": "creative/plan",
+    "execute-creative": "creative/execute",
+    "plan-engineering": "engineering/plan",
+    "execute-engineering": "engineering/execute",
+    "qa-engineering": "engineering/qa",
+    "plan-marketing": "marketing/plan",
+    "execute-marketing": "marketing/execute",
+    "plan-research": "research/plan",
+    "execute-research": "research/execute",
+    "plan-writing": "writing/plan",
+    "execute-writing": "writing/execute",
 }
 
 
 def entry(name):
     """The entry's directory."""
     return ENTRY_ROOT / ENTRY_DIRS[name]
+
+
+def kernel_fallback(name):
+    """The kernel's SKILL.md as the entry's `${HERMES_SKILL_DIR}`-relative path."""
+    return Path(os.path.relpath(KERNEL / "SKILL.md", entry(name))).as_posix()
 
 
 def owned_dirs():

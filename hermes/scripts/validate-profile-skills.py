@@ -85,17 +85,17 @@ ASSISTANT_ENTRIES = {
 # Where each entry lives under ASSISTANT_SKILLS: the one place an entry's
 # location is written.
 ASSISTANT_ENTRY_DIRS: dict[str, str] = {
-    "plan-creative": "pipeline/creative/plan",
-    "execute-creative": "pipeline/creative/execute",
-    "plan-engineering": "pipeline/engineering/plan",
-    "execute-engineering": "pipeline/engineering/execute",
-    "qa-engineering": "pipeline/engineering/qa",
-    "plan-marketing": "pipeline/marketing/plan",
-    "execute-marketing": "pipeline/marketing/execute",
-    "plan-research": "pipeline/research/plan",
-    "execute-research": "pipeline/research/execute",
-    "plan-writing": "pipeline/writing/plan",
-    "execute-writing": "pipeline/writing/execute",
+    "plan-creative": "creative/plan",
+    "execute-creative": "creative/execute",
+    "plan-engineering": "engineering/plan",
+    "execute-engineering": "engineering/execute",
+    "qa-engineering": "engineering/qa",
+    "plan-marketing": "marketing/plan",
+    "execute-marketing": "marketing/execute",
+    "plan-research": "research/plan",
+    "execute-research": "research/execute",
+    "plan-writing": "writing/plan",
+    "execute-writing": "writing/execute",
 }
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
 REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}

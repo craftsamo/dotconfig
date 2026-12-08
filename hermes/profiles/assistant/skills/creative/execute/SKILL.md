@@ -21,7 +21,7 @@ skill_view(name="assistant-pipeline")
 ```
 
 These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../SKILL.md`.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../pipeline/SKILL.md`.
 Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
 Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
 If the required instructions remain missing, stop the affected action and report it, never infer a pass.
@@ -163,7 +163,7 @@ open a new `kind="work"` conversation instead of upgrading it. One conversation
 per job per hands. Stop a turn that went wrong with `specialist_session(action=
 "cancel")`; continue a confirmed `cancelled` conversation with the corrected form
 (spend already made stays spent). Abandoned work follows
-[resident-session supervision](../../references/execute/resident-sessions.md);
+[resident-session supervision](../../pipeline/references/execute/resident-sessions.md);
 never retry an unknown result or switch backends.
 
 Independent units may run in parallel conversations; a dependent unit waits

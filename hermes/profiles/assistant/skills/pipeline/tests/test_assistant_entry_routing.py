@@ -6,7 +6,8 @@ import unittest
 import hermes_yaml as yaml
 
 from _entries import (
-    ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, entry, entry_docs, kernel_docs, owned_dirs,
+    ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, entry, entry_docs, kernel_docs, kernel_fallback,
+    owned_dirs,
 )
 from _pair import private_config
 
@@ -91,7 +92,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         for name in ENTRIES:
             with self.subTest(entry=name):
                 _, _, contract = self.document(name)
-                fallback = "`${HERMES_SKILL_DIR}/../../SKILL.md`"
+                fallback = "`${HERMES_SKILL_DIR}/" + kernel_fallback(name) + "`"
                 self.assertIn("If a tool returns unchanged while the earlier body is unavailable, "
                               "use read_file on " + fallback + ".", contract)
                 self.assertIn("Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.",

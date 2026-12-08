@@ -186,12 +186,17 @@ def _child(case, sandbox, candidate_skills, source):
 
         skills = home / ".hermes/skills"
         tree = skills / kernel_dir()
+        # The installed shape: install.sh links each owned directory into the
+        # skills root; the files themselves live in a checkout outside it.
+        checkout = sandbox / "checkout"
+        skills.mkdir(parents=True)
         for directory in owned:
             for path in directory.rglob("*.md"):
                 assert not path.is_symlink() and path.resolve().is_relative_to(candidate_skills)
-                target = skills / path.relative_to(candidate_skills)
+                target = checkout / path.relative_to(candidate_skills)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(path.read_bytes())
+            (skills / directory.relative_to(candidate_skills)).symlink_to(checkout / directory.relative_to(candidate_skills))
         assert (tree / "SKILL.md").is_file()
         # Synthetic, not copied from either candidate's private config.
         (home / ".hermes/config.yaml").write_text(
