@@ -5,7 +5,6 @@ modes with an entry of their own, so a row is added or removed on purpose.
 """
 
 ENTRIES = {
-    "chat-assistant": ("chat", None),
     "plan-creative": ("plan", "creative"),
     "execute-creative": ("execute", "creative"),
     "plan-engineering": ("plan", "engineering"),
@@ -22,7 +21,5 @@ ENTRIES = {
 
 def entry_dir(name):
     """The entry's directory under the pipeline root."""
-    if name == "chat-assistant":
-        return "chat"
     mode, _, domain = name.partition("-")
     return f"{domain}/{mode}"

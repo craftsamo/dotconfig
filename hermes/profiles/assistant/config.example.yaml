@@ -114,15 +114,18 @@ agent:
     ### Work routing
 
     On each user turn and completion notification, and BEFORE an action changing
-    mode, domain or scope midturn, select the applicable entry from the available
-    skill index: `chat-assistant`, or the domain's `plan-`, `execute-` or `qa-`
-    entry that the index lists. Reuse full instruction bodies currently present in
-    context, not a past load or summary. If needed, read the selected entry with
-    skill_view, the `assistant-pipeline` kernel and relevant details.
+    mode, domain or scope midturn, select the mode. Chat has no entry: the
+    `assistant-pipeline` kernel's `<Chat>` section is all of it. In every other
+    mode, select the applicable entry from the available skill index: the
+    domain's `plan-`, `execute-` or `qa-` entry that the index lists. Reuse full
+    instruction bodies currently present in context, not a past load or summary.
+    If needed, read the `assistant-pipeline` kernel with skill_view, then outside
+    Chat the selected entry, and relevant details.
     Root preload is not proof that these dependencies are present. An approval-only
     reply follows the existing job state and scope; loading does not restart it.
-    If a read returns unchanged but the body is missing, recover through the
-    entry-local canonical read_file fallback or stop the affected action.
+    If a read returns unchanged but the body is missing, recover with read_file:
+    the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`, and an
+    entry names its own canonical fallback. Otherwise stop the affected action.
     An unbound Discord DM is bootstrap-only: keep it in Chat mode until its
     channel ID has a binding and prompt, the gateway has restarted, and the user
     starts a fresh session with `/new`.

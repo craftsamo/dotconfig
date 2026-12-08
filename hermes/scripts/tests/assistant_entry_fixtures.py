@@ -7,8 +7,8 @@ PHASES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
 
 
 def entry_text(name, routes=()):
-    phase = "chat" if name == "chat-assistant" else PHASES[name.split("-", 1)[0]]
-    domain = "" if phase == "chat" else " " + name.rsplit("-", 1)[1]
+    phase = PHASES[name.split("-", 1)[0]]
+    domain = " " + name.rsplit("-", 1)[1]
     data = {
         "name": name,
         "description": phase.replace("-", " ").title() + domain + " entry.",
@@ -22,8 +22,7 @@ def entry_text(name, routes=()):
         "full body is missing, use read_file on the canonical paths below;\n"
         "stop if unavailable.\n"
     )
-    up = "../" if phase == "chat" else "../../"
-    body += f"${{HERMES_SKILL_DIR}}/{up}SKILL.md"
+    body += "${HERMES_SKILL_DIR}/../../SKILL.md"
     body += "\n</ReadBeforeWork>\n" + "\n".join(routes) + "\n"
     return "---\n" + yaml.safe_dump(data, sort_keys=False) + "---\n" + body
 
@@ -32,6 +31,7 @@ def build_assistant_tree(write, validator):
     write("SKILL.md", "---\nname: assistant-pipeline\nmetadata:\n  hermes:\n"
           "    category: orchestration\n---\n# Kernel\n"
           "Layout: `references/workspace-layout.md`.\n"
+          "<Chat>\nAnswer inline.\n</Chat>\n"
           "<Plan>\nPlan together.\n</Plan>\n"
           "<Execute>\nResident sessions follow `references/execute/resident-sessions.md`. "
           "Lookups follow `references/execute/lookups.md`.\n</Execute>\n"
@@ -53,4 +53,3 @@ def build_assistant_tree(write, validator):
                     write(f"{entry}/references/{filename}", "# Contract\n")
                 routes = [f"references/{filename}" for filename in sorted(contracts)]
             write(f"{entry}/SKILL.md", entry_text(name, routes))
-    write("chat/SKILL.md", entry_text("chat-assistant"))

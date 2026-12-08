@@ -1,5 +1,5 @@
 """The accounts technic holds what the Assistant adds around a tool call, and none of the
-tools' mechanics; every plugin skill the Chat entry names exists."""
+tools' mechanics; every plugin skill the kernel and the inline procedures name exists."""
 
 import json
 from pathlib import Path
@@ -9,9 +9,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 HERMES = ROOT.parents[3]
-REFERENCES = ROOT / "chat/references"
 TECHNIC = HERMES / "profiles/assistant/skills/technic/account-operations/SKILL.md"
-# The technics Chat's inline work is done by, which name plugin skills too.
+# The technics inline work is done by, which name plugin skills too.
 PROCEDURES = tuple(TECHNIC.parents[1] / name / "SKILL.md" for name in ("cron-jobs", "message-reply"))
 PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 
@@ -19,8 +18,7 @@ PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 # where it opens a route beside a service's tools, so the count stays small.
 EXCEPTION_SKILLS = 3
 
-# Mechanics of the plugin skills. The Chat references were cleared of them before they gave
-# way to the technic, which must not take them back.
+# Mechanics of the plugin skills; the technic must not restate them.
 MOVED = ("newer_than", "age -d", "XLSX", "there is no default", "unauthenticated",
          "always private", "search budget", "uncertain", ".unpacked", "JIDs", "4096",
          "read receipts", "look on the phone", "sent_like_this", "duplicate: true",
@@ -42,9 +40,9 @@ def shipped(plugin, skill):
     return bool(list((HERMES / "plugins").glob(f"**/{plugin}/skills/{skill}/SKILL.md")))
 
 
-class ChatPluginSkillNames(unittest.TestCase):
-    def test_every_plugin_skill_chat_names_exists(self):
-        for path in (ROOT / "chat/SKILL.md", *PROCEDURES):
+class PipelinePluginSkillNames(unittest.TestCase):
+    def test_every_plugin_skill_the_kernel_and_procedures_name_exists(self):
+        for path in (ROOT / "SKILL.md", *PROCEDURES):
             for plugin, skill in sorted(plugin_skills(path.read_text())):
                 with self.subTest(path.parent.name, skill=f"{plugin}:{skill}"):
                     self.assertTrue(shipped(plugin, skill), f"{plugin}:{skill}")
@@ -102,18 +100,17 @@ class AccountOperations(unittest.TestCase):
                        "Hermes' own configuration is never such a project"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
-        chat = " ".join((ROOT / "chat/SKILL.md").read_text().split())
-        self.assertIn('skill_view(name="account-operations")`, "A project\'s own tooling"', chat)
+        kernel = " ".join((ROOT / "SKILL.md").read_text().split())
+        self.assertIn('skill_view(name="account-operations")`, "A project\'s own tooling"', kernel)
 
-    def test_a_service_it_covers_keeps_no_chat_reference(self):
-        chat = (ROOT / "chat/SKILL.md").read_text()
+    def test_a_service_it_covers_keeps_no_reference_of_its_own(self):
+        kernel = (ROOT / "SKILL.md").read_text()
         for name in ("google.md", "youtube.md", "messaging.md", "whatsapp.md", "signal.md",
                      "telegram.md", "discord.md", "x.md", "note.md", "substack.md",
                      "stripe.md", "cloudflare.md", "web3.md", "github.md", "git.md"):
             with self.subTest(name):
-                self.assertFalse((REFERENCES / name).exists())
-                self.assertNotIn(f"references/{name}", chat)
-        self.assertIn('skill_view(name="account-operations")', chat)
+                self.assertFalse((ROOT / "references" / name).exists())
+                self.assertNotIn(f"references/{name}", kernel)
 
 
 if __name__ == "__main__":

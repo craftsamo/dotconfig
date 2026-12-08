@@ -43,7 +43,7 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
                        "only when no single Group of that area owns the output",
                        "never invent an engine"):
             self.assertIn(needle, text)
-        self.assertFalse((ROOT / "chat" / "references").exists())
+        self.assertFalse((ROOT / "chat").exists())
 
     def test_kernel_requires_reading_the_reference_explicitly(self):
         text = (ROOT / "SKILL.md").read_text(encoding="utf-8")

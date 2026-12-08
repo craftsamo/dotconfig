@@ -31,8 +31,8 @@ class NoteRouting(unittest.TestCase):
         self.assertIn("preview", texts["draft"])
 
     def test_chat_keeps_no_note_reference_and_the_skills_chain_themselves(self):
-        self.assertNotIn("references/note.md", (ROOT / "chat/SKILL.md").read_text())
-        self.assertFalse((ROOT / "chat/references/note.md").exists())
+        self.assertNotIn("references/note.md", (ROOT / "SKILL.md").read_text())
+        self.assertFalse((ROOT / "references/note.md").exists())
         skills = public_root() / "hermes/plugins/social/note-access/skills"
         draft = " ".join((skills / "draft/SKILL.md").read_text().split())
         self.assertIn("`note-access:read`", draft)

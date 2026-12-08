@@ -37,7 +37,6 @@ import pytest
 # The entry skills this checkout's tree must expose, listed one by one: a
 # domain has only the modes with an entry of their own.
 ENTRIES = {
-    "chat-assistant",
     "plan-creative", "execute-creative",
     "plan-engineering", "execute-engineering", "qa-engineering",
     "plan-marketing", "execute-marketing",
@@ -49,8 +48,6 @@ COUNT = len(EXPECTED)
 
 
 def entry_dir(name):
-    if name == "chat-assistant":
-        return "chat"
     mode, _, domain = name.partition("-")
     return f"{domain}/{mode}"
 
@@ -251,8 +248,7 @@ def _child(case, sandbox, candidate_tree, source):
                 assert desc == su.extract_skill_description(fm)
                 if name in ENTRIES:
                     assert name.split("-", 1)[0].lower() in desc.lower()
-                    if name != "chat-assistant":
-                        assert name.rsplit("-", 1)[1] in desc.lower()
+                    assert name.rsplit("-", 1)[1] in desc.lower()
             listing = json.loads(st.skills_list())
             assert listing["count"] == COUNT and {s["name"] for s in listing["skills"]} == EXPECTED
             return prompt
@@ -264,7 +260,7 @@ def _child(case, sandbox, candidate_tree, source):
                 (sandbox / "assistant-entry-cases.json").write_text(json.dumps({
                     "kind": "selection-probe-inputs-not-chat-evidence", "allow": sorted(ALLOW),
                     "cases": [{"entry": name, "mode": name.split("-", 1)[0],
-                               "domain": None if name == "chat-assistant" else name.rsplit("-", 1)[1]}
+                               "domain": name.rsplit("-", 1)[1]}
                               for name in sorted(ENTRIES)],
                     "runtime_cases": list(CASES), "assistant_count": COUNT,
                 }, indent=2) + "\n", encoding="utf-8")

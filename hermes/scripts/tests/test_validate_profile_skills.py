@@ -100,11 +100,13 @@ class SandboxTreeTest(unittest.TestCase):
         errors = self.validate()
         self.assertTrue(any("unexpected shared reference" in e for e in errors), errors)
 
-    def test_rejects_capability_dir_in_chat(self) -> None:
+    def test_chat_has_no_directory_of_its_own(self) -> None:
         self.build_minimal_tree()
-        self.write("chat/references/creative/index.md", "# nope\n")
+        self.write("chat/SKILL.md", "---\nname: stray-chat\n---\n")
+        self.write("chat/references/extra.md", "# Extra\n")
         errors = self.validate()
-        self.assertTrue(any("no nesting below entry references" in e for e in errors), errors)
+        self.assertTrue(any("unexpected assistant pipeline child: chat" in e for e in errors), errors)
+        self.assertTrue(any("unexpected skill root: chat/SKILL.md" in e for e in errors), errors)
 
     def test_rejects_unrouted_leaf(self) -> None:
         self.build_minimal_tree()
@@ -129,11 +131,7 @@ class SandboxTreeTest(unittest.TestCase):
         self.build_minimal_tree()
         for name, (mode, capability) in VALIDATOR.ASSISTANT_ENTRIES.items():
             with self.subTest(name=name):
-                expected = (
-                    "chat-assistant" if mode == "chat"
-                    else f"{VALIDATOR.ASSISTANT_ENTRY_PREFIXES[mode]}-{capability}"
-                )
-                self.assertEqual(expected, name)
+                self.assertEqual(f"{VALIDATOR.ASSISTANT_ENTRY_PREFIXES[mode]}-{capability}", name)
                 rel = VALIDATOR.assistant_entry_rel(name).as_posix()
                 skill = self.root / rel / "SKILL.md"
                 text = skill.read_text()
@@ -222,10 +220,9 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_portable_fallbacks_pass_without_hardcoded_home(self) -> None:
         self.build_minimal_tree()
-        for name, (mode, _) in VALIDATOR.ASSISTANT_ENTRIES.items():
+        for name in VALIDATOR.ASSISTANT_ENTRIES:
             text = (self.root / VALIDATOR.assistant_entry_rel(name) / "SKILL.md").read_text()
-            up = "../" if mode == "chat" else "../../"
-            self.assertIn(f"${{HERMES_SKILL_DIR}}/{up}SKILL.md", text)
+            self.assertIn("${HERMES_SKILL_DIR}/../../SKILL.md", text)
             self.assertNotIn("~/.hermes", text)
             self.assertNotIn("index.md", text)
         self.assertEqual([], self.validate())
@@ -240,12 +237,11 @@ class SandboxTreeTest(unittest.TestCase):
         errors = self.validate()
         self.assertTrue(any("missing canonical fallback ${HERMES_SKILL_DIR}/../../SKILL.md" in e for e in errors))
 
-    def test_chat_requires_kernel_without_shared_chat_mode(self) -> None:
+    def test_entry_requires_the_kernel_dependency(self) -> None:
         self.build_minimal_tree()
-        self.assertFalse((self.root / "references/chat").exists())
-        path = self.root / "chat/SKILL.md"
+        path = self.root / "creative/plan/SKILL.md"
         path.write_text(path.read_text().replace('skill_view(name="assistant-pipeline")', ""))
-        self.assertTrue(any("missing dependency" in e and "chat-assistant" in e for e in self.validate()))
+        self.assertTrue(any("missing dependency" in e and "plan-creative" in e for e in self.validate()))
 
     def test_missing_shared_file(self) -> None:
         self.build_minimal_tree()
@@ -304,11 +300,8 @@ class SandboxTreeTest(unittest.TestCase):
                 reference.write_text(body)
         self.assertEqual([], self.validate())
 
-    def test_chat_reference_floor_and_no_creative_legacy_shelf(self) -> None:
+    def test_no_creative_legacy_shelf(self) -> None:
         self.build_minimal_tree()
-        self.write("chat/references/extra.md", "# Extra\n")
-        errors = self.validate()
-        self.assertTrue(any("chat entry holds no references" in e for e in errors))
         self.write("creative/execute/references/legacy/index.md", "# Retired shelf\n")
         self.assertTrue(any("no nesting below entry references" in e for e in self.validate()))
 
@@ -432,8 +425,8 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
         with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", Path("candidate")):
             self.assertEqual(Path("candidate/engineering/qa"),
                              VALIDATOR.assistant_entry_dir("quality-assurance", "engineering"))
-            self.assertEqual(Path("explicit/chat"),
-                             VALIDATOR.assistant_entry_dir("chat", pipeline=Path("explicit")))
+            self.assertEqual(Path("explicit/creative/plan"),
+                             VALIDATOR.assistant_entry_dir("plan", "creative", pipeline=Path("explicit")))
             with self.assertRaises(ValueError):
                 VALIDATOR.assistant_entry_dir("plan", "unknown")
 
@@ -620,8 +613,8 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
     def test_names_must_be_unique_across_sources(self) -> None:
         self.leaf("example", category="anything", base=self.profile / "skills/learned")
         self.assertError("private technic name example is not unique")
-        self.leaf("chat-assistant")
-        self.assertError("private technic name chat-assistant is not unique")
+        self.leaf("plan-creative")
+        self.assertError("private technic name plan-creative is not unique")
 
     def test_names_are_unique_against_other_external_dirs(self) -> None:
         other = self.overlay / "hermes/skills"
