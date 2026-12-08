@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from .assistant_entry_fixtures import entry_rel
+
 SCRIPT = Path(__file__).resolve().parents[1] / "validate-profile-skills.py"
 SPEC = importlib.util.spec_from_file_location("validate_profile_skills_hands_routing", SCRIPT)
 assert SPEC and SPEC.loader
@@ -31,19 +33,19 @@ def _leaves(*triples: tuple[str, str, str]) -> dict[str, dict[str, Path]]:
 
 
 class HandsRoutingSandboxTest(unittest.TestCase):
-    """Fixture-based unit tests: ASSISTANT_PIPELINE is monkeypatched to a
+    """Fixture-based unit tests: ASSISTANT_SKILLS is monkeypatched to a
     temporary tree for the whole test, so no live repo file is ever written."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        self._original_root = VALIDATOR.ASSISTANT_PIPELINE
-        VALIDATOR.ASSISTANT_PIPELINE = self.root
-        self.refs = self.root / "creative/execute/references"
+        self._original_root = VALIDATOR.ASSISTANT_SKILLS
+        VALIDATOR.ASSISTANT_SKILLS = self.root
+        self.refs = self.root / entry_rel(VALIDATOR, "execute-creative", "references")
         self.refs.mkdir(parents=True, exist_ok=True)
 
     def tearDown(self) -> None:
-        VALIDATOR.ASSISTANT_PIPELINE = self._original_root
+        VALIDATOR.ASSISTANT_SKILLS = self._original_root
         self._tmp.cleanup()
 
     def ref(self, subject: str, text: str) -> None:

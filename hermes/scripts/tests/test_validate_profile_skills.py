@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -10,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from .assistant_entry_fixtures import build_assistant_tree, entry_text
+from .assistant_entry_fixtures import build_assistant_tree, entry_rel, entry_text, kernel_rel
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "validate-profile-skills.py"
@@ -18,6 +19,16 @@ SPEC = importlib.util.spec_from_file_location("validate_profile_skills", SCRIPT)
 assert SPEC and SPEC.loader
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VALIDATOR)
+
+
+def kernel_at(rel: str = "") -> str:
+    """A path inside the kernel, relative to the Assistant's skills directory."""
+    return kernel_rel(VALIDATOR, rel)
+
+
+def entry_at(name: str, rel: str = "") -> str:
+    """A path inside an entry, relative to the Assistant's skills directory."""
+    return entry_rel(VALIDATOR, name, rel)
 
 
 class AssistantPipelineTreeTest(unittest.TestCase):
@@ -29,7 +40,7 @@ class AssistantPipelineTreeTest(unittest.TestCase):
 
     def test_entry_tables_agree_with_the_in_tree_suite(self) -> None:
         self.assertEqual(set(VALIDATOR.ASSISTANT_ENTRY_DIRS), set(VALIDATOR.ASSISTANT_ENTRIES))
-        source = VALIDATOR.ASSISTANT_PIPELINE / "tests/_entries.py"
+        source = VALIDATOR.assistant_kernel() / "tests/_entries.py"
         spec = importlib.util.spec_from_file_location("assistant_pipeline_tests_entries", source)
         assert spec and spec.loader
         in_tree = importlib.util.module_from_spec(spec)
@@ -44,11 +55,11 @@ class SandboxTreeTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        self._original = VALIDATOR.ASSISTANT_PIPELINE
-        VALIDATOR.ASSISTANT_PIPELINE = self.root
+        self._original = VALIDATOR.ASSISTANT_SKILLS
+        VALIDATOR.ASSISTANT_SKILLS = self.root
 
     def tearDown(self) -> None:
-        VALIDATOR.ASSISTANT_PIPELINE = self._original
+        VALIDATOR.ASSISTANT_SKILLS = self._original
         self._tmp.cleanup()
 
     def write(self, rel: str, text: str) -> Path:
@@ -72,13 +83,14 @@ class SandboxTreeTest(unittest.TestCase):
     def test_ignores_incidental_dotfiles_without_hiding_skills(self) -> None:
         self.build_minimal_tree()
         for path in (
-            ".DS_Store", "references/.DS_Store", "references/execute/.DS_Store",
-            "references/.editor/state", "creative/plan/.SKILL.md.swp",
-            "creative/plan/references/.DS_Store",
+            kernel_at(".DS_Store"), kernel_at("references/.DS_Store"),
+            kernel_at("references/execute/.DS_Store"), kernel_at("references/.editor/state"),
+            entry_at("plan-creative", ".SKILL.md.swp"),
+            entry_at("plan-creative", "references/.DS_Store"),
         ):
             self.write(path, "editor metadata\n")
         self.assertEqual([], self.validate())
-        self.write(".editor/SKILL.md", "---\nname: hidden-skill\n---\n")
+        self.write(kernel_at(".editor/SKILL.md"), "---\nname: hidden-skill\n---\n")
         self.assertTrue(any("unexpected skill root" in e for e in self.validate()))
 
     def test_rejects_symlinked_entry_before_reading_its_target(self) -> None:
@@ -86,41 +98,43 @@ class SandboxTreeTest(unittest.TestCase):
         outside = tempfile.TemporaryDirectory()
         self.addCleanup(outside.cleanup)
         target = Path(outside.name) / "entry"
-        entry = self.root / "engineering" / "qa"
-        entry.rename(target)
-        entry.symlink_to(target)
+        qa_dir = self.root / entry_at("qa-engineering")
+        qa_dir.rename(target)
+        qa_dir.symlink_to(target)
         self.assertEqual(
-            ["assistant pipeline must not contain symlinks: engineering/qa"],
+            [f"assistant pipeline must not contain symlinks: {entry_at('qa-engineering')}"],
             self.validate(),
         )
 
     def test_rejects_symlinks_in_references_and_hidden_directories(self) -> None:
         self.build_minimal_tree()
-        for rel in (".editor", "writing/plan/references/linked.md"):
+        for rel in (kernel_at(".editor"), entry_at("plan-writing", "references/linked.md")):
             with self.subTest(path=rel):
                 path = self.root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.symlink_to(self.root / "SKILL.md")
+                path.symlink_to(self.root / kernel_at("SKILL.md"))
                 self.assertTrue(any("must not contain symlinks" in e for e in self.validate()))
                 path.unlink()
 
     def test_rejects_unknown_mode_dir(self) -> None:
         self.build_minimal_tree()
-        self.write("references/deploy/index.md", "# nope\n")
+        self.write(kernel_at("references/deploy/index.md"), "# nope\n")
         errors = self.validate()
         self.assertTrue(any("unexpected shared reference" in e for e in errors), errors)
 
     def test_chat_has_no_directory_of_its_own(self) -> None:
         self.build_minimal_tree()
-        self.write("chat/SKILL.md", "---\nname: stray-chat\n---\n")
-        self.write("chat/references/extra.md", "# Extra\n")
+        self.write(kernel_at("chat/SKILL.md"), "---\nname: stray-chat\n---\n")
+        self.write(kernel_at("chat/references/extra.md"), "# Extra\n")
         errors = self.validate()
-        self.assertTrue(any("unexpected assistant pipeline child: chat" in e for e in errors), errors)
-        self.assertTrue(any("unexpected skill root: chat/SKILL.md" in e for e in errors), errors)
+        self.assertTrue(
+            any(f"unexpected assistant pipeline child: {kernel_at('chat')}" in e for e in errors), errors
+        )
+        self.assertTrue(any(f"unexpected skill root: {kernel_at('chat/SKILL.md')}" in e for e in errors), errors)
 
     def test_rejects_unrouted_leaf(self) -> None:
         self.build_minimal_tree()
-        self.write("creative/execute/references/pixel-art.md", "# pixel\n")
+        self.write(entry_at("execute-creative", "references/pixel-art.md"), "# pixel\n")
         errors = self.validate()
         self.assertTrue(any("does not route references/pixel-art.md" in e for e in errors), errors)
 
@@ -130,11 +144,10 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_rejects_missing_qa_contract(self) -> None:
         self.build_minimal_tree()
-        (self.root / "research/execute/references/evidence-pack.md").unlink()
+        contract = entry_at("execute-research", "references/evidence-pack.md")
+        (self.root / contract).unlink()
         errors = self.validate()
-        self.assertTrue(
-            any("research/execute/references/evidence-pack.md" in e for e in errors), errors
-        )
+        self.assertTrue(any(contract in e for e in errors), errors)
 
 
     def test_exhaustive_entry_allowlist(self) -> None:
@@ -142,7 +155,7 @@ class SandboxTreeTest(unittest.TestCase):
         for name, (mode, capability) in VALIDATOR.ASSISTANT_ENTRIES.items():
             with self.subTest(name=name):
                 self.assertEqual(f"{VALIDATOR.ASSISTANT_ENTRY_PREFIXES[mode]}-{capability}", name)
-                rel = VALIDATOR.assistant_entry_rel(name).as_posix()
+                rel = entry_at(name)
                 skill = self.root / rel / "SKILL.md"
                 text = skill.read_text()
                 skill.unlink()
@@ -155,20 +168,23 @@ class SandboxTreeTest(unittest.TestCase):
             self.build_minimal_tree()
             self.assertEqual([], self.validate())
             self.assertEqual(("plan", "execute"), VALIDATOR.assistant_entry_modes("engineering"))
-            self.write("engineering/qa/references/leftover.md", "# Leftover\n")
+            self.write(entry_at("qa-engineering", "references/leftover.md"), "# Leftover\n")
             errors = self.validate()
-            self.assertTrue(any("unexpected assistant pipeline child: engineering/qa" in e for e in errors), errors)
-            self.write("engineering/qa/SKILL.md", entry_text("qa-engineering"))
-            self.assertTrue(any("unexpected skill root" in e and "engineering/qa/SKILL.md" in e for e in self.validate()))
+            self.assertTrue(
+                any(f"unexpected assistant pipeline child: {entry_at('qa-engineering')}" in e for e in errors), errors
+            )
+            self.write(entry_at("qa-engineering", "SKILL.md"), entry_text("qa-engineering", VALIDATOR))
+            self.assertTrue(any("unexpected skill root" in e and entry_at("qa-engineering", "SKILL.md") in e
+                                for e in self.validate()))
 
     def test_rejects_extra_skill_roots_even_in_fixtures(self) -> None:
         self.build_minimal_tree()
         for rel in (
-            "plan-unknown/SKILL.md",
-            "tests/fixtures/SKILL.md",
-            "references/plan/SKILL.md",
-            "writing/plan/references/fixtures/SKILL.md",
-            "creative/execute/references/tests/SKILL.md",
+            kernel_at("plan-unknown/SKILL.md"),
+            kernel_at("tests/fixtures/SKILL.md"),
+            kernel_at("references/plan/SKILL.md"),
+            entry_at("plan-writing", "references/fixtures/SKILL.md"),
+            entry_at("execute-creative", "references/tests/SKILL.md"),
         ):
             with self.subTest(rel=rel):
                 self.write(rel, "---\nname: unexpected\n---\n")
@@ -176,26 +192,61 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_root_tests_allow_python_and_cache_but_not_skills(self) -> None:
         self.build_minimal_tree()
-        self.write("tests/test_pipeline.py", "def test_pipeline():\n    assert True\n")
-        self.write("tests/__pycache__/test_pipeline.cpython-311.pyc", "cache fixture")
+        self.write(kernel_at("tests/test_pipeline.py"), "def test_pipeline():\n    assert True\n")
+        self.write(kernel_at("tests/__pycache__/test_pipeline.cpython-311.pyc"), "cache fixture")
         self.assertEqual([], self.validate())
-        self.write("tests/fixtures/SKILL.md", "---\nname: unexpected\n---\n")
+        self.write(kernel_at("tests/fixtures/SKILL.md"), "---\nname: unexpected\n---\n")
         errors = self.validate()
-        self.assertTrue(any("unexpected skill root" in e and "tests/fixtures/SKILL.md" in e for e in errors))
+        self.assertTrue(any("unexpected skill root" in e and kernel_at("tests/fixtures/SKILL.md") in e
+                            for e in errors))
 
     def test_rejects_old_layout(self) -> None:
         self.build_minimal_tree()
-        for rel in ("references/chat/index.md", "references/plan/engineering/index.md",
-                    "writing/plan/references/index.md"):
+        for rel in (kernel_at("references/chat/index.md"), kernel_at("references/plan/engineering/index.md"),
+                    entry_at("plan-writing", "references/index.md")):
             self.write(rel, "# Old index\n")
         errors = self.validate()
         self.assertTrue(any("unexpected shared reference: references/chat" in e for e in errors))
         self.assertTrue(any("unexpected shared reference: references/plan/engineering" in e for e in errors))
         self.assertTrue(any("entry index must be promoted" in e for e in errors))
 
+    def test_a_stray_directory_in_any_directory_leading_to_entries_is_rejected(self) -> None:
+        self.build_minimal_tree()
+        for holder in VALIDATOR.assistant_structure_children():
+            for stray in ("stray-dir", "stray.txt"):
+                with self.subTest(holder=holder.as_posix(), stray=stray):
+                    path = self.root / holder / stray
+                    if stray.endswith(".txt"):
+                        path.write_text("stray\n")
+                    else:
+                        path.mkdir()
+                    errors = self.validate()
+                    self.assertIn(
+                        f"unexpected assistant pipeline child: {(holder / stray).as_posix()}", errors
+                    )
+                    if stray.endswith(".txt"):
+                        path.unlink()
+                    else:
+                        path.rmdir()
+                    self.assertEqual([], self.validate())
+
+    def test_structure_check_follows_a_deeper_entry_table(self) -> None:
+        """An entry two levels below its domain still has every directory above it checked."""
+        domain = Path(VALIDATOR.ASSISTANT_ENTRY_DIRS["plan-writing"]).parent
+        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-writing": (domain / "x" / "post").as_posix()}
+        with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRY_DIRS", deep):
+            self.build_minimal_tree()
+            self.assertEqual([], self.validate())
+            self.assertEqual({"post"}, VALIDATOR.assistant_structure_children()[domain / "x"])
+            self.write((domain / "x" / "stray" / "references" / "leaf.md").as_posix(), "# Stray\n")
+            self.write((domain / "stray.txt").as_posix(), "stray\n")
+            errors = self.validate()
+            self.assertIn(f"unexpected assistant pipeline child: {(domain / 'x' / 'stray').as_posix()}", errors)
+            self.assertIn(f"unexpected assistant pipeline child: {(domain / 'stray.txt').as_posix()}", errors)
+
     def test_entry_metadata_is_required(self) -> None:
         self.build_minimal_tree()
-        original = entry_text("plan-engineering")
+        original = entry_text("plan-engineering", VALIDATOR)
         for old, new, diagnostic in (
             ("name: plan-engineering", "name: wrong", "frontmatter name"),
             ("version: 1.0.0", "version: ''", "version must be a nonempty string"),
@@ -204,86 +255,98 @@ class SandboxTreeTest(unittest.TestCase):
         ):
             with self.subTest(diagnostic=diagnostic):
                 self.assertIn(old, original)
-                self.write("engineering/plan/SKILL.md", original.replace(old, new))
+                self.write(entry_at("plan-engineering", "SKILL.md"), original.replace(old, new))
                 self.assertTrue(any(diagnostic in e for e in self.validate()))
 
     def test_entry_version_is_not_pinned_to_initial_release(self) -> None:
         self.build_minimal_tree()
-        original = entry_text("plan-engineering")
+        original = entry_text("plan-engineering", VALIDATOR)
         for version in ("1.0.1", "2.0.0", "3.0.0-beta.1"):
             with self.subTest(version=version):
-                self.write("engineering/plan/SKILL.md", original.replace("version: 1.0.0", f"version: {version}"))
+                self.write(entry_at("plan-engineering", "SKILL.md"),
+                           original.replace("version: 1.0.0", f"version: {version}"))
                 self.assertEqual([], self.validate())
 
     def test_read_before_work_dependencies_cannot_be_removed(self) -> None:
         self.build_minimal_tree()
-        original = entry_text("plan-engineering")
+        original = entry_text("plan-engineering", VALIDATOR)
         for token in (
             'skill_view(name="assistant-pipeline")',
             "<ReadBeforeWork>", "full body", "Reuse", "not a past summary", "unchanged",
-            "read_file", "stop", "${HERMES_SKILL_DIR}/../../SKILL.md",
+            "read_file", "stop", VALIDATOR.assistant_kernel_fallback("plan-engineering"),
         ):
             with self.subTest(token=token):
                 self.assertIn(token, original)
-                self.write("engineering/plan/SKILL.md", original.replace(token, ""))
+                self.write(entry_at("plan-engineering", "SKILL.md"), original.replace(token, ""))
                 self.assertTrue(self.validate(), token)
+
+    def test_kernel_fallback_leads_from_each_entry_to_the_kernel(self) -> None:
+        prefix = "${HERMES_SKILL_DIR}/"
+        for name in VALIDATOR.ASSISTANT_ENTRIES:
+            with self.subTest(name=name):
+                fallback = VALIDATOR.assistant_kernel_fallback(name)
+                self.assertTrue(fallback.startswith(prefix), fallback)
+                reached = posixpath.normpath(posixpath.join(entry_at(name), fallback[len(prefix):]))
+                self.assertEqual(kernel_at("SKILL.md"), reached)
 
     def test_portable_fallbacks_pass_without_hardcoded_home(self) -> None:
         self.build_minimal_tree()
         for name in VALIDATOR.ASSISTANT_ENTRIES:
-            text = (self.root / VALIDATOR.assistant_entry_rel(name) / "SKILL.md").read_text()
-            self.assertIn("${HERMES_SKILL_DIR}/../../SKILL.md", text)
+            text = (self.root / entry_at(name, "SKILL.md")).read_text()
+            self.assertIn(VALIDATOR.assistant_kernel_fallback(name), text)
             self.assertNotIn("~/.hermes", text)
             self.assertNotIn("index.md", text)
         self.assertEqual([], self.validate())
 
     def test_hardcoded_home_does_not_replace_portable_fallback(self) -> None:
         self.build_minimal_tree()
-        text = entry_text("plan-engineering").replace(
-            "${HERMES_SKILL_DIR}/../../",
-            "~/.hermes/profiles/assistant/skills/pipeline/",
+        fallback = VALIDATOR.assistant_kernel_fallback("plan-engineering")
+        text = entry_text("plan-engineering", VALIDATOR).replace(
+            fallback, "~/.hermes/profiles/assistant/skills/pipeline/SKILL.md"
         )
-        self.write("engineering/plan/SKILL.md", text)
+        self.write(entry_at("plan-engineering", "SKILL.md"), text)
         errors = self.validate()
-        self.assertTrue(any("missing canonical fallback ${HERMES_SKILL_DIR}/../../SKILL.md" in e for e in errors))
+        self.assertTrue(any(f"missing canonical fallback {fallback}" in e for e in errors))
 
     def test_entry_requires_the_kernel_dependency(self) -> None:
         self.build_minimal_tree()
-        path = self.root / "creative/plan/SKILL.md"
+        path = self.root / entry_at("plan-creative", "SKILL.md")
         path.write_text(path.read_text().replace('skill_view(name="assistant-pipeline")', ""))
         self.assertTrue(any("missing dependency" in e and "plan-creative" in e for e in self.validate()))
 
     def test_missing_shared_file(self) -> None:
         self.build_minimal_tree()
-        (self.root / "references/execute/resident-sessions.md").unlink()
+        (self.root / kernel_at("references/execute/resident-sessions.md")).unlink()
         errors = self.validate()
         self.assertTrue(any("missing kernel reference: references/execute/resident-sessions.md" in e for e in errors))
 
     def test_retired_mode_indexes_are_rejected(self) -> None:
         self.build_minimal_tree()
-        self.write("references/plan/index.md", "# Retired\n")
+        self.write(kernel_at("references/plan/index.md"), "# Retired\n")
         errors = self.validate()
         self.assertTrue(any("unexpected shared reference: references/plan" in e for e in errors), errors)
-        (self.root / "references/plan/index.md").unlink()
-        (self.root / "references/plan").rmdir()
+        (self.root / kernel_at("references/plan/index.md")).unlink()
+        (self.root / kernel_at("references/plan")).rmdir()
         self.assertEqual([], self.validate())
-        entry = self.root / "writing/execute/SKILL.md"
-        original = entry.read_text()
-        entry.write_text(original + "Load `references/execute/index.md`.\n")
+        entry_skill = self.root / entry_at("execute-writing", "SKILL.md")
+        original = entry_skill.read_text()
+        entry_skill.write_text(original + "Load `references/execute/index.md`.\n")
         errors = self.validate()
-        self.assertTrue(any("retired mode index named: writing/execute/SKILL.md" in e for e in errors), errors)
-        entry.write_text(original)
-        kernel = self.root / "SKILL.md"
-        original = kernel.read_text()
-        kernel.write_text(
+        self.assertTrue(
+            any(f"retired mode index named: {entry_at('execute-writing', 'SKILL.md')}" in e for e in errors), errors
+        )
+        entry_skill.write_text(original)
+        kernel_skill = self.root / kernel_at("SKILL.md")
+        original = kernel_skill.read_text()
+        kernel_skill.write_text(
             original + 'skill_view(name="assistant-pipeline", file_path="references/quality-assurance/index.md")\n'
         )
         errors = self.validate()
-        self.assertTrue(any("retired mode index named: SKILL.md" in e for e in errors), errors)
+        self.assertTrue(any(f"retired mode index named: {kernel_at('SKILL.md')}" in e for e in errors), errors)
 
     def test_kernel_owns_the_mode_sections_and_routes_its_references(self) -> None:
         self.build_minimal_tree()
-        kernel = self.root / "SKILL.md"
+        kernel = self.root / kernel_at("SKILL.md")
         original = kernel.read_text()
         for tag in VALIDATOR.KERNEL_MODE_SECTIONS:
             block = re.search(rf"<{tag}>.*?</{tag}>\n", original, re.S)
@@ -303,7 +366,7 @@ class SandboxTreeTest(unittest.TestCase):
                 kernel.write_text(original.replace(f"references/{rel}", ""))
                 self.assertIn(f"assistant kernel does not route reference: references/{rel}", self.validate())
                 kernel.write_text(original)
-                reference = self.root / "references" / rel
+                reference = self.root / kernel_at("references") / rel
                 body = reference.read_text()
                 reference.unlink()
                 self.assertIn(f"missing kernel reference: references/{rel}", self.validate())
@@ -312,16 +375,19 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_no_creative_legacy_shelf(self) -> None:
         self.build_minimal_tree()
-        self.write("creative/execute/references/legacy/index.md", "# Retired shelf\n")
+        self.write(entry_at("execute-creative", "references/legacy/index.md"), "# Retired shelf\n")
         self.assertTrue(any("no nesting below entry references" in e for e in self.validate()))
 
     def test_markdown_links_are_confined_in_every_domain(self) -> None:
         self.build_minimal_tree()
-        for cap in VALIDATOR.EXPECTED_CAPABILITIES:
-            rel = f"{cap}/plan/SKILL.md"
+        for name, (mode, cap) in VALIDATOR.ASSISTANT_ENTRIES.items():
+            if mode != "plan":
+                continue
+            rel = entry_at(name, "SKILL.md")
+            outside = "../" * len(VALIDATOR.assistant_entry_rel(name).parts) + "outside.md"
             original = (self.root / rel).read_text()
             for link, diagnostic in (("references/missing.md", "link is broken"),
-                                     ("../../../outside.md", "link escapes the pipeline")):
+                                     (outside, "link escapes the pipeline")):
                 with self.subTest(cap=cap, link=link):
                     self.write(rel, original + f"\n[bad]({link})\n")
                     self.assertTrue(any(diagnostic in e and rel in e for e in self.validate()))
@@ -329,13 +395,22 @@ class SandboxTreeTest(unittest.TestCase):
                        + '```sh\ncommand --output OUTPUT/report.md\n```\n')
         self.assertEqual([], self.validate())
 
+    def test_a_link_between_owned_directories_is_not_an_escape(self) -> None:
+        self.build_minimal_tree()
+        target = self.root / kernel_at("references/workspace-layout.md")
+        link = os.path.relpath(target, self.root / entry_at("plan-creative", "references"))
+        self.write(entry_at("plan-creative", "references/linked.md"), f"[layout]({link})\n")
+        self.write(entry_at("plan-creative", "SKILL.md"),
+                   entry_text("plan-creative", VALIDATOR, ["references/linked.md"]))
+        self.assertEqual([], self.validate())
+
 
 class AssistantAlignmentIsolationTest(unittest.TestCase):
     def test_mapping_alignments_use_call_time_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            plan = root / "research" / "plan" / "references"
-            contracts = root / "research" / "execute" / "references"
+            plan = root / entry_at("plan-research", "references")
+            contracts = root / entry_at("execute-research", "references")
             plan.mkdir(parents=True)
             contracts.mkdir(parents=True)
             (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
@@ -343,7 +418,7 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
             # Entry bodies are not type leaves or QA contracts.
             (plan.parent / "SKILL.md").write_text("# Entry, not a mapped leaf\n")
             (contracts.parent / "SKILL.md").write_text("# Entry, not an unclaimed contract\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", root):
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", root):
                 errors = []
                 VALIDATOR.validate_research_alignment(errors)
                 self.assertEqual([], errors)
@@ -355,27 +430,28 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
     def test_research_mapping_requires_the_execute_contracts_to_exist(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            plan = root / "research" / "plan" / "references"
+            plan = root / entry_at("plan-research", "references")
             plan.mkdir(parents=True)
             (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", root):
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", root):
                 errors = []
                 VALIDATOR.validate_research_alignment(errors)
-                self.assertEqual(["research QA contracts missing: research/execute/references"], errors)
+                self.assertEqual([f"research QA contracts missing: {entry_at('execute-research', 'references')}"],
+                                 errors)
 
     def test_writing_mapping_resolves_to_writer_acceptance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            pipeline = root / "pipeline"
+            skills = root / "skills"
             hermes = root / "hermes"
-            plan = pipeline / "writing/plan/references"
+            plan = skills / entry_at("plan-writing", "references")
             acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
             plan.mkdir(parents=True)
             acceptance.mkdir(parents=True)
             (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
             (acceptance / "index.md").write_text("# Index\n")
             (acceptance / "synthetic-contract.md").write_text("# Contract\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", pipeline), mock.patch.object(
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
                 VALIDATOR, "HERMES_ROOT", hermes
             ):
                 errors = []
@@ -391,13 +467,13 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                   "profiles/writer/skills/pipeline/references/acceptance/index.md"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            pipeline = root / "pipeline"
+            skills = root / "skills"
             hermes = root / "hermes"
-            plan = pipeline / "writing/plan/references"
+            plan = skills / entry_at("plan-writing", "references")
             acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
             plan.mkdir(parents=True)
             (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", pipeline), mock.patch.object(
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
                 VALIDATOR, "HERMES_ROOT", hermes
             ):
                 for case in ("no directory", "no index"):
@@ -415,14 +491,14 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
     def test_engineering_uses_call_time_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            plan = root / "engineering/plan/references"
-            qa = root / "engineering/qa/references"
+            plan = root / entry_at("plan-engineering", "references")
+            qa = root / entry_at("qa-engineering", "references")
             plan.mkdir(parents=True)
             qa.mkdir(parents=True)
             (plan / "synthetic.md").write_text("# Client guide\n")
             (plan.parent / "SKILL.md").write_text("# Entry\n")
             (qa / "inspection.md").write_text("| Archetype | Acceptance |\n| synthetic | works |\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", root):
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", root):
                 errors = []
                 VALIDATOR.validate_engineering_alignment(errors)
                 self.assertEqual([], errors)
@@ -432,22 +508,37 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                 self.assertTrue(any("row has no plan leaf: orphan" in e for e in errors), errors)
 
     def test_entry_helper_explicit_and_call_time_roots(self) -> None:
-        with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", Path("candidate")):
-            self.assertEqual(Path("candidate/engineering/qa"),
+        with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", Path("candidate")):
+            self.assertEqual(Path("candidate") / entry_at("qa-engineering"),
                              VALIDATOR.assistant_entry_dir("quality-assurance", "engineering"))
-            self.assertEqual(Path("explicit/creative/plan"),
-                             VALIDATOR.assistant_entry_dir("plan", "creative", pipeline=Path("explicit")))
+            self.assertEqual(Path("explicit") / entry_at("plan-creative"),
+                             VALIDATOR.assistant_entry_dir("plan", "creative", skills=Path("explicit")))
+            self.assertEqual(Path("candidate") / kernel_at(), VALIDATOR.assistant_kernel())
+            self.assertEqual(Path("explicit") / kernel_at(), VALIDATOR.assistant_kernel(Path("explicit")))
             with self.assertRaises(ValueError):
                 VALIDATOR.assistant_entry_dir("plan", "unknown")
+
+    def test_owned_dirs_hold_the_kernel_and_every_entry(self) -> None:
+        skills = Path("candidate")
+        owned = VALIDATOR.assistant_owned_dirs(skills)
+        self.assertEqual(sorted(set(owned)), owned)
+        self.assertIn(VALIDATOR.assistant_kernel(skills), owned)
+        for name in VALIDATOR.ASSISTANT_ENTRIES:
+            with self.subTest(name=name):
+                holders = [d for d in owned if VALIDATOR.assistant_entry_path(name, skills).is_relative_to(d)]
+                self.assertEqual(1, len(holders), holders)
+        with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills):
+            self.assertEqual(owned, VALIDATOR.assistant_owned_dirs())
 
 
 class AssistantCrossProfileStructureTest(unittest.TestCase):
     def test_pipeline_matches_this_checkout_s_workers_and_hands(self) -> None:
         public = SCRIPT.parents[1]
-        pipeline = public / "profiles/assistant/skills/pipeline"
-        self.assertTrue(pipeline.is_dir(), f"assistant pipeline missing: {pipeline}")
-        self.assertFalse(pipeline.is_symlink(), f"assistant pipeline must be tracked here: {pipeline}")
-        with mock.patch.object(VALIDATOR, "ASSISTANT_PIPELINE", pipeline), mock.patch.object(
+        skills = public / "profiles/assistant/skills"
+        for owned in VALIDATOR.assistant_owned_dirs(skills):
+            self.assertTrue(owned.is_dir(), f"assistant pipeline missing: {owned}")
+            self.assertFalse(owned.is_symlink(), f"assistant pipeline must be tracked here: {owned}")
+        with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
             VALIDATOR, "HERMES_ROOT", public
         ):
             errors = []
@@ -533,12 +624,14 @@ class AssistantTechnicLinkTest(unittest.TestCase):
             technic = Path(tmp).resolve() / "skills/technic"
             leaf = technic / "example"
             (leaf / "references").mkdir(parents=True)
-            entry = technic.parent / "pipeline/creative/execute/SKILL.md"
+            entry_rel_path = VALIDATOR.assistant_entry_rel("execute-creative") / "SKILL.md"
+            entry = technic.parent / entry_rel_path
             entry.parent.mkdir(parents=True)
             entry.write_text("# entry\n", encoding="utf-8")
+            entry_link = os.path.relpath(entry, leaf)
             (leaf / "references/detail.md").write_text("[back](../SKILL.md)\n", encoding="utf-8")
             (leaf / "SKILL.md").write_text(
-                "[entry](../../pipeline/creative/execute/SKILL.md) [detail](references/detail.md) "
+                f"[entry]({entry_link}) [detail](references/detail.md) "
                 "[stale](../../pipeline/execute-creative/SKILL.md) [example](/absolute/path/after.png) "
                 "[placeholder](<name>.md)\n",
                 encoding="utf-8",
@@ -560,11 +653,12 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
         root = Path(self._tmp.name).resolve()
         self.overlay = root / "private"
         self.technic = self.overlay / "hermes/profiles/assistant/skills/technic"
-        self.pipeline = self.overlay / "hermes/profiles/assistant/skills/pipeline"
-        self.pipeline.mkdir(parents=True)
+        self.skills = self.overlay / "hermes/profiles/assistant/skills"
+        self.kernel = VALIDATOR.assistant_kernel(self.skills)
+        self.kernel.mkdir(parents=True)
         self.profile = root / "public/profiles/assistant"
         (self.profile / "skills/learned").mkdir(parents=True)
-        for name, value in (("PRIVATE_OVERLAY", self.overlay), ("ASSISTANT_PIPELINE", self.pipeline)):
+        for name, value in (("PRIVATE_OVERLAY", self.overlay), ("ASSISTANT_SKILLS", self.skills)):
             patcher = mock.patch.object(VALIDATOR, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -637,7 +731,7 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
         self.assertError("unexpected private technic root")
 
     def test_symlinks_are_rejected(self) -> None:
-        (self.technic / "linked").symlink_to(self.pipeline, target_is_directory=True)
+        (self.technic / "linked").symlink_to(self.kernel, target_is_directory=True)
         self.assertError("must not contain symlinks")
 
     def test_names_match_frontmatter_names_too(self) -> None:
@@ -655,6 +749,12 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
         shutil.rmtree(self.technic)
         self.write_config([str(self.technic.parent)])
         self.assertError("also contains assistant-pipeline")
+
+    def test_listing_an_ancestor_of_an_entry_fails(self) -> None:
+        entry_dir = VALIDATOR.assistant_entry_path("plan-creative", self.skills)
+        entry_dir.mkdir(parents=True)
+        self.write_config([str(self.technic), str(entry_dir.parent)])
+        self.assertError(f"also contains assistant entry plan-creative: {entry_dir.parent}")
 
 
 class AssistantDmTopicsTest(unittest.TestCase):

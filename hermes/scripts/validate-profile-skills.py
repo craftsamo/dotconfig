@@ -6,19 +6,23 @@
 """Validate Hermes skill topology, metadata, routing, and Git ownership.
 
 The assistant profile owns a kernel and the selectable entry skills listed
-in `ASSISTANT_ENTRIES`, under profiles/assistant/skills/pipeline/. Each entry
-owns its references; the kernel holds Chat mode and what the other modes
-share, and only shared lookups remain beside it. The `default-pipeline`
-skill in the shared skills/ dir is a thin CLI adapter over that tree. This
-validator checks the tree topology, entry reference routing completeness,
-worker pipeline/technic topology, plugin enablement, and Git ownership
-boundaries.
+in `ASSISTANT_ENTRIES`, under its skills directory (`ASSISTANT_SKILLS`, the
+one root). The kernel sits at `ASSISTANT_KERNEL_DIR` and each entry at its
+`ASSISTANT_ENTRY_DIRS` row, both relative to that root; the directories that
+hold them (`assistant_owned_dirs`) are what the structure, link and Git
+checks walk. Each entry owns its references; the kernel holds Chat mode and
+what the other modes share, and only shared lookups remain beside it. The
+`default-pipeline` skill in the shared skills/ dir is a thin CLI adapter
+over that tree. This validator checks the tree topology, entry reference
+routing completeness, worker pipeline/technic topology, plugin enablement,
+and Git ownership boundaries.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -35,9 +39,11 @@ REPO_ROOT = HERMES_ROOT.parent
 # Where Hermes runs: real directories holding links into this tree, and the
 # skills it writes itself (learned/) beside them — never inside the repository.
 HERMES_HOME_ROOT = Path.home() / ".hermes"
-ASSISTANT_PIPELINE = (
-    HERMES_ROOT / "profiles" / "assistant" / "skills" / "pipeline"
-)
+# The Assistant's skills directory: the root its kernel, entries and technics
+# are located from, and the one global tests patch.
+ASSISTANT_SKILLS = HERMES_ROOT / "profiles" / "assistant" / "skills"
+# Where the kernel lives under ASSISTANT_SKILLS.
+ASSISTANT_KERNEL_DIR = "pipeline"
 WORKER_PROFILES = (
     "researcher",
     "searcher",
@@ -76,23 +82,20 @@ ASSISTANT_ENTRIES = {
     "plan-writing": ("plan", "writing"),
     "execute-writing": ("execute", "writing"),
 }
-# Where each entry lives under the entry root: the one place an entry's
+# Where each entry lives under ASSISTANT_SKILLS: the one place an entry's
 # location is written.
 ASSISTANT_ENTRY_DIRS: dict[str, str] = {
-    "plan-creative": "creative/plan",
-    "execute-creative": "creative/execute",
-    "plan-engineering": "engineering/plan",
-    "execute-engineering": "engineering/execute",
-    "qa-engineering": "engineering/qa",
-    "plan-marketing": "marketing/plan",
-    "execute-marketing": "marketing/execute",
-    "plan-research": "research/plan",
-    "execute-research": "research/execute",
-    "plan-writing": "writing/plan",
-    "execute-writing": "writing/execute",
-}
-EXPECTED_CAPABILITIES = {
-    capability for _, capability in ASSISTANT_ENTRIES.values()
+    "plan-creative": "pipeline/creative/plan",
+    "execute-creative": "pipeline/creative/execute",
+    "plan-engineering": "pipeline/engineering/plan",
+    "execute-engineering": "pipeline/engineering/execute",
+    "qa-engineering": "pipeline/engineering/qa",
+    "plan-marketing": "pipeline/marketing/plan",
+    "execute-marketing": "pipeline/marketing/execute",
+    "plan-research": "pipeline/research/plan",
+    "execute-research": "pipeline/research/execute",
+    "plan-writing": "pipeline/writing/plan",
+    "execute-writing": "pipeline/writing/execute",
 }
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
 REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
@@ -167,18 +170,58 @@ def capability_names(path: Path) -> set[str]:
 # ── Assistant pipeline tree ─────────────────────────────────────────────
 
 
-def rel_pipeline(path: Path) -> str:
-    return path.relative_to(ASSISTANT_PIPELINE).as_posix()
+def rel_skills(path: Path) -> str:
+    return path.relative_to(ASSISTANT_SKILLS).as_posix()
+
+
+def assistant_kernel(skills: Path | None = None) -> Path:
+    """The kernel's directory against the current root, never an import-time path."""
+    return (ASSISTANT_SKILLS if skills is None else skills) / ASSISTANT_KERNEL_DIR
 
 
 def assistant_entry_rel(name: str) -> Path:
-    """Where an entry lives under the entry root, from ``ASSISTANT_ENTRY_DIRS``."""
+    """Where an entry lives under ``ASSISTANT_SKILLS``, from ``ASSISTANT_ENTRY_DIRS``."""
     return Path(ASSISTANT_ENTRY_DIRS[name])
 
 
-def assistant_entry_path(name: str, root: Path | None = None) -> Path:
+def assistant_entry_path(name: str, skills: Path | None = None) -> Path:
     """An entry's directory against the current root, never an import-time path."""
-    return (ASSISTANT_PIPELINE if root is None else root) / assistant_entry_rel(name)
+    return (ASSISTANT_SKILLS if skills is None else skills) / assistant_entry_rel(name)
+
+
+def assistant_owned_dirs(skills: Path | None = None) -> list[Path]:
+    """The kernel's directory and the first directory of every entry's path."""
+    skills = ASSISTANT_SKILLS if skills is None else skills
+    owned = {assistant_kernel(skills)}
+    owned.update(skills / assistant_entry_rel(name).parts[0] for name in ASSISTANT_ENTRIES)
+    return sorted(owned)
+
+
+def assistant_kernel_fallback(name: str) -> str:
+    """The canonical read_file fallback to the kernel's SKILL.md, from entry ``name``."""
+    kernel_skill = os.path.relpath(Path(ASSISTANT_KERNEL_DIR) / "SKILL.md", assistant_entry_rel(name))
+    return f"${{HERMES_SKILL_DIR}}/{Path(kernel_skill).as_posix()}"
+
+
+def assistant_allowed_skill_roots() -> set[tuple[str, ...]]:
+    """The SKILL.md paths (relative to ``ASSISTANT_SKILLS``) the kernel and entries own."""
+    return {(ASSISTANT_KERNEL_DIR, "SKILL.md")} | {
+        (*assistant_entry_rel(name).parts, "SKILL.md") for name in ASSISTANT_ENTRIES
+    }
+
+
+def assistant_structure_children() -> dict[Path, set[str]]:
+    """Directories that hold only entries and the directories leading to them.
+
+    Maps each such directory (relative to ``ASSISTANT_SKILLS``) to the names it
+    may hold: the entry directories and the directories leading to one entry
+    or more. The kernel's directory is always listed.
+    """
+    entries = {assistant_entry_rel(name) for name in ASSISTANT_ENTRIES}
+    groups = {parent for entry in entries for parent in entry.parents if parent != Path(".")} - entries
+    members = entries | groups
+    holders = sorted({Path(ASSISTANT_KERNEL_DIR), *groups})
+    return {holder: {member.name for member in members if member.parent == holder} for holder in holders}
 
 
 def assistant_entry_modes(capability: str) -> tuple[str, ...]:
@@ -187,12 +230,12 @@ def assistant_entry_modes(capability: str) -> tuple[str, ...]:
     return tuple(mode for mode in EXPECTED_MODES if mode in present)
 
 
-def assistant_entry_dir(mode: str, capability: str, pipeline: Path | None = None) -> Path:
+def assistant_entry_dir(mode: str, capability: str, skills: Path | None = None) -> Path:
     """Resolve an entry against the current root, never an import-time path."""
     name = f"{ASSISTANT_ENTRY_PREFIXES.get(mode)}-{capability}"
     if name not in ASSISTANT_ENTRIES:
         raise ValueError(f"unknown assistant entry: {mode}/{capability}")
-    return assistant_entry_path(name, pipeline)
+    return assistant_entry_path(name, skills)
 
 
 def validate_assistant_pipeline(errors: list[str]) -> int:
@@ -200,14 +243,21 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
 
     Returns the markdown reference file count.
     """
+    owned = assistant_owned_dirs()
     # Hermes follows nested links but pathlib's recursive validation does
     # not, so reject them first.
-    links = [path for path in ASSISTANT_PIPELINE.rglob("*") if path.is_symlink()]
+    links = {
+        path
+        for directory in owned
+        for path in (directory, *directory.rglob("*"))
+        if path.is_symlink()
+    }
     if links:
         for path in sorted(links):
-            errors.append(f"assistant pipeline must not contain symlinks: {rel_pipeline(path)}")
+            errors.append(f"assistant pipeline must not contain symlinks: {rel_skills(path)}")
         return 0
-    skill = ASSISTANT_PIPELINE / "SKILL.md"
+    kernel = assistant_kernel()
+    skill = kernel / "SKILL.md"
     if not skill.is_file():
         errors.append(f"missing assistant pipeline skill: {skill}")
         return 0
@@ -221,26 +271,25 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         if f"references/{rel}" not in kernel_text:
             errors.append(f"assistant kernel does not route reference: references/{rel}")
 
-    allowed = {("SKILL.md",)} | {
-        (*assistant_entry_rel(name).parts, "SKILL.md") for name in ASSISTANT_ENTRIES
-    }
-    for child in sorted(ASSISTANT_PIPELINE.iterdir()):
-        if child.name.startswith("."):
+    allowed = assistant_allowed_skill_roots()
+    for holder, members in assistant_structure_children().items():
+        directory = ASSISTANT_SKILLS / holder
+        if not directory.is_dir():
             continue
-        if child.name == "tests" and child.is_dir():
-            continue
-        if child.name not in {"SKILL.md", "references", *EXPECTED_CAPABILITIES}:
-            errors.append(f"unexpected assistant pipeline child: {child.name}")
-        elif child.name in EXPECTED_CAPABILITIES:
-            # A domain directory only groups its mode entries; nothing else lives there.
-            mode_dirs = {ASSISTANT_ENTRY_PREFIXES[mode] for mode in assistant_entry_modes(child.name)}
-            for grandchild in sorted(child.iterdir()):
-                if grandchild.name.startswith("."):
+        # A directory leading to entries only groups them; nothing else lives there.
+        for child in sorted(directory.iterdir()):
+            if child.name.startswith("."):
+                continue
+            if directory == kernel:
+                if child.name == "tests" and child.is_dir():
                     continue
-                if grandchild.name not in mode_dirs:
-                    errors.append(f"unexpected assistant pipeline child: {rel_pipeline(grandchild)}")
+                if child.name in {"SKILL.md", "references"}:
+                    continue
+            if child.name in members and child.is_dir():
+                continue
+            errors.append(f"unexpected assistant pipeline child: {rel_skills(child)}")
 
-    references = ASSISTANT_PIPELINE / "references"
+    references = kernel / "references"
     required_dirs = {
         parent.as_posix()
         for rel in REQUIRED_KERNEL_REFERENCES
@@ -260,10 +309,10 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             errors.append(f"unexpected shared reference: references/{rel}")
 
     for name, (mode, capability) in sorted(ASSISTANT_ENTRIES.items()):
-        entry = ASSISTANT_PIPELINE / assistant_entry_rel(name)
+        entry = assistant_entry_path(name)
         entry_skill = entry / "SKILL.md"
         if not entry_skill.is_file():
-            errors.append(f"missing assistant entry skill: {rel_pipeline(entry_skill)}")
+            errors.append(f"missing assistant entry skill: {rel_skills(entry_skill)}")
             continue
         validate_skill(entry_skill, name, errors, expected_category="pipeline")
         data = frontmatter(entry_skill)
@@ -298,15 +347,14 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         ):
             if not re.search(pattern, block, re.I):
                 errors.append(f"assistant entry ReadBeforeWork missing {label}: {name}")
-        up = "../" * len(assistant_entry_rel(name).parts)
-        canonical = f"${{HERMES_SKILL_DIR}}/{up}SKILL.md"
+        canonical = assistant_kernel_fallback(name)
         if canonical not in block:
             errors.append(f"assistant entry missing canonical fallback {canonical}: {name}")
         for child in sorted(entry.iterdir()):
             if child.name.startswith("."):
                 continue
             if child.name not in {"SKILL.md", "references"}:
-                errors.append(f"unexpected assistant entry child: {rel_pipeline(child)}")
+                errors.append(f"unexpected assistant entry child: {rel_skills(child)}")
         own_refs = entry / "references"
         if own_refs.is_dir():
             for leaf in sorted(own_refs.iterdir()):
@@ -316,26 +364,27 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
                 if route not in text:
                     errors.append(f"entry SKILL.md does not route {route}: {name}")
                 if leaf.is_dir():
-                    errors.append(f"no nesting below entry references: {rel_pipeline(leaf)}")
+                    errors.append(f"no nesting below entry references: {rel_skills(leaf)}")
                 elif leaf.suffix != ".md":
-                    errors.append(f"non-markdown reference: {rel_pipeline(leaf)}")
+                    errors.append(f"non-markdown reference: {rel_skills(leaf)}")
                 elif leaf.name == "index.md":
                     errors.append(f"entry index must be promoted to SKILL.md: {name}")
 
     # Scan every document, including unexpected/nested directories, so an
     # invalid shelf cannot hide an escaping Markdown link.
     files = 0
-    for doc in sorted(ASSISTANT_PIPELINE.rglob("*.md")):
+    resolved_owned = [directory.resolve() for directory in owned]
+    for doc in sorted({doc for directory in owned for doc in directory.rglob("*.md")}):
         files += doc.name != "SKILL.md"
-        if doc.name == "SKILL.md" and doc.relative_to(ASSISTANT_PIPELINE).parts not in allowed:
-            errors.append(f"unexpected skill root: {rel_pipeline(doc)}")
+        if doc.name == "SKILL.md" and doc.relative_to(ASSISTANT_SKILLS).parts not in allowed:
+            errors.append(f"unexpected skill root: {rel_skills(doc)}")
         if RETIRED_MODE_INDEX.search(doc.read_text(encoding="utf-8")):
-            errors.append(f"retired mode index named: {rel_pipeline(doc)}")
+            errors.append(f"retired mode index named: {rel_skills(doc)}")
         for link, target in markdown_links(doc):
-            if not target.is_relative_to(ASSISTANT_PIPELINE.resolve()):
-                errors.append(f"assistant reference link escapes the pipeline: {link} in {rel_pipeline(doc)}")
+            if not any(target.is_relative_to(directory) for directory in resolved_owned):
+                errors.append(f"assistant reference link escapes the pipeline: {link} in {rel_skills(doc)}")
             elif not target.is_file():
-                errors.append(f"assistant reference link is broken: {link} in {rel_pipeline(doc)}")
+                errors.append(f"assistant reference link is broken: {link} in {rel_skills(doc)}")
 
     for capability, (mode, required) in REQUIRED_QA_CONTRACTS.items():
         directory = assistant_entry_dir(mode, capability) / "references"
@@ -344,7 +393,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         )
         for name in sorted(required - present):
             errors.append(
-                f"QA contract file missing: {rel_pipeline(directory / name)}"
+                f"QA contract file missing: {rel_skills(directory / name)}"
             )
 
     return files
@@ -384,19 +433,16 @@ def tracked_learned_files() -> list[str]:
 
 
 def untracked_managed_files() -> list[str]:
+    patterns = [
+        "hermes/skills/pipeline/**",
+        "hermes/profiles/*/skills/pipeline/**",
+        "hermes/profiles/*/skills/technic/**",
+        "hermes/plugins/**/skills/**",
+        "hermes/plugins/guards/skill-topology/**",
+    ]
+    patterns += (f"{relative(directory)}/**" for directory in assistant_owned_dirs())
     result = subprocess.run(
-        [
-            "git",
-            "ls-files",
-            "--others",
-            "--exclude-standard",
-            "--",
-            "hermes/skills/pipeline/**",
-            "hermes/profiles/*/skills/pipeline/**",
-            "hermes/profiles/*/skills/technic/**",
-            "hermes/plugins/**/skills/**",
-            "hermes/plugins/guards/skill-topology/**",
-        ],
+        ["git", "ls-files", "--others", "--exclude-standard", "--", *dict.fromkeys(patterns)],
         cwd=REPO_ROOT,
         check=True,
         capture_output=True,
@@ -1469,7 +1515,7 @@ def validate_hands_routing(
     reference (execute-creative's references/<subject>.md) and every
     installed leaf is named in it, so no leaf is unreachable from the
     commissioning side; a reference for a subject no hands serves is an
-    orphan. Paths are derived from the current ASSISTANT_PIPELINE global at
+    orphan. Paths are derived from the current ASSISTANT_SKILLS global at
     call time so tests can patch it."""
     refs = assistant_entry_dir("execute", "creative") / "references"
     subjects: dict[str, str] = {}
@@ -1711,7 +1757,7 @@ def validate_creator_references(pipeline_dir: Path, errors: list[str]) -> None:
 # The plain-language guides in plan-creative's references/ carry no
 # parity with the hands: a guide's name need not equal a hands subject, and an
 # absent guide does not mean a capability is unavailable. Paths are derived
-# from the current ASSISTANT_PIPELINE global at call time so tests can patch it.
+# from the current ASSISTANT_SKILLS global at call time so tests can patch it.
 
 # Headings every plain-language creative guide must carry verbatim;
 # reference-research.md is a cross-family reference, not a guide itself.
@@ -1749,7 +1795,7 @@ def validate_creative_new_guides(plan_dir: Path, errors: list[str]) -> None:
             if not re.search(rf"^{re.escape(heading)}\s*$", text, re.MULTILINE):
                 errors.append(
                     f"creative guide missing heading {heading!r}: "
-                    f"{rel_pipeline(path)}"
+                    f"{rel_skills(path)}"
                 )
 
 
@@ -1776,16 +1822,17 @@ def creative_doc_references(doc: Path) -> list[tuple[str, Path]]:
     return refs
 
 
-def validate_creative_references(pipeline_dir: Path, errors: list[str]) -> None:
+def validate_creative_references(skills_dir: Path, errors: list[str]) -> None:
     """Local document references across the creative entries, confined
-    to the pipeline root and never pointing at a retired shelf."""
-    root = pipeline_dir.resolve()
+    to the directories the kernel and entries own and never pointing at a
+    retired shelf."""
+    roots = [directory.resolve() for directory in assistant_owned_dirs(skills_dir)]
     for mode in assistant_entry_modes("creative"):
-        tree = assistant_entry_dir(mode, "creative", pipeline_dir)
+        tree = assistant_entry_dir(mode, "creative", skills_dir)
         if not tree.is_dir():
             continue
         for doc in sorted(tree.rglob("*.md")):
-            rel_doc = doc.relative_to(pipeline_dir).as_posix()
+            rel_doc = doc.relative_to(skills_dir).as_posix()
             for link, target in creative_doc_references(doc):
                 if any(seg in Path(link.split("#", 1)[0]).parts
                        for seg in CREATIVE_RETIRED_REFERENCE_SEGMENTS):
@@ -1794,9 +1841,7 @@ def validate_creative_references(pipeline_dir: Path, errors: list[str]) -> None:
                         f"{link!r}: {rel_doc}"
                     )
                     continue
-                try:
-                    target.relative_to(root)
-                except ValueError:
+                if not any(target.is_relative_to(root) for root in roots):
                     errors.append(
                         f"creative reference escapes the pipeline: "
                         f"{link} in {rel_doc}"
@@ -1812,7 +1857,7 @@ def validate_creative_alignment(errors: list[str]) -> None:
     plan_dir = assistant_entry_dir("plan", "creative") / "references"
     if plan_dir.is_dir():
         validate_creative_new_guides(plan_dir, errors)
-    validate_creative_references(ASSISTANT_PIPELINE, errors)
+    validate_creative_references(ASSISTANT_SKILLS, errors)
 
 
 # ── Engineering plan-QA alignment ───────────────────────────────────────
@@ -1899,7 +1944,7 @@ def validate_research_alignment(errors: list[str]) -> None:
     if not plan_dir.is_dir():
         return  # a missing entry is reported by the tree validator
     if not contract_dir.is_dir():
-        errors.append(f"research QA contracts missing: {rel_pipeline(contract_dir)}")
+        errors.append(f"research QA contracts missing: {rel_skills(contract_dir)}")
         return
 
     contracts = {
@@ -1976,7 +2021,7 @@ def validate_assistant_technic_links(technic_dir: Path, errors: list[str]) -> No
 
 def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
     profile_root = HERMES_ROOT / "profiles" / "assistant"
-    skills = profile_root / "skills"
+    skills = ASSISTANT_SKILLS
     technic_dir = skills / "technic"
     learned_dir = learned_root("assistant")
 
@@ -1998,8 +2043,7 @@ def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
         validate_assistant_technic_links(technic_dir, errors)
     learned, learned_roots = validate_learned_skills(learned_dir, errors)
 
-    allowed: set[tuple[str, ...]] = {("pipeline", "SKILL.md")}
-    allowed.update(("pipeline", *assistant_entry_rel(name).parts, "SKILL.md") for name in ASSISTANT_ENTRIES)
+    allowed = assistant_allowed_skill_roots()
     allowed.update(("technic", name, "SKILL.md") for name in technics)
     allowed.update(learned_roots)
     validate_allowed_skill_roots(skills, allowed, errors)
@@ -2010,7 +2054,7 @@ def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
     )
     validate_assistant_dm_topics(config, errors)
 
-    validate_git_boundary([ASSISTANT_PIPELINE, technic_dir], learned_dir, errors)
+    validate_git_boundary([*assistant_owned_dirs(), technic_dir], learned_dir, errors)
     if config.is_file():
         validate_plugin_enabled("assistant", config, errors)
         validate_assistant_messaging_config(config, errors)
@@ -2078,13 +2122,24 @@ def validate_assistant_private_technics(
     ``skills/`` beside ``config``. Returns the leaf count.
     """
     external = _configured_external_dirs(config)
-    # Listing an ancestor would index assistant-pipeline a second time.
-    pipeline = ASSISTANT_PIPELINE.resolve() if ASSISTANT_PIPELINE.exists() else None
+    # Listing an ancestor would index the kernel and the entries a second time.
+    kernel = assistant_kernel()
+    kernel_resolved = kernel.resolve() if kernel.exists() else None
+    entry_resolved = {
+        name: path.resolve()
+        for name in ASSISTANT_ENTRIES
+        if (path := assistant_entry_path(name)).exists()
+    }
     for directory in external:
-        if pipeline is not None and pipeline.is_relative_to(directory):
+        if kernel_resolved is not None and kernel_resolved.is_relative_to(directory):
             errors.append(
                 f"external_dirs entry also contains assistant-pipeline: {directory}"
             )
+        for name, resolved_entry in entry_resolved.items():
+            if resolved_entry.is_relative_to(directory):
+                errors.append(
+                    f"external_dirs entry also contains assistant entry {name}: {directory}"
+                )
     resolved = technic_dir.resolve() if technic_dir.exists() else None
     listed = resolved is not None and resolved in external
     if not technic_dir.exists():
@@ -2129,8 +2184,9 @@ def validate_assistant_private_technics(
     for source in sources:
         for name, path in _skill_dir_names(source).items():
             others.setdefault(name, path)
-    for name in ("assistant-pipeline", *ASSISTANT_ENTRIES):
-        others.setdefault(name, ASSISTANT_PIPELINE)
+    others.setdefault("assistant-pipeline", kernel)
+    for name in ASSISTANT_ENTRIES:
+        others.setdefault(name, assistant_entry_path(name))
     for name, path in sorted(leaves.items()):
         if name in others:
             errors.append(

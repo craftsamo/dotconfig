@@ -6,7 +6,7 @@ import unittest
 import hermes_yaml as yaml
 
 from _entries import (
-    ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, entry, entry_docs, kernel_docs,
+    ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, entry, entry_docs, kernel_docs, owned_dirs,
 )
 from _pair import private_config
 
@@ -28,8 +28,9 @@ class AssistantEntryRoutingTest(unittest.TestCase):
 
     def test_every_entry_has_actual_discovery_metadata(self):
         self.assertEqual({p.parent.relative_to(ENTRY_ROOT).as_posix()
-                          for p in ENTRY_ROOT.rglob("SKILL.md")
-                          if p != KERNEL / "SKILL.md" and p.relative_to(KERNEL).parts[0] != "tests"},
+                          for directory in owned_dirs()
+                          for p in directory.rglob("SKILL.md")
+                          if p != KERNEL / "SKILL.md" and not p.is_relative_to(KERNEL / "tests")},
                          set(ENTRY_DIRS.values()))
         prefixes = set()
         for name, (mode, capability) in ENTRIES.items():

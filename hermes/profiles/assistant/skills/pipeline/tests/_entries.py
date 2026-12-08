@@ -24,27 +24,32 @@ ENTRIES = {
 KERNEL = Path(__file__).resolve().parents[1]
 SKILLS = KERNEL.parent
 # The directory ENTRY_DIRS is relative to.
-ENTRY_ROOT = KERNEL
+ENTRY_ROOT = SKILLS
 # Where each entry lives under ENTRY_ROOT: the one place this suite writes an
 # entry's location (the validator keeps the same table; a test holds them equal).
 ENTRY_DIRS = {
-    "plan-creative": "creative/plan",
-    "execute-creative": "creative/execute",
-    "plan-engineering": "engineering/plan",
-    "execute-engineering": "engineering/execute",
-    "qa-engineering": "engineering/qa",
-    "plan-marketing": "marketing/plan",
-    "execute-marketing": "marketing/execute",
-    "plan-research": "research/plan",
-    "execute-research": "research/execute",
-    "plan-writing": "writing/plan",
-    "execute-writing": "writing/execute",
+    "plan-creative": "pipeline/creative/plan",
+    "execute-creative": "pipeline/creative/execute",
+    "plan-engineering": "pipeline/engineering/plan",
+    "execute-engineering": "pipeline/engineering/execute",
+    "qa-engineering": "pipeline/engineering/qa",
+    "plan-marketing": "pipeline/marketing/plan",
+    "execute-marketing": "pipeline/marketing/execute",
+    "plan-research": "pipeline/research/plan",
+    "execute-research": "pipeline/research/execute",
+    "plan-writing": "pipeline/writing/plan",
+    "execute-writing": "pipeline/writing/execute",
 }
 
 
 def entry(name):
     """The entry's directory."""
     return ENTRY_ROOT / ENTRY_DIRS[name]
+
+
+def owned_dirs():
+    """The kernel's directory and the first directory of every entry's path."""
+    return sorted({KERNEL, *(ENTRY_ROOT / Path(rel).parts[0] for rel in ENTRY_DIRS.values())})
 
 
 def kernel_docs():

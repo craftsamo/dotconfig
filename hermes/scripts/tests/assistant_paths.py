@@ -1,7 +1,8 @@
-"""Where the Assistant's entry skills live, for tests.
+"""Where the Assistant's kernel and entry skills live, for tests.
 
-Tests reach an Assistant entry only through this module, so a move of the
-entries changes the validator's ``ASSISTANT_ENTRY_DIRS`` table, not the tests.
+Tests reach the kernel and an Assistant entry only through this module, so a
+move of them changes the validator's ``ASSISTANT_KERNEL_DIR`` and
+``ASSISTANT_ENTRY_DIRS``, not the tests.
 """
 
 from __future__ import annotations
@@ -15,10 +16,16 @@ assert VALIDATOR_SPEC and VALIDATOR_SPEC.loader
 VALIDATOR = importlib.util.module_from_spec(VALIDATOR_SPEC)
 VALIDATOR_SPEC.loader.exec_module(VALIDATOR)
 
-KERNEL: Path = VALIDATOR.ASSISTANT_PIPELINE
+SKILLS: Path = VALIDATOR.ASSISTANT_SKILLS
+KERNEL: Path = VALIDATOR.assistant_kernel()
 ENTRY_NAMES: tuple[str, ...] = tuple(sorted(VALIDATOR.ASSISTANT_ENTRIES))
 
 
 def entry(name: str) -> Path:
     """The directory of the Assistant entry skill ``name``."""
     return VALIDATOR.assistant_entry_path(name)
+
+
+def owned_dirs() -> list[Path]:
+    """The directories that hold the kernel and the entries."""
+    return VALIDATOR.assistant_owned_dirs()

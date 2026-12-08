@@ -48,9 +48,18 @@ COUNT = len(EXPECTED)
 
 
 def entry_dir(name):
+    """An entry's directory relative to the Assistant's skills directory."""
     from assistant_paths import VALIDATOR  # only the child calls this, after it imported the module
 
     return VALIDATOR.assistant_entry_rel(name).as_posix()
+
+
+def kernel_dir():
+    """The kernel's directory relative to the Assistant's skills directory."""
+    from assistant_paths import VALIDATOR  # only the child calls this, after it imported the module
+
+    return VALIDATOR.ASSISTANT_KERNEL_DIR
+
 
 ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = (
@@ -58,14 +67,15 @@ CASES = (
     "writer_missing_skill", "writer_missing_file", "dedup_reset",
     "proactive_prune", "index_cache", "relocation",
 )
-TREE = Path("hermes/profiles/assistant/skills/pipeline")
 
 
 @pytest.mark.parametrize("case", CASES)
 def test_assistant_entry_runtime(case):
+    from .assistant_paths import KERNEL, SKILLS, owned_dirs  # the child runs as a script: no relative import there
+
     candidate = Path(__file__).resolve().parents[3]
-    if not (candidate / TREE / "SKILL.md").is_file() or (candidate / TREE).is_symlink():
-        pytest.fail(f"this checkout must track the Assistant pipeline at {TREE}")
+    if not (KERNEL / "SKILL.md").is_file() or any(directory.is_symlink() for directory in owned_dirs()):
+        pytest.fail(f"this checkout must track the Assistant pipeline below {SKILLS}")
     # Resolve source without importing Hermes (imports can capture HOME).
     roots = [Path(p).resolve() for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
     source = next((p for p in roots if (p / "agent/skill_utils.py").is_file()), None)
@@ -91,7 +101,7 @@ def test_assistant_entry_runtime(case):
         }
         result = subprocess.run(
             [sys.executable, "-B", str(Path(__file__).resolve()), "--child",
-             case, str(sandbox), str(candidate / TREE), str(source)],
+             case, str(sandbox), str(SKILLS), str(source)],
             cwd=home, env=env, text=True, capture_output=True, timeout=120,
         )
         # Child emits only case/name/count diagnostics, never entry bodies.
@@ -111,7 +121,7 @@ def test_assistant_entry_runtime(case):
                 shutil.copyfile(sandbox / name, target)
 
 
-def _child(case, sandbox, candidate_tree, source):
+def _child(case, sandbox, candidate_skills, source):
     import logging
     import socket
     from contextlib import ExitStack
@@ -120,6 +130,9 @@ def _child(case, sandbox, candidate_tree, source):
     from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
     import assistant_paths  # load it before the sandbox is armed: entry_dir() reads its cached module
 
+    # The candidate's directories that hold the kernel and the entries, never technic/.
+    owned = [candidate_skills / directory.relative_to(assistant_paths.SKILLS)
+             for directory in assistant_paths.owned_dirs()]
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     assert Path.home().resolve() == home
@@ -150,7 +163,7 @@ def _child(case, sandbox, candidate_tree, source):
                 return
             if write:
                 raise AssertionError("Write outside isolated temporary HOME forbidden")
-            if path.is_relative_to(candidate_tree) and path.suffix == ".md":
+            if path.suffix == ".md" and any(path.is_relative_to(directory) for directory in owned):
                 return
             if path.name in {".env", "auth.json", "config.yaml", "SOUL.md"}:
                 raise AssertionError("Non-fixture configuration/credentials forbidden")
@@ -172,12 +185,13 @@ def _child(case, sandbox, candidate_tree, source):
             stack.enter_context(patch.object(socket, name, deny_network))
 
         skills = home / ".hermes/skills"
-        tree = skills / "pipeline"
-        for path in candidate_tree.rglob("*.md"):
-            assert not path.is_symlink() and path.resolve().is_relative_to(candidate_tree)
-            target = tree / path.relative_to(candidate_tree)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(path.read_bytes())
+        tree = skills / kernel_dir()
+        for directory in owned:
+            for path in directory.rglob("*.md"):
+                assert not path.is_symlink() and path.resolve().is_relative_to(candidate_skills)
+                target = skills / path.relative_to(candidate_skills)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(path.read_bytes())
         assert (tree / "SKILL.md").is_file()
         # Synthetic, not copied from either candidate's private config.
         (home / ".hermes/config.yaml").write_text(
@@ -245,7 +259,7 @@ def _child(case, sandbox, candidate_tree, source):
             assert len(set(visible.values())) == COUNT
             for name, desc in visible.items():
                 assert 0 < len(desc) <= 60
-                path = tree / ("SKILL.md" if name == "assistant-pipeline" else f"{entry_dir(name)}/SKILL.md")
+                path = tree / "SKILL.md" if name == "assistant-pipeline" else skills / entry_dir(name) / "SKILL.md"
                 fm, _ = su.parse_frontmatter(path.read_text(encoding="utf-8"))
                 assert desc == su.extract_skill_description(fm)
                 if name in ENTRIES:
@@ -271,7 +285,7 @@ def _child(case, sandbox, candidate_tree, source):
                 # Direct child loads do not auto-load dependencies. Read them explicitly,
                 # exactly as a caller following each entry's declared dependency calls.
                 for name in sorted(ENTRIES):
-                    path = tree / entry_dir(name) / "SKILL.md"
+                    path = skills / entry_dir(name) / "SKILL.md"
                     payload = json.loads(st.skill_view(name))
                     body_matches(payload, path, rendered=True)
                     assert payload["skill_dir"] == str(path.parent)
@@ -285,7 +299,9 @@ def _child(case, sandbox, candidate_tree, source):
 
             elif case == "contained_paths":
                 # Depth is not a lookup limit; the file must remain in the named skill.
-                deep = max(tree.rglob("*.md"), key=lambda p: len(p.relative_to(tree).parts))
+                entry_dirs = [skills / entry_dir(name) for name in ENTRIES]
+                deep = max((p for p in tree.rglob("*.md") if not any(p.is_relative_to(e) for e in entry_dirs)),
+                           key=lambda p: len(p.relative_to(tree).parts))
                 assert len(deep.relative_to(tree).parts) >= 3
                 relative = str(deep.relative_to(tree))
                 body_matches(json.loads(st.skill_view("assistant-pipeline", relative)), deep)
@@ -303,10 +319,17 @@ def _child(case, sandbox, candidate_tree, source):
                 # but the actual contained file_path read above must work.
                 result = json.loads(st.skill_view("assistant-pipeline", "missing/deep/doc.md"))
                 assert result.get("success") is False
+                # An entry outside the kernel's directory is not one of the kernel's files.
+                for name in sorted(ENTRIES):
+                    entry_skill = skills / entry_dir(name) / "SKILL.md"
+                    if entry_skill.is_relative_to(tree):
+                        continue
+                    result = json.loads(st.skill_view("assistant-pipeline", os.path.relpath(entry_skill, tree)))
+                    assert result.get("success") is False and "content" not in result
 
             elif case.startswith("writer_"):
                 execute = view("execute-writing")
-                body_matches(execute, tree / entry_dir("execute-writing") / "SKILL.md", rendered=True)
+                body_matches(execute, skills / entry_dir("execute-writing") / "SKILL.md", rendered=True)
                 calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)', execute["content"])
                 writer_calls = [(name, path) for name, path in calls if name == "writer-pipeline"]
                 assert writer_calls, "Execute must declare a Writer acceptance dependency"
@@ -433,7 +456,7 @@ def _child(case, sandbox, candidate_tree, source):
                     assert set(rows(index())) == EXPECTED
                     assert {s["name"] for s in find_all_skills()} == EXPECTED
                     for name in sorted(ENTRIES):
-                        target = moved_home / "skills/pipeline" / entry_dir(name) / "SKILL.md"
+                        target = moved_home / "skills" / entry_dir(name) / "SKILL.md"
                         result = view(name, task="moved-namespace-only")
                         body_matches(result, target, rendered=True)
                         assert result["skill_dir"] == str(target.parent)
