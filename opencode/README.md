@@ -339,7 +339,13 @@ model is the one the agent's own file names; a test keeps the two in step.
 - its login has no approved OAuth login (Claude Pro/Max, a ChatGPT login, the
   xAI device login);
 - Quota reports its login's window exhausted (fresh, or until the reset an
-  empty window gave). Missing or stale data is no reason to pass a login over;
+  empty window gave). Missing or stale data is no reason to pass a login over.
+  A provider listed in `spendCredits` (`openai`) stays usable while Quota 6's
+  export reports its login's paid credit balance above zero, so Codex spends
+  the credits on the same step instead of moving on. A balance that is zero,
+  missing or unreadable keeps the refusal. The balance is taken however old
+  it is: once the credits run out, Codex's limit moves the session as any
+  other;
 - its credit lane is known empty (below);
 - a limit holds its window. The package cools down only the model that hit
   a limit, but a window is shared: the Claude login (every Claude model),

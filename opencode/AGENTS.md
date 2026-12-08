@@ -396,8 +396,9 @@ override; it takes precedence over the agent's configured model. Report any
 requested override that cannot be used instead of silently substituting one.
 
 A routed specialist launches on the first usable step of its route (a step is
-skipped while its login is unapproved or its included quota is reported spent,
-a credit lane is known empty, or a limit holds its window). A session, primary
+skipped while its login is unapproved or its included quota is reported spent
+(a ChatGPT login only when Quota reports no ChatGPT credits left above zero), a
+credit lane is known empty, or a limit holds its window). A session, primary
 or specialist, that hits a limit moves to the next usable step of its route and
 retries. Missing or stale Quota data keeps a step. The fallback never buys
 credits or changes the active login. Never apply a manual LLM model override as
