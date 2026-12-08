@@ -2,7 +2,7 @@
 
 Status: in force
 Owner doc: docs/opencode-tools.md "Who does what"; the Assistant's engineering
-entries (`profiles/assistant/skills/pipeline/engineering/`)
+entries (`profiles/assistant/skills/engineering/`)
 
 ## Decision
 

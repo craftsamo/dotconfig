@@ -10,7 +10,7 @@ entries, gate or topics. Part of the Hermes design docs — index:
 For non-creative work, the assistant is the quality gate. Every specialist
 deliverable (a resident session reply) is a candidate until the assistant has
 verified the actual artifact per its domain's acceptance contract under
-`profiles/assistant/skills/pipeline/` (the domain's `qa-` entry, or its
+`profiles/assistant/skills/` (the domain's `qa-` entry, or its
 Execute entry where acceptance is part of execution) and the floor in the
 kernel's `<QualityAssurance>` section. Writing acceptance uses Writer's public
 contract ([writer.md](./writer.md) "Writer craft and independent editorial
@@ -66,16 +66,16 @@ lifecycle, grants and delivery policy, and Chat mode whole (its `<Chat>`
 section: Chat has no domains, so an entry of its own would hold only what
 the kernel shares). Its independent child skills are, for engineering,
 creative, writing, research and marketing, the domain's `plan-`, `execute-`
-and `qa-` entries (at `pipeline/<domain>/<mode>/`); research serves both
-Researcher and Searcher. The `qa-` entry is optional:
+and `qa-` entries (at `<domain>/<mode>/`, beside the kernel's `pipeline/`);
+research serves both Researcher and Searcher. The `qa-` entry is optional:
 a domain keeps one where acceptance is a stage of its own, which only
 engineering does. Writing, marketing and research accept in their Execute
 entries; creative's Execute entry delivers directly and holds the explicitly
 requested inspection.
 A domain directory only groups its entries; each child's `SKILL.md` owns its
 mode/domain index. No entry
-lives below the parent's `references/`, which holds only the shared lookups
-`workspace-layout.md`, `execute/resident-sessions.md` and
+lives inside the kernel's directory, whose `references/` holds only the
+shared lookups `workspace-layout.md`, `execute/resident-sessions.md` and
 `execute/lookups.md`; what every domain shares in a mode is the kernel's
 `<Plan>`, `<Execute>` and `<QualityAssurance>` sections. No `chat/`
 directory (the validator refuses one), no aliases,

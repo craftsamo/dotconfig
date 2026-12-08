@@ -106,8 +106,9 @@ a real file: it prints `WARN … not overwriting` and skips.
 For every `hermes/profiles/<name>/`, `install.sh` wires the same pieces into
 `~/.hermes/profiles/<name>/`: `config.yaml` and `SOUL.md` as above;
 `profile.yaml`, `mcp.json` and `.no-bundled-skills` as links; `skills/` as a
-real directory holding `pipeline` and `technic` links (learned skills
-land beside them); `cron.d/` and `webhook.d/` as real directories holding one
+real directory holding one link per tracked directory (`pipeline`,
+`technic`, and the Assistant's domain directories; learned skills land beside
+them); `cron.d/` and `webhook.d/` as real directories holding one
 link per tracked job or route directory (the overlay's and the profile's own
 beside them; the installer's last steps derive `cron/jobs.json` and the root
 home's `webhook_subscriptions.json` from the whole set,
@@ -138,7 +139,8 @@ plugins/               grouped plugins: messaging/ social/ web3/ orchestration/ 
                        guards/ inspection/ and the media families (image_gen/ video_gen/
                        audio_gen/ tts/ transcription/); _shared/ dirs are code, not plugins
 profiles/<name>/       one HERMES_HOME each: config.example.yaml, profile.yaml, SOUL.example.md,
-                       skills/pipeline/, scripts/ (see docs/ops/skills.md), cron.d/<job>/
+                       skills/pipeline/ (the Assistant also skills/<domain>/), scripts/
+                       (see docs/ops/skills.md), cron.d/<job>/
                        (tracked cron jobs, see docs/ops/cron.md), webhook.d/<route>/
                        (tracked webhook routes, see docs/ops/webhook.md)
 launchd/               LaunchAgent templates and launcher scripts
