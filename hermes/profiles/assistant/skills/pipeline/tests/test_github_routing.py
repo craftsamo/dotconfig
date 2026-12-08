@@ -25,10 +25,9 @@ def flat(path: Path) -> str:
 
 class GithubRouting(unittest.TestCase):
     def test_chat_routes_github_requests_to_the_skills(self):
-        chat = flat(ROOT / "chat/SKILL.md")
-        self.assertNotIn("references/github.md", chat)
-        self.assertIn("`github-tools:pull-requests`", chat)
-        self.assertIn("**Code.** Investigating why code fails", chat)
+        kernel = flat(ROOT / "SKILL.md")
+        self.assertNotIn("references/github.md", kernel)
+        self.assertIn("**Code.** Investigating why code fails", kernel)
         accounts = flat(ACCOUNTS)
         self.assertIn('skill_view(name="github")', accounts)
         self.assertIn('skill_view(name="github-tracking")', accounts)
@@ -76,10 +75,10 @@ class GithubRouting(unittest.TestCase):
                       "`github_stack_link`", ops)
 
     def test_git_reads_keep_their_terminal_route(self):
-        chat = flat(ROOT / "chat/SKILL.md")
-        self.assertNotIn("references/git.md", chat)
+        kernel = flat(ROOT / "SKILL.md")
+        self.assertNotIn("references/git.md", kernel)
         self.assertIn("Commits, rebases and pushes on a target repository are engineering too, even when "
-                      "no file needs editing", chat)
+                      "no file needs editing", kernel)
         accounts = flat(ACCOUNTS)
         for name in ("`git fetch`", "`git pull --ff-only`", "`git clone`", "Never `gh api`",
                      "`opencode_worktree_enter`", "`opencode_worktree_leave`"):
@@ -107,8 +106,8 @@ class GithubRouting(unittest.TestCase):
         self.assertIn("never a gh write in the terminal", prompt)
         ops = flat(ROOT / "engineering/execute/references/github-ops.md")
         self.assertIn("every `github_*` request of a run is reject-only and denied by its rules", ops)
-        chat = flat(ROOT / "chat/SKILL.md")
-        self.assertIn("a branch a build run made gets its PR in Execute, from what the run reported", chat)
+        kernel = flat(ROOT / "SKILL.md")
+        self.assertIn("a branch a build run made gets its PR in Execute, from what the run reported", kernel)
 
     def test_the_private_contract_says_the_same(self):
         prompt = flat(private_config())  # skipped without the paired private checkout

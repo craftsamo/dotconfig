@@ -1,4 +1,16 @@
-# Recurring requests — cron registration
+---
+name: cron-jobs
+description: "Use when a request is recurring or deferred to a date, or a scheduled job is listed, changed or removed: which jobs you may change, a job that opens its own topic, and the scripts a job runs."
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    tags: [cron, schedule, recurring, reminder, jobs]
+    category: technic
+---
+
+# Scheduled jobs
 
 For "every morning do X", "weekly digest of Y", register a cron job
 inline with `cronjob_manage`:
@@ -11,6 +23,9 @@ inline with `cronjob_manage`:
   a note in chat memory.
 - Confirm the schedule with the user via `clarify` before registering, and
   give the job a short `name`: it becomes the job's directory.
+- A job that writes to one of the user's accounts is scheduled only as
+  `skill_view(name="account-operations")` "Writes and their cards" allows;
+  otherwise schedule the read, or a reminder for the user.
 
 ## Where a job lives
 

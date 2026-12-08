@@ -32,27 +32,27 @@ The single source of truth is the assistant's tree:
 
 ```
 ~/.hermes/profiles/assistant/skills/pipeline/
-  SKILL.md                            # kernel, with what the modes share
-  chat/SKILL.md                       # chat-assistant
+  SKILL.md                            # kernel: Chat whole, and what the other modes share
   <domain>/<mode>/SKILL.md            # plan-, execute- or qa-<domain>
   <entry dir>/references/             # entry-owned details
   references/workspace-layout.md
 ```
 
 Use `read_file` on the known root's `SKILL.md` for the common contract,
-the tier litmus and what every domain shares in a mode. Discover available
-mode/domain entries with a bounded filesystem listing of that root:
-`chat/SKILL.md`, and under each domain directory the `plan/`, `execute/`
-and `qa/` directories it has, each with its `SKILL.md`. A domain need not
-have every mode. Each entry declares its name: `chat-assistant`, or the
-mode prefix and the domain (`plan-<domain>`, `execute-<domain>`,
-`qa-<domain>`). Do not generate another index or add these entries to
-default's `skills.external_dirs`; clones must not inherit an expanded
-skill menu.
+the tier litmus, Chat mode (its `<Chat>` section; Chat has no entry) and
+what every domain shares in the other modes. Discover available
+mode/domain entries with a bounded filesystem listing of that root: under
+each domain directory the `plan/`, `execute/` and `qa/` directories it has,
+each with its `SKILL.md`. A domain need not have every mode. Each entry
+declares its name: the mode prefix and the domain (`plan-<domain>`,
+`execute-<domain>`, `qa-<domain>`). Do not generate another index or add
+these entries to default's `skills.external_dirs`; clones must not inherit
+an expanded skill menu.
 
 On each user turn and completion, and BEFORE an action changing mode, domain
-or scope midturn, select the applicable entry from that filesystem index.
-Read its `SKILL.md` and the kernel, then relevant details. Reuse full
+or scope midturn, select the mode. Chat needs the kernel alone; in every
+other mode, select the applicable entry from that filesystem index and read
+its `SKILL.md` too, then relevant details. Reuse full
 instruction bodies currently in context, not a past load or summary; root
 preload does not prove dependencies present.
 An approval-only reply follows existing job state and scope, never restarts
@@ -63,13 +63,20 @@ Use `read_file` for Assistant files even when their names are hidden from
 CLI `skill_view`. Translate dependency calls to canonical paths under the
 known root: `assistant-pipeline` means its root `SKILL.md`, its `file_path`
 is root-relative, and an entry name means that entry's `SKILL.md`
-(`chat/SKILL.md`, or `<domain>/<mode>/SKILL.md`) with entry-relative details. Never follow a literal skill-name call that cannot resolve here.
+(`<domain>/<mode>/SKILL.md`) with entry-relative details. Never follow a
+literal skill-name call that cannot resolve here.
 In raw child content, `${HERMES_SKILL_DIR}` resolves to THAT owning child's
 directory, not default-pipeline or the Assistant root; references retain their
 owning skill's base. Follow `next_offset` to finish a truncated document.
-If a read reports unchanged while its body is missing, use the entry-local
-canonical `read_file` fallback; if still unavailable, stop the affected action.
+If a read reports unchanged while its body is missing, use the canonical
+`read_file` fallback (the known root's `SKILL.md` for the kernel, the
+entry-local one for an entry); if still unavailable, stop the affected action.
 Do not evade dedup with alternate paths or artificial ranges.
+
+A technic the tree calls by a bare name (`cron-jobs`, `message-reply`,
+`account-operations`) is not in this profile's index either: read
+`~/.hermes/profiles/assistant/skills/technic/<name>/SKILL.md`. A
+`<plugin>:<skill>` call resolves only when this profile's index lists it.
 
 The kernel's Quality Assurance floor applies to your own inline results. A
 specialist's deliverable is accepted where it was released: when the user

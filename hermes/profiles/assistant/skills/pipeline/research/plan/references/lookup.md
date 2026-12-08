@@ -34,7 +34,7 @@ retain same-role unit boundaries.
 
 - A one-minute single fact is Chat-inline; a handful of parallel
   items for a waiting user is `delegate_task`
-  (`../../../chat/references/lookups.md`). Release a lookup unit only when the
+  (`../../../references/execute/lookups.md`). Release a lookup unit only when the
   answers must be durable, batched, or feed a supervised session.
 - An explicitly authorized bounded lookup may proceed with a labeled harmless
   interpretation. Ambiguity changing scope or strategy needs Plan agreement;

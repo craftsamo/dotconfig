@@ -311,10 +311,10 @@ skills.
   carries no `metadata.hermes.category` (the
   runtime files every plugin skill under `plugin`). The tool description or
   the pipeline still names `skill_view(name="<plugin>:<skill>")` where the
-  skill must be read. For the Assistant's account services the pipeline does
-  not repeat the index: `account-operations` says to load the skill the index
-  lists and the Chat entry names the pattern with a few examples
-  (`google-tools:<toolset>`), so a new tool needs no new row.
+  skill must be read. For the Assistant's account services the kernel does
+  not repeat the index, not even as a list of examples: `account-operations`
+  says to load the skill the index lists (`<plugin>:<skill>`), so a new tool
+  needs no new row.
   `test_plugin_skills.py` is the audience table; a new
   skill or a wider audience is added there on purpose.
 - **Engine runtime state lives under `HERMES_LOCAL` (`~/.hermes/local/`),

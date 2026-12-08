@@ -46,13 +46,18 @@ skills=` in its summary) and `skills list` does not show them;
   accounts and wallets live there; `technic/` keeps what has no plugin.
 - **What the Assistant adds around an account tool is one technic,
   `account-operations`**: what an answer on a card covers, where a write may
-  not run, how specialists and files meet the accounts, and the routes opened
-  on purpose beside a service's tools. The kernel requires it before the first
+  not run, how specialists and files meet the accounts, the routes opened
+  on purpose beside a service's tools, and running a project's own scripts
+  that call a service's command line. The kernel requires it before the first
   account call in any mode. It restates no plugin skill and is no table of
   which one to load: it tells the Assistant to load the skill the index lists
-  for the work, and the Chat entry names the pattern with a few examples. A
-  rule every holder of a tool needs goes into that tool's plugin skill
-  instead.
+  for the work, and the kernel keeps no list of examples beside it (an entry
+  still names a plugin skill its own step requires). A rule every holder of
+  a tool needs goes into that tool's plugin skill instead.
+- **Which home an Assistant text gets** (a technic such as `cron-jobs` or
+  `message-reply`, an entry reference, the kernel or a plugin skill) follows
+  the order in [`../profiles/assistant.md`](../profiles/assistant.md)
+  "Assistant entry routing".
 - **The Assistant's `assistant-pipeline`** (kernel, entries and the shared
   lookups beside the kernel, including the workspace layout) is tracked here like every other pipeline (only the
   private technic shelf, `config.yaml` and `SOUL.md` live in the overlay; see

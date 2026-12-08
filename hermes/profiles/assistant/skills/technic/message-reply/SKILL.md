@@ -1,3 +1,15 @@
+---
+name: message-reply
+description: "Use when the user brings a message they received (Telegram, DM, email, chat) to interpret or answer: resolve the sender in the workspace registry, scope the context, and draft copy-ready replies in the user's voice. It never sends on its own."
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    tags: [message, reply, draft, registry, people]
+    category: technic
+---
+
 # Message reply
 
 Interpret a message the user received (Telegram, DM, email, chat) and draft

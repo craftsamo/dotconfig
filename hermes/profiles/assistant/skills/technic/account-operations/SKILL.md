@@ -1,6 +1,6 @@
 ---
 name: account-operations
-description: "Use before a tool call on the user's accounts or services, in any mode: what an answer on an approval card covers, where a write may not run, the routes opened on purpose beside a service's tools, working with specialists who cannot reach the accounts, and files going out."
+description: "Use before a tool call on the user's accounts or services, or before running a project's own setup, deploy or check script, in any mode: what an answer on an approval card covers, where a write may not run, the routes opened on purpose beside a service's tools, working with specialists who cannot reach the accounts, and files going out."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -128,6 +128,24 @@ when it is not in the current context.
   uploading that whoever the user means to share it with cannot read it on
   Drive.
 
+## A project's own tooling
+
+Running a repository's setup, deploy or check script, or a step its
+`AGENTS.md` or README names (`nps setup.google`, `pnpm run deploy`,
+`make …`, `./scripts/…`): read that `AGENTS.md` and README first and
+follow their steps in their order, from the terminal in the repository
+(`workdir`, or a leading `cd <absolute path> &&`). It is the project's
+tooling, not a way around the access tools, even when it calls gcloud,
+wrangler or stripe inside; those run on the user's own CLI logins.
+Reading a script or doc that names a CLI is fine too. Never replay a
+script's steps one by one through the `google_run_*` or `cloudflare_*`
+tools instead of running it. A step that creates, changes or deletes
+cloud resources or deploys: run its dry run first when it has one and
+show what it would do, then run it for real once the user agrees;
+without one, say what it will change and run it only when the user asked
+for exactly that. Running an existing script is Chat; changing one is
+engineering. Hermes' own configuration is never such a project.
+
 ## Routes opened on purpose
 
 The kernel's rule is a service's own tools only. The routes below are the
@@ -146,7 +164,7 @@ by analogy.
 | What people are saying about a topic on X | `x_search`, a search of its own beside the X tools. Its prose is a lead: before passing a claim on, read the posts it cites with the X tools. What is trending is the X tools' trends read, not this |
 | Reading Zenn, or saving an agreed article there as an unpublished draft | the browser, only through `skill_view(name="zenn-dev")`: Zenn has no tool |
 | Reading a repository or GitHub from the terminal, or bringing a clone up to date | ordinary reads such as `git status`, `git log`, `git diff`, `gh pr view`, `gh issue list` and `gh org list`; for a clone, also `git fetch`, `git clone` and `git pull --ff-only`. Never `gh api` or a GitHub write through `gh`. A reset, or deleting an unlanded branch, is the user's to do: say what the command discards and leave it to them |
-| A project's own setup, deploy or check script that calls a service's command line | the terminal in its repository, as Chat's "A project's own tooling" says; never replay its steps through the tools |
+| A project's own setup, deploy or check script that calls a service's command line | the terminal in its repository, as "A project's own tooling" above says; never replay its steps through the tools |
 
 A new service adds a row here only for a route that goes beside its tools,
 and a line above only for a rule no plugin skill could know.

@@ -7,11 +7,12 @@
 
 The assistant profile owns a kernel and the selectable entry skills listed
 in `ASSISTANT_ENTRIES`, under profiles/assistant/skills/pipeline/. Each entry
-owns its references; the kernel states what the modes share, and only shared
-lookups remain beside it. The `default-pipeline` skill in the shared
-skills/ dir is a thin CLI adapter over that tree. This validator checks the
-tree topology, entry reference routing completeness, worker
-pipeline/technic topology, plugin enablement, and Git ownership boundaries.
+owns its references; the kernel holds Chat mode and what the other modes
+share, and only shared lookups remain beside it. The `default-pipeline`
+skill in the shared skills/ dir is a thin CLI adapter over that tree. This
+validator checks the tree topology, entry reference routing completeness,
+worker pipeline/technic topology, plugin enablement, and Git ownership
+boundaries.
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ HANDS_FIELD_TYPES = ("text", "image", "file", "path", "int")
 HANDS_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITER_VERBS = ("write", "edit", "analyze")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
-EXPECTED_MODES = ("chat", "plan", "execute", "quality-assurance")
+EXPECTED_MODES = ("plan", "execute", "quality-assurance")
 ASSISTANT_ENTRY_PREFIXES = {
     "plan": "plan", "execute": "execute", "quality-assurance": "qa"
 }
@@ -63,7 +64,6 @@ ASSISTANT_ENTRY_PREFIXES = {
 # A capability lists only the modes that have an entry of their own, so a row
 # is added or removed here on purpose.
 ASSISTANT_ENTRIES = {
-    "chat-assistant": ("chat", None),
     "plan-creative": ("plan", "creative"),
     "execute-creative": ("execute", "creative"),
     "plan-engineering": ("plan", "engineering"),
@@ -77,14 +77,12 @@ ASSISTANT_ENTRIES = {
     "execute-writing": ("execute", "writing"),
 }
 EXPECTED_CAPABILITIES = {
-    capability for _, capability in ASSISTANT_ENTRIES.values() if capability
+    capability for _, capability in ASSISTANT_ENTRIES.values()
 }
-# References the Chat entry must hold.
-REQUIRED_CHAT_REFERENCES = {"workspace-ops.md", "message-reply.md", "cron.md", "lookups.md"}
-# Shared lookups beside the kernel: the workspace rules and the resident-session mechanics.
-REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md"}
-# The kernel sections that state what every domain shares in a mode.
-KERNEL_MODE_SECTIONS = ("Plan", "Execute", "QualityAssurance")
+# Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
+REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
+# The kernel sections: it holds Chat whole and what every domain shares in the other modes.
+KERNEL_MODE_SECTIONS = ("Chat", "Plan", "Execute", "QualityAssurance")
 # The mode indexes the kernel's <Plan>, <Execute> and <QualityAssurance> sections replaced.
 RETIRED_MODE_INDEX = re.compile(r"references/(?:plan|execute|quality-assurance)/index\.md")
 # Verification contracts that must exist (migration-loss guard), per
@@ -159,11 +157,9 @@ def rel_pipeline(path: Path) -> str:
 
 
 def assistant_entry_rel(name: str) -> Path:
-    """Where an entry lives under the pipeline: ``chat/`` for the Chat entry, else
-    ``<domain>/<mode dir>/`` (``plan``, ``execute``, ``qa``)."""
+    """Where an entry lives under the pipeline: ``<domain>/<mode dir>/``
+    (``plan``, ``execute``, ``qa``)."""
     mode, capability = ASSISTANT_ENTRIES[name]
-    if capability is None:
-        return Path("chat")
     return Path(capability) / ASSISTANT_ENTRY_PREFIXES[mode]
 
 
@@ -173,14 +169,9 @@ def assistant_entry_modes(capability: str) -> tuple[str, ...]:
     return tuple(mode for mode in EXPECTED_MODES if mode in present)
 
 
-def assistant_entry_dir(
-    mode: str, capability: str | None = None, pipeline: Path | None = None
-) -> Path:
+def assistant_entry_dir(mode: str, capability: str, pipeline: Path | None = None) -> Path:
     """Resolve an entry against the current root, never an import-time path."""
-    name = (
-        "chat-assistant" if mode == "chat" and capability is None
-        else f"{ASSISTANT_ENTRY_PREFIXES.get(mode)}-{capability}"
-    )
+    name = f"{ASSISTANT_ENTRY_PREFIXES.get(mode)}-{capability}"
     if name not in ASSISTANT_ENTRIES:
         raise ValueError(f"unknown assistant entry: {mode}/{capability}")
     return (ASSISTANT_PIPELINE if pipeline is None else pipeline) / assistant_entry_rel(name)
@@ -220,7 +211,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             continue
         if child.name == "tests" and child.is_dir():
             continue
-        if child.name not in {"SKILL.md", "references", "chat", *EXPECTED_CAPABILITIES}:
+        if child.name not in {"SKILL.md", "references", *EXPECTED_CAPABILITIES}:
             errors.append(f"unexpected assistant pipeline child: {child.name}")
         elif child.name in EXPECTED_CAPABILITIES:
             # A domain directory only groups its mode entries; nothing else lives there.
@@ -263,7 +254,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             errors.append(f"assistant entry version must be a nonempty string: {name}")
         description = data.get("description", "")
         phase = "quality assurance" if mode == "quality-assurance" else mode
-        prefix = phase if capability is None else f"{phase} {capability}"
+        prefix = f"{phase} {capability}"
         prefix_pattern = re.escape(prefix).replace(r"\ ", r"[\s:-]+")
         if mode == "quality-assurance":
             prefix_pattern = rf"(?:quality[\s-]+assurance|qa)[\s:-]+{capability}"
@@ -299,16 +290,10 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             if child.name not in {"SKILL.md", "references"}:
                 errors.append(f"unexpected assistant entry child: {rel_pipeline(child)}")
         own_refs = entry / "references"
-        if mode == "chat":
-            for filename in sorted(REQUIRED_CHAT_REFERENCES):
-                if not (own_refs / filename).is_file():
-                    errors.append(f"missing chat reference: {name}/references/{filename}")
         if own_refs.is_dir():
             for leaf in sorted(own_refs.iterdir()):
                 if leaf.name.startswith("."):
                     continue
-                if mode == "chat" and leaf.name not in REQUIRED_CHAT_REFERENCES:
-                    errors.append(f"unexpected chat reference: {rel_pipeline(leaf)}")
                 route = f"references/{leaf.name}" + ("/index.md" if leaf.is_dir() else "")
                 if route not in text:
                     errors.append(f"entry SKILL.md does not route {route}: {name}")
