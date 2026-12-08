@@ -17,7 +17,7 @@ export async function setupFallbackSteps(
   ctx: StepsContext,
   deps: StepsDeps = defaultDeps,
 ): Promise<() => Promise<void>> {
-  const { creditLanes } = readOptions(ctx.options)
+  const { creditLanes, spendCredits } = readOptions(ctx.options)
   const empty = new EmptyLanes()
   if (creditLanes.length > 0)
     empty.restore(deps.saved?.load() ?? {}, deps.now())
@@ -29,6 +29,7 @@ export async function setupFallbackSteps(
     usable: createUsable(ctx, {
       deps,
       creditLanes,
+      spendCredits,
       empty,
       keep,
       windows,

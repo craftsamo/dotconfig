@@ -48,6 +48,17 @@ export const row = (
   renderType: "percent",
   resetAt: RESET / 1000,
 })
+// A Quota 6 row of the ChatGPT login's paid Codex credit balance.
+export const credits = (value: string, account = "Acct") => ({
+  id: "openai.codex_credits",
+  name: "OpenAI (Plus) Codex credits",
+  account,
+  resultType: "balance",
+  acquisitionMethod: "remote_api",
+  authority: "provider_reported",
+  renderType: "value",
+  value,
+})
 export const part = (entries: unknown[], fetchedAt = NOW / 1000) => ({
   status: "ok",
   fetchedAt,
