@@ -81,24 +81,78 @@ const V3_IDS: Readonly<Record<string, readonly string[]>> = {
 // Quota 6 (v3) exports no connection ID: a row's `account` is the login's
 // label (with a plan after it in parentheses, as ChatGPT has), or nothing for
 // a login without one. The integration's only login owns every row; another
-// needs a label no other login has. Two rows for one window are two logins
-// Quota cannot tell apart, which proves nothing.
+// needs a label no other login has.
+function ownRows(rows: Row[], account: AccountProof): Row[] {
+  const label = account.label
+  if (account.sole) return rows
+  if (!label) return []
+  return rows.filter(
+    (row) =>
+      typeof row.account === "string" &&
+      (row.account === label || row.account.startsWith(`${label} (`)),
+  )
+}
+
+// The login's own window rows. Two rows for one window are two logins Quota
+// cannot tell apart, which proves nothing.
 function v3Rows(entries: unknown[], account: AccountProof): Row[] {
   const ids = V3_IDS[account.providerID] ?? []
   const windows = entries.filter(
     (row): row is Row => chatWindow(row) && ids.includes(String(row.id)),
   )
-  const label = account.label
-  const own = account.sole
-    ? windows
-    : label
-      ? windows.filter(
-          (row) =>
-            typeof row.account === "string" &&
-            (row.account === label || row.account.startsWith(`${label} (`)),
-        )
-      : []
+  const own = ownRows(windows, account)
   return new Set(own.map((row) => row.id)).size === own.length ? own : []
+}
+
+// The row of each provider's paid credit balance (Quota 6).
+const CREDIT_IDS: Readonly<Record<string, string>> = {
+  openai: "openai.codex_credits",
+}
+export const CREDIT_PROVIDERS: readonly string[] = Object.keys(CREDIT_IDS)
+
+const CREDIT_VALUE = /^(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s+credits?\b/
+
+// The login's credit balance, or undefined when Quota does not prove it.
+// No freshness check: a stale positive balance is corrected by the
+// provider's own limit error, which the limit/hold path handles.
+export function readCredits(
+  snapshot: unknown,
+  account: AccountProof | undefined,
+): number | undefined {
+  if (
+    !account ||
+    !record(snapshot) ||
+    snapshot.version !== 3 ||
+    !record(snapshot.providers)
+  )
+    return undefined
+  const provider = snapshot.providers[account.providerID]
+  const id = CREDIT_IDS[account.providerID]
+  if (
+    !id ||
+    !record(provider) ||
+    !["ok", "partial"].includes(String(provider.status)) ||
+    !Array.isArray(provider.entries)
+  )
+    return undefined
+  const rows = ownRows(
+    provider.entries.filter(
+      (row): row is Row =>
+        record(row) &&
+        row.id === id &&
+        row.resultType === "balance" &&
+        row.authority === "provider_reported",
+    ),
+    account,
+  )
+  if (rows.length !== 1) return undefined
+  const [row] = rows
+  if (finite(row.balance)) return row.balance
+  const match =
+    typeof row.value === "string" ? CREDIT_VALUE.exec(row.value) : null
+  return match
+    ? Number(`${match[1].replaceAll(",", "")}${match[2] ?? ""}`)
+    : undefined
 }
 
 // Consume Quota's public JSON (v2 from Quota 5, v3 from Quota 6), not
