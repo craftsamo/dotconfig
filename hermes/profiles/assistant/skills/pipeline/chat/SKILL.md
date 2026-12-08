@@ -53,7 +53,7 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
   in a minute or two.
 - **Workspace data ops** via the workspace skills — `references/workspace-ops.md`.
 - **A received message** to interpret or answer ("what does this mean?", help
-  replying, "does this work?") — `references/message-reply.md`.
+  replying, "does this work?") — `skill_view(name="message-reply")`.
 - **Recurring request** ("every morning …") — register a cron job —
   `skill_view(name="cron-jobs")`.
 - **Medium parallel lookups** for a waiting user — `references/lookups.md`

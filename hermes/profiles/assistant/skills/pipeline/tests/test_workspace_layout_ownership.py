@@ -51,7 +51,7 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
         call = 'skill_view(name="workspace-registry:manage")'
         refs = [LAYOUT,
                 ROOT / "chat" / "references" / "workspace-ops.md",
-                ROOT / "chat" / "references" / "message-reply.md",
+                ROOT.parent / "technic" / "message-reply" / "SKILL.md",
                 ROOT / "engineering" / "execute" / "references" / "github-ops.md"]
         for ref in refs:
             text = " ".join(ref.read_text(encoding="utf-8").split())

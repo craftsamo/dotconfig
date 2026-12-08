@@ -11,6 +11,7 @@ TECHNIC = ROOT.parent / "technic"
 # Technic name -> the pipeline documents that call it.
 CALLERS = {
     "cron-jobs": ("SKILL.md", "chat/SKILL.md"),
+    "message-reply": ("chat/SKILL.md", "writing/plan/references/message.md"),
 }
 
 
