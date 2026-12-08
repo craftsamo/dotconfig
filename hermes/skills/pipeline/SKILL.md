@@ -71,6 +71,11 @@ If a read reports unchanged while its body is missing, use the entry-local
 canonical `read_file` fallback; if still unavailable, stop the affected action.
 Do not evade dedup with alternate paths or artificial ranges.
 
+A technic the tree calls by a bare name (`cron-jobs`, `message-reply`,
+`account-operations`) is not in this profile's index either: read
+`~/.hermes/profiles/assistant/skills/technic/<name>/SKILL.md`. A
+`<plugin>:<skill>` call resolves only when this profile's index lists it.
+
 The kernel's Quality Assurance floor applies to your own inline results. A
 specialist's deliverable is accepted where it was released: when the user
 brings one here (a Writer draft to approve, a research report to sign off),

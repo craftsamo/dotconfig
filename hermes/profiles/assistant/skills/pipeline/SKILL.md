@@ -417,7 +417,7 @@ The floor of every verification:
   separate request to publish or schedule a Substack draft the user names
   belongs to Chat, not to the job.
 - Parking time-deferred work in chat memory instead of a cron job
-  (`chat/references/cron.md`).
+  (`skill_view(name="cron-jobs")`).
 - Polling sessions; status checks are user-initiated only.
 - Naming pipeline categories or this skill's mechanics in chat.
 

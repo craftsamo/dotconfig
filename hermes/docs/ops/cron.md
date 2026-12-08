@@ -108,7 +108,7 @@ profile's `scripts/`, as the runtime takes it) is run from a generated
 `add` spec is JSON on stdin); nothing ever writes `jobs.json` directly. A
 one-shot that has fired is cleared, with its directory, by
 `cron-sync prune-completed`. What the Assistant tells the user about each
-kind: the `cron.md` reference of its Chat pipeline.
+kind: its `cron-jobs` technic.
 
 ## Cutover from hand-registered jobs
 
