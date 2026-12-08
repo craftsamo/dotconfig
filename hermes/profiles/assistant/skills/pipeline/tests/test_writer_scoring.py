@@ -5,22 +5,21 @@ The rubric itself moved to the public writer-pipeline (see
 Execute entry stays thin instead of re-accumulating a second copy.
 """
 
-from pathlib import Path
 import unittest
 
+from _entries import ENTRIES, entry
 from _public_writer_acceptance import public_raw, public_text
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def text(path):
-    return " ".join((ROOT / path).read_text().split())
+    return " ".join(path.read_text().split())
 
 
 class WriterScoringTest(unittest.TestCase):
     def test_scoring_has_one_definition_inside_existing_gate(self):
-        self.assertFalse((ROOT / "writing" / "qa").exists())
-        self.assertFalse((ROOT / "writing" / "execute" / "references").exists())
+        self.assertTrue((entry("execute-writing") / "SKILL.md").is_file())
+        self.assertNotIn("qa-writing", ENTRIES)
+        self.assertFalse((entry("execute-writing") / "references").exists())
         rubric = public_text("index.md")
         for axis in ("Naturalness", "Density and concision", "Function and navigation",
                      "Logical clarity", "Integrity", "Demonstration"):
@@ -57,7 +56,7 @@ class WriterScoringTest(unittest.TestCase):
             self.assertIn(f"| {name} |", prose)
 
     def test_revision_budget_and_latest_candidate_are_explicit(self):
-        execution = text("writing/execute/SKILL.md")
+        execution = text(entry("execute-writing") / "SKILL.md")
         rubric = public_text("index.md")
         self.assertIn("at most two corrective returns per released unit", rubric)
         self.assertIn("does not reset the budget", rubric)
@@ -94,18 +93,18 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("not a defect in the analysis itself", script)
 
     def test_execute_entry_points_at_public_source_and_blocks_on_failure(self):
-        entry = text("writing/execute/SKILL.md")
+        skill = text(entry("execute-writing") / "SKILL.md")
         for name in ("index.md", "prose.md", "script.md"):
             self.assertIn(
                 'skill_view(name="writer-pipeline", '
-                f'file_path="references/acceptance/{name}")', entry)
-        self.assertIn("BLOCKED", entry)
-        self.assertIn("do not copy", entry.lower())
+                f'file_path="references/acceptance/{name}")', skill)
+        self.assertIn("BLOCKED", skill)
+        self.assertIn("do not copy", skill.lower())
         # None of the moved rubric text is duplicated locally anymore.
-        self.assertNotIn("| Naturalness |", entry)
-        self.assertNotIn("at most two corrective returns", entry)
-        self.assertNotIn("30 satisfied respondents", entry)
-        self.assertNotIn("Narration | Spoken order", entry)
+        self.assertNotIn("| Naturalness |", skill)
+        self.assertNotIn("at most two corrective returns", skill)
+        self.assertNotIn("30 satisfied respondents", skill)
+        self.assertNotIn("Narration | Spoken order", skill)
 
 
 if __name__ == "__main__":

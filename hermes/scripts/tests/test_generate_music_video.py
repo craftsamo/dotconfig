@@ -18,6 +18,7 @@ import hermes_yaml as yaml
 from agent import skill_utils
 from tools import skills_tool
 
+from .assistant_paths import entry
 from .skill_roots import find_all_skills
 
 
@@ -33,10 +34,7 @@ PIPELINE_DIR = (
 MUSIC_VIDEO_LEAF_DIR = PIPELINE_DIR / "music-video" / "generate"
 MUSIC_VIDEO_SKILL = MUSIC_VIDEO_LEAF_DIR / "SKILL.md"
 CREATOR_PIPELINE = VALIDATOR.HERMES_ROOT / "profiles" / "creator" / "skills" / "pipeline"
-COMMISSIONING = (
-    VALIDATOR.HERMES_ROOT / "profiles" / "assistant" / "skills" / "pipeline"
-    / "creative" / "execute"
-)
+COMMISSIONING = entry("execute-creative")
 
 
 class GenerateMusicVideoLeafTest(unittest.TestCase):

@@ -1,18 +1,16 @@
 """Declared caller/specialist contracts, not simulated runtime authorization."""
 
-from pathlib import Path
 import re
 import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRIES
+from _entries import ENTRIES, KERNEL, entry, entry_docs
 from _pair import PUBLIC_ROOT, private_config
 
 
-ROOT = Path(__file__).resolve().parents[1]
-# One caller domain whose entries serve both specialist profiles.
-CALLER = ROOT / "research"
+# One caller domain whose entries serve both specialist profiles, by phase.
+CALLER = {"plan": entry("plan-research"), "execute": entry("execute-research")}
 UNITS = {
     "researcher": ("evidence-pack", "tradeoff-matrix", "fact-check", "guidance"),
     "searcher": ("lookup", "sweep", "hunt"),
@@ -54,14 +52,14 @@ class ResearchSearchHandoffTest(unittest.TestCase):
     def test_seven_caller_contracts_match_all_public_modes(self):
         self.assertEqual(sum(map(len, UNITS.values())), 7)
         every_unit = {unit for units in UNITS.values() for unit in units}
-        self.assertFalse((CALLER / "qa").exists())
+        self.assertNotIn("qa-research", ENTRIES)
         for phase in ("plan", "execute"):
             self.assertEqual(
-                {p.stem for p in (CALLER / phase / "references").glob("*.md")}, every_unit)
+                {p.stem for p in (CALLER[phase] / "references").glob("*.md")}, every_unit)
         for role, units in UNITS.items():
             public = public_pipeline(role)
             for phase in ("plan", "execute"):
-                caller = CALLER / phase
+                caller = CALLER[phase]
                 for unit in units:
                     with self.subTest(role=role, phase=phase, unit=unit):
                         self.assertIn(f"references/{unit}.md", text(caller / "SKILL.md"))
@@ -91,7 +89,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
 
     def test_each_unit_kind_names_its_specialist(self):
         # One domain serves both specialists, so the pairing lives in the Plan tables, not in the tree.
-        rows = [line for line in (CALLER / "plan/SKILL.md").read_text(encoding="utf-8").splitlines()
+        rows = [line for line in (CALLER["plan"] / "SKILL.md").read_text(encoding="utf-8").splitlines()
                 if line.startswith("|")]
         for role, units in UNITS.items():
             specialist = role.capitalize()
@@ -106,7 +104,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
 
     def test_purpose_first_agreement_and_explicit_direct_build_both_survive(self):
         for role in UNITS:
-            caller = text(CALLER / "plan" / "SKILL.md")
+            caller = text(CALLER["plan"] / "SKILL.md")
             public = kernel_stage(role, "Plan")
             for token in ("purpose", "consumer", "constraints", "budget", "durable path",
                           "Client", "agreement", "Build"):
@@ -124,7 +122,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
 
     def test_preliminary_build_has_separate_main_agreement_and_existing_handle(self):
         for role in UNITS:
-            caller = text(CALLER / "plan" / "SKILL.md")
+            caller = text(CALLER["plan"] / "SKILL.md")
             public = kernel_stage(role, "Plan")
             for token in ("no unapproved external search", "bounded preliminary Build",
                           "scope, output, budget and stop condition", "separate agreement",
@@ -135,17 +133,20 @@ class ResearchSearchHandoffTest(unittest.TestCase):
             self.assertRegex(public, r"(?:agree the main work|Do not silently release the main work)")
 
     def test_searcher_is_resident_only_on_both_sides(self):
-        raw = (CALLER / "execute/SKILL.md").read_text(encoding="utf-8")
+        raw = (CALLER["execute"] / "SKILL.md").read_text(encoding="utf-8")
         caller = " ".join(raw.split())
         public = text(public_pipeline("searcher") / "SKILL.md")
         self.assertIn("Every Searcher unit is a resident session, never an A2A inquiry", caller)
-        self.assertIn("Every Searcher unit is a resident session", text(CALLER / "plan/SKILL.md"))
+        self.assertIn("Every Searcher unit is a resident session", text(CALLER["plan"] / "SKILL.md"))
         self.assertIn("No detailed prebuilt spec is required to start Plan", caller)
         self.assertIn("is one conversation", caller)
         for gone in (*RETIRED_SEARCH_CARDS, "goal_mode", "goal_max_turns"):
             self.assertNotIn(gone, caller)
             self.assertNotIn(gone, public)
-        for path in CALLER.rglob("*.md"):
+        docs = entry_docs(("plan-research", "execute-research"))
+        for phase in CALLER.values():
+            self.assertIn(phase / "SKILL.md", docs)
+        for path in docs:
             for gone in (*RETIRED_SEARCH_CARDS, "goal_mode", "goal_max_turns"):
                 self.assertNotIn(gone, path.read_text(encoding="utf-8"), path.name)
         for marker in ("STATE:", "DECISION(Q<n>):", "AUTHORITY+:", "SCHEDULED: until=",
@@ -153,7 +154,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
             self.assertNotIn(marker, public)
 
     def test_research_supports_direct_and_consuming_primary_with_authorized_one_shot_and_resident_work(self):
-        caller = text(CALLER / "execute/SKILL.md")
+        caller = text(CALLER["execute"] / "SKILL.md")
         public = text(public_pipeline("researcher") / "SKILL.md")
         for token in ("creator", "marketer", "primary", "spec-gap", "granularity"):
             self.assertIn(token, caller)
@@ -163,7 +164,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
         self.assertIn('`kind="inquiry"` alone is not authorization', caller)
         self.assertIn('resident `kind="work"`', caller)
         for phase in ("plan", "execute"):
-            contract = text(CALLER / phase / "SKILL.md")
+            contract = text(CALLER[phase] / "SKILL.md")
             self.assertIn("When calling directly, Assistant owns and continues the Researcher work handle and `conversation_id`", contract)
             self.assertIn("Assistant uses only its own PRIMARY work handle", contract)
             self.assertNotIn("Use the existing work handle", contract)
@@ -181,7 +182,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
 
     def test_self_check_never_replaces_requester_acceptance(self):
         for role, units in UNITS.items():
-            caller = text(CALLER / "execute" / "SKILL.md")
+            caller = text(CALLER["execute"] / "SKILL.md")
             public = kernel_stage(role, "Build")
             self.assertIn("agreed proposal or explicitly released settled brief", caller)
             self.assertIn("self-check, not an external pass", caller)
@@ -192,12 +193,12 @@ class ResearchSearchHandoffTest(unittest.TestCase):
             self.assertIn("Plan", public)
             self.assertNotIn(public, caller)
             for unit in units:
-                path = CALLER / "execute" / "references" / f"{unit}.md"
-                entry = public_pipeline(role) / MODES[role][unit] / "build/SKILL.md"
-                verification = entry.read_text(encoding="utf-8")
+                path = CALLER["execute"] / "references" / f"{unit}.md"
+                build_entry = public_pipeline(role) / MODES[role][unit] / "build/SKILL.md"
+                verification = build_entry.read_text(encoding="utf-8")
                 verification = verification.split("\n## Verification", 1)[1].split("\n## Handoff", 1)[0]
                 self.assertNotIn(" ".join(verification.split()), text(path))
-        research = text(CALLER / "execute/SKILL.md")
+        research = text(CALLER["execute"] / "SKILL.md")
         self.assertIn("the baseline is the agreed research proposal/scope the primary relayed", research)
         self.assertIn("questions, done criteria, source policy, budget and approved changes", research)
         self.assertIn("explicitly authorized original settled brief only while unchanged", research)
@@ -208,8 +209,8 @@ class ResearchSearchHandoffTest(unittest.TestCase):
         self.assertIn("Assistant must not reconstruct it from the original purpose", research)
 
     def test_research_accepts_in_execute(self):
-        self.assertFalse((CALLER / "qa").exists())
-        execute = text(CALLER / "execute/SKILL.md")
+        self.assertNotIn("qa-research", ENTRIES)
+        execute = text(CALLER["execute"] / "SKILL.md")
         acceptance = execute.split("## Acceptance", 1)[1].split("## Long retrievals", 1)[0]
         for phrase in ("agreed proposal or explicitly released settled brief",
                        "No acceptance from purpose alone, conclusions alone or specialist self-QA",
@@ -224,26 +225,28 @@ class ResearchSearchHandoffTest(unittest.TestCase):
         phases |= {f"{stage}-{mode}" for role in UNITS for mode in MODES[role].values()
                    for stage in STAGES}
         phases |= {f"{phase}-{role}" for role in UNITS for phase in STAGES}
-        entries = [*ROOT.glob("*/SKILL.md"), *ROOT.glob("*/*/SKILL.md")]
+        entries = [path for path in entry_docs() if path.name == "SKILL.md"]
         self.assertEqual(len(entries), len(ENTRIES))
         declared = {re.search(r"^name:\s*(\S+)", p.read_text(encoding="utf-8"), re.M).group(1)
                     for p in entries}
         self.assertEqual(len(declared), len(ENTRIES))
         self.assertTrue(phases.isdisjoint(declared))
-        kernel = text(ROOT / "SKILL.md")
+        kernel = text(KERNEL / "SKILL.md")
         self.assertFalse(phases.intersection(re.findall(r'skill_view\(name="([^"]+)"', kernel)))
         self.assertNotIn("skills.external_dirs", kernel)
 
     def test_caller_resource_paths_resolve_from_the_actual_owning_entry(self):
-        for phase in ("plan", "execute"):
-            entry = CALLER / phase
-            for path in entry.rglob("*.md"):
+        for name in ("plan-research", "execute-research"):
+            owner = entry(name)
+            docs = entry_docs([name])
+            self.assertIn(owner / "SKILL.md", docs)
+            for path in docs:
                 raw = path.read_text(encoding="utf-8")
                 for target in re.findall(r"`([^`\n]+\.md)`", raw):
                     if "<" in target or "/" not in target:
                         continue
                     if target.startswith("${HERMES_SKILL_DIR}/"):
-                        resolved = entry / target.removeprefix("${HERMES_SKILL_DIR}/")
+                        resolved = owner / target.removeprefix("${HERMES_SKILL_DIR}/")
                     else:
                         resolved = path.parent / target
                     self.assertTrue(resolved.is_file(), (path, target))

@@ -516,13 +516,15 @@ def test_entry_must_link_the_technic_capabilities(tmp_path, name):
 
 
 @pytest.mark.parametrize(("caller", "marker"), (
-    ("assistant/skills/pipeline/research/plan/SKILL.md", "**Researcher technics**"),
-    ("marketer/skills/pipeline/SKILL.md", None),
+    ("plan-research", "**Researcher technics**"),
+    ("marketer", None),
 ))
 def test_callers_name_every_technic_with_its_unit(caller, marker):
-    from .technic_tables import technic_rows  # the module also runs as a script child, where a relative import fails
+    from .assistant_paths import entry  # the module also runs as a script child, where a relative import fails
+    from .technic_tables import technic_rows
 
-    text = (HERMES / "profiles" / caller).read_text()
+    caller_dir = HERMES / "profiles/marketer/skills/pipeline" if caller == "marketer" else entry(caller)
+    text = (caller_dir / "SKILL.md").read_text()
     rows = technic_rows(text, marker)
     assert set(rows) == set(TECHNICS)
     for name in TECHNICS:

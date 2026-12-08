@@ -5,10 +5,9 @@ import unittest
 
 import hermes_yaml as yaml
 
+from _entries import ENTRIES, KERNEL, entry
 from _pair import PUBLIC_ROOT
 
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def public_root() -> Path:
@@ -31,15 +30,15 @@ class NoteRouting(unittest.TestCase):
         self.assertIn("preview", texts["draft"])
 
     def test_chat_keeps_no_note_reference_and_the_skills_chain_themselves(self):
-        self.assertNotIn("references/note.md", (ROOT / "SKILL.md").read_text())
-        self.assertFalse((ROOT / "references/note.md").exists())
+        self.assertNotIn("references/note.md", (KERNEL / "SKILL.md").read_text())
+        self.assertFalse((KERNEL / "references/note.md").exists())
         skills = public_root() / "hermes/plugins/social/note-access/skills"
         draft = " ".join((skills / "draft/SKILL.md").read_text().split())
         self.assertIn("`note-access:read`", draft)
         self.assertIn("`note-access:check-format`; load both before saving", draft)
 
     def test_marketing_saves_every_destination_itself(self):
-        execute = " ".join((ROOT / "marketing/execute/SKILL.md").read_text().split())
+        execute = " ".join((entry("execute-marketing") / "SKILL.md").read_text().split())
         for route in ('skill_view(name="x-draft-post")',
                       'skill_view(name="x-draft-article")',
                       'skill_view(name="substack-access:manage")',
@@ -48,7 +47,7 @@ class NoteRouting(unittest.TestCase):
         self.assertNotIn("save-package", execute)
         self.assertNotIn("files[].sha256", execute)
         self.assertIn("Never use Marketer's browser or another login profile", execute)
-        plan = " ".join((ROOT / "marketing/plan/SKILL.md").read_text().split())
+        plan = " ".join((entry("plan-marketing") / "SKILL.md").read_text().split())
         self.assertIn("Marketer is the strategy advisor", plan)
         self.assertIn("You own the execution plan", plan)
         self.assertNotIn("Marketer operates its existing browser profile", plan)
@@ -57,8 +56,8 @@ class NoteRouting(unittest.TestCase):
         self.assertTrue((public_root() / "hermes/profiles/assistant/skills/technic/zenn-dev/SKILL.md").is_file())
 
     def test_marketing_accepts_in_execute(self):
-        self.assertFalse((ROOT / "marketing/qa").exists())
-        execute = " ".join((ROOT / "marketing/execute/SKILL.md").read_text().split())
+        self.assertNotIn("qa-marketing", ENTRIES)
+        execute = " ".join((entry("execute-marketing") / "SKILL.md").read_text().split())
         for phrase in ("its acceptance is your own",
                        "a strategy here or a review in step 3",
                        "Approval of a proposal does not prove demand",
@@ -72,7 +71,7 @@ class NoteRouting(unittest.TestCase):
                        "never a local rewrite",
                        "go to the user with the consent request, not dropped"):
             self.assertIn(phrase, consent)
-        ops = " ".join((ROOT / "marketing/execute/references/publish-ops.md").read_text().split())
+        ops = " ".join((entry("execute-marketing") / "references/publish-ops.md").read_text().split())
         verification = ops.split("## Verification", 1)[1].split("## Uncertainty and incidents", 1)[0]
         for phrase in ("Reopen the same object, by the private identity",
                        "every other attachment",

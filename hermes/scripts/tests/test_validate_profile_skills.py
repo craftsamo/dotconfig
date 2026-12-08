@@ -27,6 +27,16 @@ class AssistantPipelineTreeTest(unittest.TestCase):
         self.assertEqual([], errors)
         self.assertGreater(refs, 0)
 
+    def test_entry_tables_agree_with_the_in_tree_suite(self) -> None:
+        self.assertEqual(set(VALIDATOR.ASSISTANT_ENTRY_DIRS), set(VALIDATOR.ASSISTANT_ENTRIES))
+        source = VALIDATOR.ASSISTANT_PIPELINE / "tests/_entries.py"
+        spec = importlib.util.spec_from_file_location("assistant_pipeline_tests_entries", source)
+        assert spec and spec.loader
+        in_tree = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(in_tree)
+        self.assertEqual(in_tree.ENTRIES, VALIDATOR.ASSISTANT_ENTRIES)
+        self.assertEqual(in_tree.ENTRY_DIRS, VALIDATOR.ASSISTANT_ENTRY_DIRS)
+
 
 class SandboxTreeTest(unittest.TestCase):
     """Structural rules verified against a synthetic tree."""

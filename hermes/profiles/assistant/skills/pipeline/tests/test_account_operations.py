@@ -2,13 +2,13 @@
 tools' mechanics; every plugin skill the kernel and the inline procedures name exists."""
 
 import json
-from pathlib import Path
 import re
 import unittest
 
+from _entries import KERNEL
 
-ROOT = Path(__file__).resolve().parents[1]
-HERMES = ROOT.parents[3]
+
+HERMES = KERNEL.parents[3]
 TECHNIC = HERMES / "profiles/assistant/skills/technic/account-operations/SKILL.md"
 # The technics inline work is done by, which name plugin skills too.
 PROCEDURES = tuple(TECHNIC.parents[1] / name / "SKILL.md" for name in ("cron-jobs", "message-reply"))
@@ -42,7 +42,7 @@ def shipped(plugin, skill):
 
 class PipelinePluginSkillNames(unittest.TestCase):
     def test_every_plugin_skill_the_kernel_and_procedures_name_exists(self):
-        for path in (ROOT / "SKILL.md", *PROCEDURES):
+        for path in (KERNEL / "SKILL.md", *PROCEDURES):
             for plugin, skill in sorted(plugin_skills(path.read_text())):
                 with self.subTest(path.parent.name, skill=f"{plugin}:{skill}"):
                     self.assertTrue(shipped(plugin, skill), f"{plugin}:{skill}")
@@ -55,7 +55,7 @@ class AccountOperations(unittest.TestCase):
         self.text = TECHNIC.read_text()
 
     def test_the_kernel_requires_it_before_an_account_tool(self):
-        self.assertIn('skill_view(name="account-operations")', (ROOT / "SKILL.md").read_text())
+        self.assertIn('skill_view(name="account-operations")', (KERNEL / "SKILL.md").read_text())
 
     def test_it_restates_no_plugin_mechanics(self):
         for phrase in sorted(MOVED):
@@ -100,16 +100,16 @@ class AccountOperations(unittest.TestCase):
                        "Hermes' own configuration is never such a project"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
-        kernel = " ".join((ROOT / "SKILL.md").read_text().split())
+        kernel = " ".join((KERNEL / "SKILL.md").read_text().split())
         self.assertIn('skill_view(name="account-operations")`, "A project\'s own tooling"', kernel)
 
     def test_a_service_it_covers_keeps_no_reference_of_its_own(self):
-        kernel = (ROOT / "SKILL.md").read_text()
+        kernel = (KERNEL / "SKILL.md").read_text()
         for name in ("google.md", "youtube.md", "messaging.md", "whatsapp.md", "signal.md",
                      "telegram.md", "discord.md", "x.md", "note.md", "substack.md",
                      "stripe.md", "cloudflare.md", "web3.md", "github.md", "git.md"):
             with self.subTest(name):
-                self.assertFalse((ROOT / "references" / name).exists())
+                self.assertFalse((KERNEL / "references" / name).exists())
                 self.assertNotIn(f"references/{name}", kernel)
 
 

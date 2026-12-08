@@ -76,6 +76,21 @@ ASSISTANT_ENTRIES = {
     "plan-writing": ("plan", "writing"),
     "execute-writing": ("execute", "writing"),
 }
+# Where each entry lives under the entry root: the one place an entry's
+# location is written.
+ASSISTANT_ENTRY_DIRS: dict[str, str] = {
+    "plan-creative": "creative/plan",
+    "execute-creative": "creative/execute",
+    "plan-engineering": "engineering/plan",
+    "execute-engineering": "engineering/execute",
+    "qa-engineering": "engineering/qa",
+    "plan-marketing": "marketing/plan",
+    "execute-marketing": "marketing/execute",
+    "plan-research": "research/plan",
+    "execute-research": "research/execute",
+    "plan-writing": "writing/plan",
+    "execute-writing": "writing/execute",
+}
 EXPECTED_CAPABILITIES = {
     capability for _, capability in ASSISTANT_ENTRIES.values()
 }
@@ -157,10 +172,13 @@ def rel_pipeline(path: Path) -> str:
 
 
 def assistant_entry_rel(name: str) -> Path:
-    """Where an entry lives under the pipeline: ``<domain>/<mode dir>/``
-    (``plan``, ``execute``, ``qa``)."""
-    mode, capability = ASSISTANT_ENTRIES[name]
-    return Path(capability) / ASSISTANT_ENTRY_PREFIXES[mode]
+    """Where an entry lives under the entry root, from ``ASSISTANT_ENTRY_DIRS``."""
+    return Path(ASSISTANT_ENTRY_DIRS[name])
+
+
+def assistant_entry_path(name: str, root: Path | None = None) -> Path:
+    """An entry's directory against the current root, never an import-time path."""
+    return (ASSISTANT_PIPELINE if root is None else root) / assistant_entry_rel(name)
 
 
 def assistant_entry_modes(capability: str) -> tuple[str, ...]:
@@ -174,7 +192,7 @@ def assistant_entry_dir(mode: str, capability: str, pipeline: Path | None = None
     name = f"{ASSISTANT_ENTRY_PREFIXES.get(mode)}-{capability}"
     if name not in ASSISTANT_ENTRIES:
         raise ValueError(f"unknown assistant entry: {mode}/{capability}")
-    return (ASSISTANT_PIPELINE if pipeline is None else pipeline) / assistant_entry_rel(name)
+    return assistant_entry_path(name, pipeline)
 
 
 def validate_assistant_pipeline(errors: list[str]) -> int:

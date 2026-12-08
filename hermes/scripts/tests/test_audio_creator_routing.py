@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 import hermes_yaml as yaml
 
+from .assistant_paths import entry
+
 HERMES_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -28,10 +30,7 @@ class AudioCreatorRoutingTest(unittest.TestCase):
         cls.assistant = yaml.safe_load(
             (HERMES_ROOT / "profiles" / "assistant" / "config.example.yaml").read_text()
         )
-        cls.commissioning = (
-            HERMES_ROOT / "profiles" / "assistant" / "skills" / "pipeline"
-            / "creative" / "execute"
-        )
+        cls.commissioning = entry("execute-creative")
 
     def test_root_allowlist_and_assistant_is_the_client(self) -> None:
         # One host gateway serves every profile directory; there is no allowlist to join.

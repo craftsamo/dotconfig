@@ -7,10 +7,10 @@ import unittest
 
 import hermes_yaml as yaml
 
+from _entries import KERNEL, entry
 from _pair import PUBLIC_ROOT
 
 
-ROOT = Path(__file__).resolve().parents[1]
 TECHNIC = PUBLIC_ROOT / "hermes/profiles/assistant/skills/technic/video-inspection"
 LOAD = 'skill_view(name="video-inspection")'
 
@@ -41,17 +41,17 @@ class VideoInspectionRouting(unittest.TestCase):
             self.assertIn(step, body)
 
     def test_entries_load_the_technic(self):
-        for entry in ("creative/execute/SKILL.md", "SKILL.md"):
-            self.assertIn(LOAD, flat(ROOT / entry), entry)
-        self.assertIn("`video-inspection`", flat(ROOT / "creative/plan/references/explainer-video.md"))
-        execute = flat(ROOT / "creative/execute/SKILL.md")
+        for skill in (entry("execute-creative") / "SKILL.md", KERNEL / "SKILL.md"):
+            self.assertIn(LOAD, flat(skill), skill.parent.name)
+        self.assertIn("`video-inspection`", flat(entry("plan-creative") / "references/explainer-video.md"))
+        execute = flat(entry("execute-creative") / "SKILL.md")
         self.assertIn("Choose by what the request asks before reading either", execute)
         self.assertIn("whoever made them, this job's own included | the `video-inspection` technic "
                       '("Choosing the leaf" above), and not the brief check |', execute)
         self.assertIn("| the brief check below, and not the technic |", execute)
         self.assertIn("Videos the hands did not produce for this job always go to the technic", execute)
-        self.assertIn('whose "Requested inspection" says which inspection it is', flat(ROOT / "SKILL.md"))
-        self.assertIn("`video-inspection`", flat(ROOT / "creative/execute/references/explainer-video.md"))
+        self.assertIn('whose "Requested inspection" says which inspection it is', flat(KERNEL / "SKILL.md"))
+        self.assertIn("`video-inspection`", flat(entry("execute-creative") / "references/explainer-video.md"))
 
     def test_owners_and_transports(self):
         text = flat(TECHNIC / "SKILL.md")
@@ -89,7 +89,7 @@ class VideoInspectionRouting(unittest.TestCase):
             self.assertIn(rule, text)
 
     def test_the_picture_leaf_is_commissioned_and_bounded(self):
-        commission = flat(ROOT / "creative/execute/references/explainer-video.md")
+        commission = flat(entry("execute-creative") / "references/explainer-video.md")
         self.assertIn("`analyze-explainer-video`", commission)
         self.assertIn('kind="work")`, one conversation per video', commission)
         self.assertIn("`remote_analysis` defaults to no", commission)

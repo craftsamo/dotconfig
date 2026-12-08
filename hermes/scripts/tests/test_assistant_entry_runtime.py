@@ -48,8 +48,9 @@ COUNT = len(EXPECTED)
 
 
 def entry_dir(name):
-    mode, _, domain = name.partition("-")
-    return f"{domain}/{mode}"
+    from assistant_paths import VALIDATOR  # only the child calls this, after it imported the module
+
+    return VALIDATOR.assistant_entry_rel(name).as_posix()
 
 ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = (
@@ -117,6 +118,7 @@ def _child(case, sandbox, candidate_tree, source):
     from unittest.mock import patch
 
     from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
+    import assistant_paths  # load it before the sandbox is armed: entry_dir() reads its cached module
 
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
@@ -304,7 +306,7 @@ def _child(case, sandbox, candidate_tree, source):
 
             elif case.startswith("writer_"):
                 execute = view("execute-writing")
-                body_matches(execute, tree / "writing/execute/SKILL.md", rendered=True)
+                body_matches(execute, tree / entry_dir("execute-writing") / "SKILL.md", rendered=True)
                 calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)', execute["content"])
                 writer_calls = [(name, path) for name, path in calls if name == "writer-pipeline"]
                 assert writer_calls, "Execute must declare a Writer acceptance dependency"

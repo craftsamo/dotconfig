@@ -1,18 +1,18 @@
 """Writing acceptance uses leaf evidence; consultation remains planning input."""
 
-from pathlib import Path
 import unittest
 
 import hermes_yaml as yaml
 
+from _entries import entry, entry_docs
 from _pair import private_config
 from _public_writer_acceptance import public_acceptance_dir, public_text
 
-ROOT = Path(__file__).resolve().parents[1]
+WRITING_ENTRIES = ("plan-writing", "execute-writing")
 
 
 def text(path):
-    return " ".join((ROOT / path).read_text().split())
+    return " ".join(path.read_text().split())
 
 
 class WriterCleanupHandoffTest(unittest.TestCase):
@@ -30,9 +30,9 @@ class WriterCleanupHandoffTest(unittest.TestCase):
         self.assertNotIn("writer-pipeline", disabled)
 
     def test_consultation_is_decision_input_not_an_artifact_gate(self):
-        for path in ("writing/plan/SKILL.md", "writing/execute/SKILL.md"):
-            self.assertIn("consult-writer", text(path))
-        self.assertIn("requested sizing", text("writing/plan/SKILL.md"))
+        for name in WRITING_ENTRIES:
+            self.assertIn("consult-writer", text(entry(name) / "SKILL.md"))
+        self.assertIn("requested sizing", text(entry("plan-writing") / "SKILL.md"))
         gate = public_text("index.md")
         self.assertIn("not an artifact release or a writing-QA pass", gate)
         self.assertIn("It needs no manuscript path", gate)
@@ -40,15 +40,17 @@ class WriterCleanupHandoffTest(unittest.TestCase):
         self.assertIn("explicitly released outline is an artifact", gate)
 
     def test_old_lint_and_assess_routes_are_absent(self):
-        for area in ("writing/plan", "writing/execute"):
-            for path in (ROOT / area).rglob("*.md"):
-                body = path.read_text()
-                for retired in (
-                    "japanese-writing/scripts/", "references/legacy.md",
-                    "references/assess.md", "references/inspection/",
-                    "its assess route", "Legacy Japanese deliverables only",
-                ):
-                    self.assertNotIn(retired, body, (path, retired))
+        docs = entry_docs(WRITING_ENTRIES)
+        for name in WRITING_ENTRIES:
+            self.assertIn(entry(name) / "SKILL.md", docs)
+        for path in docs:
+            body = path.read_text()
+            for retired in (
+                "japanese-writing/scripts/", "references/legacy.md",
+                "references/assess.md", "references/inspection/",
+                "its assess route", "Legacy Japanese deliverables only",
+            ):
+                self.assertNotIn(retired, body, (path, retired))
         for name in ("index.md", "prose.md", "script.md"):
             body = public_text(name)
             for retired in (

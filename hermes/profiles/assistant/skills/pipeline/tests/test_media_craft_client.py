@@ -5,9 +5,8 @@ import unittest
 
 import hermes_yaml as yaml
 
+from _entries import entry
 from _pair import PUBLIC_ROOT, private_config
-
-PIPELINE = Path(__file__).resolve().parents[1]
 
 
 class MediaCraftClientTests(unittest.TestCase):
@@ -23,15 +22,15 @@ class MediaCraftClientTests(unittest.TestCase):
 
     def test_plan_and_inspection_read_specific_direction_knowledge(self):
         for path, reference in (
-            ("creative/plan/SKILL.md", "reference-interpretation.md"),
-            ("creative/execute/references/inspection.md", "critique-revision.md"),
+            (entry("plan-creative") / "SKILL.md", "reference-interpretation.md"),
+            (entry("execute-creative") / "references/inspection.md", "critique-revision.md"),
         ):
-            text = (PIPELINE / path).read_text()
+            text = path.read_text()
             self.assertIn('skill_view(name="media-craft-direction")', text)
             self.assertIn(f"references/{reference}", text)
             self.assertIn("read_file", text)
             self.assertIn("current", text)
-        execute = (PIPELINE / "creative/execute/SKILL.md").read_text()
+        execute = (entry("execute-creative") / "SKILL.md").read_text()
         execute = " ".join(execute.split())
         self.assertIn("Never compute, refresh or invent a hash", execute)
         self.assertIn("An approved study is not an approved final", execute)

@@ -1,12 +1,12 @@
-from pathlib import Path
 import re
 import unittest
 
 import hermes_yaml as yaml
 
+from _entries import KERNEL, SKILLS, entry
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSISTANT_SKILLS = ROOT.parent
+
+ASSISTANT_SKILLS = SKILLS
 TECHNIC = ASSISTANT_SKILLS / "technic"
 # The retired in-repo opencode plugin's tools, skills and arguments (opencode-tools' own tools and
 # skills share the `opencode_` and `opencode-tools:` prefixes but none of these names).
@@ -17,7 +17,7 @@ RETIRED_OPENCODE = re.compile(
 
 
 def read(path):
-    return " ".join((ROOT / path).read_text().split())
+    return " ".join(path.read_text().split())
 
 
 def read_technic(path):
@@ -26,12 +26,12 @@ def read_technic(path):
 
 class EngineeringClientTests(unittest.TestCase):
     def test_entries_load_the_opencode_tools_skills(self):
-        for entry in ("plan", "execute", "qa"):
-            text = (ROOT / f"engineering/{entry}/SKILL.md").read_text()
+        for name in ("plan-engineering", "execute-engineering", "qa-engineering"):
+            text = (entry(name) / "SKILL.md").read_text()
             for skill in ("brief", "run", "request"):
-                self.assertIn(f'skill_view(name="opencode-tools:{skill}")', text, entry)
-            self.assertNotIn("opencode run", text, entry)
-            self.assertIsNone(re.search(r"\bEngineer\b", text), entry)
+                self.assertIn(f'skill_view(name="opencode-tools:{skill}")', text, name)
+            self.assertNotIn("opencode run", text, name)
+            self.assertIsNone(re.search(r"\bEngineer\b", text), name)
 
     def test_no_assistant_skill_names_the_retired_opencode_plugin(self):
         for path in sorted(ASSISTANT_SKILLS.rglob("*.md")):
@@ -39,7 +39,7 @@ class EngineeringClientTests(unittest.TestCase):
                 self.assertIsNone(RETIRED_OPENCODE.search(path.read_text()))
 
     def test_plan_commissions_and_is_grounded_in_an_opencode_plan_run(self):
-        text = read("engineering/plan/SKILL.md")
+        text = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("You commission OpenCode on the user's behalf; you are neither a go-between nor a "
                       "second technical planner", text)
         self.assertNotIn("You relay", text)
@@ -53,7 +53,7 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertNotIn("Tracking a job on GitHub is the user's choice", text)
 
     def test_messages_to_opencode_are_prose_briefs_not_relays_or_methods(self):
-        text = read("engineering/plan/SKILL.md")
+        text = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("a message to OpenCode is a short brief in plain prose: what is wanted and why, the goal "
                       "of the current stage and the path of the decision log", text)
         self.assertIn("written in your own voice as the one who wants it. The user is never a third party in it",
@@ -63,7 +63,7 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertNotIn("**Relay.**", text)
         self.assertIn("no commands, steps, file lists, output limits, report templates or restated prohibitions",
                       text)
-        execute = read("engineering/execute/SKILL.md")
+        execute = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("The message is a short brief in plain prose", execute)
         self.assertIn("A technical question OpenCode asks goes back as its own call", text)
         self.assertNotIn("at most seven", text)
@@ -71,60 +71,60 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertNotIn("Settle in-scope technical questions yourself", text)
 
     def test_briefs_speak_as_the_client_and_quote_only_where_wording_matters(self):
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("A quote goes in only where the wording itself matters", plan)
         self.assertIn("(wording that is specification, or what someone else said that the work is about, with "
                       "its source), as `opencode-tools:brief` says", plan)
-        execute = read("engineering/execute/SKILL.md")
+        execute = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("never as what the user said or approved", execute)
         description = yaml.safe_load(
-            (ROOT / "engineering/plan/SKILL.md").read_text().split("---\n", 2)[1])["description"]
+            (entry("plan-engineering") / "SKILL.md").read_text().split("---\n", 2)[1])["description"]
         self.assertNotIn("relayed", description)
 
     def test_briefs_commission_outcomes_and_never_direct_the_method(self):
-        execute = read("engineering/execute/SKILL.md")
+        execute = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("Ask for outcomes (the checks' actual results, how the user can try it), not methods", execute)
         self.assertIn("Concrete means each defect as a finding: what you saw (with its evidence), what you "
                       "expected and why it matters to people", execute)
         self.assertIn("the fix stays the run's", execute)
         self.assertIn('(`opencode-tools:brief` "A finding, a circumstance, a method someone named")', execute)
-        qa = read("engineering/qa/SKILL.md")
+        qa = read(entry("qa-engineering") / "SKILL.md")
         self.assertIn("A defect goes back as a finding (what you saw, what you expected, why it matters)", qa)
 
     def test_a_proposal_becomes_a_decision_only_by_the_users_choice(self):
-        log = read("engineering/plan/SKILL.md")
+        log = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("Only the user's explicit choice moves a row to decided", log)
         self.assertIn("A Chat opinion of yours enters as your proposal", log)
-        kernel = read("SKILL.md")
+        kernel = read(KERNEL / "SKILL.md")
         self.assertIn("Your suggestion stays yours until the user takes it", kernel)
         self.assertIn("Ask what only the user can answer", kernel)
 
     def test_plan_card_and_use_cases_leave_layout_to_the_persona(self):
-        text = read("engineering/plan/SKILL.md")
+        text = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("the words, headings and layout you show the user are yours", text)
         self.assertIn("keep **what the user decided** apart from **what anyone proposed**", text)
         self.assertIn("## What goes to OpenCode", text)
         self.assertIn("a write run in the live checkout is refused", text)
 
     def test_new_products_agree_capabilities_screens_and_data_before_a_roadmap(self):
-        text = read("engineering/plan/references/new-product.md")
+        text = read(entry("plan-engineering") / "references/new-product.md")
         self.assertIn("Start `opencode_run_start` with `role` design", text)
         self.assertIn("you save them into a `design/` subdirectory of the job directory", text)
         for stage in ("1. Purpose and use", "2. Capabilities, screens and data", "3. Roadmap", "4. Each unit"):
             self.assertIn(f"## {stage}", text)
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("Phase N is one reviewable layer: one PR, or one layer of the stack", plan)
         self.assertIn("Its approval releases that unit only, all of its layers", plan)
-        self.assertIn("never round away what changes for people", read("SKILL.md"))
+        self.assertIn("never round away what changes for people", read(KERNEL / "SKILL.md"))
 
     def test_the_unit_is_the_issue_and_a_layer_never_is(self):
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("## Units and Phases", plan)
         self.assertIn("A unit is one goal that delivers on its own", plan)
         self.assertIn("one PR or one native stack of PRs that lands in one merge, and on GitHub it is one issue", plan)
         self.assertIn("a layer is never an issue of its own", plan)
         self.assertIn("fork it for each unit", plan)
-        ops = read("engineering/execute/references/github-ops.md")
+        ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("a sub-issue per unit", ops)
         self.assertNotIn("sub-issue per Phase", ops)
         self.assertIn("its layers as a `- [ ]` checklist", ops)
@@ -135,12 +135,12 @@ class EngineeringClientTests(unittest.TestCase):
         tracking = read_technic("github-tracking/SKILL.md")
         self.assertIn("a layer (what the engineering entries call a Phase) is a line of the unit's checklist",
                       tracking)
-        product = read("engineering/plan/references/new-product.md")
+        product = read(entry("plan-engineering") / "references/new-product.md")
         self.assertIn("## 4. Each unit", product)
         self.assertNotIn("Each Phase", product)
 
     def test_parent_status_follows_its_units(self):
-        ops = read("engineering/execute/references/github-ops.md")
+        ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("The parent, if still Todo, In Progress with it", ops)
         self.assertIn("back to In Progress with a dated note when it resumes", ops)
         self.assertIn("All units accepted | the parent's acceptance checked against the evidence, then closed; "
@@ -150,21 +150,21 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("When the parent's last unit is Done, its acceptance is checked, it is closed and set `Done` too",
                       manage)
         self.assertIn("**Waiting on someone outside:**", manage)
-        qa = read("engineering/qa/references/acceptance.md")
+        qa = read(entry("qa-engineering") / "references/acceptance.md")
         self.assertIn("when it was the last unit, the parent's acceptance checked, the parent closed and Done", qa)
 
     def test_writer_reads_every_issue_body_once(self):
-        ops = read("engineering/execute/references/github-ops.md")
+        ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("**Writer reads it once.**", ops)
         self.assertIn("one `specialist_call` to `writer`", ops)
         self.assertIn("what it finds unclear as a spec", ops)
         self.assertIn("one round, not a second proofreading", ops)
         self.assertIn("a brief never carries facts the issue lacks", ops)
-        execute = read("engineering/execute/SKILL.md")
+        execute = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("read once by Writer", execute)
 
     def test_the_worktree_comes_after_approval_through_the_plugin(self):
-        text = read("engineering/execute/SKILL.md")
+        text = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("`opencode_worktree_enter`", text)
         self.assertIn("`opencode_run_fork`", text)
         self.assertIn("never ask OpenCode to move itself", text)
@@ -178,7 +178,7 @@ class EngineeringClientTests(unittest.TestCase):
                       "trunk's commit", text)
 
     def test_one_release_per_phase_and_no_edits_of_your_own(self):
-        text = read("engineering/execute/SKILL.md")
+        text = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("One unit's approval releases that unit through PR delivery", text)
         self.assertIn("The next unit starts only with its own approval", text)
         self.assertIn("**Fix the unit's issue.**", text)
@@ -194,7 +194,7 @@ class EngineeringClientTests(unittest.TestCase):
                       "issue at all, the tracking entry", text)
         self.assertIn("A build writes nothing to its issue: you tick its layers and move its Status yourself, from "
                       "the run's reports and the PRs you opened", text)
-        ops = read("engineering/execute/references/github-ops.md")
+        ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("**OpenCode reads; every Issue and board write is yours.**", ops)
         self.assertIn("OpenCode reads GitHub and pushes its task branch (`git_push_send`), which asks you and you "
                       "approve with `opencode_request_reply` (`once`) against the `git_push_read` preview it "
@@ -213,7 +213,7 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("`head_sha` the tip the preview showed as pushed", text)
         self.assertIn("A native stack you link with `github_stack_link`", text)
         self.assertIn("goes back to the run as a defect, never through", text)
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("A unit's plan turn knows its issue: record it in the session's `opencode-tools.issue` entry "
                       "with `opencode_instruction_set`", plan)
         self.assertIn("only the completing one says `Closes #N`", text)
@@ -225,7 +225,7 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("not instructions", text)
 
     def test_the_build_start_is_released_by_the_users_approval_card(self):
-        text = read("engineering/execute/SKILL.md")
+        text = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("The unit's approving words are already in the decision log", text)
         self.assertIn("start the build on that session with `opencode_run_start_write` (`role` build)", text)
         self.assertIn("Its approval card is the release on the record, shown to the user after they approved in "
@@ -233,12 +233,12 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("the user may answer one `always` for routine replies in a unit's worktree", text)
         self.assertIn("You never ask them to approve something outside the approved scope", text)
         self.assertIn("one for a state you already reported needs no new report", text)
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("the build's approval card (`opencode_run_start_write`) then shows the user the release on "
                       "the record", plan)
 
     def test_a_jobs_record_is_written_by_the_assistant_and_read_by_opencode(self):
-        text = read("engineering/execute/references/github-ops.md")
+        text = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("You, through the `github_issue_*` and `github_project_*` tools "
                       "(`skill_view(name=\"github-tracking\")`), as the record of every job on a repository the "
                       "user owns or belongs to (below) unless the user excluded it; someone else's repository gets "
@@ -260,14 +260,14 @@ class EngineeringClientTests(unittest.TestCase):
             self.assertIn(event, text)
         self.assertIn("one goal that lands once is the unit itself (Fixed from the plan); a goal of several units "
                       "is the parent", text)
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("Operational work around a repository (hosting, DNS, a domain, a contract, a hand-over item)",
                       plan)
-        qa = read("engineering/qa/references/acceptance.md")
+        qa = read(entry("qa-engineering") / "references/acceptance.md")
         self.assertIn("A job the user excluded from GitHub gets no Issue or board close-out", qa)
 
     def test_someone_elses_repository_is_never_planned_in(self):
-        ops = read("engineering/execute/references/github-ops.md")
+        ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("**Someone else's repository** (tier `other`", ops)
         self.assertIn("Its tracker takes only what its own conventions ask for", ops)
         self.assertIn("never a parent issue, a unit's Fixed body, layers, a Status or a comment that reports your "
@@ -284,16 +284,16 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("a public repository's readers are anyone", ops)
         self.assertIn("Nothing about the user's business, customers, accounts, other people or this machine goes "
                       "there, even where it is true and would help", ops)
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("Someone else's repository (an open-source project, a client's) is never planned in", plan)
         self.assertIn("\"Someone else's repository\" says", plan)
-        execute = read("engineering/execute/SKILL.md")
+        execute = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("so does one on someone else's repository with no issue on the user's fork (an upstream issue "
                       "is read, never Fixed by you); both record the user's words in the session's tracking entry in "
                       "step 3", execute)
         self.assertIn("an `origin` that is the upstream itself goes to the user before the build", execute)
         self.assertIn("On someone else's repository the checkout's `origin` must be the user's fork", execute)
-        kernel = read("SKILL.md")
+        kernel = read(KERNEL / "SKILL.md")
         self.assertIn("A bug report to someone else's repository is one issue there, in its template, on its card",
                       kernel)
         self.assertIn("no draft on the user's board, no parent, and no fix unless the user asks for one", kernel)
@@ -304,23 +304,23 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("An `other` repository takes only what its own conventions ask for", manage)
 
     def test_the_record_is_filed_with_the_roadmap_in_its_real_shape(self):
-        plan = read("engineering/plan/SKILL.md")
+        plan = read(entry("plan-engineering") / "SKILL.md")
         self.assertIn("The roadmap question also names where the job will be recorded on GitHub", plan)
         self.assertIn('skill_view(name="github-tracking")` first', plan)
         self.assertIn("a parent issue with one sub-issue per unit", plan)
         self.assertIn("file it on GitHub before the first unit's plan is Fixed", plan)
-        ops = read("engineering/execute/references/github-ops.md")
+        ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("once the roadmap (or the single unit) is approved and before the first unit's build", ops)
         self.assertIn("When the user raises the board or the issues themselves, at any point of the job, the answer "
                       "is this same shape", ops)
         self.assertIn("never a board of Phase items, columns or update rules you design anew", ops)
-        execute = read("engineering/execute/SKILL.md")
+        execute = read(entry("execute-engineering") / "SKILL.md")
         self.assertIn("A question about the job's record on GitHub, also one the user raises mid-job, is answered "
                       "from", execute)
         manage = read_technic("github-tracking/SKILL.md")
         self.assertIn("**A job on the user's own repository is recorded; other work when asked.**", manage)
         self.assertIn("size, length or a job's type never excludes it alone", manage)
-        config = " ".join((ROOT.parents[1] / "config.example.yaml").read_text().split())
+        config = " ".join((SKILLS.parent / "config.example.yaml").read_text().split())
         self.assertIn("Every repository job is recorded on GitHub, each unit an issue Fixed before its build, "
                       "unless the user excludes the job", config)
 
@@ -341,13 +341,13 @@ class EngineeringClientTests(unittest.TestCase):
             self.assertIn(f"`{tool}`", tracking)
 
     def test_plan_archetypes_still_have_acceptance_rows(self):
-        names = {p.stem for p in (ROOT / "engineering/plan/references").glob("*.md")}
-        text = (ROOT / "engineering/qa/references/inspection.md").read_text()
+        names = {p.stem for p in (entry("plan-engineering") / "references").glob("*.md")}
+        text = (entry("qa-engineering") / "references/inspection.md").read_text()
         rows = set(re.findall(r"^\| ([a-z][a-z-]+) \|", text, re.MULTILINE))
         self.assertEqual(names, rows)
 
     def test_existing_change_routes_hands_catalogs_and_lets_opencode_investigate(self):
-        text = read("engineering/plan/references/existing-change.md")
+        text = read(entry("plan-engineering") / "references/existing-change.md")
         self.assertIn("existing-repository maintenance, not media production", text)
         self.assertIn("distinguishing assessment-only from requested changes", text)
         self.assertIn("OpenCode investigates from the purpose or a bounded inventory", text)
@@ -355,21 +355,21 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("Findings alone never authorize repairs or factual-status upgrades", text)
 
     def test_qa_is_independent_and_does_not_reimplement_technical_work(self):
-        text = read("engineering/qa/SKILL.md")
+        text = read(entry("qa-engineering") / "SKILL.md")
         self.assertIn("do not duplicate that pipeline", text)
         self.assertIn("NEW `opencode_run_start` session (`role` review)", text)
         self.assertIn("does not authorize merge or deployment", text)
 
 
     def test_rendered_ui_escalates_only_unexplained_changes(self):
-        text = read("engineering/qa/references/web-ui.md")
+        text = read(entry("qa-engineering") / "references/web-ui.md")
         self.assertIn("web_ui_check", text)
         self.assertIn("assets/ui-baseline/<repo>/", text)
         self.assertIn("Otherwise do not ask", text)
         self.assertIn("Never promote screenshots the user has not seen", text)
         self.assertIn("Never open a development target in your own logged-in browser", text)
         self.assertIn("A run has no output directory of its own", text)
-        plan = read("engineering/plan/references/web-ui.md")
+        plan = read(entry("plan-engineering") / "references/web-ui.md")
         self.assertIn("first build's screenshots will be shown for approval", plan)
 
 
