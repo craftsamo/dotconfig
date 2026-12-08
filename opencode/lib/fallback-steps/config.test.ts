@@ -45,10 +45,11 @@ test("opencode.jsonc lists the model fallback last, after Quota, at the version 
   )
 })
 
-test("opencode.jsonc lists lib/fallback-steps with credit lanes only", () => {
+test("opencode.jsonc lists lib/fallback-steps with credit lanes and ChatGPT credits", () => {
   const at = names.indexOf(STEPS)
   expect(at).toBeGreaterThanOrEqual(0)
   expect(optionsAt(at).creditLanes).toBeDefined()
+  expect(optionsAt(at).spendCredits).toEqual(["openai"])
   expect(optionsAt(at).claudeAccounts).toBeUndefined()
 })
 

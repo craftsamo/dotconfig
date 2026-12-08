@@ -5,6 +5,7 @@ import { join } from "node:path"
 import {
   exportPath,
   loadQuotaExport,
+  readCredits,
   readQuota,
   dependencies,
   SpentWindows,
@@ -520,5 +521,67 @@ describe("Quota 6 public JSON", () => {
       resetAt: NOW + 3_600_000,
     })
     expect(stale(50).state).toBe("unknown")
+  })
+})
+
+describe("Quota 6 credit balance", () => {
+  const chatgpt: AccountProof = {
+    connectionID: "fixture-chatgpt",
+    providerID: "openai",
+    methodID: "chatgpt-browser",
+    type: "oauth",
+    sole: true,
+  }
+  const credits = (value: unknown, login = "Plus", extra = {}) => ({
+    id: "openai.codex_credits",
+    name: "OpenAI (Plus) Codex credits",
+    account: login,
+    resultType: "balance",
+    acquisitionMethod: "remote_api",
+    ownership: "maintained",
+    authority: "provider_reported",
+    renderType: "value",
+    value,
+    balance: null,
+    resetAt: null,
+    ...extra,
+  })
+  const v3 = (entries: unknown[], version = 3) => ({
+    version,
+    providers: { openai: provider(entries as any) },
+  })
+  const read = (entries: unknown[], a: AccountProof = chatgpt) =>
+    readCredits(v3(entries), a)
+
+  test("reads the balance from the value text", () => {
+    expect(read([credits("6,270.1393450000 credits left")])).toBe(6270.139345)
+    expect(read([credits("1 credit left")])).toBe(1)
+  })
+  test("a numeric balance field wins over the text", () => {
+    expect(read([credits("5 credits left", "Plus", { balance: 42 })])).toBe(42)
+  })
+  test("an empty balance reads as 0", () => {
+    expect(read([credits("0 credits left")])).toBe(0)
+  })
+  test("another login's row proves nothing", () => {
+    const other = { ...chatgpt, sole: false, label: "Work" }
+    expect(read([credits("10 credits left", "Home (Plus)")], other)).toBeUndefined()
+    expect(read([credits("10 credits left", "Work (Plus)")], other)).toBe(10)
+  })
+  test("two own rows are logins Quota cannot tell apart", () => {
+    expect(
+      read([credits("10 credits left"), credits("20 credits left")]),
+    ).toBeUndefined()
+  })
+  test("a v2 snapshot, an unparsable value, or no row is unknown", () => {
+    expect(
+      readCredits(v3([credits("10 credits left")], 2), chatgpt),
+    ).toBeUndefined()
+    expect(read([credits("plenty")])).toBeUndefined()
+    expect(read([credits(12)])).toBeUndefined()
+    expect(read([])).toBeUndefined()
+    expect(
+      readCredits(v3([credits("10 credits left")]), undefined),
+    ).toBeUndefined()
   })
 })

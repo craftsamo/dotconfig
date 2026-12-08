@@ -91,13 +91,18 @@
     { "package": "@craftsamo/writing-tools@0.2.0", "options": { "toolsets": ["text"], "read_only": true, "language": "ja", "latin_spacing": "spaced", "unit_spacing": "spaced" } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
-    // reports its window spent or its credit lane is known empty, and while
-    // a limit holds the window it shares with another step; an empty lane and
-    // a refused lane key are limits. Outside auto-discovery's plugins/
-    // directory.
+    // reports its window spent (for a provider in spendCredits, unless Quota
+    // also reports credits left above zero) or its credit lane is known
+    // empty, and while a limit holds the window it shares with another step;
+    // an empty lane and a refused lane key are limits. Outside
+    // auto-discovery's plugins/ directory.
     {
       "package": "./lib/fallback-steps",
       "options": {
+        // Subscription providers whose paid credits are spent on the same
+        // step once the included window is: a ChatGPT step stays usable while
+        // Quota reports Codex credits left. [] passes it over instead.
+        "spendCredits": ["openai"],
         // Console credit lanes (see the providers below): the providers a
         // route's step can run a Claude model on. [] turns them off.
         "creditLanes": [
@@ -131,9 +136,10 @@
         // Sol behind the workers, the refactorer and explore-max, Luna behind
         // the lookups, Sonnet behind Sol and Opus behind Astra. An Astra route
         // has no Sol step: both draw on the one ChatGPT window, so a limit on
-        // Astra holds Sol too. Grok leads both searchers. The paid credit
-        // lanes close every route as the very last stops; the searchers have
-        // none.
+        // Astra holds Sol too; with the window spent, both spend Codex credits
+        // while any are left (spendCredits). Grok leads both searchers. The
+        // paid credit lanes close every route as the very last stops; the
+        // searchers have none.
         "routes": {
           "explore-max": [
             "anthropic/claude-opus-5-5#xhigh",

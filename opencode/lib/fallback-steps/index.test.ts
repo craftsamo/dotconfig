@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises"
 import { EMPTY_PROBE_MS } from "./empty-lanes"
 import { statePath } from "./deps"
 import {
+  credits,
   emptyLane,
   fresh,
   LANE,
@@ -10,6 +11,7 @@ import {
   LOGINS,
   NOW,
   part,
+  RESET,
   row,
   savedFile,
   setup,
@@ -18,6 +20,7 @@ import {
   useTempDir,
 } from "./fixture"
 import plugin from "./index"
+import { readOptions } from "./options"
 
 useTempDir()
 
@@ -92,6 +95,60 @@ describe("ChatGPT and xAI subscriptions", () => {
       usable: false,
       reason: `no approved ${name} login`,
     })
+  })
+})
+
+describe("ChatGPT credits", () => {
+  const STEP = "openai/gpt-6.2-sol#high"
+  const PLAIN = `the active ChatGPT login has no included quota left until ${UNTIL}`
+  const spent = (...rows: unknown[]) =>
+    fresh("openai", row("openai", "Acct", 0), ...rows)
+  const option = { spendCredits: ["openai"] }
+
+  test("a positive balance keeps a spent login usable", async () => {
+    const f = await setup(option, spent(credits("6,270.14 credits left")))
+    expect(await f.ask(STEP)).toEqual({ usable: true })
+  })
+  test("an empty balance is refused, saying so", async () => {
+    const f = await setup(option, spent(credits("0 credits left")))
+    expect(await f.ask(STEP)).toEqual({
+      usable: false,
+      reason: `${PLAIN} and no credits left`,
+    })
+  })
+  test("no credit row keeps the plain refusal", async () => {
+    const f = await setup(option, spent())
+    expect(await f.ask(STEP)).toEqual({ usable: false, reason: PLAIN })
+  })
+  test("a window remembered spent still spends credits, never remembers a balance", async () => {
+    const f = await setup(option, spent(credits("6,270.14 credits left")))
+    expect(await f.ask(STEP)).toEqual({ usable: true })
+    const rewrite = (providers: Record<string, unknown>) =>
+      writeFile(
+        f.deps.exportFile,
+        JSON.stringify({ version: 3, providers }),
+      )
+    await rewrite(fresh("openai", credits("6,270.14 credits left")))
+    expect(await f.ask(STEP)).toEqual({ usable: true })
+    await rewrite({})
+    expect(await f.ask(STEP)).toEqual({ usable: false, reason: PLAIN })
+    f.clock.now = RESET + 1
+    expect(await f.ask(STEP)).toEqual({ usable: true })
+  })
+  test("without the option credits are not spent", async () => {
+    const f = await setup({}, spent(credits("6,270.14 credits left")))
+    expect(await f.ask(STEP)).toEqual({ usable: false, reason: PLAIN })
+  })
+  test("a window a limit holds is refused even with credits", async () => {
+    const f = await setup(option, spent(credits("6,270.14 credits left")))
+    await f.limited(STEP)
+    expect((await f.ask(STEP)).usable).toBe(false)
+  })
+  test("options keep only providers whose credits Quota exports", () => {
+    expect(
+      readOptions({ spendCredits: ["openai", "anthropic", 3] }).spendCredits,
+    ).toEqual(["openai"])
+    expect(readOptions({}).spendCredits).toEqual([])
   })
 })
 
