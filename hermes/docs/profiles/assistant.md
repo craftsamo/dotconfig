@@ -99,6 +99,25 @@ here and not in the kernel):
   after a compaction only a skill can be named for reloading. `references/`
   holds what applies by case (a subject, a deliverable type), and the entry
   says which case requires which file.
+- **Placement, asked in this order.** A piece of runtime text goes to the
+  first home that fits:
+  1. How a tool is called, which every holder of the tool needs: the tool's
+     plugin skill.
+  2. What every domain needs on every use of a mode: the kernel.
+  3. What one domain entry reads by case (a subject, a deliverable type):
+     that entry's `references/`.
+  4. A procedure reached from more than one entry or mode, knowledge that
+     must stay private, or anything that ships scripts: a technic, loaded by
+     name (`cron-jobs`, `message-reply`, `account-operations`).
+  5. Lookup knowledge reached from more than one entry that is no procedure:
+     the kernel's shared `references/` (`workspace-layout.md`,
+     `execute/lookups.md`). A technic's description is read on every turn,
+     so a short lookup does not earn one.
+- **Chat sorts; the work it routes to is described elsewhere.** The Chat
+  entry says what is answered inline and which technic or Plan the rest goes
+  to. How a piece of that inline work is done (registering a job, answering
+  a received message, running a project's script) is a technic, never a Chat
+  reference: the validator refuses a `chat/references/`.
 
 Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract);
 an approval-only reply follows existing job state and scope and never restarts
