@@ -51,9 +51,9 @@ skills=` in its summary) and `skills list` does not show them;
   that call a service's command line. The kernel requires it before the first
   account call in any mode. It restates no plugin skill and is no table of
   which one to load: it tells the Assistant to load the skill the index lists
-  for the work, and the Chat entry names the pattern with a few examples. A
-  rule every holder of a tool needs goes into that tool's plugin skill
-  instead.
+  for the work, and the kernel keeps no list of examples beside it (an entry
+  still names a plugin skill its own step requires). A rule every holder of
+  a tool needs goes into that tool's plugin skill instead.
 - **Which home an Assistant text gets** (a technic such as `cron-jobs` or
   `message-reply`, an entry reference, the kernel or a plugin skill) follows
   the order in [`../profiles/assistant.md`](../profiles/assistant.md)

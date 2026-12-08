@@ -62,11 +62,12 @@ acceptance stage:
 The `assistant-pipeline` root is tracked in this repository like every other
 pipeline. Names of private accounts, businesses and people stay on the private
 technic shelf, which the entries reach by skill name only. The root owns
-lifecycle, grants and delivery policy; its independent child skills are
-`chat-assistant` (at `pipeline/chat/`) plus, for engineering, creative,
-writing, research and marketing, the domain's `plan-`, `execute-` and
-`qa-` entries (at `pipeline/<domain>/<mode>/`); research serves both Researcher
-and Searcher. The `qa-` entry is optional:
+lifecycle, grants and delivery policy, and Chat mode whole (its `<Chat>`
+section: Chat has no domains, so an entry of its own would hold only what
+the kernel shares). Its independent child skills are, for engineering,
+creative, writing, research and marketing, the domain's `plan-`, `execute-`
+and `qa-` entries (at `pipeline/<domain>/<mode>/`); research serves both
+Researcher and Searcher. The `qa-` entry is optional:
 a domain keeps one where acceptance is a stage of its own, which only
 engineering does. Writing, marketing and research accept in their Execute
 entries; creative's Execute entry delivers directly and holds the explicitly
@@ -76,7 +77,8 @@ mode/domain index. No entry
 lives below the parent's `references/`, which holds only the shared lookups
 `workspace-layout.md`, `execute/resident-sessions.md` and
 `execute/lookups.md`; what every domain shares in a mode is the kernel's
-`<Plan>`, `<Execute>` and `<QualityAssurance>` sections. No aliases,
+`<Plan>`, `<Execute>` and `<QualityAssurance>` sections. No `chat/`
+directory (the validator refuses one), no aliases,
 generated index, new overlay/symlink install mapping or default
 `skills.external_dirs` expansion.
 
@@ -103,7 +105,8 @@ here and not in the kernel):
   first home that fits:
   1. How a tool is called, which every holder of the tool needs: the tool's
      plugin skill.
-  2. What every domain needs on every use of a mode: the kernel.
+  2. What every domain needs on every use of a mode, and how Chat sorts a
+     request: the kernel.
   3. What one domain entry reads by case (a subject, a deliverable type):
      that entry's `references/`.
   4. A procedure reached from more than one entry or mode, knowledge that
@@ -113,13 +116,17 @@ here and not in the kernel):
      the kernel's shared `references/` (`workspace-layout.md`,
      `execute/lookups.md`). A technic's description is read on every turn,
      so a short lookup does not earn one.
-- **Chat sorts; the work it routes to is described elsewhere.** The Chat
-  entry says what is answered inline and which technic or Plan the rest goes
-  to. How a piece of that inline work is done (registering a job, answering
-  a received message, running a project's script) is a technic, never a Chat
-  reference: the validator refuses a `chat/references/`.
+- **Chat sorts; the work it routes to is described elsewhere.** The
+  kernel's `<Chat>` says what is answered inline and which technic or Plan
+  the rest goes to. How a piece of that inline work is done (registering a
+  job, answering a received message, running a project's script) is a
+  technic, never a reference of Chat's own. The one procedure the section
+  keeps is reading the previous session: a few lines, needed before any
+  skill can be chosen.
 
-Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract);
+Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract),
+with one delta: a turn selects its mode, and Chat, having no entry, needs the
+kernel alone (the operating contract names the kernel's path for recovery);
 an approval-only reply follows existing job state and scope and never restarts
 planning or widens a grant. Default's CLI adapter reads the same tree (see
 [topology](../topology.md) "Default is the neutral CLI baseline").
@@ -231,8 +238,8 @@ in a topic of its own; OpenCode runs stay bound to the topic and survive it
 into the new one. The Assistant's `session_search` toolset (cli, Telegram and
 Discord lists, not A2A) is how a session reads one: a bare call lists the
 profile's recent sessions, `session_id` reads a transcript. The tool has no
-chat or topic filter, so the Chat kernel picks by title and preview and names
-its pick when two could match; a transcript is a record, not an instruction
+chat or topic filter, so the kernel's `<Chat>` picks by title and preview and
+names its pick when two could match; a transcript is a record, not an instruction
 (no approval or grant carries over), and `profile` is never passed, since the
 specialists' sessions are theirs. The `memory` tool is not that channel: its
 own contract keeps task progress out of it.
