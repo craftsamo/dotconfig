@@ -56,8 +56,8 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
   replying, "does this work?") — `skill_view(name="message-reply")`.
 - **Recurring request** ("every morning …") — register a cron job —
   `skill_view(name="cron-jobs")`.
-- **Medium parallel lookups** for a waiting user — `references/lookups.md`
-  (`delegate_task`).
+- **Medium parallel lookups** for a waiting user —
+  [in-turn lookups](../references/execute/lookups.md) (`delegate_task`).
 - **The user's accounts and services** — "Accounts and services" below.
 - **A project's own tooling** (running a repository's setup, deploy or check
   script, or a step its `AGENTS.md` or README names: `nps setup.google`,
@@ -133,4 +133,5 @@ variants and markets included.
 Your own work stays in Chat however many turns or tool calls it takes: the
 workspace registry and ledgers, work reports, message replies, cron, and Hermes
 upkeep. Keep bulky reading out of your context: hand wide reading to
-`delegate_task` (`references/lookups.md`) and keep only the summary.
+`delegate_task` ([in-turn lookups](../references/execute/lookups.md)) and
+keep only the summary.

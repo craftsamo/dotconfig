@@ -300,7 +300,7 @@ it: its own pipeline routes inside. A question of the specialist's that you
 cannot answer within the sanctioned plan goes to the user (`clarify` when it
 comes with options); answer the rest yourself, and tell the user in one line
 when the decision is material. An inline stage is done now, in this turn, with
-`delegate_task` for parallel lookups (`chat/references/lookups.md`).
+`delegate_task` for parallel lookups (`references/execute/lookups.md`).
 
 Sequencing is conversational. When stage B consumes stage A's output, wait
 for A's turn to complete (a background notification), verify it as

@@ -33,10 +33,12 @@ def build_assistant_tree(write, validator):
           "    category: orchestration\n---\n# Kernel\n"
           "Layout: `references/workspace-layout.md`.\n"
           "<Plan>\nPlan together.\n</Plan>\n"
-          "<Execute>\nResident sessions follow `references/execute/resident-sessions.md`.\n</Execute>\n"
+          "<Execute>\nResident sessions follow `references/execute/resident-sessions.md`. "
+          "Lookups follow `references/execute/lookups.md`.\n</Execute>\n"
           "<QualityAssurance>\nVerify first.\n</QualityAssurance>\n")
     write("references/workspace-layout.md", "# Layout\n")
     write("references/execute/resident-sessions.md", "# Common\n")
+    write("references/execute/lookups.md", "# Lookups\n")
     for phase in PHASES.values():
         names = sorted(
             name for name, (mode, _) in validator.ASSISTANT_ENTRIES.items() if mode == phase
@@ -51,7 +53,7 @@ def build_assistant_tree(write, validator):
                     write(f"{entry}/references/{filename}", "# Contract\n")
                 routes = [f"references/{filename}" for filename in sorted(contracts)]
             write(f"{entry}/SKILL.md", entry_text(name, routes))
-    chat_files = ("workspace-ops.md", "lookups.md")
+    chat_files = ("workspace-ops.md",)
     write("chat/SKILL.md", entry_text(
         "chat-assistant", [f"references/{filename}" for filename in chat_files]
     ))

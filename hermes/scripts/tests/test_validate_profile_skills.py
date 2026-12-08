@@ -249,7 +249,7 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_missing_chat_and_shared_files(self) -> None:
         self.build_minimal_tree()
-        (self.root / "chat/references/lookups.md").unlink()
+        (self.root / "chat/references/workspace-ops.md").unlink()
         (self.root / "references/execute/resident-sessions.md").unlink()
         errors = self.validate()
         self.assertTrue(any("missing chat reference" in e for e in errors))
@@ -299,6 +299,11 @@ class SandboxTreeTest(unittest.TestCase):
                 kernel.write_text(original.replace(f"references/{rel}", ""))
                 self.assertIn(f"assistant kernel does not route reference: references/{rel}", self.validate())
                 kernel.write_text(original)
+                reference = self.root / "references" / rel
+                body = reference.read_text()
+                reference.unlink()
+                self.assertIn(f"missing kernel reference: references/{rel}", self.validate())
+                reference.write_text(body)
         self.assertEqual([], self.validate())
 
     def test_chat_reference_floor_and_no_creative_legacy_shelf(self) -> None:

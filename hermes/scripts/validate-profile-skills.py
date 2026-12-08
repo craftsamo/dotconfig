@@ -80,9 +80,9 @@ EXPECTED_CAPABILITIES = {
     capability for _, capability in ASSISTANT_ENTRIES.values() if capability
 }
 # References the Chat entry must hold.
-REQUIRED_CHAT_REFERENCES = {"workspace-ops.md", "lookups.md"}
-# Shared lookups beside the kernel: the workspace rules and the resident-session mechanics.
-REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md"}
+REQUIRED_CHAT_REFERENCES = {"workspace-ops.md"}
+# Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
+REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
 # The kernel sections that state what every domain shares in a mode.
 KERNEL_MODE_SECTIONS = ("Plan", "Execute", "QualityAssurance")
 # The mode indexes the kernel's <Plan>, <Execute> and <QualityAssurance> sections replaced.

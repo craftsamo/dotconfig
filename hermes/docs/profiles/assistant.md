@@ -74,10 +74,11 @@ requested inspection.
 A domain directory only groups its entries; each child's `SKILL.md` owns its
 mode/domain index. No entry
 lives below the parent's `references/`, which holds only the shared lookups
-`workspace-layout.md` and `execute/resident-sessions.md`; what every domain
-shares in a mode is the kernel's `<Plan>`, `<Execute>` and
-`<QualityAssurance>` sections. No aliases, generated index, new overlay/symlink
-install mapping or default `skills.external_dirs` expansion.
+`workspace-layout.md`, `execute/resident-sessions.md` and
+`execute/lookups.md`; what every domain shares in a mode is the kernel's
+`<Plan>`, `<Execute>` and `<QualityAssurance>` sections. No aliases,
+generated index, new overlay/symlink install mapping or default
+`skills.external_dirs` expansion.
 
 Authoring rules for the tree (no profile reads them at runtime, so they live
 here and not in the kernel):

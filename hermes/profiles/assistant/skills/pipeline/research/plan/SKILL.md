@@ -214,7 +214,7 @@ list after acceptance.
   reads (`../execute/SKILL.md`).
 - **Quick facts stay in Chat** — a one-minute lookup is inline,
   parallel in-turn lookups are `delegate_task`
-  (`../../chat/references/lookups.md`). Research units exist for supervised
+  (`../../references/execute/lookups.md`). Research units exist for supervised
   depth and for durable, supervised retrieval.
 - Searcher reads social platforms; it never posts, replies, likes, or DMs.
   Approved service drafts are saved through marketing Execute; the user publishes.
