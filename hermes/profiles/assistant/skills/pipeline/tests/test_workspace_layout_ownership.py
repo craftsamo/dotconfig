@@ -33,6 +33,18 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
         kernel = " ".join((ROOT / "SKILL.md").read_text(encoding="utf-8").split())
         self.assertIn("`ws-layout` shows this machine's", kernel)
 
+    def test_layout_owns_the_sensitive_area_rule(self):
+        text = " ".join(LAYOUT.read_text(encoding="utf-8").split())
+        for needle in ("## Sensitive areas",
+                       "never paste raw values, balances, account numbers, holdings "
+                       "or personal identifiers into chat or logs",
+                       "without an explicit, specific OK from the user",
+                       "owning Group in that area (`Personal/<Group>/.agent/<YYYYMMDD>-<job>/`)",
+                       "only when no single Group of that area owns the output",
+                       "never invent an engine"):
+            self.assertIn(needle, text)
+        self.assertFalse((ROOT / "chat" / "references").exists())
+
     def test_kernel_requires_reading_the_reference_explicitly(self):
         text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("read_file", text)
@@ -50,7 +62,6 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
     def test_registry_users_read_the_plugin_skill_explicitly(self):
         call = 'skill_view(name="workspace-registry:manage")'
         refs = [LAYOUT,
-                ROOT / "chat" / "references" / "workspace-ops.md",
                 ROOT.parent / "technic" / "message-reply" / "SKILL.md",
                 ROOT / "engineering" / "execute" / "references" / "github-ops.md"]
         for ref in refs:

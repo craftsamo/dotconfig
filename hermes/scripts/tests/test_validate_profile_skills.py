@@ -247,12 +247,10 @@ class SandboxTreeTest(unittest.TestCase):
         path.write_text(path.read_text().replace('skill_view(name="assistant-pipeline")', ""))
         self.assertTrue(any("missing dependency" in e and "chat-assistant" in e for e in self.validate()))
 
-    def test_missing_chat_and_shared_files(self) -> None:
+    def test_missing_shared_file(self) -> None:
         self.build_minimal_tree()
-        (self.root / "chat/references/workspace-ops.md").unlink()
         (self.root / "references/execute/resident-sessions.md").unlink()
         errors = self.validate()
-        self.assertTrue(any("missing chat reference" in e for e in errors))
         self.assertTrue(any("missing kernel reference: references/execute/resident-sessions.md" in e for e in errors))
 
     def test_retired_mode_indexes_are_rejected(self) -> None:
@@ -310,7 +308,7 @@ class SandboxTreeTest(unittest.TestCase):
         self.build_minimal_tree()
         self.write("chat/references/extra.md", "# Extra\n")
         errors = self.validate()
-        self.assertTrue(any("unexpected chat reference" in e for e in errors))
+        self.assertTrue(any("chat entry holds no references" in e for e in errors))
         self.write("creative/execute/references/legacy/index.md", "# Retired shelf\n")
         self.assertTrue(any("no nesting below entry references" in e for e in self.validate()))
 

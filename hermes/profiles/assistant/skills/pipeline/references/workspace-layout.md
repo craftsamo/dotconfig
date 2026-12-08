@@ -57,6 +57,22 @@ change to the layout.
   (`working_relationship`, notes) are summarized, never pasted raw into chat or logs.
 - Third-party / tool clones live in `~/ghq`, not here.
 
+## Sensitive areas
+
+`Personal/<Group>/` and every other area marked sensitive hold data that
+stays on this machine:
+
+- Summarize; never paste raw values, balances, account numbers, holdings
+  or personal identifiers into chat or logs.
+- No external sends, uploads or third-party API calls with this data
+  without an explicit, specific OK from the user.
+- Read and compute locally, write outputs to the draft directory of the
+  owning Group in that area (`Personal/<Group>/.agent/<YYYYMMDD>-<job>/`)
+  and return a summary. Use the root `.agent/` only when no single Group
+  of that area owns the output.
+- A Group's ledgers are operated through the installed skills that are
+  available; never invent an engine.
+
 ## Drafts
 
 Where a file sits is its status. There is no job record, state file or log.

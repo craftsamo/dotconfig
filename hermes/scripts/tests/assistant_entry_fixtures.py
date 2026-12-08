@@ -53,9 +53,4 @@ def build_assistant_tree(write, validator):
                     write(f"{entry}/references/{filename}", "# Contract\n")
                 routes = [f"references/{filename}" for filename in sorted(contracts)]
             write(f"{entry}/SKILL.md", entry_text(name, routes))
-    chat_files = ("workspace-ops.md",)
-    write("chat/SKILL.md", entry_text(
-        "chat-assistant", [f"references/{filename}" for filename in chat_files]
-    ))
-    for filename in chat_files:
-        write(f"chat/references/{filename}", "# Chat\n")
+    write("chat/SKILL.md", entry_text("chat-assistant"))

@@ -51,7 +51,9 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
   sessions are theirs.
 - **Single quick lookup** (one URL / fact / file) — light tools, deliver
   in a minute or two.
-- **Workspace data ops** via the workspace skills — `references/workspace-ops.md`.
+- **Workspace data ops** (the workspace registry, a Group's ledgers)
+  through their own skills — the kernel's workspace layout reference names
+  them and the rule for sensitive areas.
 - **A received message** to interpret or answer ("what does this mean?", help
   replying, "does this work?") — `skill_view(name="message-reply")`.
 - **Recurring request** ("every morning …") — register a cron job —

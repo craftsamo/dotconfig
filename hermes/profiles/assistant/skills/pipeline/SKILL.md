@@ -176,8 +176,9 @@ enough to merit a `clarify`.
 Before locating workspace or draft work, `read_file`
 `${HERMES_SKILL_DIR}/references/workspace-layout.md` (this kernel's directory;
 a Markdown reference is not loaded automatically). It owns the full layout
-(where a Group keeps its repos, docs, data and drafts, and what `.inbox/` is)
-and the draft rules. Then identify the workspace concretely:
+(where a Group keeps its repos, docs, data and drafts, and what `.inbox/` is),
+the rule for sensitive areas and the draft rules. Then identify the workspace
+concretely:
 
 - **Projects**: identify the `<Group>` and the `github/<repo>` if code
   work is implied. Confirm via the registry: `workspace_registry` action

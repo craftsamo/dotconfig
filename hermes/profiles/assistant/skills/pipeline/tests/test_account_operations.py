@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HERMES = ROOT.parents[3]
 REFERENCES = ROOT / "chat/references"
 TECHNIC = HERMES / "profiles/assistant/skills/technic/account-operations/SKILL.md"
+# The technics Chat's inline work is done by, which name plugin skills too.
+PROCEDURES = tuple(TECHNIC.parents[1] / name / "SKILL.md" for name in ("cron-jobs", "message-reply"))
 PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 
 # A plugin skill is found through the skill index. The technic names one only
@@ -42,9 +44,9 @@ def shipped(plugin, skill):
 
 class ChatPluginSkillNames(unittest.TestCase):
     def test_every_plugin_skill_chat_names_exists(self):
-        for path in (ROOT / "chat/SKILL.md", *sorted(REFERENCES.glob("*.md"))):
+        for path in (ROOT / "chat/SKILL.md", *PROCEDURES):
             for plugin, skill in sorted(plugin_skills(path.read_text())):
-                with self.subTest(path.name, skill=f"{plugin}:{skill}"):
+                with self.subTest(path.parent.name, skill=f"{plugin}:{skill}"):
                     self.assertTrue(shipped(plugin, skill), f"{plugin}:{skill}")
 
 

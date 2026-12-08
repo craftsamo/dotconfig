@@ -79,8 +79,6 @@ ASSISTANT_ENTRIES = {
 EXPECTED_CAPABILITIES = {
     capability for _, capability in ASSISTANT_ENTRIES.values() if capability
 }
-# References the Chat entry must hold.
-REQUIRED_CHAT_REFERENCES = {"workspace-ops.md"}
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
 REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
 # The kernel sections that state what every domain shares in a mode.
@@ -299,16 +297,12 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             if child.name not in {"SKILL.md", "references"}:
                 errors.append(f"unexpected assistant entry child: {rel_pipeline(child)}")
         own_refs = entry / "references"
-        if mode == "chat":
-            for filename in sorted(REQUIRED_CHAT_REFERENCES):
-                if not (own_refs / filename).is_file():
-                    errors.append(f"missing chat reference: {name}/references/{filename}")
+        if mode == "chat" and own_refs.exists():
+            errors.append(f"chat entry holds no references: {rel_pipeline(own_refs)}")
         if own_refs.is_dir():
             for leaf in sorted(own_refs.iterdir()):
                 if leaf.name.startswith("."):
                     continue
-                if mode == "chat" and leaf.name not in REQUIRED_CHAT_REFERENCES:
-                    errors.append(f"unexpected chat reference: {rel_pipeline(leaf)}")
                 route = f"references/{leaf.name}" + ("/index.md" if leaf.is_dir() else "")
                 if route not in text:
                     errors.append(f"entry SKILL.md does not route {route}: {name}")
