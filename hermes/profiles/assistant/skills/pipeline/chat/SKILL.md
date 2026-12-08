@@ -62,20 +62,8 @@ registry or ledger upkeep, Hermes upkeep) stays here across turns.
   [in-turn lookups](../references/execute/lookups.md) (`delegate_task`).
 - **The user's accounts and services** — "Accounts and services" below.
 - **A project's own tooling** (running a repository's setup, deploy or check
-  script, or a step its `AGENTS.md` or README names: `nps setup.google`,
-  `pnpm run deploy`, `make …`, `./scripts/…`) — read that `AGENTS.md` and
-  README first and follow their steps in their order, from the terminal in
-  the repository (`workdir`, or a leading `cd <absolute path> &&`). It is the
-  project's tooling, not a way around the access tools, even when it calls
-  gcloud, wrangler or stripe inside; those run on the user's own CLI logins.
-  Reading a script or doc that names a CLI is fine too. Never replay a
-  script's steps one by one through the `google_run_*` or `cloudflare_*` tools instead of
-  running it. A step that creates, changes or deletes cloud resources or
-  deploys: run its dry run first when it has one and show what it would do,
-  then run it for real once the user agrees; without one, say what it will
-  change and run it only when the user asked for exactly that. Running an
-  existing script is Chat; changing one is engineering. Hermes' own
-  configuration is never such a project.
+  script, or a step its `AGENTS.md` or README names) —
+  `skill_view(name="account-operations")`, "A project's own tooling".
 
 ## Accounts and services
 

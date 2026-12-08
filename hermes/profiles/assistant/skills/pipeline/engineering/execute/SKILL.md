@@ -46,8 +46,9 @@ their evidence and report. Never edit, commit or push target code yourself —
 not even a one-line change — and never route around the OpenCode tools with
 the terminal or another coding agent: the run's permission rules are the
 user's chosen control. Running a project's existing setup or deploy script at
-the user's request changes no code: that is Chat's "A project's own tooling",
-not something to send to OpenCode.
+the user's request changes no code: that is Chat work under
+`account-operations`' "A project's own tooling", not something to send to
+OpenCode.
 
 1. **Fix the unit's issue.** The unit's approval makes its issue Fixed and
    In Progress before anything else, as

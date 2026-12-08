@@ -94,6 +94,17 @@ class AccountOperations(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_it_owns_the_project_tooling_rule(self):
+        text = " ".join(self.text.split())
+        for phrase in ("## A project's own tooling",
+                       "Never replay a script's steps one by one through the",
+                       "run its dry run first when it has one",
+                       "Hermes' own configuration is never such a project"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        chat = " ".join((ROOT / "chat/SKILL.md").read_text().split())
+        self.assertIn('skill_view(name="account-operations")`, "A project\'s own tooling"', chat)
+
     def test_a_service_it_covers_keeps_no_chat_reference(self):
         chat = (ROOT / "chat/SKILL.md").read_text()
         for name in ("google.md", "youtube.md", "messaging.md", "whatsapp.md", "signal.md",
