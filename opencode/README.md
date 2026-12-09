@@ -767,12 +767,13 @@ session picked onto it is off its route.
   (`claude auth login`, in `~/.claude`), the login Hermes' subscription tiers
   use too, so both draw on that account's limits. Connect with
   `opencode auth login claude-agent`. No route names it: pick its models in
-  `/models` by hand. A subscription limit reaches OpenCode as an unclassified
-  error, which the model fallback does not take for a limit. `claude` starts
-  through the secret shim, so the Keychain layers it gets (`global`,
-  `opencode`, `claude`) must hold no `ANTHROPIC_API_KEY`,
-  `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` or `CLAUDE_CONFIG_DIR`: each
-  would move it off the subscription login.
+  `/models` by hand. In its sessions OpenCode Quota reads Claude usage through
+  this login, so it must be on the account of the login above. A subscription
+  limit reaches OpenCode as an unclassified error, which the model fallback
+  does not take for a limit. `claude` starts through the secret shim, so the
+  Keychain layers it gets (`global`, `opencode`, `claude`) must hold no
+  `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` or
+  `CLAUDE_CONFIG_DIR`: each would move it off the subscription login.
 - **Anthropic Console credit lanes**: the monthly API credits that Max plans
   grant (one Console org per plan, spent before any purchased balance and lost
   at the end of the billing cycle). They work only through an API key, never
