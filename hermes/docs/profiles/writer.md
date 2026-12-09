@@ -5,7 +5,7 @@ Writer leaves and routing, the six families, craft and editorial QA, and the Jap
 ## Writer leaves
 
 Writer's production surface is 18 leaves at
-`profiles/writer/skills/pipeline/<write|edit|analyze>/<subject>/SKILL.md`, category `writing`,
+`profiles/writer/skills/pipeline/<subject>/<write|edit|analyze>/SKILL.md`, category `writing`,
 across six families: post, article, document, message, copy and script. Each
 leaf has a named output and owns its form, Procedure, QA and Report
 (`validate_writer_leaves` checks the shape without changing Creator hands'
@@ -33,10 +33,48 @@ producer requirements or measured evidence, and executes no writing workflow.
 An explicit outline release still uses a write leaf. Every Writer execution entry, including consultation,
 follows the shared [entry loading contract](../topology.md#entry-loading-contract).
 
+## Writer workflows
+
+A Writer workflow holds one deliverable's rules for every operation (write,
+edit, analyze) in one place: what all three operations state alike in a shared
+section, everything else in a section per operation, in that operation's own
+wording. Writer applies the shared section and the current operation's section
+only. The workflow names the leaf for each operation, and the leaf keeps its
+form, Procedure, QA and Report.
+
+- **Location and name:**
+  `profiles/writer/skills/writing/<destination>/<format>/SKILL.md`, named
+  `<destination>-<format>`. It sits beside Writer's `pipeline/` (kernel
+  `writer-pipeline`, `consult-writer`, the leaves, the acceptance references),
+  not inside it. `install.sh` links Writer's `writing` entry into its profile
+  home like every other entry of `skills/`.
+- **Callers never read it.** The Assistant reads only Writer's `pipeline/`
+  through `skills.external_dirs`, so a Writer workflow never shows in its skill
+  index and may share its name with the Assistant's workflow for the same
+  deliverable (both have `x-post` and `x-article`). The two line up one to one: the Assistant
+  commissions the leaf form and the platform or format, and Writer selects its
+  own workflow.
+- **Selection:** a leaf's form field can map an option to a workflow
+  (`workflows: {x: x-post}` on the post leaves' `platform` field,
+  `workflows: {x-article: x-article}` on the article leaves'); that option has
+  no local `references/<option>.md`. The leaf's step loads the workflow with
+  `skill_view` where it would read that option's reference: an article
+  analysis reads `x-article` only when it assesses platform fit.
+- **Validation:** the validator lists every Writer workflow in
+  `WRITER_WORKFLOW_DIRS` (`scripts/validate-profile-skills.py`) and checks its
+  path and name, the read contract, that a leaf maps to the workflow and that
+  the workflow names that leaf.
+
+| Workflow    | Deliverable         | Leaf option                            |
+| ----------- | ------------------- | -------------------------------------- |
+| `x-post`    | X posts and threads | the post leaves' `x` option            |
+| `x-article` | X Articles          | the article leaves' `x-article` option |
+
 ## Writer post family
 
 Post text is a Writer artifact, not a requester-side paraphrase of a brief.
-The post leaves serve X/Instagram. Source text and style examples are distinct from claim evidence. X Articles are
+The post leaves serve X/Instagram: X's rules live in the `x-post` workflow,
+Instagram's in the post leaves' reference. Source text and style examples are distinct from claim evidence. X Articles are
 not posts; Instagram captions are not image text. Metadata and unresolved
 markers never enter published bodies.
 
@@ -48,9 +86,11 @@ the user publishes. Analyze never publishes or silently rewrites its target.
 
 ## Writer article family
 
-Article leaves live under `profiles/writer/skills/pipeline/<write|edit|analyze>/article/`, with
-destination-format references that distinguish source drafts from destination
-rendering (Zenn Markdown, X Article rich text, unspecified blog engines). A note
+Article leaves live under `profiles/writer/skills/pipeline/article/<write|edit|analyze>/`.
+X Article's rules live in the `x-article` workflow; note, Zenn and blog stay
+article leaf references. Together they distinguish source drafts from
+destination rendering (Zenn Markdown, X Article rich text, unspecified blog
+engines). A note
 source is written in the `note` tool's Markdown dialect, which the requester
 saves; Writer's `note` tool offers only the offline `check` action, on CLI and
 A2A ([note-access.md](../note-access.md)). Documented platform support is not a
@@ -83,7 +123,7 @@ requested factual checks are never waived by proofreading scope.
 
 ## Writer document family
 
-Document leaves live under `profiles/writer/skills/pipeline/<write|edit|analyze>/document/`,
+Document leaves live under `profiles/writer/skills/pipeline/document/<write|edit|analyze>/`,
 including briefs named documentation or business-document. Formats are local
 form options, not new profiles. Factual release notes are documents;
 promotional announcements remain copy.
@@ -99,7 +139,7 @@ constitution or fixed-count rules.
 
 ## Writer message family
 
-Message leaves live under `profiles/writer/skills/pipeline/<write|edit|analyze>/message/`, for
+Message leaves live under `profiles/writer/skills/pipeline/message/<write|edit|analyze>/`, for
 email, chat, notification, UI and error wording — not sending or system
 diagnosis. A custom channel follows its supplied constraints. Social posts and
 promotional mail retain their separate subjects.
@@ -117,7 +157,7 @@ sending and integration need their own authorized owner.
 
 ## Writer copy family
 
-Copy lives under `profiles/writer/skills/pipeline/<write|edit|analyze>/copy/` for landing pages,
+Copy lives under `profiles/writer/skills/pipeline/copy/<write|edit|analyze>/` for landing pages,
 promotional mail and announcements; existing marketing-copy briefs select these
 leaves. Ordinary correspondence, X/Instagram posts and factual release notes
 retain their own families.
@@ -137,7 +177,7 @@ local shortening or a humanizer rewrite.
 
 ## Writer script family
 
-Script leaves live at `profiles/writer/skills/pipeline/<write|edit|analyze>/script/`, covering
+Script leaves live at `profiles/writer/skills/pipeline/script/<write|edit|analyze>/`, covering
 narration, comic, storyboard, screenplay and slide scripts; custom contracts are
 accepted as supplied. The actual producer contract decides units, fields and
 limits — never impose genre-wide counts or timing. An outline remains an

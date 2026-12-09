@@ -6,20 +6,20 @@ Assistant's technic shelf (`profiles/assistant/skills/technic/`)
 
 ## Decision
 
-The Assistant's skills are of four kinds, and the specialists' of one, each
-with one home and one naming rule:
+The Assistant's skills are of four kinds; a specialist's are leaves, and
+Writer's also workflows. Each kind has one home and one naming rule:
 
-| Kind     | Holds                                                                                                | Lives at                                                | Named                                                 |
-| -------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- |
-| Kernel   | the lifecycle every request shares: Chat whole, and what every domain shares in Plan, Execute and QA | the Assistant's `pipeline/`                             | `assistant-pipeline`                                  |
-| Entry    | one domain in one mode                                                                               | the Assistant's `<domain>/<mode>/`                      | `<mode>-<domain>` (`plan-`, `execute-`, `qa-`)        |
-| Workflow | one deliverable from planning to handoff: its steps, who does each, and which technic each step uses | the Assistant's `<domain>/<destination>/<format>/`      | `<destination>-<format>`                              |
-| Technic  | how to do one step well, for every workflow or entry that has the step                               | the Assistant's `technic/<name>/`, or its private shelf | what it does (`writer-commissioning`, `x-draft-post`) |
-| Leaf     | one form of a specialist's work                                                                      | the specialist's `pipeline/<subject>/<verb>/`           | `<verb>-<subject>`                                    |
+| Kind     | Holds                                                                                                                                                            | Lives at                                                                                                              | Named                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Kernel   | the lifecycle every request shares: Chat whole, and what every domain shares in Plan, Execute and QA                                                             | the Assistant's `pipeline/`                                                                                           | `assistant-pipeline`                                  |
+| Entry    | one domain in one mode                                                                                                                                           | the Assistant's `<domain>/<mode>/`                                                                                    | `<mode>-<domain>` (`plan-`, `execute-`, `qa-`)        |
+| Workflow | one deliverable from planning to handoff: its steps, who does each, and which technic each step uses; Writer's holds one deliverable's rules for every operation | the Assistant's `<domain>/<destination>/<format>/`; Writer's `writing/<destination>/<format>/` beside its `pipeline/` | `<destination>-<format>`                              |
+| Technic  | how to do one step well, for every workflow or entry that has the step                                                                                           | the Assistant's `technic/<name>/`, or its private shelf                                                               | what it does (`writer-commissioning`, `x-draft-post`) |
+| Leaf     | one form of a specialist's work                                                                                                                                  | the specialist's `pipeline/<subject>/<verb>/`                                                                         | `<verb>-<subject>`                                    |
 
-- A domain cut by deliverable has workflows: the kernel selects the workflow
-  the index lists for the deliverable's destination and format, and the
-  domain's entries serve what no workflow covers. Writing is cut entirely by
+- In the Assistant, a domain cut by deliverable has workflows: its kernel
+  selects the workflow the index lists for the deliverable's destination and
+  format, and the domain's entries serve what no workflow covers. Writing is cut entirely by
   deliverable and has no entries: the section of `writer-commissioning` for
   a deliverable no workflow covers serves it. The other domains keep their
   entries, which still serve what no workflow covers.
@@ -29,11 +29,14 @@ with one home and one naming rule:
 - What concerns a private account, business or person is a technic on the
   private shelf; the workflow stays public and names it only.
 - Commissioning Writer (the brief, units, the resident session, acceptance
-  against Writer's contract and the revision budget) is the technic
-  `writer-commissioning`, the same for every writing workflow; it also holds
-  the procedure for writing no workflow covers.
-- The specialists keep their shape: their callers read each specialist's
-  `pipeline/` as one `skills.external_dirs` root.
+  against Writer's contract and the revision budget) is the Assistant's
+  technic `writer-commissioning`, the same for every writing workflow; it also
+  holds the procedure for writing no workflow covers.
+- The specialists keep their leaves in `pipeline/`, the one
+  `skills.external_dirs` root their callers read. Writer adds workflows beside
+  it, which callers never read; a Writer leaf loads its workflow where it
+  would read that option's reference
+  ([Writer workflows](../profiles/writer.md#writer-workflows)).
 
 ## Why
 
@@ -50,6 +53,10 @@ with one home and one naming rule:
   per-type rules of writing, so a per-type guide on the Assistant's side
   duplicated them; a skill per deliverable plus one procedure for the rest
   keeps each rule in one place.
+- Per-operation copies of a destination's rules restate the same facts in
+  three files per format. One Writer workflow per deliverable keeps them in
+  one place, states once only what every operation says alike, and lines up
+  with the Assistant's workflow for that deliverable.
 - Moving a specialist's leaves out of its `pipeline/` would change the root
   its callers read, and hands subjects stay unique only across that one list
   of roots.
@@ -63,3 +70,4 @@ with one home and one naming rule:
   own; until then the domain's entry serves them, or for writing the
   technic's section.
 - Copy a technic's or the kernel's text into a workflow.
+- Copy a leaf's form, Procedure, QA or Report into a Writer workflow.

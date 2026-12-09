@@ -23,6 +23,7 @@ metadata:
         options: [x-article,note,zenn,blog]
         other: true
         references: references/*.md
+        workflows: {x-article: x-article}
         label: "Source or intended destination; required only when assessing platform fit"
       criteria: {required: false, label: "Known purpose, reader, constraints and acceptance criteria"}
       compare_with: {required: false, type: text, label: "Comparison text/path/URL; required for compare"}
@@ -48,8 +49,8 @@ If `skill_view` returns unchanged without the earlier body, use `read_file` on
 under this leaf for its own instructions. Follow `next_offset` to complete a
 truncated read; never evade dedup with alternate paths or artificial ranges.
 If a required body remains unavailable, stop the affected action and report it.
-A Client reading a form or reference for briefing does not execute this procedure
-or inherit Writer's role. Read only the detail references selected below.
+A Client reading a form, reference or workflow for briefing does not execute this procedure
+or inherit Writer's role. Read only the detail references or workflow selected below.
 
 </ReadBeforeWork>
 
@@ -59,10 +60,16 @@ or inherit Writer's role. Read only the detail references selected below.
    the requester; future-article advice is a consultation, not a fabricated
    analysis. Inspect the available scope and state any incomplete source.
 2. Select describe/review/compare from the request. Read both texts for a
-   comparison and use common criteria. For platform-specific assessment,
-   read only [X Article](references/x-article.md), [note](references/note.md),
-   [Zenn](references/zenn.md) or [blog](references/blog.md). Unknown/custom
-   destination behavior is not inferred from a familiar platform. For an
+   comparison and use common criteria. For platform-specific assessment of
+   `platform: x-article`, load the `x-article` workflow with
+   `skill_view(name="x-article")` and apply its shared section and this
+   operation's section only. If `skill_view` returns unchanged without the
+   earlier body, recover it with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../writing/x/article/SKILL.md`, following
+   `next_offset`. For platform-specific assessment of another platform, read
+   only [note](references/note.md), [Zenn](references/zenn.md) or
+   [blog](references/blog.md). Unknown/custom destination behavior is not
+   inferred from a familiar platform. For an
    outline-only source, `outline` check of `writing_text_read` may
    help if useful; a completed-prose full-text run is never required.
 3. Anchor substantive observations to quoted passages or section locations.

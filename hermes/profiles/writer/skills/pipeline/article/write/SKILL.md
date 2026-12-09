@@ -21,6 +21,7 @@ metadata:
         options: [x-article, note, zenn, blog]
         other: true
         references: references/*.md
+        workflows: {x-article: x-article}
         label: "Destination; unspecified means a portable source draft, not verified platform fit"
       approach:
         required: false
@@ -56,8 +57,8 @@ If `skill_view` returns unchanged without the earlier body, use `read_file` on
 under this leaf for its own instructions. Follow `next_offset` to complete a
 truncated read; never evade dedup with alternate paths or artificial ranges.
 If a required body remains unavailable, stop the affected action and report it.
-A Client reading a form or reference for briefing does not execute this procedure
-or inherit Writer's role. Read only the detail references selected below.
+A Client reading a form, reference or workflow for briefing does not execute this procedure
+or inherit Writer's role. Read only the detail references or workflow selected below.
 
 </ReadBeforeWork>
 
@@ -67,7 +68,12 @@ or inherit Writer's role. Read only the detail references selected below.
    only where missing information changes the article. Decide the question
    or purpose the article serves without inventing the client's position,
    experience or results. A factual gap is not filled by fluent prose.
-2. Read only the selected destination: [X Article](references/x-article.md),
+2. For `platform: x-article`, load the `x-article` workflow with
+   `skill_view(name="x-article")` and apply its shared section and this
+   operation's section only. If `skill_view` returns unchanged without the
+   earlier body, recover it with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../writing/x/article/SKILL.md`, following
+   `next_offset`. Otherwise read only the selected destination:
    [note](references/note.md), [Zenn](references/zenn.md) or
    [blog](references/blog.md). For an unspecified/custom destination, retain
    its stated constraints and use a portable source draft for the rest;
