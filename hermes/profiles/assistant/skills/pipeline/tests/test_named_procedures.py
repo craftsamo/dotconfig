@@ -4,14 +4,14 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import KERNEL, SKILLS, entry
+from _entries import KERNEL, SKILLS, technic
 
 
 TECHNIC = SKILLS / "technic"
 # Technic name -> the pipeline documents that call it.
 CALLERS = {
     "cron-jobs": (KERNEL / "SKILL.md",),
-    "message-reply": (KERNEL / "SKILL.md", entry("plan-writing") / "references/message.md"),
+    "message-reply": (KERNEL / "SKILL.md", technic("writer-commissioning") / "SKILL.md"),
 }
 
 

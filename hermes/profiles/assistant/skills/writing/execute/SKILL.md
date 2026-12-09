@@ -85,8 +85,8 @@ an analysis report or add legacy lint, four passes or automatic humanizer.
 
 ## Part handoff
 
-QA-passed text is a **part** for other capabilities — you carry it,
-the consumer never reaches into the writer's session:
+QA-passed text is a **part** for other capabilities, carried as
+`writer-commissioning` says ("When no workflow covers the deliverable"):
 
 - Scripts → the actual named producer after independent writing QA and required
   approval. For Creator/audio-creator speech, pass only the approved raw spoken
@@ -112,8 +112,9 @@ the consumer never reaches into the writer's session:
   intact. Text acceptance is not execution, reproduced research or a rendered
   deck. Keep known decisions distinct from missing records; request missing
   evidence rather than assigning owners, deadlines or results during handoff.
-- Message drafts → the requester or authorized implementation/sending owner,
-  with recipient-facing text separate from field labels and QA notes. Acceptance
+- Message drafts → the owner `writer-commissioning` names ("When no workflow
+  covers the deliverable"), with recipient-facing text separate from field
+  labels and QA notes. Acceptance
   never dispatches a message. Changed approved text needs renewed approval;
   consumer corrections return to Writer rather than altering the accepted part.
   A message-analysis report must not be sent as a reply on the user's behalf.

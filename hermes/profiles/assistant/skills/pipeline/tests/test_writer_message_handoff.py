@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import entry
+from _entries import entry, technic
 from _public_writer_acceptance import public_raw, public_text
 
 
@@ -31,9 +31,16 @@ class WriterMessageHandoffTest(unittest.TestCase):
 
     def test_personal_context_does_not_expand_writer_authority(self):
         plan = text(entry("plan-writing") / "references/message.md")
-        self.assertIn("does not replace its People/Project permissions", plan)
-        self.assertIn("only the necessary sanitized context", plan)
+        self.assertIn("follow `writer-commissioning` (\"When no workflow covers the deliverable\")", plan)
+        self.assertNotIn("People/Project", plan)
+        self.assertNotIn("sanitized context", plan)
         self.assertIn("Writer does not perform contact lookups", plan)
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
+        self.assertIn("does not replace", commissioning)
+        self.assertIn("People/Project permission rules", commissioning)
+        self.assertIn("Writer receives only the sanitized context it needs", commissioning)
+        execution = text(entry("execute-writing") / "SKILL.md")
+        self.assertIn("Message drafts → the owner `writer-commissioning` names", execution)
 
     def test_message_gate_is_not_legacy_review_or_sending(self):
         gate = public_raw("index.md")

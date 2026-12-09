@@ -1,6 +1,6 @@
 ---
 name: writer-commissioning
-description: "Use when commissioning Writer: brief, units, resident session, acceptance against Writer's contract and revision budget. The type's own decisions and handoff stay with the entry or workflow that loads it."
+description: "Use when commissioning Writer: brief, units, resident session, acceptance against Writer's contract and revision budget; also the procedure for writing no workflow covers. The type's own decisions and handoff stay with the entry or workflow that loads it."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -80,6 +80,49 @@ An explicit outline unit still uses the write leaf and its artifact gate;
 requests to evaluate or edit an actual target use the analyze/edit leaf.
 No installed leaf for the requested work means clarify the scope, not a
 generic fallback or permission to create another skill.
+
+## When no workflow covers the deliverable
+
+A writing deliverable whose destination and format no workflow in the skill
+index covers follows this procedure.
+
+- **Settle** with the user the Writer type (article, copy, document, message,
+  post or script), the destination and the format. When the type or the
+  approach is unclear, consult Writer before deciding ("Grounding" above). A
+  text class Writer has no leaf for is clarified with the user, never a
+  generic brief or route.
+- **Commission against Writer's own leaf**: select `write-`, `edit-` or
+  `analyze-<type>`, read that leaf's form as the input contract, and accept
+  against Writer's public contract through "Acceptance" below: QA `prose` for
+  article, copy, document, message and post, QA `script` for script.
+- **Reference examples** — compare style or structure examples only when asked
+  or to settle an open direction; skip the search for a settled revision or a
+  simple proofread. A substantial collection goes through the research route
+  (`../../research/plan/SKILL.md`). Inspect the example's actual text, not a
+  snippet, and carry where it is, what was observed, what to borrow or avoid
+  and what could not be read: an unread example is marked uninspected. An
+  example lends style or structure, never its wording or claims, and one
+  accepted style choice does not become a standing template.
+- **Replies and messages** — the `message-reply` technic
+  (`skill_view(name="message-reply")`) may supply scoped context and reply
+  help under its own People/Project permission rules, which commissioning
+  Writer does not replace; it is not loaded merely because the output is a
+  message. Writer receives only the sanitized context it needs, never raw
+  registry records. The accepted text goes to the requester or the separately
+  authorized sender or implementation owner, never treated as sent to the
+  presumed recipient.
+- **Marketing work** — the claims, evidence, voice and a sequence's boundaries
+  and cadence come from Marketing's own records (the project's fact ledger,
+  positioning record and campaign plan), and the accepted text goes back to
+  Marketing's Execute unchanged; Marketing's entries own those steps.
+- **Handoff** — after independent acceptance, carry the accepted part
+  unchanged to the named consumer, with its companion files and open items:
+  production notes, open asset or editor dependencies, source gaps and
+  unperformed checks. The consumer never retrieves anything from Writer's
+  session. A missing fact or a missing required asset goes back to the owner
+  of that evidence or asset, named.
+- **Recurrence** — when the same destination and format keeps coming back,
+  propose a workflow for it.
 
 ## Boundaries
 

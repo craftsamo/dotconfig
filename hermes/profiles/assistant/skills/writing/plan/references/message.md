@@ -25,13 +25,11 @@ does not need an invented outline ceremony or a fixed number of alternatives.
 ## Relevant context, not private-data expansion
 
 The requester owns identity/context resolution and the decision being expressed.
-The message-reply procedure (`skill_view(name="message-reply")`) can still
-supply scoped interpretation and reply help; this family does not replace its
-People/Project permissions.
-When releasing Writer work, pass only the necessary sanitized context and the
-user's actual stance. Do not require that personal workflow for every message
-or forward raw registry records to Writer. Writer does not perform contact
-lookups, infer personal relationships or decide whether the user agrees.
+The `message-reply` technic and the context passed to Writer follow
+`writer-commissioning` ("When no workflow covers the deliverable").
+When releasing Writer work, pass the user's actual stance. Writer does not
+perform contact lookups, infer personal relationships or decide whether the
+user agrees.
 
 An accept/decline/defer decision cannot be inferred from "make it friendly".
 Clarify consequential missing intent. State-dependent notification/UI/error

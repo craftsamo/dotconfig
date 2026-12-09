@@ -54,15 +54,11 @@ anecdotes are not the client's experiences. Proofreading does not commission
 external fact-checking: flag suspicious facts without silently correcting them
 or treating all unverified claims as failures of the spelling task.
 
-Compare real examples only when requested or when they would help choose an
-open direction. Skip searching for settled revisions and simple proofreading.
-Use existing research routes for substantial collection; inspect the actual
-text, not just search snippets. Carry source/location, observed traits, what
-to borrow or avoid, and limits of inspection. Unread examples stay uninspected.
-Reference prose is inspiration, not permission to copy its exact text or claims.
+Reference examples of expression or structure follow `writer-commissioning`
+("When no workflow covers the deliverable").
 Keep observed evidence, suggested direction, user decisions and open choices
 separate in the brief. Writer can advise when examples are unavailable; research
-is not mandatory and one accepted style does not become a standing template.
+is not mandatory.
 
 ## Acceptance
 

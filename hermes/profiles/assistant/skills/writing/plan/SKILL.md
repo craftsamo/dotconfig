@@ -57,8 +57,8 @@ workflows, `x-post`, `x-article` and `github-issue`: select those instead of
 this entry.
 
 Each leaf names its QA contract; the validator enforces the
-mapping. A text class fitting no leaf is a decision with the user,
-grounded by a writer consultation — never a generic brief.
+mapping. A text class fitting no leaf follows `writer-commissioning`
+("When no workflow covers the deliverable").
 
 Technical and business documents use `write-document`, `edit-document` or
 `analyze-document` through `references/documentation.md`. Existing documentation and
