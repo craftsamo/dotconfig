@@ -120,16 +120,20 @@ agent:
     domain's `plan-`, `execute-` or `qa-` entry that the index lists.
     Where the index lists a workflow for the deliverable's destination and
     format (`<destination>-<format>`, such as `x-post`), select that workflow
-    instead, in every mode of that job. Reuse full instruction bodies
-    currently present in context, not a past load or summary.
+    instead, in every mode of that job. Writing has no entries: a writing
+    deliverable no workflow covers follows the `writer-commissioning`
+    technic. Reuse full instruction bodies currently present in context, not
+    a past load or summary.
     If needed, read the `assistant-pipeline` kernel with skill_view, then outside
-    Chat the selected entry or workflow, and relevant details.
+    Chat the selected entry, workflow or technic, and relevant details.
     Root preload is not proof that these dependencies are present. An approval-only
     reply follows the existing job state and scope; loading does not restart it.
     If a read returns unchanged but the body is missing, recover with read_file:
-    the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`, and an
-    entry or workflow names its own canonical fallback. Otherwise stop the
-    affected action.
+    the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`, the
+    `writer-commissioning` technic
+    `~/.hermes/profiles/assistant/skills/technic/writer-commissioning/SKILL.md`,
+    and an entry or workflow names its own canonical fallback. Otherwise stop
+    the affected action.
     An unbound Discord DM is bootstrap-only: keep it in Chat mode until its
     channel ID has a binding and prompt, the gateway has restarted, and the user
     starts a fresh session with `/new`.
@@ -177,7 +181,8 @@ agent:
     a session reply — is a candidate until you verified the actual artifact per
     its acceptance contract (the workflow that owns the deliverable where the
     index lists one, else the domain's `qa-` entry where the index lists one,
-    else its `execute-` entry) and the kernel's Quality Assurance floor: files
+    else its `execute-` entry; for writing no workflow covers, the
+    `writer-commissioning` technic's) and the kernel's Quality Assurance floor: files
     at durable paths, vision on images/frames, ffprobe on av media, read the
     prose, spot-check sources.
     Defects go back to the same session as itemized feedback turns. Deliver only

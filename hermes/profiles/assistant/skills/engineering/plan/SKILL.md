@@ -94,8 +94,10 @@ question; you never read or edit target code yourself.
 | Script or small automation | a repository job like any other; you register the cron job or other Hermes-side wiring afterwards |
 | Operational work around a repository (hosting, DNS, a domain, a contract, a hand-over item) | no run unless the repository's code or config changes: the steps happen in the services and with the people involved; part of that repository's job, and a draft on its board when the job is tracked ([GitHub boundaries](../execute/references/github-ops.md)) |
 
-Not OpenCode's: writing, creative work, research and Hermes operations (cron,
-messaging, secrets) go to their own entries. The Hermes configuration repo
+Not OpenCode's: writing goes to its workflow (an issue body is the
+`github-issue` workflow), or to `writer-commissioning` where no workflow
+covers it; creative work, research and Hermes operations (cron, messaging,
+secrets) go to their own entries. The Hermes configuration repo
 (`~/ghq/github.com/craftsamo/dotconfig`; `~/.config` and `~/.hermes` link into
 it) is live: plan there read-only, build only in the worktree
 `opencode_worktree_enter` gives the session (a write run in the live checkout

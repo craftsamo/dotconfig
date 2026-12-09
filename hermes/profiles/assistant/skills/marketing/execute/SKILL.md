@@ -50,17 +50,21 @@ step.
 2. **Parts.** Release each Writer unit through
    the workflow for that part's own destination and format where the index
    lists one (`x-post` for an X post or thread, `x-article` for an X
-   Article), else
-   [writing Execute](../../writing/execute/SKILL.md): write-post /
-   edit-post / analyze-post, write-copy / edit-copy / analyze-copy, or the
-   article leaves, with Marketer's decided claims, conditions and evidence
-   carried in. Media goes through [creative Execute](../../creative/execute/SKILL.md)
-   with its own budget and approval. Perform independent writing QA with the
+   Article), else the section "When no workflow covers the deliverable" of
+   `writer-commissioning` (`skill_view(name="writer-commissioning")`):
+   write-post / edit-post / analyze-post, write-copy / edit-copy /
+   analyze-copy, or the article leaves, with Marketer's decided claims,
+   conditions and evidence carried in. Media goes through
+   [creative Execute](../../creative/execute/SKILL.md) with its own budget
+   and approval. Perform independent writing QA with the
    shared requester contract ("Acceptance" in `writer-commissioning`, which
-   the workflow or [`execute-writing`](../../writing/execute/SKILL.md) loads);
+   the workflow loads);
    Writer self-review is not acceptance. The job consumes accepted text
-   unchanged; findings go back to the same Writer, never local shortening, claim removal
-   or stronger urgency. Analysis is decision input, not publishable copy.
+   unchanged, with its post IDs and media mapping; findings go back to the
+   same Writer, never local shortening, claim removal
+   or stronger urgency. A required medium the text depends on and nobody has
+   supplied is a dependency with a named owner, never a silently dropped
+   placeholder. Analysis is decision input, not publishable copy.
 3. **Marketing review (optional).** For a consequential piece, ask Marketer's
    review on the accepted package: fit, claims, platform and legal triage.
    Read it as step 1 says. Its findings are advice; a defect goes back to its

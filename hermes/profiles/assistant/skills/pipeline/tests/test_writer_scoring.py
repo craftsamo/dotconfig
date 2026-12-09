@@ -1,14 +1,14 @@
 """Editorial scores supplement evidence; they never replace scope or approval.
 
 The rubric itself moved to the public writer-pipeline (see
-`_public_writer_acceptance.py`); this file also guards that this repo's own
-Execute entry and the writer-commissioning technic stay thin instead of
-re-accumulating a second copy.
+`_public_writer_acceptance.py`); this file also guards that the
+writer-commissioning technic stays thin instead of re-accumulating a second
+copy, and that writing has no entries of its own to hold one.
 """
 
 import unittest
 
-from _entries import ENTRIES, entry, technic
+from _entries import ENTRIES, ENTRY_ROOT, technic
 from _public_writer_acceptance import public_raw, public_text
 
 
@@ -18,9 +18,10 @@ def text(path):
 
 class WriterScoringTest(unittest.TestCase):
     def test_scoring_has_one_definition_inside_existing_gate(self):
-        self.assertTrue((entry("execute-writing") / "SKILL.md").is_file())
-        self.assertNotIn("qa-writing", ENTRIES)
-        self.assertFalse((entry("execute-writing") / "references").exists())
+        for mode in ("plan", "execute", "qa"):
+            self.assertNotIn(f"{mode}-writing", ENTRIES)
+            self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
+        self.assertTrue((technic("writer-commissioning") / "SKILL.md").is_file())
         rubric = public_text("index.md")
         for axis in ("Naturalness", "Density and concision", "Function and navigation",
                      "Logical clarity", "Integrity", "Demonstration"):
@@ -93,9 +94,7 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("never a claim of measured duration", script)
         self.assertIn("not a defect in the analysis itself", script)
 
-    def test_execute_entry_points_at_public_source_and_blocks_on_failure(self):
-        execute = text(entry("execute-writing") / "SKILL.md")
-        self.assertIn('skill_view(name="writer-commissioning")', execute)
+    def test_commissioning_points_at_public_source_and_blocks_on_failure(self):
         skill = text(technic("writer-commissioning") / "SKILL.md")
         for name in ("index.md", "prose.md", "script.md"):
             self.assertIn(
@@ -104,11 +103,10 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("BLOCKED", skill)
         self.assertIn("do not copy", skill.lower())
         # None of the moved rubric text is duplicated locally anymore.
-        for local in (execute, skill):
-            self.assertNotIn("| Naturalness |", local)
-            self.assertNotIn("at most two corrective returns", local)
-            self.assertNotIn("30 satisfied respondents", local)
-            self.assertNotIn("Narration | Spoken order", local)
+        self.assertNotIn("| Naturalness |", skill)
+        self.assertNotIn("at most two corrective returns", skill)
+        self.assertNotIn("30 satisfied respondents", skill)
+        self.assertNotIn("Narration | Spoken order", skill)
 
 
 if __name__ == "__main__":

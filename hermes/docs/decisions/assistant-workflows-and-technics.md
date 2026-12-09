@@ -19,8 +19,10 @@ with one home and one naming rule:
 
 - A domain cut by deliverable has workflows: the kernel selects the workflow
   the index lists for the deliverable's destination and format, and the
-  domain's entries serve what no workflow covers. Writing is cut this way;
-  the other domains keep their entries.
+  domain's entries serve what no workflow covers. Writing is cut entirely by
+  deliverable and has no entries: the section of `writer-commissioning` for
+  a deliverable no workflow covers serves it. The other domains keep their
+  entries, which still serve what no workflow covers.
 - A workflow names its technics by skill name and never copies them: finding
   a topic is a step of a workflow; knowing where one account's topics come
   from is a technic.
@@ -28,7 +30,8 @@ with one home and one naming rule:
   private shelf; the workflow stays public and names it only.
 - Commissioning Writer (the brief, units, the resident session, acceptance
   against Writer's contract and the revision budget) is the technic
-  `writer-commissioning`, the same for every writing workflow and entry.
+  `writer-commissioning`, the same for every writing workflow; it also holds
+  the procedure for writing no workflow covers.
 - The specialists keep their shape: their callers read each specialist's
   `pipeline/` as one `skills.external_dirs` root.
 
@@ -43,6 +46,10 @@ with one home and one naming rule:
   reloaded by name, which a reference cannot be.
 - Destination before format puts a destination's formats together in the
   skill index (`writing/x:`), where the Assistant chooses.
+- Writer's own leaf forms and public acceptance contract already hold the
+  per-type rules of writing, so a per-type guide on the Assistant's side
+  duplicated them; a skill per deliverable plus one procedure for the rest
+  keeps each rule in one place.
 - Moving a specialist's leaves out of its `pipeline/` would change the root
   its callers read, and hands subjects stay unique only across that one list
   of roots.
@@ -53,5 +60,6 @@ with one home and one naming rule:
   technic.
 - Put account-, business- or person-specific knowledge into a public skill.
 - Add a workflow before its destination and format have decisions of their
-  own; until then the domain's entry serves them.
+  own; until then the domain's entry serves them, or for writing the
+  technic's section.
 - Copy a technic's or the kernel's text into a workflow.

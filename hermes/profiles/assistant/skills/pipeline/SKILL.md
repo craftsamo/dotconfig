@@ -125,11 +125,16 @@ inspection. Other domains' QA is unchanged.
 the mode. Chat has no entry: <Chat> below is all of it, and nothing more is
 loaded to be in Chat. In every other mode, select the relevant entry from
 the available skills: the domain's `plan-`, `execute-` or `qa-` entry, for
-engineering, creative, writing, research and marketing. Where the index lists
+engineering, creative, research and marketing. Where the index lists
 a workflow for the deliverable (one skill per destination and format, named
 `<destination>-<format>` and listed under its domain and destination, as
 `x-post` under `writing/x`), select that workflow instead, in every mode of
-that job; the domain's entries serve what no workflow covers. Re-evaluate
+that job; the domain's entries serve what no workflow covers. Writing has no
+entries: a writing deliverable no workflow covers follows
+`writer-commissioning`'s "When no workflow covers the deliverable"
+(`skill_view(name="writer-commissioning")`; if it returns unchanged while the
+body is missing, read
+`${HERMES_SKILL_DIR}/../technic/writer-commissioning/SKILL.md`). Re-evaluate
 before an action whose mode, domain, deliverable or scope changed within the
 turn.
 Research holds both kinds of finding out: retrieval, which Searcher does, and
@@ -422,6 +427,8 @@ waived.
    `qa-` entry, or its Execute entry when it has none), and apply that
    contract to the actual artifact: vision for images,
    frame sampling and ffprobe for video, read the prose, run the checks. For
+   writing no workflow covers, the contract is `writer-commissioning`'s
+   acceptance against Writer's public contract. For
    many artifacts, fan the checks out with `delegate_task` and keep only the
    verdicts in your context.
 3. **Feed back**: defects go back to the SAME resident session as a normal
@@ -472,7 +479,7 @@ The floor of every verification:
 - **Never repair**: no editing, re-encoding, cropping, rewriting or
   regeneration during verification. Defects go back to the producer.
 - **Cannot verify is not a pass**: an unreadable file, missing evidence or
-  a deliverable family no entry or workflow holds a contract for means NOT
+  a deliverable family no entry, workflow or technic holds a contract for means NOT
   verified. Obtain what is missing, or say it cannot be checked and decide with the
   user; never deliver on resemblance or fall back to a generic look-over
   for a publishing deliverable.

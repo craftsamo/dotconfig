@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import entry
+from _entries import technic
 from _public_writer_acceptance import public_raw, public_text
 
 
@@ -11,29 +11,12 @@ def text(path):
 
 
 class WriterMessageHandoffTest(unittest.TestCase):
-    def test_plan_routes_three_message_leaves(self):
-        plan = text(entry("plan-writing") / "references/message.md")
-        self.assertIn("QA `prose`", plan)
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-message`", plan)
-        self.assertIn("Message — email, chat reply", text(entry("plan-writing") / "SKILL.md"))
-        self.assertIn("Social posts use the `x-post` workflow (X) or `post.md` (Instagram)", plan)
-        self.assertIn("Promotional mail remains copy", text(entry("plan-writing") / "references/copy.md"))
-
-    def test_dispatch_distinguishes_promotional_mail_from_correspondence(self):
-        index = (entry("plan-writing") / "SKILL.md").read_text()
-        copy_row = next(line for line in index.splitlines() if "| Marketing copy —" in line)
-        self.assertIn("promotional mail", copy_row)
-        self.assertNotIn(", mail text", copy_row)
-        message_row = next(line for line in index.splitlines() if "| Message —" in line)
-        self.assertIn("email", message_row)
-        self.assertIn("Direct correspondence or service notifications", text(entry("plan-writing") / "references/copy.md"))
-
     def test_personal_context_does_not_expand_writer_authority(self):
-        plan = text(entry("plan-writing") / "references/message.md")
-        self.assertIn("does not replace its People/Project permissions", plan)
-        self.assertIn("only the necessary sanitized context", plan)
-        self.assertIn("Writer does not perform contact lookups", plan)
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
+        self.assertIn("does not replace", commissioning)
+        self.assertIn("People/Project permission rules", commissioning)
+        self.assertIn("Writer receives only the sanitized context it needs", commissioning)
+        self.assertIn("never raw registry records", commissioning)
 
     def test_message_gate_is_not_legacy_review_or_sending(self):
         gate = public_raw("index.md")
@@ -56,9 +39,8 @@ class WriterMessageHandoffTest(unittest.TestCase):
         analysis = prose.split("## Message analysis (analyze-message)", 1)[1].split("## Unmapped requests", 1)[0]
         self.assertIn("report needs no new greeting", analysis)
         self.assertIn("unsolicited replacement message", analysis)
-        execution = text(entry("execute-writing") / "SKILL.md")
-        self.assertIn("Acceptance never dispatches a message", execution)
-        self.assertIn("message-analysis report must not be sent as a reply", execution)
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
+        self.assertIn("never treated as sent to the presumed recipient", commissioning)
 
 
 if __name__ == "__main__":

@@ -66,19 +66,22 @@ technic shelf, which the entries reach by skill name only. The root owns
 lifecycle, grants and delivery policy, and Chat mode whole (its `<Chat>`
 section: Chat has no domains, so an entry of its own would hold only what
 the kernel shares). Its independent child skills are, for engineering,
-creative, writing, research and marketing, the domain's `plan-`, `execute-`
-and `qa-` entries (at `<domain>/<mode>/`, beside the kernel's `pipeline/`);
-research serves both Researcher and Searcher. The `qa-` entry is optional:
-a domain keeps one where acceptance is a stage of its own, which only
-engineering does. Writing, marketing and research accept in their Execute
-entries; creative's Execute entry delivers directly and holds the explicitly
-requested inspection.
+creative, research and marketing, the domain's `plan-`, `execute-` and `qa-`
+entries (at `<domain>/<mode>/`, beside the kernel's `pipeline/`); research
+serves both Researcher and Searcher. The `qa-` entry is optional: a domain
+keeps one where acceptance is a stage of its own, which only engineering
+does. Marketing and research accept in their Execute entries; creative's
+Execute entry delivers directly and holds the explicitly requested
+inspection. Writing accepts in its workflows, or, for a deliverable no
+workflow covers, in the technic `writer-commissioning`'s section.
 A domain cut by deliverable also has workflows, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
-(writing's `x-post` and `x-article`). The kernel selects a workflow over the
-domain's entries in every mode of its job, the workflow accepts within itself,
-and the entries serve what no workflow covers; the validator lists workflows
-in a table of their own beside the entries'
+(writing's `x-post`, `x-article` and `github-issue`). The kernel selects a
+workflow over the domain's entries in every mode of its job, the workflow
+accepts within itself, and the entries serve what no workflow covers; writing
+has no entries, so the section "When no workflow covers the deliverable" of
+`writer-commissioning` serves what no writing workflow covers. The validator
+lists workflows in a table of their own beside the entries'
 ([decision](../decisions/assistant-workflows-and-technics.md)).
 A domain directory only groups its entries and workflows (a destination
 directory only its formats); each child's `SKILL.md` owns its index. No entry

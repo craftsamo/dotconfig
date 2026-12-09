@@ -3,7 +3,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import KERNEL, SKILLS, entry
+from _entries import KERNEL, RETIRED_WRITING_POINTERS, SKILLS, entry
 
 
 ASSISTANT_SKILLS = SKILLS
@@ -156,12 +156,13 @@ class EngineeringClientTests(unittest.TestCase):
     def test_writer_reads_every_issue_body_once(self):
         ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("**Writer reads it once.**", ops)
-        self.assertIn("one `specialist_call` to `writer`", ops)
-        self.assertIn("what it finds unclear as a spec", ops)
-        self.assertIn("one round, not a second proofreading", ops)
+        self.assertIn("it goes through the `github-issue` workflow (`skill_view(name=\"github-issue\")`)", ops)
+        self.assertNotIn("one `specialist_call` to `writer`", ops)
+        self.assertNotIn("one round, not a second proofreading", ops)
+        self.assertIn("through the `github-issue` workflow (`skill_view(name=\"github-issue\")`), agreed with", ops)
         self.assertIn("a brief never carries facts the issue lacks", ops)
         execute = read(entry("execute-engineering") / "SKILL.md")
-        self.assertIn("read once by Writer", execute)
+        self.assertIn("read once by Writer through the `github-issue` workflow", execute)
 
     def test_the_worktree_comes_after_approval_through_the_plugin(self):
         text = read(entry("execute-engineering") / "SKILL.md")
@@ -348,8 +349,11 @@ class EngineeringClientTests(unittest.TestCase):
 
     def test_inspection_refers_text_to_its_owning_workflow_first(self):
         text = " ".join((entry("qa-engineering") / "references/inspection.md").read_text().split())
-        self.assertIn("Refer to the workflow that owns the text where one does (`x-post`, `x-article`), else "
-                      "[writing]", text)
+        self.assertIn("Refer to the workflow that owns the text where one does (`x-post`, `x-article`, "
+                      "`github-issue`), else the \"When no workflow covers the deliverable\" section of "
+                      "`writer-commissioning` (`skill_view(name=\"writer-commissioning\")`)", text)
+        for pointer in RETIRED_WRITING_POINTERS:
+            self.assertNotIn(pointer, text)
 
     def test_existing_change_routes_hands_catalogs_and_lets_opencode_investigate(self):
         text = read(entry("plan-engineering") / "references/existing-change.md")

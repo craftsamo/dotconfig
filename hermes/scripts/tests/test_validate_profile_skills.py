@@ -46,6 +46,14 @@ def workflows(table: dict[str, str] = X_POST):
     return mock.patch.object(VALIDATOR, "ASSISTANT_WORKFLOW_DIRS", table)
 
 
+def write_commissioning(skills: Path, text: str = "# Technic, no mapping\n") -> Path:
+    """Write the writer-commissioning technic under a skills root and return its SKILL.md."""
+    skill = skills / VALIDATOR.ASSISTANT_WRITER_COMMISSIONING_DIR / "SKILL.md"
+    skill.parent.mkdir(parents=True, exist_ok=True)
+    skill.write_text(text)
+    return skill
+
+
 class AssistantPipelineTreeTest(unittest.TestCase):
     def test_repository_tree_is_valid(self) -> None:
         errors: list[str] = []
@@ -124,7 +132,7 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_rejects_symlinks_in_references_and_hidden_directories(self) -> None:
         self.build_minimal_tree()
-        for rel in (kernel_at(".editor"), entry_at("plan-writing", "references/linked.md")):
+        for rel in (kernel_at(".editor"), entry_at("plan-creative", "references/linked.md")):
             with self.subTest(path=rel):
                 path = self.root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -199,7 +207,7 @@ class SandboxTreeTest(unittest.TestCase):
             kernel_at("plan-unknown/SKILL.md"),
             kernel_at("tests/fixtures/SKILL.md"),
             kernel_at("references/plan/SKILL.md"),
-            entry_at("plan-writing", "references/fixtures/SKILL.md"),
+            entry_at("plan-creative", "references/fixtures/SKILL.md"),
             entry_at("execute-creative", "references/tests/SKILL.md"),
         ):
             with self.subTest(rel=rel):
@@ -219,7 +227,7 @@ class SandboxTreeTest(unittest.TestCase):
     def test_rejects_old_layout(self) -> None:
         self.build_minimal_tree()
         for rel in (kernel_at("references/chat/index.md"), kernel_at("references/plan/engineering/index.md"),
-                    entry_at("plan-writing", "references/index.md")):
+                    entry_at("plan-creative", "references/index.md")):
             self.write(rel, "# Old index\n")
         errors = self.validate()
         self.assertTrue(any("unexpected shared reference: references/chat" in e for e in errors))
@@ -248,8 +256,8 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_structure_check_follows_a_deeper_entry_table(self) -> None:
         """An entry two levels below its domain still has every directory above it checked."""
-        domain = Path(VALIDATOR.ASSISTANT_ENTRY_DIRS["plan-writing"]).parent
-        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-writing": (domain / "deep" / "leaf").as_posix()}
+        domain = Path(VALIDATOR.ASSISTANT_ENTRY_DIRS["plan-creative"]).parent
+        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-creative": (domain / "deep" / "leaf").as_posix()}
         with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRY_DIRS", deep):
             self.build_minimal_tree()
             self.assertEqual([], self.validate())
@@ -269,7 +277,7 @@ class SandboxTreeTest(unittest.TestCase):
             self.assertEqual(Path(X_POST["x-post"]), VALIDATOR.assistant_skill_rel("x-post"))
             self.assertIn(fallback, (self.root / workflow_at("x-post", "SKILL.md")).read_text())
             children = VALIDATOR.assistant_structure_children()
-            self.assertEqual({"plan", "execute", "x"}, children[Path("writing")])
+            self.assertEqual({"x"}, children[Path("writing")])
             self.assertEqual({"post"}, children[Path("writing/x")])
             tolerant = skill_text("x-post", VALIDATOR, "X post or thread: drafts.")
             self.write(workflow_at("x-post", "SKILL.md"), tolerant)
@@ -282,7 +290,7 @@ class SandboxTreeTest(unittest.TestCase):
     def test_an_unregistered_workflow_directory_is_refused(self) -> None:
         with workflows():
             text = workflow_text("x-post", VALIDATOR)
-        with workflows({}):
+        with workflows({"github-issue": "writing/github/issue"}):
             self.build_minimal_tree()
             self.write(f"{X_POST['x-post']}/SKILL.md", text)
             errors = self.validate()
@@ -316,7 +324,7 @@ class SandboxTreeTest(unittest.TestCase):
             self.build_minimal_tree()
             path = self.root / workflow_at("x-post", "SKILL.md")
             computed = VALIDATOR.assistant_kernel_fallback("x-post")
-            entry_depth = VALIDATOR.assistant_kernel_fallback("plan-writing")
+            entry_depth = VALIDATOR.assistant_kernel_fallback("plan-creative")
             self.assertNotEqual(computed, entry_depth)
             path.write_text(path.read_text().replace(computed, entry_depth))
             self.assertIn(f"assistant workflow missing canonical fallback {computed}: x-post", self.validate())
@@ -324,17 +332,17 @@ class SandboxTreeTest(unittest.TestCase):
     def test_workflows_must_not_share_or_nest_directories_or_names(self) -> None:
         self.build_minimal_tree()
         for name, rel, diagnostic in (
-            ("x-post", "writing/plan/x/post",
+            ("x-post", "creative/plan/x/post",
              "assistant skills must not share or nest directories: "
-             "plan-writing (writing/plan) and x-post (writing/plan/x/post)"),
-            ("x-post", "writing/plan",
+             "plan-creative (creative/plan) and x-post (creative/plan/x/post)"),
+            ("x-post", "creative/plan",
              "assistant skills must not share or nest directories: "
-             "plan-writing (writing/plan) and x-post (writing/plan)"),
+             "plan-creative (creative/plan) and x-post (creative/plan)"),
             ("x-post", "pipeline/x/post",
              "assistant skills must not share or nest directories: "
              "assistant-pipeline (pipeline) and x-post (pipeline/x/post)"),
-            ("plan-writing", "writing/x/post",
-             "assistant skill registered as both entry and workflow: plan-writing"),
+            ("plan-creative", "writing/x/post",
+             "assistant skill registered as both entry and workflow: plan-creative"),
         ):
             with self.subTest(name=name, rel=rel), workflows({name: rel}):
                 self.write(f"{rel}/SKILL.md", skill_text(name, VALIDATOR, "X post workflow."))
@@ -349,12 +357,12 @@ class SandboxTreeTest(unittest.TestCase):
                     f"assistant skill path must not use a hidden or reserved directory: x-post ({rel})",
                     self.validate(),
                 )
-        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-writing": "technic/plan"}
+        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-creative": "technic/plan"}
         with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRY_DIRS", deep):
             errors: list[str] = []
             VALIDATOR.validate_assistant_registry(errors)
             self.assertEqual(
-                ["assistant skill path must not use a hidden or reserved directory: plan-writing (technic/plan)"],
+                ["assistant skill path must not use a hidden or reserved directory: plan-creative (technic/plan)"],
                 errors,
             )
 
@@ -455,12 +463,12 @@ class SandboxTreeTest(unittest.TestCase):
         (self.root / kernel_at("references/plan/index.md")).unlink()
         (self.root / kernel_at("references/plan")).rmdir()
         self.assertEqual([], self.validate())
-        entry_skill = self.root / entry_at("execute-writing", "SKILL.md")
+        entry_skill = self.root / entry_at("execute-creative", "SKILL.md")
         original = entry_skill.read_text()
         entry_skill.write_text(original + "Load `references/execute/index.md`.\n")
         errors = self.validate()
         self.assertTrue(
-            any(f"retired mode index named: {entry_at('execute-writing', 'SKILL.md')}" in e for e in errors), errors
+            any(f"retired mode index named: {entry_at('execute-creative', 'SKILL.md')}" in e for e in errors), errors
         )
         entry_skill.write_text(original)
         kernel_skill = self.root / kernel_at("SKILL.md")
@@ -571,23 +579,21 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
             root = Path(tmp)
             skills = root / "skills"
             hermes = root / "hermes"
-            plan = skills / entry_at("plan-writing", "references")
             acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
-            plan.mkdir(parents=True)
             acceptance.mkdir(parents=True)
-            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
             (acceptance / "index.md").write_text("# Index\n")
             (acceptance / "synthetic-contract.md").write_text("# Contract\n")
+            write_commissioning(skills, "QA `synthetic-contract`\n")
             with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
                 VALIDATOR, "HERMES_ROOT", hermes
-            ):
+            ), workflows({}):
                 errors = []
                 VALIDATOR.validate_writing_alignment(errors)
                 self.assertEqual([], errors)
-                (plan / "synthetic.md").write_text("QA `missing-contract`\n")
+                write_commissioning(skills, "QA `missing-contract`\n")
                 VALIDATOR.validate_writing_alignment(errors)
                 self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
-                self.assertTrue(any("claimed by no plan leaf" in e for e in errors), errors)
+                self.assertTrue(any("claimed by no writing workflow" in e for e in errors), errors)
 
     def test_writing_mapping_requires_writer_acceptance_to_exist(self) -> None:
         missing = "writing acceptance contract missing: " \
@@ -596,13 +602,11 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
             root = Path(tmp)
             skills = root / "skills"
             hermes = root / "hermes"
-            plan = skills / entry_at("plan-writing", "references")
             acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
-            plan.mkdir(parents=True)
-            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
+            write_commissioning(skills, "QA `synthetic-contract`\n")
             with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
                 VALIDATOR, "HERMES_ROOT", hermes
-            ):
+            ), workflows({}):
                 for case in ("no directory", "no index"):
                     with self.subTest(case=case):
                         errors = []
@@ -627,16 +631,18 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
             (acceptance / "prose.md").write_text("# Contract\n")
             skill = skills / workflow_at("x-post", "SKILL.md")
             skill.parent.mkdir(parents=True)
-            # A workflow outside writing/ needs no mapping; the plan references directory is absent.
+            # A workflow outside writing/ needs no mapping.
             other = skills / workflow_at("ad-post", "SKILL.md")
             other.parent.mkdir(parents=True)
             other.write_text("# No mapping needed\n")
+            write_commissioning(skills)
             with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
                 VALIDATOR, "HERMES_ROOT", hermes
             ):
+                unclaimed = "writing QA contract claimed by no writing workflow or commissioning technic: prose"
                 unmapped = [
                     "writing workflow missing QA mapping line: x-post",
-                    "writing QA contract claimed by no plan leaf: prose",
+                    unclaimed,
                 ]
                 for text, expected in (
                     ("QA `prose`\n", []),
@@ -646,7 +652,7 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                     ("---\nname: x-post\n---\n<!--\nQA `prose`\n-->\nBody.\n", unmapped),
                     ("QA `missing-contract`\n", [
                         "writing workflow x-post names missing QA contract: missing-contract",
-                        "writing QA contract claimed by no plan leaf: prose",
+                        unclaimed,
                     ]),
                 ):
                     with self.subTest(text=text):
@@ -654,6 +660,62 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                         errors = []
                         VALIDATOR.validate_writing_alignment(errors)
                         self.assertEqual(expected, errors)
+
+    def test_writing_contracts_are_claimed_by_the_workflows_and_the_technic_alone(self) -> None:
+        """No entry claims a writing contract: the workflows and the commissioning technic do."""
+        unclaimed = "writing QA contract claimed by no writing workflow or commissioning technic: script"
+        with tempfile.TemporaryDirectory() as tmp, workflows():
+            root = Path(tmp)
+            skills = root / "skills"
+            hermes = root / "hermes"
+            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
+            acceptance.mkdir(parents=True)
+            (acceptance / "index.md").write_text("# Index\n")
+            for contract in ("prose", "script"):
+                (acceptance / f"{contract}.md").write_text("# Contract\n")
+            workflow = skills / workflow_at("x-post", "SKILL.md")
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text("Body.\nQA `prose`\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
+                VALIDATOR, "HERMES_ROOT", hermes
+            ):
+                for case, text, expected in (
+                    ("claimed by the technic body", "Body.\nQA `prose` and QA `script`\n", []),
+                    ("claimed after frontmatter and comments",
+                     "---\nname: t\n---\n<!-- QA `script` -->\nBody.\nQA `script`\n", []),
+                    ("nobody claims script", "# No mapping\n", [unclaimed]),
+                    ("frontmatter only", '---\nname: t\ndescription: "QA `script`."\n---\nBody.\n', [unclaimed]),
+                    ("html comment only", "---\nname: t\n---\n<!--\nQA `script`\n-->\nBody.\n", [unclaimed]),
+                    ("technic names a missing contract", "QA `script`\nQA `missing-contract`\n",
+                     ["writing commissioning technic names missing QA contract: missing-contract"]),
+                ):
+                    with self.subTest(case=case):
+                        write_commissioning(skills, text)
+                        errors = []
+                        VALIDATOR.validate_writing_alignment(errors)
+                        self.assertEqual(expected, errors)
+
+    def test_writing_alignment_requires_the_commissioning_technic(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, workflows({}):
+            root = Path(tmp)
+            skills = root / "skills"
+            hermes = root / "hermes"
+            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
+            acceptance.mkdir(parents=True)
+            (acceptance / "index.md").write_text("# Index\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
+                VALIDATOR, "HERMES_ROOT", hermes
+            ):
+                errors = []
+                VALIDATOR.validate_writing_alignment(errors)
+                self.assertEqual(
+                    [f"writing commissioning technic missing: {VALIDATOR.ASSISTANT_WRITER_COMMISSIONING_DIR}/SKILL.md"],
+                    errors,
+                )
+                write_commissioning(skills)
+                errors = []
+                VALIDATOR.validate_writing_alignment(errors)
+                self.assertEqual([], errors)
 
     def test_engineering_uses_call_time_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

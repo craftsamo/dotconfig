@@ -7,7 +7,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import KERNEL, entry
+from _entries import KERNEL, RETIRED_WRITING_POINTERS, entry
 from _pair import PUBLIC_ROOT
 
 
@@ -103,6 +103,13 @@ class VideoInspectionRouting(unittest.TestCase):
         self.assertIn("recorded, not applied", text)
         self.assertIn("in `template` only when the user told you to use it", text)
         self.assertIn("never patch the report yourself", text)
+
+    def test_report_is_released_through_the_writer_commissioning_section(self):
+        text = flat(TECHNIC / "SKILL.md")
+        self.assertIn("`writer-commissioning`'s section \"When no workflow covers the deliverable\"", text)
+        self.assertIn("through the section \"When no workflow covers the deliverable\" of `writer-commissioning`", text)
+        for pointer in RETIRED_WRITING_POINTERS:
+            self.assertNotIn(pointer, text)
 
     def test_judgments_stay_with_the_user(self):
         text = flat(TECHNIC / "SKILL.md")
