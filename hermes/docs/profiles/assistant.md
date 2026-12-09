@@ -112,7 +112,10 @@ here and not in the kernel):
      that entry's `references/`.
   4. A procedure reached from more than one entry or mode, knowledge that
      must stay private, or anything that ships scripts: a technic, loaded by
-     name (`cron-jobs`, `message-reply`, `account-operations`).
+     name (`cron-jobs`, `message-reply`, `account-operations`,
+     `writer-commissioning`); what a technic holds and what stays in the
+     skill that loads it is in the
+     [decision](../decisions/assistant-workflows-and-technics.md).
   5. Lookup knowledge reached from more than one entry that is no procedure:
      the kernel's shared `references/` (`workspace-layout.md`,
      `execute/lookups.md`). A technic's description is read on every turn,
