@@ -17,10 +17,17 @@ from _pair import private_config
 CHAT_ROUTING = ("select the mode. Chat has no entry: the `assistant-pipeline` kernel's `<Chat>` "
                 "section is all of it.",
                 "the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`")
-# What the operating contract says of a workflow that serves a deliverable.
+# What the operating contract says of a workflow that serves a deliverable, and of writing no
+# workflow covers.
 WORKFLOW_ROUTING = ("Where the index lists a workflow for the deliverable's destination and format",
                     "an entry or workflow names its own canonical fallback",
-                    "the workflow that owns the deliverable")
+                    "the workflow that owns the deliverable",
+                    "Writing has no entries: a writing deliverable no workflow covers follows the "
+                    "`writer-commissioning` technic.",
+                    "the `writer-commissioning` technic "
+                    "`~/.hermes/profiles/assistant/skills/technic/writer-commissioning/SKILL.md`, and an entry or "
+                    "workflow names its own canonical fallback",
+                    "for writing no workflow covers, the `writer-commissioning` technic's")
 # The entry's or the workflow's own words in its ReadBeforeWork block.
 RE_EVALUATE = {"entry": "Re-evaluate the entry when the request, mode or domain changes, including within a turn.",
                "workflow": "Re-evaluate the workflow when the request, mode or deliverable changes, "
