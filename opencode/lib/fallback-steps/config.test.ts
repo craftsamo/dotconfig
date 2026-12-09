@@ -90,13 +90,32 @@ test("every routed role's agent names its route's first step as its model", asyn
   }
 })
 
+test("no route step and no routed agent model names the anthropic provider", async () => {
+  const models: string[] = Object.values(routes).flat()
+  for (const role of Object.keys(routes)) {
+    const file = Bun.file(new URL(`../../agents/${role}.md`, import.meta.url))
+    const named = (await file.exists())
+      ? (await file.text()).match(/^model:\s*(\S+)\s*$/m)?.[1]
+      : config.agents?.[role]?.model
+    if (named) models.push(named)
+  }
+  for (const model of Object.values(config.agents ?? {}))
+    if (model.model) models.push(model.model)
+  expect(models.length).toBeGreaterThan(0)
+  for (const model of models)
+    expect(`${model} ${model.startsWith("anthropic/")}`).toBe(`${model} false`)
+})
+
 test("opencode.jsonc declares the logged-in providers, so Quota writes no provider entry", () => {
   expect((config as Record<string, unknown>).provider).toBeUndefined()
-  for (const provider of ["anthropic", "openai", "xai"])
+  for (const provider of ["openai", "xai", "claude-agent"])
     expect(Object.keys(config.providers ?? {})).toContain(provider)
 })
 
 test("no plugin entry loads an obsolete local plugin", () => {
   expect(names.filter((name) => name.includes("subagent-fallback"))).toEqual([])
   expect(names).not.toContain("./lib/claude-logins")
+  expect(names.filter((name) => name.includes("opencode-anthropic-auth"))).toEqual(
+    [],
+  )
 })

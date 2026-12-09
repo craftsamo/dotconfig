@@ -1,4 +1,8 @@
-import { CLAUDE_METHODS } from "./models"
+import {
+  CLAUDE_AGENT_METHODS,
+  CLAUDE_AGENT_PACKAGE,
+  CLAUDE_AGENT_PROVIDER,
+} from "./models"
 
 export type QuotaProof = {
   state: "available" | "exhausted" | "unknown"
@@ -11,7 +15,7 @@ export type AccountProof = {
   connectionID: string
   providerID: string
   methodID: string
-  type: "oauth"
+  type: "oauth" | "external"
   // How Quota 6 names this login's rows, its export having no connection ID:
   // the login's label when no other login of the integration carries it, and
   // whether it is the integration's only subscription login.
@@ -24,12 +28,28 @@ export type AccountProof = {
 // minutes here, five by default). This allows the default and a missed check.
 export const QUOTA_MAX_AGE_MS = 6 * 60_000
 
-// The native subscription logins, by the OAuth method each provider's
-// built-in plugin registers. An API key never qualifies.
-export const METHODS: Readonly<Record<string, readonly string[]>> = {
-  anthropic: CLAUDE_METHODS,
-  openai: ["chatgpt-browser", "chatgpt-headless"],
-  xai: ["device"],
+/**
+ * How a subscription provider's login is held: `type` is both the active
+ * connection's method and the resolved credential's type, and `methods` are
+ * the login methods the provider's built-in plugin registers. An API key
+ * never qualifies. An external login (Claude Code's own) has no token for
+ * OpenCode to read and belongs to one package, named by `package`.
+ */
+export type LoginPolicy = {
+  type: AccountProof["type"]
+  methods: readonly string[]
+  package?: string
+}
+
+/** The subscription logins that qualify, by provider. */
+export const LOGINS: Readonly<Record<string, LoginPolicy>> = {
+  openai: { type: "oauth", methods: ["chatgpt-browser", "chatgpt-headless"] },
+  xai: { type: "oauth", methods: ["device"] },
+  [CLAUDE_AGENT_PROVIDER]: {
+    type: "external",
+    methods: CLAUDE_AGENT_METHODS,
+    package: CLAUDE_AGENT_PACKAGE,
+  },
 }
 
 export function freshState(

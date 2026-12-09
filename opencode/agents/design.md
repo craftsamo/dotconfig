@@ -1,7 +1,7 @@
 ---
 description: "Primary design mode. Shows a person what a product will let them do before it is planned: static HTML mocks of its screens and diagrams of its flows and data, written to a drafts directory. Never changes the repository."
 mode: primary
-model: anthropic/claude-opus-5-5#high
+model: claude-agent/claude-opus-5-5#high
 permissions:
   - { action: "*", resource: "*", effect: ask }
   - { action: glob, resource: "*", effect: allow }

@@ -6,7 +6,13 @@ import type { ModelRef } from "./models"
 import type { Subscription } from "./accounts"
 import type { EmptyLanes } from "./empty-lanes"
 import { freshState, type QuotaProof } from "./policy"
-import { loadQuotaExport, readCredits, readQuota, SpentWindows } from "./quota"
+import {
+  loadQuotaExport,
+  quotaProvider,
+  readCredits,
+  readQuota,
+  SpentWindows,
+} from "./quota"
 import { QuotaRefresher } from "./quota-refresh"
 import type { StepsDeps } from "./deps"
 import type { StepsContext } from "./runtime"
@@ -90,7 +96,7 @@ export function createUsable(
       timer = setTimeout(resolve, REFRESH_GRACE_MS, read)
     })
     const checked = refresher
-      .fresh(ctx, deps, deps.exportFile, read, [providerID])
+      .fresh(ctx, deps, deps.exportFile, read, [quotaProvider(providerID)])
       .catch(() => read)
     try {
       return await Promise.race([checked, grace])

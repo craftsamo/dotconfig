@@ -4,7 +4,7 @@ mode: subagent
 # Haiku at low effort: a short lookup the parent waits for. Keep in sync with
 # the first step of its route in opencode.jsonc. An options block would be
 # ignored by OpenCode 2 (anomalyco/opencode#49550).
-model: anthropic/claude-haiku-5-5#low
+model: claude-agent/claude-haiku-5-5#low
 hidden: false
 permissions:
   - { action: "*", resource: "*", effect: deny }

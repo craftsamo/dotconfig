@@ -1,7 +1,7 @@
 ---
 description: "Max-depth read-only codebase exploration for difficult, ambiguous, or high-stakes questions."
 mode: subagent
-model: anthropic/claude-opus-5-5#xhigh
+model: claude-agent/claude-opus-5-5#xhigh
 hidden: false
 permissions:
   - { action: "*", resource: "*", effect: deny }

@@ -16,7 +16,7 @@ const NOW = 1_710_000_000_000
 const account: AccountProof = {
   connectionID: "fixture-claude",
   providerID: "anthropic",
-  methodID: "claude-max",
+  methodID: "fixture-method",
   type: "oauth",
 }
 const row = (
@@ -497,6 +497,56 @@ describe("Quota 6 public JSON", () => {
     expect(read(credits("Weekly", 79), a, "xai")).toBe("available")
     expect(read(credits("Weekly", 0), a, "xai")).toBe("exhausted")
     expect(read(credits("Monthly", 0), a, "xai")).toBe("unknown")
+  })
+  describe("Claude Code login", () => {
+    const claudeCode: AccountProof = {
+      connectionID: "cred_fixture",
+      providerID: "claude-agent",
+      methodID: "claude-login",
+      type: "external",
+      sole: true,
+    }
+    const claudeCodeRows = (weekly = 90, fiveHour = 90) => [
+      v3row("anthropic.five_hour", "5h", fiveHour, null),
+      v3row("anthropic.weekly", "Weekly", weekly, null),
+    ]
+    const readCode = (entries: unknown[], id = "anthropic") =>
+      read(entries, claudeCode, id)
+
+    test("reads the Claude rows of the export, which Quota takes from its login", () => {
+      expect(readCode(claudeCodeRows())).toBe("available")
+      expect(readCode(claudeCodeRows(0))).toBe("exhausted")
+      expect(readCode(claudeCodeRows(90, 0))).toBe("exhausted")
+      expect(readCode(claudeCodeRows().slice(1))).toBe("available")
+    })
+    test("an empty window gives its reset", () => {
+      const exported = v3({ anthropic: provider(claudeCodeRows(0) as any) })
+      expect(readQuota(exported, claudeCode, NOW)).toEqual({
+        state: "exhausted",
+        observedAt: NOW,
+        resetAt: NOW + 3_600_000,
+      })
+    })
+    test("the model-specific Fable window never decides", () => {
+      const fable = v3row("anthropic.weekly_fable", "Weekly", 0, null)
+      expect(readCode([...claudeCodeRows(), fable])).toBe("available")
+      expect(readCode([fable])).toBe("unknown")
+    })
+    test("a part under its own name reads nothing", () => {
+      expect(readCode(claudeCodeRows(0), "claude-agent")).toBe("unknown")
+    })
+    test("has no credit balance", () => {
+      const balance = {
+        id: "openai.codex_credits",
+        account: "Plus",
+        resultType: "balance",
+        authority: "provider_reported",
+        balance: 5,
+      }
+      expect(
+        readCredits(v3({ anthropic: provider([balance] as any) }), claudeCode),
+      ).toBeUndefined()
+    })
   })
   test("Quota 5 rows bound by connection ID do not count in a v3 export", () => {
     expect(

@@ -46,10 +46,9 @@
         "url": "http://127.0.0.1:47631/anthropic-credit-main",
       },
     ],
-    // Never fall back to Claude Code: its Keychain entry is a different login
-    // and would show another account's usage. With no `claude` found, Anthropic
-    // usage comes only from OpenCode's own login.
-    "anthropic": { "binaryPath": "/nonexistent/claude-disabled" },
+    // No `anthropic.binaryPath`: Quota finds `claude` on the PATH and reads
+    // Claude usage through Claude Code's login, the one the `claude-agent`
+    // provider runs on. Blocking `claude` instead drops Claude from the export.
     // How long Quota reuses a provider's result: the sidebar refreshes every
     // 60 s but shows a cached result for this long. The default is 5 minutes,
     // which made the credit lanes look frozen. It applies to every provider,
@@ -57,8 +56,8 @@
     "checking": { "minIntervalMs": 120000 },
   },
   "toast": { "show": false },
-  // Share Quota's cached public JSON with the local launch selector and the
-  // Hermes funding board. No extra provider fetch: Quota's background service
+  // Share Quota's cached public JSON with the local launch selector
+  // (lib/fallback-steps). No extra provider fetch: Quota's background service
   // rewrites it whenever its quota changes. oldCommands off: no 4.x/5.x token
   // commands beside /quota_usage in the command list.
   "system": { "exportFile": true, "oldCommands": false },

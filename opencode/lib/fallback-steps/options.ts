@@ -1,4 +1,4 @@
-import { OAUTH_PROVIDER } from "./models"
+import { CLAUDE_AGENT_PROVIDER } from "./models"
 import { CREDIT_PROVIDERS } from "./quota"
 
 // The plugin's options in opencode.jsonc, read once at setup.
@@ -18,7 +18,9 @@ export function readOptions(
     creditLanes: Array.isArray(options.creditLanes)
       ? options.creditLanes.filter(
           (id): id is string =>
-            typeof id === "string" && id !== "" && id !== OAUTH_PROVIDER,
+            typeof id === "string" &&
+            id !== "" &&
+            id !== CLAUDE_AGENT_PROVIDER,
         )
       : [],
     spendCredits: Array.isArray(options.spendCredits)

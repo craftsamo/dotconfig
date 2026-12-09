@@ -24,18 +24,18 @@ const LANES = {
 }
 
 describe("a window a limit spent", () => {
-  test("a limit on one model of a Claude login passes over its other models until its end", async () => {
+  test("a limit on one model of the Claude Code login passes over its other models until its end", async () => {
     const f = await setup({ creditLanes: [LANE.provider] })
-    await f.limited("anthropic/claude-opus-5-5#high")
-    expect(await f.ask("anthropic/claude-haiku-5-5")).toEqual(
-      held("the active Claude login"),
+    await f.limited("claude-agent/claude-opus-5-5#high")
+    expect(await f.ask("claude-agent/claude-haiku-5-5")).toEqual(
+      held("the active Claude Code login"),
     )
     expect(await f.ask(`${LANE.provider}/claude-haiku-5-5`)).toEqual(USABLE)
     expect(await f.ask("openai/gpt-6.1-sol")).toEqual(USABLE)
     f.clock.now = RESET - 1
-    expect((await f.ask("anthropic/claude-haiku-5-5")).usable).toBe(false)
+    expect((await f.ask("claude-agent/claude-haiku-5-5")).usable).toBe(false)
     f.clock.now = RESET
-    expect(await f.ask("anthropic/claude-haiku-5-5")).toEqual(USABLE)
+    expect(await f.ask("claude-agent/claude-haiku-5-5")).toEqual(USABLE)
   })
   test("a limit on a lane passes over its other models, not other lanes' or other providers'", async () => {
     const team = "anthropic-credit-team"
@@ -47,6 +47,22 @@ describe("a window a limit spent", () => {
     )
     expect(await f.ask(`${team}/claude-haiku-5-5`)).toEqual(USABLE)
     expect(await f.ask("openrouter/some-model")).toEqual(USABLE)
+  })
+  test("a limit on a Claude Code model passes over its other models, not Fable's", async () => {
+    const f = await setup()
+    await f.limited("claude-agent/claude-opus-5-5#high")
+    const code = held("the active Claude Code login")
+    expect(await f.ask("claude-agent/claude-sonnet-5-5")).toEqual(code)
+    expect(await f.ask("claude-agent/haiku")).toEqual(code)
+    expect(await f.ask("claude-agent/claude-fable-5-2")).toEqual(USABLE)
+    expect(await f.ask("claude-agent/fable")).toEqual(USABLE)
+  })
+  test("a limit on a Fable model passes over only Fable models", async () => {
+    const f = await setup()
+    await f.limited("claude-agent/claude-fable-5-2")
+    const fable = held("Fable on the active Claude Code login")
+    expect(await f.ask("claude-agent/fable")).toEqual(fable)
+    expect(await f.ask("claude-agent/claude-opus-5-5")).toEqual(USABLE)
   })
   test("ChatGPT and xAI are windows too", async () => {
     const f = await setup()
@@ -63,7 +79,7 @@ describe("a window a limit spent", () => {
     await f.limited("nonsense")
     for (const step of [
       "openrouter/other-model",
-      "anthropic/claude-opus-5-5",
+      "claude-agent/claude-opus-5-5",
       "openai/gpt-6.1-sol",
     ])
       expect(await f.ask(step)).toEqual(USABLE)
@@ -87,9 +103,9 @@ describe("a window a limit spent", () => {
     f.ctx.provider.get = async () => {
       throw new Error("provider lookup failed")
     }
-    await f.limited("anthropic/claude-opus-5-5")
-    expect(await f.ask("anthropic/claude-haiku-5-5")).toEqual(
-      held("the active Claude login"),
+    await f.limited("claude-agent/claude-opus-5-5")
+    expect(await f.ask("claude-agent/claude-haiku-5-5")).toEqual(
+      held("the active Claude Code login"),
     )
   })
   test("stops hearing events once disposed", async () => {

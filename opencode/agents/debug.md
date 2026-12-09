@@ -1,7 +1,7 @@
 ---
 description: "Primary Debug mode. Diagnoses bugs, errors, failing tests, regressions, and incidents read-only; delegates root-cause investigation to debugger and routine checks to verifier; never edits files."
 mode: primary
-model: anthropic/claude-opus-5-5#high
+model: claude-agent/claude-opus-5-5#high
 permissions:
   - { action: "*", resource: "*", effect: ask }
   - { action: glob, resource: "*", effect: allow }

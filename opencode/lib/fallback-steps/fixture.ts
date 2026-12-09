@@ -18,18 +18,32 @@ export const USABLE = { usable: true }
 export const signal = new AbortController().signal
 export const never = () => new Promise<never>(() => {})
 
-export type Login = { id: string; label?: string; methodID: string }
+/**
+ * `method` is the connection's: an OAuth login unless it says it is Claude
+ * Code's external one.
+ */
+export type Login = {
+  id: string
+  label?: string
+  methodID: string
+  method?: "oauth" | "external"
+}
 export const LOGINS: Record<string, Login[]> = {
-  anthropic: [
-    { id: "main-id", label: "Main", methodID: "claude-max" },
-  ],
   openai: [{ id: "chatgpt-id", methodID: "chatgpt-browser" }],
   xai: [{ id: "xai-id", methodID: "device" }],
+  "claude-agent": [
+    {
+      id: "claude-agent-id",
+      label: "Claude Agent",
+      methodID: "claude-login",
+      method: "external",
+    },
+  ],
 }
 const ACTIVE: Record<string, string> = {
-  anthropic: "main-id",
   openai: "chatgpt-id",
   xai: "xai-id",
+  "claude-agent": "claude-agent-id",
 }
 
 // A Quota 6 row: its `account` is the login's label.
@@ -128,7 +142,9 @@ export async function setup(
         const pkg =
           providerID === "openai"
             ? "@opencode/ai/providers/openai/responses"
-            : `@opencode/ai/providers/${providerID}`
+            : providerID === "claude-agent"
+              ? "aisdk:@opencode/claude-agent"
+              : `@opencode/ai/providers/${providerID}`
         return { data: { package: pkg } }
       },
     },
@@ -137,22 +153,25 @@ export async function setup(
         data: {
           connections: (logins[integrationID] ?? []).map((l) => ({
             type: "credential",
-            method: "oauth",
             ...l,
+            method: l.method ?? "oauth",
           })),
         },
       }),
       connection: {
         active: async (providerID: string) => {
           const id = ACTIVE[providerID]
-          return logins[providerID]?.some((l) => l.id === id)
-            ? { type: "credential", method: "oauth", id }
+          const found = logins[providerID]?.find((l) => l.id === id)
+          return found
+            ? { type: "credential", method: found.method ?? "oauth", id }
             : undefined
         },
         resolve: async ({ id }: { id: string }) => {
           const found = Object.values(logins)
             .flat()
             .find((l) => l.id === id)
+          if (found?.method === "external")
+            return { type: "external", methodID: found.methodID }
           return (
             found && {
               type: "oauth",

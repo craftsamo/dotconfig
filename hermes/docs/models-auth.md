@@ -71,8 +71,9 @@ last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
   subscription before the ChatGPT one. `default` stays off it (neutral chain,
   below).
 - The coding model inside OpenCode is a separate layer: its roles use OpenCode's
-  own per-agent defaults (OpenCode's own Claude login; on the same account it
-  draws on the same weekly pool as Hermes), optionally overridden by `model`
+  own per-agent defaults (Claude Code's login through OpenCode's Claude Agent
+  provider, the login Hermes' subscription tiers use, so both draw on its
+  pool), optionally overridden by `model`
   on a role in
   `plugins.entries.opencode-tools.settings.roles`; see
   [`opencode-tools.md`](./opencode-tools.md) "Settings". A GPT-family
@@ -347,11 +348,11 @@ anthropic claude_code` suppresses it, and `auth add` clears every suppression
   `../bin/hermes-python scripts/claude-code-suppression.py` lists every home
   missing it (exit 1) and `--fix` adds it through the runtime, touching no
   pool; restart the gateway afterwards.
-- **OpenCode's Claude login is separate.** It lives in OpenCode's own
-  database and never reads or writes the Claude Code Keychain entry
-  ([`opencode/README.md`](../../opencode/README.md) "Accounts"). Hermes and
-  OpenCode may share an account; what they share is that account's weekly
-  pool.
+- **OpenCode runs on the same `claude` login.** Its Claude models go through
+  OpenCode's built-in Claude Agent provider, which drives the same CLI on its
+  own login ([`opencode/README.md`](../../opencode/README.md) "Accounts"), so
+  a `claude /login` changes the account OpenCode's Claude models run on too,
+  and both draw on that account's pool.
 - **Parallel OAuth refresh.** Several workers refreshing the same rotating
   refresh token at once can race to `invalid_grant`; move high-parallelism
   workers' T1 to an API-key provider if it bites.
