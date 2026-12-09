@@ -156,12 +156,13 @@ class EngineeringClientTests(unittest.TestCase):
     def test_writer_reads_every_issue_body_once(self):
         ops = read(entry("execute-engineering") / "references/github-ops.md")
         self.assertIn("**Writer reads it once.**", ops)
-        self.assertIn("one `specialist_call` to `writer`", ops)
-        self.assertIn("what it finds unclear as a spec", ops)
-        self.assertIn("one round, not a second proofreading", ops)
+        self.assertIn("it goes through the `github-issue` workflow (`skill_view(name=\"github-issue\")`)", ops)
+        self.assertNotIn("one `specialist_call` to `writer`", ops)
+        self.assertNotIn("one round, not a second proofreading", ops)
+        self.assertIn("through the `github-issue` workflow (`skill_view(name=\"github-issue\")`), agreed with", ops)
         self.assertIn("a brief never carries facts the issue lacks", ops)
         execute = read(entry("execute-engineering") / "SKILL.md")
-        self.assertIn("read once by Writer", execute)
+        self.assertIn("read once by Writer through the `github-issue` workflow", execute)
 
     def test_the_worktree_comes_after_approval_through_the_plugin(self):
         text = read(entry("execute-engineering") / "SKILL.md")

@@ -9,7 +9,7 @@ from _pair import private_config
 from _public_writer_acceptance import public_acceptance_dir, public_text
 
 WRITING_ENTRIES = ("plan-writing", "execute-writing")
-WRITING_WORKFLOWS = ("x-post", "x-article")
+WRITING_WORKFLOWS = ("x-post", "x-article", "github-issue")
 
 
 def text(path):

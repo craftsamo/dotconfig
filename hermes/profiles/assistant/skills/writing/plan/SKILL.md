@@ -47,13 +47,14 @@ For the article pilot, [article.md](references/article.md) interprets the techni
 | --- | --- |
 | Marketing copy — LP body, promotional announcement, promotional mail | `references/copy.md` |
 | Article / tutorial / book chapter — read start-to-finish | `references/article.md` |
-| Document — README, guide, reference, report, minutes, proposal, slide outline, release notes, issue | `references/documentation.md` |
+| Document — README, guide, reference, report, minutes, proposal, slide outline, release notes | `references/documentation.md` |
 | Message — email, chat reply, notification, UI or error wording | `references/message.md` |
 | Producer-facing script — comic, storyboard, screenplay, timed/TTS | `references/script.md` |
 | Instagram feed/reel caption | `references/post.md` |
 
-X posts and threads, and X Articles, are their own workflows, `x-post` and
-`x-article`: select those instead of this entry.
+X posts and threads, X Articles and GitHub Issue bodies are their own
+workflows, `x-post`, `x-article` and `github-issue`: select those instead of
+this entry.
 
 Each leaf names its QA contract; the validator enforces the
 mapping. A text class fitting no leaf is a decision with the user,

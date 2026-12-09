@@ -32,7 +32,8 @@ into the brief or require every format's fields for every document.
 | proposal | The decision to discuss, real alternatives/constraints and any actual requester position; no invented recommendation |
 | slides | Written presentation outline and producer requirements; no claim of rendered layout or speaking duration |
 | release-notes | Known changes, release status and adoption requirements; no inferred dates or compatibility |
-| issue | Observed/expected behavior or feature goal, supplied reproduction/environment and sanitized evidence; no bug investigation |
+
+A GitHub Issue body is its own workflow, `github-issue`.
 
 Custom formats follow the supplied contract. Preserve mixed-document sections
 where appropriate instead of forcing all material into a single template.

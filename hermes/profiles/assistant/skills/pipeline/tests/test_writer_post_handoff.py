@@ -32,8 +32,8 @@ class WriterPostHandoffTest(unittest.TestCase):
         self.assertNotIn("X single", table)
         self.assertNotIn("X Article", table)
         self.assertTrue(after.strip().startswith(
-            "X posts and threads, and X Articles, are their own workflows, `x-post` and "
-            "`x-article`: select those instead of this entry."), after)
+            "X posts and threads, X Articles and GitHub Issue bodies are their own workflows, `x-post`, "
+            "`x-article` and `github-issue`: select those instead of this entry."), after)
         self.assertNotIn("X/Instagram", index)
         post = text(entry("plan-writing") / "references/post.md")
         self.assertIn("X posts and threads are the `x-post` workflow and X Articles the `x-article` workflow",
@@ -86,7 +86,7 @@ class WriterPostHandoffTest(unittest.TestCase):
     def test_all_writing_plan_qa_mappings_resolve(self):
         leaves = sorted((entry("plan-writing") / "references").glob("*.md"))
         self.assertTrue(leaves)
-        leaves += [workflow(name) / "SKILL.md" for name in ("x-post", "x-article")]
+        leaves += [workflow(name) / "SKILL.md" for name in ("x-post", "x-article", "github-issue")]
         for leaf in leaves:
             match = re.search(r"QA `([a-z-]+)`", leaf.read_text())
             self.assertIsNotNone(match, leaf)

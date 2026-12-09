@@ -75,15 +75,9 @@ stays in the decision log, as the tracking skill's "Which links a body may
 carry" draws the line.
 
 **Writer reads it once.** Before an issue body (a parent, a unit at Draft,
-a unit rewritten to Fixed) goes to the user or GitHub, one `specialist_call`
-to `writer` (`kind: "work"`, an edit-document of the body's file: proofread
-with the minimal correction, every address, link, number, date, identifier
-and code word untouched) that also asks for what it finds unclear as a
-spec: a requirement that reads two ways, an acceptance line nobody could
-verify, a claim stronger than its evidence. Take a technical gap back to the
-plan session as its own call, a decision to the user, and fold the answers
-in yourself; one round, not a second proofreading. The corrected file is the
-one the user sees and the one that is written.
+a unit rewritten to Fixed) goes to the user or GitHub, it goes through the
+`github-issue` workflow (`skill_view(name="github-issue")`), which holds
+Writer's pass, what to do with its findings and the acceptance.
 
 **Starting.** In this order, once the roadmap (or the single unit) is
 approved and before the first unit's build:
@@ -94,7 +88,8 @@ approved and before the first unit's build:
 2. When the board does not exist yet, make it first, as the tracking
    skill's "Setting up a board" says.
 3. Write the parent issue and every unit (and the operational drafts) into
-   one Markdown file in the job directory, Writer's round done, agreed with
+   one Markdown file in the job directory, through the `github-issue`
+   workflow (`skill_view(name="github-issue")`), agreed with
    the user as the tracking skill's "Before writing, by tier" says for the
    target's tier.
 4. The calls in order, each on its own card: the parent first

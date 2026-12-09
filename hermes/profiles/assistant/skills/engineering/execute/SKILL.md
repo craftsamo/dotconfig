@@ -54,7 +54,8 @@ OpenCode.
    In Progress before anything else, as
    [github-ops.md](references/github-ops.md) "Starting" and its table say: the
    body rewritten with the decisions folded in and the layers as a checklist,
-   read once by Writer, agreed on a `shared` or `other` tier, then written;
+   read once by Writer through the `github-issue` workflow, agreed on a
+   `shared` or `other` tier, then written;
    the Status moved. A job the user excluded from GitHub skips this step, and
    so does one on someone else's repository with no issue on the user's fork
    (an upstream issue is read, never Fixed by you); both record the user's
