@@ -249,15 +249,15 @@ class SandboxTreeTest(unittest.TestCase):
     def test_structure_check_follows_a_deeper_entry_table(self) -> None:
         """An entry two levels below its domain still has every directory above it checked."""
         domain = Path(VALIDATOR.ASSISTANT_ENTRY_DIRS["plan-writing"]).parent
-        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-writing": (domain / "x" / "post").as_posix()}
+        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-writing": (domain / "deep" / "leaf").as_posix()}
         with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRY_DIRS", deep):
             self.build_minimal_tree()
             self.assertEqual([], self.validate())
-            self.assertEqual({"post"}, VALIDATOR.assistant_structure_children()[domain / "x"])
-            self.write((domain / "x" / "stray" / "references" / "leaf.md").as_posix(), "# Stray\n")
+            self.assertEqual({"leaf"}, VALIDATOR.assistant_structure_children()[domain / "deep"])
+            self.write((domain / "deep" / "stray" / "references" / "leaf.md").as_posix(), "# Stray\n")
             self.write((domain / "stray.txt").as_posix(), "stray\n")
             errors = self.validate()
-            self.assertIn(f"unexpected assistant pipeline child: {(domain / 'x' / 'stray').as_posix()}", errors)
+            self.assertIn(f"unexpected assistant pipeline child: {(domain / 'deep' / 'stray').as_posix()}", errors)
             self.assertIn(f"unexpected assistant pipeline child: {(domain / 'stray.txt').as_posix()}", errors)
 
     def test_a_registered_workflow_passes_with_its_computed_fallback(self) -> None:
@@ -277,14 +277,15 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_an_unknown_skill_has_no_directory(self) -> None:
         with self.assertRaises(KeyError):
-            VALIDATOR.assistant_skill_rel("x-post")
+            VALIDATOR.assistant_skill_rel("x-unknown")
 
     def test_an_unregistered_workflow_directory_is_refused(self) -> None:
         with workflows():
             text = workflow_text("x-post", VALIDATOR)
-        self.build_minimal_tree()
-        self.write(f"{X_POST['x-post']}/SKILL.md", text)
-        errors = self.validate()
+        with workflows({}):
+            self.build_minimal_tree()
+            self.write(f"{X_POST['x-post']}/SKILL.md", text)
+            errors = self.validate()
         self.assertIn("unexpected assistant pipeline child: writing/x", errors)
         self.assertIn("unexpected skill root: writing/x/post/SKILL.md", errors)
 

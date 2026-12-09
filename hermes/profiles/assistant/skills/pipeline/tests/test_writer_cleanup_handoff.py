@@ -4,11 +4,12 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import entry, entry_docs, technic
+from _entries import entry, entry_docs, technic, workflow
 from _pair import private_config
 from _public_writer_acceptance import public_acceptance_dir, public_text
 
 WRITING_ENTRIES = ("plan-writing", "execute-writing")
+WRITING_WORKFLOWS = ("x-post", "x-article")
 
 
 def text(path):
@@ -33,6 +34,9 @@ class WriterCleanupHandoffTest(unittest.TestCase):
         for name in WRITING_ENTRIES:
             self.assertIn('skill_view(name="writer-commissioning")',
                           text(entry(name) / "SKILL.md"))
+        for name in WRITING_WORKFLOWS:
+            self.assertIn('skill_view(name="writer-commissioning")',
+                          text(workflow(name) / "SKILL.md"))
         commissioning = text(technic("writer-commissioning") / "SKILL.md")
         self.assertIn("consult-writer", commissioning)
         self.assertIn("requested sizing", commissioning)
@@ -43,9 +47,13 @@ class WriterCleanupHandoffTest(unittest.TestCase):
         self.assertIn("explicitly released outline is an artifact", gate)
 
     def test_old_lint_and_assess_routes_are_absent(self):
-        docs = [*entry_docs(WRITING_ENTRIES), technic("writer-commissioning") / "SKILL.md"]
+        docs = [*entry_docs(WRITING_ENTRIES),
+                *(path for name in WRITING_WORKFLOWS for path in sorted(workflow(name).rglob("*.md"))),
+                technic("writer-commissioning") / "SKILL.md"]
         for name in WRITING_ENTRIES:
             self.assertIn(entry(name) / "SKILL.md", docs)
+        for name in WRITING_WORKFLOWS:
+            self.assertIn(workflow(name) / "SKILL.md", docs)
         for path in docs:
             body = path.read_text()
             for retired in (

@@ -1,6 +1,6 @@
 ---
 name: writer-commissioning
-description: "Use when commissioning Writer: brief, units, resident session, acceptance against Writer's contract and revision budget. The type's own decisions and handoff stay with the entry that loads it."
+description: "Use when commissioning Writer: brief, units, resident session, acceptance against Writer's contract and revision budget. The type's own decisions and handoff stay with the entry or workflow that loads it."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -14,9 +14,9 @@ metadata:
 
 What every writing job shares, whatever its type: how you brief Writer,
 release units, supervise its session and accept what it returns. The entry
-that loaded this technic picks the type leaf (its own `references/` guide
-for the deliverable's type), which adds the type's decisions, receipt and
-handoff.
+or workflow that loaded this technic picks the type leaf (an entry's
+`references/` guide for the deliverable's type, or the workflow itself),
+which adds the type's decisions, receipt and handoff.
 
 One mental model governs writing: **you are the editor-in-chief and
 the writer is your hands on the text.** What a text must achieve —

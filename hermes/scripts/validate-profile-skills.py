@@ -103,7 +103,10 @@ ASSISTANT_ENTRY_DIRS: dict[str, str] = {
 # handoff, at `<domain>/<destination>/<format>` and named
 # `<destination>-<format>`. Where each lives under ASSISTANT_SKILLS: the one
 # place a workflow's location is written.
-ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {}
+ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
+    "x-article": "writing/x/article",
+    "x-post": "writing/x/post",
+}
 # A workflow's path has three parts: its domain, destination and format.
 WORKFLOW_PATH_PARTS = 3
 # Shelves beside the kernel that are not skill domains: no entry or workflow

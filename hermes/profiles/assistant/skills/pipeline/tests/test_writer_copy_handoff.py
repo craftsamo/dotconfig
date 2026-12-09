@@ -25,6 +25,8 @@ class WriterCopyHandoffTest(unittest.TestCase):
         plan = text(entry("plan-writing") / "references/copy.md")
         for reference in ("post.md", "message.md", "documentation.md"):
             self.assertIn(f"`{reference}`", plan)
+        self.assertIn("X posts and threads use the `x-post` workflow and Instagram captions `post.md`", plan)
+        self.assertIn("X post copy sent through this route instead of the `x-post` workflow", plan)
         self.assertIn("An awareness announcement need not have a CTA", plan)
         self.assertIn("offer corrections require supporting evidence", plan)
         self.assertIn("other social platforms keep marketing Execute's existing drafting contract", plan)

@@ -50,7 +50,10 @@ For the article pilot, [article.md](references/article.md) interprets the techni
 | Document — README, guide, reference, report, minutes, proposal, slide outline, release notes, issue | `references/documentation.md` |
 | Message — email, chat reply, notification, UI or error wording | `references/message.md` |
 | Producer-facing script — comic, storyboard, screenplay, timed/TTS | `references/script.md` |
-| X single/long post or thread; Instagram feed/reel caption | `references/post.md` |
+| Instagram feed/reel caption | `references/post.md` |
+
+X posts and threads, and X Articles, are their own workflows, `x-post` and
+`x-article`: select those instead of this entry.
 
 Each leaf names its QA contract; the validator enforces the
 mapping. A text class fitting no leaf is a decision with the user,
@@ -81,7 +84,7 @@ approval. Plain narration does not require scene fields.
 
 ## Boundaries
 
-- X/Instagram text uses Writer's `write-post`, `edit-post` or `analyze-post`
+- Instagram text uses Writer's `write-post`, `edit-post` or `analyze-post`
   leaf (`references/post.md`). Marketing Execute consumes accepted bodies unchanged
   and owns platform inspection, remote-save consent and draft operations. Other unmigrated
   platform-post channels retain their existing drafting owner; never improvise integration.

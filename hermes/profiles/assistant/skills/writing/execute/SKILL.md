@@ -102,7 +102,7 @@ the consumer never reaches into the writer's session:
   Corrections return to Writer and changed approved text needs renewed approval.
   Text acceptance is not legal clearance, rendered fit or publication approval.
   An analyze-copy report is decision input, not publishable copy.
-- X/Instagram post drafts → marketing Execute unchanged, with post IDs and
+- Instagram post drafts → marketing Execute unchanged, with post IDs and
   attachment assignments, after writing QA. Analyze results are decision input, never
   publishable post text. Missing media or required unverified checks block
   a complete publishable-unit claim; feedback returns to Writer.

@@ -43,7 +43,10 @@ ENTRY_DIRS = {
 }
 # Where each workflow lives under ENTRY_ROOT: the one place this suite writes a
 # workflow's location (the validator keeps the same table; a test holds them equal).
-WORKFLOW_DIRS = {}
+WORKFLOW_DIRS = {
+    "x-article": "writing/x/article",
+    "x-post": "writing/x/post",
+}
 
 
 def entry(name):

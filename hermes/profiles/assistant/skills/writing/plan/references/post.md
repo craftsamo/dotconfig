@@ -1,7 +1,8 @@
-# Social Post Text
+# Instagram Post Text
 
-Writer type `post` · QA `prose` · one post, ordered thread or caption per
-released unit. X Articles are articles; private replies are not feed posts.
+Writer type `post` · QA `prose` · one caption per released unit. X posts and
+threads are the `x-post` workflow and X Articles the `x-article` workflow;
+private replies are not feed posts.
 
 Read the selected Writer leaf's form: `write-post` for new text,
 `edit-post` for scoped changes to existing text, `analyze-post` for a
@@ -11,8 +12,8 @@ not analysis of an imagined draft.
 
 ## Settle before release
 
-- The message, audience, platform and format: X single/thread or Instagram
-  feed/reel caption. Claims and offers come from the client's decisions.
+- The message, audience and format: Instagram feed or reel caption.
+  Claims and offers come from the client's decisions.
 - Grounding sources or fact-ledger entries, not style examples treated as
   evidence. Missing facts return to the evidence owner rather than Writer.
 - Tone (including the positioning record's voice anchors and required/banned

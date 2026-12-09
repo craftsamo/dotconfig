@@ -2,8 +2,9 @@
 
 Writer type `message` · QA `prose`. Use `write-message`, `edit-message` or
 `analyze-message` for email, chat, notification, UI and error wording.
-Social posts use `post.md`; promotional mail uses `copy.md`. The distinction
-is the job's purpose, not length or the fact that it uses an email channel.
+Social posts use the `x-post` workflow (X) or `post.md` (Instagram);
+promotional mail uses `copy.md`. The distinction is the job's purpose, not
+length or the fact that it uses an email channel.
 
 ## Select and scope the work
 

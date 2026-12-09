@@ -43,15 +43,24 @@ ENTRIES = {
     "plan-research", "execute-research",
     "plan-writing", "execute-writing",
 }
-EXPECTED = ENTRIES | {"assistant-pipeline"}
+# The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
+WORKFLOWS = {"x-post", "x-article"}
+EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
 
 
 def entry_dir(name):
-    """An entry's directory relative to the Assistant's skills directory."""
+    """An entry's or a workflow's directory relative to the Assistant's skills directory."""
     from assistant_paths import VALIDATOR  # only the child calls this, after it imported the module
 
-    return VALIDATOR.assistant_entry_rel(name).as_posix()
+    return VALIDATOR.assistant_skill_rel(name).as_posix()
+
+
+def workflow_destination_format(name):
+    """A workflow's destination and format, the last two parts of its directory."""
+    from assistant_paths import VALIDATOR  # only the child calls this, after it imported the module
+
+    return VALIDATOR.assistant_workflow_rel(name).parts[1:]
 
 
 def kernel_dir():
@@ -272,6 +281,9 @@ def _child(case, sandbox, candidate_skills, source):
                 if name in ENTRIES:
                     assert name.split("-", 1)[0].lower() in desc.lower()
                     assert name.rsplit("-", 1)[1] in desc.lower()
+                if name in WORKFLOWS:
+                    destination, output_format = workflow_destination_format(name)
+                    assert destination in desc.lower() and output_format in desc.lower()
             listing = json.loads(st.skills_list())
             assert listing["count"] == COUNT and {s["name"] for s in listing["skills"]} == EXPECTED
             return prompt
@@ -290,8 +302,8 @@ def _child(case, sandbox, candidate_skills, source):
 
             elif case == "entry_reads":
                 # Direct child loads do not auto-load dependencies. Read them explicitly,
-                # exactly as a caller following each entry's declared dependency calls.
-                for name in sorted(ENTRIES):
+                # exactly as a caller following each entry's or workflow's declared dependency calls.
+                for name in sorted(ENTRIES | WORKFLOWS):
                     path = skills / entry_dir(name) / "SKILL.md"
                     payload = json.loads(st.skill_view(name))
                     body_matches(payload, path, rendered=True)
@@ -306,7 +318,7 @@ def _child(case, sandbox, candidate_skills, source):
 
             elif case == "contained_paths":
                 # Depth is not a lookup limit; the file must remain in the named skill.
-                entry_dirs = [skills / entry_dir(name) for name in ENTRIES]
+                entry_dirs = [skills / entry_dir(name) for name in ENTRIES | WORKFLOWS]
                 deep = max((p for p in tree.rglob("*.md") if not any(p.is_relative_to(e) for e in entry_dirs)),
                            key=lambda p: len(p.relative_to(tree).parts))
                 assert len(deep.relative_to(tree).parts) >= 3
@@ -326,8 +338,8 @@ def _child(case, sandbox, candidate_skills, source):
                 # but the actual contained file_path read above must work.
                 result = json.loads(st.skill_view("assistant-pipeline", "missing/deep/doc.md"))
                 assert result.get("success") is False
-                # An entry outside the kernel's directory is not one of the kernel's files.
-                for name in sorted(ENTRIES):
+                # An entry or workflow outside the kernel's directory is not one of the kernel's files.
+                for name in sorted(ENTRIES | WORKFLOWS):
                     entry_skill = skills / entry_dir(name) / "SKILL.md"
                     if entry_skill.is_relative_to(tree):
                         continue
@@ -347,6 +359,8 @@ def _child(case, sandbox, candidate_skills, source):
                 execute = view("execute-writing")
                 body_matches(execute, skills / entry_dir("execute-writing") / "SKILL.md", rendered=True)
                 assert 'skill_view(name="writer-commissioning")' in execute["content"]
+                for workflow in sorted(WORKFLOWS):
+                    assert 'skill_view(name="writer-commissioning")' in view(workflow)["content"]
                 commissioning_body = view("writer-commissioning")
                 body_matches(commissioning_body, skills / "technic/writer-commissioning/SKILL.md", rendered=True)
                 calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)',
