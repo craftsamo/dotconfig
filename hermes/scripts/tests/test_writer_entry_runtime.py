@@ -28,6 +28,11 @@ PRODUCTION = {f"{verb}-{subject}": f"{subject}/{verb}/SKILL.md"
               for subject in ("post", "article", "document", "message", "copy", "script")}
 PATHS = {ROOT: "SKILL.md", "consult-writer": "consult-writer/SKILL.md", **PRODUCTION}
 ENTRIES = set(PATHS) - {ROOT}
+# Writer's workflows sit beside the pipeline in the profile's skills dir, where install.sh
+# links every entry of skills/; the path is from that dir.
+KERNEL_DIR = "pipeline"
+WORKFLOWS = {"x-post": "writing/x/post/SKILL.md"}
+INDEXED = len(PATHS) + len(WORKFLOWS)
 CASES = ("discovery", "owner_reads", "caller_assistant")
 
 
@@ -82,6 +87,7 @@ def _child(case, sandbox, candidate, source, disabled):
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     hermes = home / ".hermes"
+    writing = candidate.parent / "writing"
     assert Path.home().resolve() == home and Path(os.environ["HERMES_HOME"]).resolve() == hermes
     assert not any(n == "agent" or n.startswith("tools.") for n in sys.modules)
     code_roots = (source, Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve(),
@@ -115,7 +121,7 @@ def _child(case, sandbox, candidate, source, disabled):
                 allowed = not write and (
                     # Container detection probes (absent on macOS), read via load_config.
                     path in {Path(__file__).resolve(), Path("/proc/1/cgroup"), Path("/proc/self/mountinfo")}
-                    or path.is_relative_to(candidate) and path.suffix == ".md"
+                    or any(path.is_relative_to(root) for root in (candidate, writing)) and path.suffix == ".md"
                     or path.name not in {"config.yaml", "SOUL.md"}
                     and any(path.is_relative_to(root) for root in code_roots))
             if not allowed:
@@ -137,12 +143,17 @@ def _child(case, sandbox, candidate, source, disabled):
         for name in ("create_connection", "getaddrinfo"):
             stack.enter_context(patch.object(socket, name, deny))
         caller = case.startswith("caller_")
-        tree = (sandbox / "external" if caller else hermes / "skills") / ROOT
-        for path in candidate.rglob("*.md"):
-            assert not path.is_symlink() and path.resolve().is_relative_to(candidate)
-            target = tree / path.relative_to(candidate)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(path.read_bytes())
+        skills = sandbox / "external" if caller else hermes / "skills"
+        tree = skills / KERNEL_DIR
+        sources = [(candidate, tree)]
+        if not caller:  # a caller attaches Writer's pipeline alone, so it never sees the workflows
+            sources.append((writing, skills / "writing"))
+        for source_root, mount in sources:
+            for path in source_root.rglob("*.md"):
+                assert not path.is_symlink() and path.resolve().is_relative_to(source_root)
+                target = mount / path.relative_to(source_root)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(path.read_bytes())
         (hermes / "config.yaml").write_text(json.dumps({
             "skills": {"external_dirs": [str(tree)] if caller else [], "disabled": disabled,
                        "template_vars": True, "inline_shell": False},
@@ -188,7 +199,7 @@ def _child(case, sandbox, candidate, source, disabled):
         prompt = pb.build_skills_system_prompt(
             available_tools={"skills_list", "skill_view", "read_file"}, available_toolsets={"skills", "file"})
         rows = index_rows(prompt)
-        expected = {ROOT} if caller else set(PATHS)
+        expected = {ROOT} if caller else set(PATHS) | set(WORKFLOWS)
         assert len(rows) == len(expected) and {n for n, _ in rows} == expected
         found = find_all_skills()
         assert len(found) == len(expected) and {s["name"] for s in found} == expected
@@ -197,11 +208,12 @@ def _child(case, sandbox, candidate, source, disabled):
 
         if case == "discovery":
             files = list(su.iter_skill_index_files(hermes / "skills", "SKILL.md"))
-            assert len(files) == len({p.resolve() for p in files}) == 20
-            assert {p.relative_to(tree).as_posix() for p in files} == set(PATHS.values())
-            assert len({d for _, d in rows}) == 20
+            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 21
+            assert {p.relative_to(skills).as_posix() for p in files} == (
+                {f"{KERNEL_DIR}/{relative}" for relative in PATHS.values()} | set(WORKFLOWS.values()))
+            assert len({d for _, d in rows}) == INDEXED
             for name, desc in rows:
-                path = tree / PATHS[name]
+                path = skills / WORKFLOWS[name] if name in WORKFLOWS else tree / PATHS[name]
                 text = path.read_text(encoding="utf-8")
                 fm, _ = su.parse_frontmatter(text)
                 assert su.parse_frontmatter(text[:4000])[0] == fm
@@ -226,6 +238,13 @@ def _child(case, sandbox, candidate, source, disabled):
                     assert isinstance(meta["form"], dict) and meta["form"]
                     assert all(isinstance(f["required"], bool) and f["label"] for f in meta["form"].values())
                     assert all(f"<{tag}>" in text for tag in ("Procedure", "QA", "Report"))
+                if name in WORKFLOWS:
+                    assert "<ReadBeforeWork>" in text and "</ReadBeforeWork>" in text
+                    assert "as Writer" in text and "next_offset" in text
+                    assert "stop the affected action and report it" in " ".join(text.split())
+                    assert (fm["version"], fm["author"], fm["license"]) == ("1.0.0", "CraftSamo", "MIT")
+                    assert fm["metadata"]["hermes"]["category"] == "writing"
+                    assert desc.startswith("X post or thread:")
             assert "advice before drafting" in dict(rows)["consult-writer"].lower()
             assert "form" not in view("consult-writer", task="advisory-shape")["metadata"]["hermes"]
 
@@ -252,6 +271,20 @@ def _child(case, sandbox, candidate, source, disabled):
             body(view(ROOT), tree / PATHS[ROOT])
             body(view("write-document"), tree / PATHS["write-document"])
             unchanged(view("write-document"))
+            workflow = view("x-post")
+            body(workflow, skills / WORKFLOWS["x-post"])
+            unchanged(view("x-post"))
+            # The workflow's kernel recovery path, rendered, lands on the kernel beside it.
+            kernel_path = re.search(r"([^\s`]+/pipeline/SKILL\.md)", " ".join(workflow["content"].split()))
+            assert kernel_path and Path(kernel_path.group(1)).resolve() == (tree / "SKILL.md").resolve()
+            # Each post leaf renders the path that recovers the workflow when its view comes back unchanged.
+            workflow_paths = {}
+            for leaf in ("write-post", "edit-post", "analyze-post"):
+                loaded_leaf = view(leaf)
+                body(loaded_leaf, tree / PATHS[leaf])
+                found = re.findall(r"`([^`\s]+/writing/x/post/SKILL\.md)`", loaded_leaf["content"])
+                assert len(found) == 1 and Path(found[0]).resolve() == (skills / WORKFLOWS["x-post"]).resolve()
+                workflow_paths[leaf] = found[0]
             for name, relative in (("write-document", "references/readme.md"),
                                    ("write-script", None), ("write-script", "references/narration.md"),
                                    ("write-document", "references/guide.md")):
@@ -281,42 +314,50 @@ def _child(case, sandbox, candidate, source, disabled):
             stack.enter_context(patch.object(fp, "_terminal_env_type_for_task", return_value="local"))
             stack.enter_context(patch.object(skill_manager_guards, "mark_background_review_skill_read", return_value=None))
 
-            def read(offset=1):
+            def read(target, offset=1):
                 assert registry.get_entry("read_file").handler is ft._handle_read_file
-                return json.loads(registry.dispatch("read_file", {"path": str(tree / "SKILL.md"), "offset": offset}, task_id="writer-owner"))
+                return json.loads(registry.dispatch("read_file", {"path": str(target), "offset": offset}, task_id="writer-owner"))
 
             # Discarded earlier bodies are NOT recovered by an unchanged stub.
             unchanged(view(ROOT))
-            source_lines = (tree / "SKILL.md").read_text(encoding="utf-8").splitlines()
-            for recovery in range(2):
-                numbered, offset = [], 1
-                while True:
-                    page = read(offset)
-                    assert not page.get("error") and "content" in page
-                    for line in page["content"].splitlines():
-                        m = re.match(r"^(\d+)\|(.*)$", line)
-                        assert m, f"unnumbered page line: {line!r}"
-                        numbered.append((int(m.group(1)), m.group(2)))
-                    truncated = page.get("truncated")
-                    if not truncated:
-                        break
-                    assert page["next_offset"] > offset
-                    offset = page["next_offset"]
-                assert offset > 1, "Exercise real char-budget truncation, not artificial ranges"
-                # The final page may carry a trailing EOF marker line (one past the
-                # real source, empty, no further offset) that is not real content.
-                if numbered and numbered[-1] == (len(source_lines) + 1, "") and not page.get("truncated"):
-                    numbered.pop()
-                assert [number for number, _ in numbered] == list(range(1, len(source_lines) + 1))
-                chunks = [text for _, text in numbered]
-                assert chunks == source_lines
-                unchanged(read())
-                blocked = read()
-                assert "BLOCKED" in blocked["error"] and "content" not in blocked
-                assert "stop and report the missing body" in (tree / "SKILL.md").read_text()
-                _reset_read_dedup_caches("writer-owner")
-                body(view(ROOT), tree / "SKILL.md")
-                body(view("write-document"), tree / PATHS["write-document"])
+            unchanged(view("x-post"))
+            # The kernel by its own path; the workflow by the path its post leaf renders.
+            for target, source, marker in (
+                (tree / "SKILL.md", tree / "SKILL.md", "stop and report the missing body"),
+                (Path(workflow_paths["write-post"]), skills / WORKFLOWS["x-post"], "stop the affected action"),
+            ):
+                source_text = source.read_text(encoding="utf-8")
+                source_lines = source_text.splitlines()
+                for recovery in range(2):
+                    numbered, offset = [], 1
+                    while True:
+                        page = read(target, offset)
+                        assert not page.get("error") and "content" in page
+                        for line in page["content"].splitlines():
+                            m = re.match(r"^(\d+)\|(.*)$", line)
+                            assert m, f"unnumbered page line: {line!r}"
+                            numbered.append((int(m.group(1)), m.group(2)))
+                        truncated = page.get("truncated")
+                        if not truncated:
+                            break
+                        assert page["next_offset"] > offset
+                        offset = page["next_offset"]
+                    assert offset > 1, "Exercise real char-budget truncation, not artificial ranges"
+                    # The final page may carry a trailing EOF marker line (one past the
+                    # real source, empty, no further offset) that is not real content.
+                    if numbered and numbered[-1] == (len(source_lines) + 1, "") and not page.get("truncated"):
+                        numbered.pop()
+                    assert [number for number, _ in numbered] == list(range(1, len(source_lines) + 1))
+                    chunks = [text for _, text in numbered]
+                    assert chunks == source_lines
+                    unchanged(read(target))
+                    blocked = read(target)
+                    assert "BLOCKED" in blocked["error"] and "content" not in blocked
+                    assert marker in " ".join(source_text.split())
+                    _reset_read_dedup_caches("writer-owner")
+                    body(view(ROOT), tree / "SKILL.md")
+                    body(view("x-post"), skills / WORKFLOWS["x-post"])
+                    body(view("write-document"), tree / PATHS["write-document"])
         assert not violations, violations
         assert not (hermes / ".env").exists()
 

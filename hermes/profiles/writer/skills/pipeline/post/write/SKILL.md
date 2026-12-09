@@ -16,6 +16,7 @@ metadata:
         required: true
         options: [x, instagram]
         references: references/*.md
+        workflows: {x: x-post}
         label: "X posts/threads or Instagram captions; X Articles are a different subject"
       message: {required: true, label: "The decided content this post must communicate"}
       audience: {required: true, label: "Who this post is for"}
@@ -50,8 +51,8 @@ If `skill_view` returns unchanged without the earlier body, use `read_file` on
 under this leaf for its own instructions. Follow `next_offset` to complete a
 truncated read; never evade dedup with alternate paths or artificial ranges.
 If a required body remains unavailable, stop the affected action and report it.
-A Client reading a form or reference for briefing does not execute this procedure
-or inherit Writer's role. Read only the detail references selected below.
+A Client reading a form, reference or workflow for briefing does not execute this procedure
+or inherit Writer's role. Read only the detail references or workflow selected below.
 
 </ReadBeforeWork>
 
@@ -62,10 +63,16 @@ or inherit Writer's role. Read only the detail references selected below.
    fields; ask one Q<n> block only for unresolved decisions. A promised
    result, price, quotation or personal experience without support is not
    filled from a style example. Conflicting constraints return to the caller.
-2. Read only [X](references/x.md) or [Instagram](references/instagram.md).
-   A thread consists of separate X posts; an Instagram caption accompanies
-   media, and an X Article is neither of those. Unsupported destinations
-   are not silently converted. Do not select a campaign, schedule or offer.
+2. For `platform: x`, load the `x-post` workflow with
+   `skill_view(name="x-post")` and apply its shared section and this
+   operation's section only. If `skill_view` returns unchanged without the
+   earlier body, recover it with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../writing/x/post/SKILL.md`, following
+   `next_offset`. For `platform: instagram`, read only
+   [Instagram](references/instagram.md). A thread consists of separate X
+   posts; an Instagram caption accompanies media, and an X Article is neither
+   of those. Unsupported destinations are not silently converted. Do not
+   select a campaign, schedule or offer.
 3. Draft in the requested voice and language. Follow only the requested
    aspects of a style reference. Natural wording is not changed merely
    because an alternative exists. For Japanese text, follow

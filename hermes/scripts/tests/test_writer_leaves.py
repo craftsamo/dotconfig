@@ -210,6 +210,7 @@ def test_worker_accepts_leaves_and_rejects_duplicate_learned_name(tmp_path, monk
     (skills / "technic").mkdir()
     leaf(root)
     consultation(root)
+    monkeypatch.setattr(VALIDATOR, "WRITER_WORKFLOW_DIRS", {})
     monkeypatch.setattr(VALIDATOR, "HERMES_ROOT", tmp_path)
     # Learned skills live in the profile HOME, beside the links into the tree.
     home = tmp_path / ".hermes"

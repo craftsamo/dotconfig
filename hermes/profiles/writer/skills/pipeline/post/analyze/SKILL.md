@@ -18,6 +18,7 @@ metadata:
         required: true
         options: [x, instagram]
         references: references/*.md
+        workflows: {x: x-post}
         label: "Platform of the source text"
       mode: {required: false, options: [describe,review,compare], label: "Infer from the question; no automatic defect hunt"}
       focus: {required: false, type: text, label: "One or more requested aspects: message, progression, tone, claims, media fit or action"}
@@ -46,8 +47,8 @@ If `skill_view` returns unchanged without the earlier body, use `read_file` on
 under this leaf for its own instructions. Follow `next_offset` to complete a
 truncated read; never evade dedup with alternate paths or artificial ranges.
 If a required body remains unavailable, stop the affected action and report it.
-A Client reading a form or reference for briefing does not execute this procedure
-or inherit Writer's role. Read only the detail references selected below.
+A Client reading a form, reference or workflow for briefing does not execute this procedure
+or inherit Writer's role. Read only the detail references or workflow selected below.
 
 </ReadBeforeWork>
 
@@ -57,10 +58,16 @@ or inherit Writer's role. Read only the detail references selected below.
    return a planning-consultation request to the pipeline rather than
    analyzing an invented post. Retrieve only supplied sources with the
    available tools; inaccessible content is not evidence of what it says.
-2. Read only [X](references/x.md) or [Instagram](references/instagram.md).
-   Infer describe/review/compare from the question; ask if the intended
-   outcome changes the analysis. For compare, obtain both texts and use
-   common criteria. A style description does not require a list of defects.
+2. For `platform: x`, load the `x-post` workflow with
+   `skill_view(name="x-post")` and apply its shared section and this
+   operation's section only. If `skill_view` returns unchanged without the
+   earlier body, recover it with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../writing/x/post/SKILL.md`, following
+   `next_offset`. For `platform: instagram`, read only
+   [Instagram](references/instagram.md). Infer describe/review/compare from
+   the question; ask if the intended outcome changes the analysis. For
+   compare, obtain both texts and use common criteria. A style description
+   does not require a list of defects.
 3. Anchor observations in exact wording, post IDs and the visible order.
    Review against supplied goals, not generic marketing templates. Mark
    interpretations as interpretations; tone does not prove how an audience
