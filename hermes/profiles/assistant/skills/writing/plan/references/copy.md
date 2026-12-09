@@ -2,9 +2,9 @@
 
 Reader-facing persuasive text produced as a **part** for marketing
 or web-content work: LP body copy, promotional announcements,
-mail-sequence text. X/Instagram posts and captions use
-`post.md` and the Writer post leaves, not this copy route. This leaf
-covers other text the writer drafts for later consumption.
+mail-sequence text. X posts and threads use the `x-post` workflow and
+Instagram captions `post.md`, both on the Writer post leaves, not this copy
+route. This leaf covers other text the writer drafts for later consumption.
 
 Posts for other social platforms keep marketing Execute's existing drafting
 contract; do not route them to Copy merely because they are long.
@@ -68,6 +68,7 @@ imaginary analysis. A bounded analysis need not supply a full writing brief.
   a destination or force a CTA into a purpose that does not call for one.
 - A mandatory claim conflicting with evidence — clarify before drafting;
   do not manufacture proof or silently weaken an approved promise.
-- X/Instagram post copy sent through this route instead of `post.md`.
+- X post copy sent through this route instead of the `x-post` workflow, or
+  Instagram caption copy instead of `post.md`.
 - Direct correspondence or service notifications sent through copy merely
   because they use email — those use the Message family in `message.md`.

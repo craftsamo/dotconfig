@@ -144,7 +144,8 @@ Agreement, specialist self-check and caller acceptance remain distinct gates.
 default follows the assistant's workflow for what it does itself: its thin
 `default-pipeline` adapter reads the Assistant's skills at
 `~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, entries in
-`<domain>/<mode>/`) for conversation, lookups and inline work. It reaches no
+`<domain>/<mode>/`, workflows in `<domain>/<destination>/<format>/`) for
+conversation, lookups and inline work. It reaches no
 specialist: it is no `specialist_call` caller, and
 the resident script is run by that plugin alone, never by a profile.
 Work for a specialist goes to the assistant, whose terminal face is
@@ -161,8 +162,9 @@ directory), reads the root common contract at `pipeline/SKILL.md`
 and selected child `SKILL.md` with `read_file`, then relevant
 details. It translates dependency names/file paths to canonical files even when
 Assistant names are hidden from CLI `skill_view`; no generated index or extra
-`skills.external_dirs` entry is needed. The Assistant's entries and Writer's
-production leaves are not imposed on default's menu or its clones. In raw content,
+`skills.external_dirs` entry is needed. The Assistant's entries and workflows
+and Writer's production leaves are not imposed on default's menu or its
+clones. In raw content,
 `${HERMES_SKILL_DIR}` is the owning child's directory, never the adapter's or
 whichever skill was last loaded.
 
@@ -210,7 +212,8 @@ Three per-profile layers, kept separate:
   `learned/` creates and the `learned/` → `technic/` promotion:
   [ops/skills.md](ops/skills.md) "Skill placement" and "Skills". Every profile's root skill
   (`<profile>-pipeline`) is one tracked `pipeline/` directory (the
-  Assistant's entries sit beside it as tracked `<domain>/` directories); a
+  Assistant's entries and workflows sit beside it in tracked `<domain>/`
+  directories); a
   worker adds
   tracked, directly selectable `technic/` leaves, the assistant reads private
   technics through `skills.external_dirs`, and default's `skills/pipeline/` is only
@@ -252,12 +255,13 @@ Three per-profile layers, kept separate:
 
 Assistant, Creator, Researcher, Searcher, Writer and Marketer expose
 their modes/phases as independent child skills of an invariant root kernel:
-the Assistant's sit beside its kernel, the others' below theirs.
-Profile docs list only their deltas to this shared contract:
+the Assistant's sit beside its kernel, the others' below theirs. The
+Assistant's workflows, one per deliverable, are child skills under the same
+contract. Profile docs list only their deltas to this shared contract:
 
 - **Selection.** Re-select the applicable entry on each user/caller, judge/resume
   and completion turn, and BEFORE a midturn action changing mode, phase, domain,
-  unit, subject or scope.
+  deliverable, unit, subject or scope.
 - **Dependencies and reuse.** Direct entry still requires the full kernel (and a
   shared mode-common body where one exists), the selected entry and its required
   detail references in current context. Only full bodies present in current

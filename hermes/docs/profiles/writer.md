@@ -67,9 +67,10 @@ acceptance does not certify assembly or publication. Editing preserves protected
 claims and marker bindings. The requester's independent QA uses the served leaf
 contract, not legacy lint or the four-pass receipt.
 
-Article is the Writer Client-guide pilot: Assistant's `writing/plan/references/article.md`
-holds outcome questions, optional reference comparison and acceptance, not a
-second form catalog; Writer owns craft.
+Article is the Writer Client-guide pilot: the Assistant's
+`writing/plan/references/article.md`, and for X Articles its `x-article`
+workflow, hold outcome questions, optional reference comparison and
+acceptance, not a second form catalog; Writer owns craft.
 
 `edit-article` distinguishes `proofread` (minimal correction) from `wording`
 (polishing, still the default), `structure` and `rewrite`. Findings-only
@@ -183,9 +184,9 @@ Publish approvals remain separate.
 
 The canonical requester contract is public at
 `profiles/writer/skills/pipeline/references/acceptance/{index,prose,script}.md`
-and is not copied elsewhere. The Assistant's `execute-writing` loads it and
-holds no copy; caller external skill roots must expose Writer's pipeline for
-name-based reads. All 19 Writer non-kernel names stay disabled on
+and is not copied elsewhere. The Assistant's `writer-commissioning` technic
+loads it and holds no copy; caller external skill roots must expose Writer's
+pipeline for name-based reads. All 19 Writer non-kernel names stay disabled on
 the Assistant (18 production leaves plus `consult-writer`) so reference access
 does not import an execution menu. Reading a form or acceptance contract as a
 Client does not execute Writer's procedure; an unavailable contract blocks

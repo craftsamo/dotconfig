@@ -1,8 +1,8 @@
-"""The Assistant's entry skills as the pipeline tests expect them on disk.
+"""The Assistant's entry and workflow skills as the pipeline tests expect them on disk.
 
 One row each: skill name -> (mode, capability). A capability has only the
 modes with an entry of their own, so a row is added or removed on purpose.
-Tests reach the kernel and an entry only through this module.
+Tests reach the kernel, an entry and a workflow only through this module.
 """
 
 import os
@@ -41,6 +41,12 @@ ENTRY_DIRS = {
     "plan-writing": "writing/plan",
     "execute-writing": "writing/execute",
 }
+# Where each workflow lives under ENTRY_ROOT: the one place this suite writes a
+# workflow's location (the validator keeps the same table; a test holds them equal).
+WORKFLOW_DIRS = {
+    "x-article": "writing/x/article",
+    "x-post": "writing/x/post",
+}
 
 
 def entry(name):
@@ -48,14 +54,26 @@ def entry(name):
     return ENTRY_ROOT / ENTRY_DIRS[name]
 
 
+def workflow(name):
+    """The workflow's directory."""
+    return ENTRY_ROOT / WORKFLOW_DIRS[name]
+
+
+def technic(name):
+    """The technic's directory on the Assistant's technic shelf."""
+    return SKILLS / "technic" / name
+
+
 def kernel_fallback(name):
-    """The kernel's SKILL.md as the entry's `${HERMES_SKILL_DIR}`-relative path."""
-    return Path(os.path.relpath(KERNEL / "SKILL.md", entry(name))).as_posix()
+    """The kernel's SKILL.md as the entry's or workflow's `${HERMES_SKILL_DIR}`-relative path."""
+    skill = workflow(name) if name in WORKFLOW_DIRS else entry(name)
+    return Path(os.path.relpath(KERNEL / "SKILL.md", skill)).as_posix()
 
 
 def owned_dirs():
-    """The kernel's directory and the first directory of every entry's path."""
-    return sorted({KERNEL, *(ENTRY_ROOT / Path(rel).parts[0] for rel in ENTRY_DIRS.values())})
+    """The kernel's directory and the first directory of every entry's and workflow's path."""
+    rels = [*ENTRY_DIRS.values(), *WORKFLOW_DIRS.values()]
+    return sorted({KERNEL, *(ENTRY_ROOT / Path(rel).parts[0] for rel in rels)})
 
 
 def kernel_docs():

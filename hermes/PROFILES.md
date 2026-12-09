@@ -88,4 +88,5 @@ look arbitrary:
 [X tools](./docs/decisions/x-tools-plugin.md) ·
 [Google tools](./docs/decisions/google-tools-plugin.md) ·
 [Writing tools](./docs/decisions/writing-tools-plugin.md) ·
-[OpenCode tools](./docs/decisions/opencode-tools-plugin.md).
+[OpenCode tools](./docs/decisions/opencode-tools-plugin.md) ·
+[Assistant workflows and technics](./docs/decisions/assistant-workflows-and-technics.md).

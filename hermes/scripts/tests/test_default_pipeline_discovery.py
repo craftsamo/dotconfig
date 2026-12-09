@@ -3,16 +3,17 @@
 ``hermes/skills/pipeline/SKILL.md`` tells the default profile how to find the
 Assistant's entries under a live root: list the root's children, look inside
 each domain link, and keep the non-hidden children other than ``pipeline``,
-``technic`` and ``learned`` that hold a mode's ``SKILL.md``. This test builds
-that root (links into a checkout, beside what Hermes writes there) and holds
-the rule to the entry table.
+``technic`` and ``learned`` that hold a mode's ``SKILL.md`` or a workflow's
+``<destination>/<format>/SKILL.md``. This test builds that root (links into a
+checkout, beside what Hermes writes there) and holds the rule to the entry and
+workflow tables.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from .assistant_paths import SKILLS, VALIDATOR, entry, owned_dirs
+from .assistant_paths import SKILLS, VALIDATOR, entry, owned_dirs, workflow
 
 NOT_DOMAINS = {"pipeline", "technic", "learned"}
 MODES = ("plan", "execute", "qa")
@@ -32,7 +33,7 @@ def frontmatter_name(skill: Path) -> str:
 
 
 def discover(root: Path) -> dict[str, Path]:
-    """The adapter's rule: entry name -> entry directory, by listing the root's children."""
+    """The adapter's rule: entry or workflow name -> its directory, by listing the root's children."""
     found: dict[str, Path] = {}
     for domain in sorted(root.iterdir()):
         if domain.name.startswith(".") or domain.name in NOT_DOMAINS or not domain.is_dir():
@@ -41,6 +42,14 @@ def discover(root: Path) -> dict[str, Path]:
             skill = domain / mode / "SKILL.md"
             if skill.is_file() and frontmatter_name(skill) == f"{mode}-{domain.name}":
                 found[f"{mode}-{domain.name}"] = skill.parent
+        for destination in sorted(domain.iterdir()):
+            if destination.name in MODES or destination.name.startswith(".") or not destination.is_dir():
+                continue
+            for output_format in sorted(destination.iterdir()):
+                skill = output_format / "SKILL.md"
+                name = f"{destination.name}-{output_format.name}"
+                if skill.is_file() and frontmatter_name(skill) == name:
+                    found[name] = output_format
     return found
 
 
@@ -57,13 +66,18 @@ def test_discovery_finds_exactly_the_entries_through_links(tmp_path: Path) -> No
         (root / directory.relative_to(SKILLS)).symlink_to(copy)
     write_skill(root / "learned/notes/SKILL.md", "notes")
     write_skill(root / "learned/review/plan/SKILL.md", "plan-review")
+    write_skill(root / "writing/stray/leaf/SKILL.md", "stray-other")
     (root / "autonomous-ai-agents").mkdir()
     (root / "autonomous-ai-agents/DESCRIPTION.md").write_text("# Seeded\n", encoding="utf-8")
     (root / ".hub").mkdir()
     (root / ".usage.json").write_text("{}\n", encoding="utf-8")
 
-    expected = {name: root / VALIDATOR.assistant_entry_rel(name) for name in VALIDATOR.ASSISTANT_ENTRIES}
+    expected = {
+        **{name: root / VALIDATOR.assistant_entry_rel(name) for name in VALIDATOR.ASSISTANT_ENTRIES},
+        **{name: root / VALIDATOR.assistant_workflow_rel(name) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS},
+    }
     assert discover(root) == expected
     assert {name: path.relative_to(root) for name, path in expected.items()} == {
-        name: entry(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_ENTRIES
+        **{name: entry(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_ENTRIES},
+        **{name: workflow(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS},
     }

@@ -5,7 +5,8 @@ Writer type `article` · QA `prose` · outline, piece or whole small job.
 ## Use
 
 Articles include explainers, tutorials, experience reports, comparisons and
-book chapters. X Articles are included; X posts/threads use `post.md`.
+book chapters. X Articles are the `x-article` workflow and X posts and
+threads the `x-post` workflow.
 
 Select `write-article`, `edit-article` or `analyze-article` from the requested
 outcome. Writer interprets its form and owns the craft within the decided

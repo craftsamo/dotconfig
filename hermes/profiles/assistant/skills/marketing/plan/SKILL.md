@@ -49,8 +49,11 @@ the user decides. Marketer returns briefs, not started work.
 
 Turn the agreed direction into released units:
 
-- text through [writing Plan](../../writing/plan/SKILL.md) (post, copy,
-  article leaves), media through [creative Plan](../../creative/plan/SKILL.md);
+- each text part through the workflow for its own destination and format
+  where the index lists one (`x-post` for an X post or thread, `x-article`
+  for an X Article), else
+  [writing Plan](../../writing/plan/SKILL.md) (post, copy, article leaves);
+  media through [creative Plan](../../creative/plan/SKILL.md);
   carry Marketer's decided claims, conditions and evidence into those briefs;
 - the destination: service, account, content type and create or update of a
   named draft. The destination is a service-side unpublished draft, not only

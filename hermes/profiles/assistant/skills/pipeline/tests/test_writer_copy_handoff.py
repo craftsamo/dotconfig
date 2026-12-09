@@ -25,6 +25,8 @@ class WriterCopyHandoffTest(unittest.TestCase):
         plan = text(entry("plan-writing") / "references/copy.md")
         for reference in ("post.md", "message.md", "documentation.md"):
             self.assertIn(f"`{reference}`", plan)
+        self.assertIn("X posts and threads use the `x-post` workflow and Instagram captions `post.md`", plan)
+        self.assertIn("X post copy sent through this route instead of the `x-post` workflow", plan)
         self.assertIn("An awareness announcement need not have a CTA", plan)
         self.assertIn("offer corrections require supporting evidence", plan)
         self.assertIn("other social platforms keep marketing Execute's existing drafting contract", plan)
@@ -34,6 +36,10 @@ class WriterCopyHandoffTest(unittest.TestCase):
         for verb in ("write", "edit", "analyze"):
             self.assertIn(f"{verb}-copy", execution)
         self.assertIn("independent writing QA", execution)
+        self.assertIn("Release each Writer unit through the workflow for that part's own destination and format",
+                      execution)
+        planning = text(entry("plan-marketing") / "SKILL.md")
+        self.assertIn("each text part through the workflow for its own destination and format", planning)
         self.assertIn("consumes accepted text unchanged", execution)
         self.assertIn("findings go back to the same Writer", execution)
         self.assertIn("No Publish/P1 grant", execution)

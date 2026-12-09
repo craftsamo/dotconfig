@@ -17,6 +17,7 @@ class WriterMessageHandoffTest(unittest.TestCase):
         for verb in ("write", "edit", "analyze"):
             self.assertIn(f"`{verb}-message`", plan)
         self.assertIn("Message — email, chat reply", text(entry("plan-writing") / "SKILL.md"))
+        self.assertIn("Social posts use the `x-post` workflow (X) or `post.md` (Instagram)", plan)
         self.assertIn("Promotional mail remains copy", text(entry("plan-writing") / "references/copy.md"))
 
     def test_dispatch_distinguishes_promotional_mail_from_correspondence(self):

@@ -125,15 +125,21 @@ inspection. Other domains' QA is unchanged.
 the mode. Chat has no entry: <Chat> below is all of it, and nothing more is
 loaded to be in Chat. In every other mode, select the relevant entry from
 the available skills: the domain's `plan-`, `execute-` or `qa-` entry, for
-engineering, creative, writing, research and marketing. Re-evaluate before an
-action whose mode, domain or scope changed within the turn.
+engineering, creative, writing, research and marketing. Where the index lists
+a workflow for the deliverable (one skill per destination and format, named
+`<destination>-<format>` and listed under its domain and destination, as
+`x-post` under `writing/x`), select that workflow instead, in every mode of
+that job; the domain's entries serve what no workflow covers. Re-evaluate
+before an action whose mode, domain, deliverable or scope changed within the
+turn.
 Research holds both kinds of finding out: retrieval, which Searcher does, and
 depth, which Researcher does. A domain with no `qa-` entry accepts in its
-Execute entry. A short approval follows the recorded job state; it does not
-start a new plan. Select all applicable domains for mixed work, not one merely
-because it was loaded first.
+Execute entry, and a workflow accepts within itself. A short approval
+follows the recorded job state; it does not start a new plan. Select all
+applicable domains for mixed work, not one merely because it was loaded
+first.
 
-Each entry requires this kernel, whose <Plan>, <Execute> and
+Each entry and workflow requires this kernel, whose <Plan>, <Execute> and
 <QualityAssurance> sections hold what every domain shares in that mode, then
 lists its own detail references. Reuse full instructions already in the
 current context; a past load or summary alone is insufficient. When a link leads to
@@ -148,7 +154,8 @@ complete a truncated read. If that also cannot recover the body, stop the
 affected action and report the missing instructions. Do not evade read
 deduplication with alternate paths or artificial ranges. Relative to this
 kernel's directory, an entry is `../<domain>/<mode>/SKILL.md` (`plan`,
-`execute`, `qa`). In raw file text,
+`execute`, `qa`) and a workflow
+`../<domain>/<destination>/<format>/SKILL.md`. In raw file text,
 `${HERMES_SKILL_DIR}` means the directory containing that document's owning
 `SKILL.md`, not the directory of whichever skill was loaded last.
 
@@ -361,9 +368,9 @@ anything beyond a Chat answer, and plan backward from the goal:
    planned. A small obvious job (one asset, one fix, a clear spec) skips the
    ceremony: say what you are about to do and proceed unless stopped.
 
-The selected Plan entry may stage this differently, and then it governs:
-engineering grounds its plan in an OpenCode plan run and approves each unit
-before its build. Do not repeat approval of the same plan. One approval
+The selected Plan entry or workflow may stage this differently, and then it
+governs: engineering grounds its plan in an OpenCode plan run and approves
+each unit before its build. Do not repeat approval of the same plan. One approval
 does not waive a capability's later exact-proposal, preview, upload or
 remote-save gate, or authorize an ungranted sample; the small-job shortcut
 waives ceremony, not those permissions. A plan revised mid-flight (a
@@ -410,9 +417,10 @@ waived.
 
 1. **Receive**: the turn names the artifact paths. The files must be in the
    job's draft directory, never only in a tool cache that dies.
-2. **Verify**: load the entry that holds the acceptance contract of the
-   deliverable's domain (its `qa-` entry, or its Execute entry when it has
-   none) and apply that contract to the actual artifact: vision for images,
+2. **Verify**: load the workflow that owns the deliverable, or else the
+   entry that holds the acceptance contract of the deliverable's domain (its
+   `qa-` entry, or its Execute entry when it has none), and apply that
+   contract to the actual artifact: vision for images,
    frame sampling and ffprobe for video, read the prose, run the checks. For
    many artifacts, fan the checks out with `delegate_task` and keep only the
    verdicts in your context.
@@ -464,8 +472,8 @@ The floor of every verification:
 - **Never repair**: no editing, re-encoding, cropping, rewriting or
   regeneration during verification. Defects go back to the producer.
 - **Cannot verify is not a pass**: an unreadable file, missing evidence or
-  a deliverable family no entry holds a contract for means NOT verified.
-  Obtain what is missing, or say it cannot be checked and decide with the
+  a deliverable family no entry or workflow holds a contract for means NOT
+  verified. Obtain what is missing, or say it cannot be checked and decide with the
   user; never deliver on resemblance or fall back to a generic look-over
   for a publishing deliverable.
 
