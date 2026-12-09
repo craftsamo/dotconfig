@@ -113,6 +113,10 @@ WORKFLOW_PATH_PARTS = 3
 # Shelves beside the kernel that are not skill domains: no entry or workflow
 # may start its path there.
 ASSISTANT_RESERVED_DIRS = ("technic", "learned")
+# Where the writer-commissioning technic lives under ASSISTANT_SKILLS: it
+# serves the writing types no workflow covers, so its body claims their
+# Writer acceptance contracts beside the workflows'.
+ASSISTANT_WRITER_COMMISSIONING_DIR = "technic/writer-commissioning"
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
 REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
@@ -1988,22 +1992,31 @@ def validate_engineering_alignment(errors: list[str]) -> None:
 
 # ── Writing plan-QA alignment ───────────────────────────────────────────
 #
-# Every writing Plan reference must declare its QA contract via a
-# "QA `<contract>`" mapping line that resolves to one of Writer's public
-# acceptance branches (the profile's references/acceptance/, index
-# excluded), and every such branch must be claimed by at least one leaf —
-# a new text type can never ship with an ungated contract mapping. A workflow
-# under writing/ declares its contract the same way in its SKILL.md body (not
-# its frontmatter, not an HTML comment) and counts as a claim. The contract's
+# Every claimed QA contract is declared via a "QA `<contract>`" mapping line
+# and must resolve to one of Writer's public acceptance branches (the
+# profile's references/acceptance/, index excluded), and every such branch
+# must be claimed by at least one claimer — a new text type can never ship
+# with an ungated contract mapping. The claimers: each Plan reference of the
+# plan-writing entry while that entry is registered, each workflow under
+# writing/ and the writer-commissioning technic (which serves the types no
+# workflow covers); a workflow or the technic declares its contract in its
+# SKILL.md body (not its frontmatter, not an HTML comment). The contract's
 # index must exist: writer-commissioning loads it before any branch.
 
+def skill_body(skill: Path) -> str:
+    """A SKILL.md's text after its frontmatter, HTML comments removed."""
+    return HTML_COMMENT.sub("", skill.read_text(encoding="utf-8").split("\n---\n", 1)[-1])
+
+
 def validate_writing_alignment(errors: list[str]) -> None:
-    plan_dir = assistant_entry_dir("plan", "writing") / "references"
+    plan_leaves = (
+        sorted((assistant_entry_dir("plan", "writing") / "references").glob("*.md"))
+        if "plan-writing" in ASSISTANT_ENTRIES
+        else []
+    )
     workflows = sorted(
         name for name in ASSISTANT_WORKFLOW_DIRS if assistant_workflow_rel(name).parts[0] == "writing"
     )
-    if not plan_dir.is_dir() and not workflows:
-        return  # a missing entry is reported by the tree validator
     acceptance_dir = (
         HERMES_ROOT / "profiles" / "writer" / "skills" / "pipeline"
         / "references" / "acceptance"
@@ -2019,7 +2032,7 @@ def validate_writing_alignment(errors: list[str]) -> None:
         path.stem for path in acceptance_dir.glob("*.md") if path.stem != "index"
     }
     claimed: set[str] = set()
-    for leaf in sorted(plan_dir.glob("*.md")):
+    for leaf in plan_leaves:
         match = re.search(r"QA `([a-z-]+)`", leaf.read_text(encoding="utf-8"))
         if not match:
             errors.append(f"writing plan leaf missing QA mapping line: {leaf.name}")
@@ -2034,8 +2047,7 @@ def validate_writing_alignment(errors: list[str]) -> None:
         skill = assistant_workflow_path(name) / "SKILL.md"
         if not skill.is_file():
             continue  # a missing workflow skill is reported by the tree validator
-        body = HTML_COMMENT.sub("", skill.read_text(encoding="utf-8").split("\n---\n", 1)[-1])
-        match = re.search(r"QA `([a-z-]+)`", body)
+        match = re.search(r"QA `([a-z-]+)`", skill_body(skill))
         if not match:
             errors.append(f"writing workflow missing QA mapping line: {name}")
             continue
@@ -2043,8 +2055,16 @@ def validate_writing_alignment(errors: list[str]) -> None:
         if contract not in contracts:
             errors.append(f"writing workflow {name} names missing QA contract: {contract}")
         claimed.add(contract)
+    commissioning = ASSISTANT_SKILLS / ASSISTANT_WRITER_COMMISSIONING_DIR / "SKILL.md"
+    if not commissioning.is_file():
+        errors.append(f"writing commissioning technic missing: {rel_skills(commissioning)}")
+    else:
+        for contract in dict.fromkeys(re.findall(r"QA `([a-z-]+)`", skill_body(commissioning))):
+            if contract not in contracts:
+                errors.append(f"writing commissioning technic names missing QA contract: {contract}")
+            claimed.add(contract)
     for name in sorted(contracts - claimed):
-        errors.append(f"writing QA contract claimed by no plan leaf: {name}")
+        errors.append(f"writing QA contract claimed by no writing workflow, commissioning technic or plan leaf: {name}")
 
 
 # ── Research plan-QA alignment ──────────────────────────────────────────
