@@ -2,7 +2,6 @@ import {
   CLAUDE_AGENT_METHODS,
   CLAUDE_AGENT_PACKAGE,
   CLAUDE_AGENT_PROVIDER,
-  CLAUDE_METHODS,
 } from "./models"
 
 export type QuotaProof = {
@@ -42,9 +41,8 @@ export type LoginPolicy = {
   package?: string
 }
 
-// The subscription logins that qualify, by provider.
+/** The subscription logins that qualify, by provider. */
 export const LOGINS: Readonly<Record<string, LoginPolicy>> = {
-  anthropic: { type: "oauth", methods: CLAUDE_METHODS },
   openai: { type: "oauth", methods: ["chatgpt-browser", "chatgpt-headless"] },
   xai: { type: "oauth", methods: ["device"] },
   [CLAUDE_AGENT_PROVIDER]: {
