@@ -11,7 +11,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from .assistant_entry_fixtures import build_assistant_tree, entry_rel, entry_text, kernel_rel
+from .assistant_entry_fixtures import (
+    build_assistant_tree, entry_rel, entry_text, kernel_rel, skill_text, workflow_rel, workflow_text,
+)
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "validate-profile-skills.py"
@@ -31,6 +33,19 @@ def entry_at(name: str, rel: str = "") -> str:
     return entry_rel(VALIDATOR, name, rel)
 
 
+def workflow_at(name: str, rel: str = "") -> str:
+    """A path inside a workflow, relative to the Assistant's skills directory."""
+    return workflow_rel(VALIDATOR, name, rel)
+
+
+X_POST = {"x-post": "writing/x/post"}
+
+
+def workflows(table: dict[str, str] = X_POST):
+    """Patch the workflow table, as the entry table is patched for a deeper entry."""
+    return mock.patch.object(VALIDATOR, "ASSISTANT_WORKFLOW_DIRS", table)
+
+
 class AssistantPipelineTreeTest(unittest.TestCase):
     def test_repository_tree_is_valid(self) -> None:
         errors: list[str] = []
@@ -47,6 +62,7 @@ class AssistantPipelineTreeTest(unittest.TestCase):
         spec.loader.exec_module(in_tree)
         self.assertEqual(in_tree.ENTRIES, VALIDATOR.ASSISTANT_ENTRIES)
         self.assertEqual(in_tree.ENTRY_DIRS, VALIDATOR.ASSISTANT_ENTRY_DIRS)
+        self.assertEqual(in_tree.WORKFLOW_DIRS, VALIDATOR.ASSISTANT_WORKFLOW_DIRS)
 
 
 class SandboxTreeTest(unittest.TestCase):
@@ -243,6 +259,116 @@ class SandboxTreeTest(unittest.TestCase):
             errors = self.validate()
             self.assertIn(f"unexpected assistant pipeline child: {(domain / 'x' / 'stray').as_posix()}", errors)
             self.assertIn(f"unexpected assistant pipeline child: {(domain / 'stray.txt').as_posix()}", errors)
+
+    def test_a_registered_workflow_passes_with_its_computed_fallback(self) -> None:
+        fallback = "${HERMES_SKILL_DIR}/../../../pipeline/SKILL.md"
+        with workflows():
+            self.build_minimal_tree()
+            self.assertEqual([], self.validate())
+            self.assertEqual(fallback, VALIDATOR.assistant_kernel_fallback("x-post"))
+            self.assertEqual(Path(X_POST["x-post"]), VALIDATOR.assistant_skill_rel("x-post"))
+            self.assertIn(fallback, (self.root / workflow_at("x-post", "SKILL.md")).read_text())
+            children = VALIDATOR.assistant_structure_children()
+            self.assertEqual({"plan", "execute", "x"}, children[Path("writing")])
+            self.assertEqual({"post"}, children[Path("writing/x")])
+            tolerant = skill_text("x-post", VALIDATOR, "X post or thread: drafts.")
+            self.write(workflow_at("x-post", "SKILL.md"), tolerant)
+            self.assertEqual([], self.validate())
+
+    def test_an_unknown_skill_has_no_directory(self) -> None:
+        with self.assertRaises(KeyError):
+            VALIDATOR.assistant_skill_rel("x-post")
+
+    def test_an_unregistered_workflow_directory_is_refused(self) -> None:
+        with workflows():
+            text = workflow_text("x-post", VALIDATOR)
+        self.build_minimal_tree()
+        self.write(f"{X_POST['x-post']}/SKILL.md", text)
+        errors = self.validate()
+        self.assertIn("unexpected assistant pipeline child: writing/x", errors)
+        self.assertIn("unexpected skill root: writing/x/post/SKILL.md", errors)
+
+    def test_a_workflow_name_and_path_must_agree(self) -> None:
+        with workflows({"post-x": X_POST["x-post"]}):
+            self.build_minimal_tree()
+            self.assertIn("assistant workflow name must be x-post: post-x", self.validate())
+        self.build_minimal_tree()
+        for rel in ("writing/x", "writing/x/post/extra"):
+            with self.subTest(rel=rel), workflows({"x-post": rel}):
+                self.write(f"{rel}/SKILL.md", skill_text("x-post", VALIDATOR, "X post workflow."))
+                self.assertIn(
+                    "assistant workflow path must be <domain>/<destination>/<format>: x-post", self.validate()
+                )
+
+    def test_a_workflow_description_must_frontload_destination_and_format(self) -> None:
+        with workflows():
+            self.build_minimal_tree()
+            path = self.root / workflow_at("x-post", "SKILL.md")
+            original = path.read_text()
+            for description in ("General posting workflow.", "X thread workflow."):
+                with self.subTest(description=description):
+                    path.write_text(original.replace("X post workflow.", description))
+                    self.assertIn("assistant workflow description must frontload x post: x-post", self.validate())
+
+    def test_a_workflow_needs_the_fallback_computed_from_its_depth(self) -> None:
+        with workflows():
+            self.build_minimal_tree()
+            path = self.root / workflow_at("x-post", "SKILL.md")
+            computed = VALIDATOR.assistant_kernel_fallback("x-post")
+            entry_depth = VALIDATOR.assistant_kernel_fallback("plan-writing")
+            self.assertNotEqual(computed, entry_depth)
+            path.write_text(path.read_text().replace(computed, entry_depth))
+            self.assertIn(f"assistant workflow missing canonical fallback {computed}: x-post", self.validate())
+
+    def test_workflows_must_not_share_or_nest_directories_or_names(self) -> None:
+        self.build_minimal_tree()
+        for name, rel, diagnostic in (
+            ("x-post", "writing/plan/x/post",
+             "assistant skills must not share or nest directories: "
+             "plan-writing (writing/plan) and x-post (writing/plan/x/post)"),
+            ("x-post", "writing/plan",
+             "assistant skills must not share or nest directories: "
+             "plan-writing (writing/plan) and x-post (writing/plan)"),
+            ("x-post", "pipeline/x/post",
+             "assistant skills must not share or nest directories: "
+             "assistant-pipeline (pipeline) and x-post (pipeline/x/post)"),
+            ("plan-writing", "writing/x/post",
+             "assistant skill registered as both entry and workflow: plan-writing"),
+        ):
+            with self.subTest(name=name, rel=rel), workflows({name: rel}):
+                self.write(f"{rel}/SKILL.md", skill_text(name, VALIDATOR, "X post workflow."))
+                self.assertIn(diagnostic, self.validate())
+
+    def test_skill_paths_must_not_use_hidden_or_reserved_directories(self) -> None:
+        self.build_minimal_tree()
+        for rel in (".hidden/x/post", "writing/.x/post", "technic/x/post", "learned/x/post"):
+            with self.subTest(rel=rel), workflows({"x-post": rel}):
+                self.write(f"{rel}/SKILL.md", skill_text("x-post", VALIDATOR, "X post workflow."))
+                self.assertIn(
+                    f"assistant skill path must not use a hidden or reserved directory: x-post ({rel})",
+                    self.validate(),
+                )
+        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-writing": "technic/plan"}
+        with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRY_DIRS", deep):
+            errors: list[str] = []
+            VALIDATOR.validate_assistant_registry(errors)
+            self.assertEqual(
+                ["assistant skill path must not use a hidden or reserved directory: plan-writing (technic/plan)"],
+                errors,
+            )
+
+    def test_a_workflow_routes_its_references(self) -> None:
+        with workflows():
+            self.build_minimal_tree()
+            self.write(workflow_at("x-post", "references/notes.md"), "# Notes\n")
+            self.assertIn("workflow SKILL.md does not route references/notes.md: x-post", self.validate())
+            self.write(workflow_at("x-post", "SKILL.md"), workflow_text("x-post", VALIDATOR, ["references/notes.md"]))
+            self.assertEqual([], self.validate())
+            self.write(workflow_at("x-post", "references/index.md"), "# Index\n")
+            self.write(workflow_at("x-post", "stray.md"), "# Stray\n")
+            errors = self.validate()
+            self.assertIn("workflow index must be promoted to SKILL.md: x-post", errors)
+            self.assertIn(f"unexpected assistant workflow child: {workflow_at('x-post', 'stray.md')}", errors)
 
     def test_entry_metadata_is_required(self) -> None:
         self.build_minimal_tree()
@@ -487,6 +613,46 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                 errors = []
                 VALIDATOR.validate_writing_alignment(errors)
                 self.assertEqual([], errors)
+
+    def test_writing_workflows_map_to_writer_acceptance(self) -> None:
+        table = {**X_POST, "ad-post": "marketing/ad/post"}
+        with tempfile.TemporaryDirectory() as tmp, workflows(table):
+            root = Path(tmp)
+            skills = root / "skills"
+            hermes = root / "hermes"
+            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
+            acceptance.mkdir(parents=True)
+            (acceptance / "index.md").write_text("# Index\n")
+            (acceptance / "prose.md").write_text("# Contract\n")
+            skill = skills / workflow_at("x-post", "SKILL.md")
+            skill.parent.mkdir(parents=True)
+            # A workflow outside writing/ needs no mapping; the plan references directory is absent.
+            other = skills / workflow_at("ad-post", "SKILL.md")
+            other.parent.mkdir(parents=True)
+            other.write_text("# No mapping needed\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
+                VALIDATOR, "HERMES_ROOT", hermes
+            ):
+                unmapped = [
+                    "writing workflow missing QA mapping line: x-post",
+                    "writing QA contract claimed by no plan leaf: prose",
+                ]
+                for text, expected in (
+                    ("QA `prose`\n", []),
+                    ("---\nname: x-post\n---\n<!-- note -->\nBody.\nQA `prose`\n", []),
+                    ("# No mapping\n", unmapped),
+                    ('---\nname: x-post\ndescription: "Gated by QA `prose`."\n---\nBody.\n', unmapped),
+                    ("---\nname: x-post\n---\n<!--\nQA `prose`\n-->\nBody.\n", unmapped),
+                    ("QA `missing-contract`\n", [
+                        "writing workflow x-post names missing QA contract: missing-contract",
+                        "writing QA contract claimed by no plan leaf: prose",
+                    ]),
+                ):
+                    with self.subTest(text=text):
+                        skill.write_text(text)
+                        errors = []
+                        VALIDATOR.validate_writing_alignment(errors)
+                        self.assertEqual(expected, errors)
 
     def test_engineering_uses_call_time_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -755,6 +921,19 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
         entry_dir.mkdir(parents=True)
         self.write_config([str(self.technic), str(entry_dir.parent)])
         self.assertError(f"also contains assistant entry plan-creative: {entry_dir.parent}")
+
+    def test_listing_an_ancestor_of_a_workflow_fails(self) -> None:
+        with workflows():
+            workflow_dir = VALIDATOR.assistant_workflow_path("x-post", self.skills)
+            workflow_dir.mkdir(parents=True)
+            self.write_config([str(self.technic), str(workflow_dir.parent)])
+            self.assertError(f"external_dirs entry also contains assistant workflow x-post: {workflow_dir.parent}")
+
+    def test_a_technic_may_not_take_a_workflow_name(self) -> None:
+        with workflows():
+            self.assertEqual((1, []), self.validate())
+            self.leaf("x-post")
+            self.assertError("private technic name x-post is not unique")
 
 
 class AssistantDmTopicsTest(unittest.TestCase):

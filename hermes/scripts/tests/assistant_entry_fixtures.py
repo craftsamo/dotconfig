@@ -1,7 +1,7 @@
 """Synthetic post-migration trees, laid out below the validator's ``ASSISTANT_SKILLS``.
 
-Every kernel and entry path comes from the validator's tables, so a move of
-either changes those tables, not these fixtures.
+Every kernel, entry and workflow path comes from the validator's tables, so a
+move of any changes those tables, not these fixtures.
 """
 
 from pathlib import PurePosixPath
@@ -22,12 +22,16 @@ def entry_rel(validator, name, rel=""):
     return str(PurePosixPath(validator.assistant_entry_rel(name).as_posix(), rel))
 
 
-def entry_text(name, validator, routes=()):
-    phase = PHASES[name.split("-", 1)[0]]
-    domain = " " + name.rsplit("-", 1)[1]
+def workflow_rel(validator, name, rel=""):
+    """A path inside a workflow, relative to the skills root (the workflow's directory when ``rel`` is empty)."""
+    return str(PurePosixPath(validator.assistant_workflow_rel(name).as_posix(), rel))
+
+
+def skill_text(name, validator, description, routes=(), extra=""):
+    """A valid entry or workflow SKILL.md: ``description`` and ``extra`` body text around the fixed read block."""
     data = {
         "name": name,
-        "description": phase.replace("-", " ").title() + domain + " entry.",
+        "description": description,
         "version": "1.0.0",
         "metadata": {"hermes": {"category": "pipeline"}},
     }
@@ -39,8 +43,23 @@ def entry_text(name, validator, routes=()):
         "stop if unavailable.\n"
     )
     body += validator.assistant_kernel_fallback(name)
-    body += "\n</ReadBeforeWork>\n" + "\n".join(routes) + "\n"
+    body += "\n</ReadBeforeWork>\n" + "\n".join(routes) + "\n" + extra
     return "---\n" + yaml.safe_dump(data, sort_keys=False) + "---\n" + body
+
+
+def entry_text(name, validator, routes=()):
+    phase = PHASES[name.split("-", 1)[0]]
+    domain = " " + name.rsplit("-", 1)[1]
+    return skill_text(name, validator, phase.replace("-", " ").title() + domain + " entry.", routes)
+
+
+def workflow_text(name, validator, routes=()):
+    """A workflow SKILL.md whose description frontloads its ``<destination> <format>``; a writing one maps to ``prose``."""
+    domain, *_, destination, output_format = validator.assistant_workflow_rel(name).parts
+    qa = "QA `prose`\n" if domain == "writing" else ""
+    return skill_text(
+        name, validator, f"{destination.title()} {output_format} workflow.", routes, qa
+    )
 
 
 def build_assistant_tree(write, validator):
@@ -69,3 +88,5 @@ def build_assistant_tree(write, validator):
                     write(entry_rel(validator, name, f"references/{filename}"), "# Contract\n")
                 routes = [f"references/{filename}" for filename in sorted(contracts)]
             write(entry_rel(validator, name, "SKILL.md"), entry_text(name, validator, routes))
+    for name in sorted(validator.ASSISTANT_WORKFLOW_DIRS):
+        write(workflow_rel(validator, name, "SKILL.md"), workflow_text(name, validator))
