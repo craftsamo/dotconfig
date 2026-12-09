@@ -9,10 +9,10 @@ entries, gate or topics. Part of the Hermes design docs — index:
 
 For non-creative work, the assistant is the quality gate. Every specialist
 deliverable (a resident session reply) is a candidate until the assistant has
-verified the actual artifact per its domain's acceptance contract under
-`profiles/assistant/skills/` (the domain's `qa-` entry, or its
-Execute entry where acceptance is part of execution) and the floor in the
-kernel's `<QualityAssurance>` section. Writing acceptance uses Writer's public
+verified the actual artifact per its acceptance contract under
+`profiles/assistant/skills/` (the workflow that owns the deliverable, else the
+domain's `qa-` entry, or its Execute entry where acceptance is part of
+execution) and the floor in the kernel's `<QualityAssurance>` section. Writing acceptance uses Writer's public
 contract ([writer.md](./writer.md) "Writer craft and independent editorial
 QA"), which the `writer-commissioning` technic loads and no Assistant skill
 copies.
@@ -73,8 +73,15 @@ a domain keeps one where acceptance is a stage of its own, which only
 engineering does. Writing, marketing and research accept in their Execute
 entries; creative's Execute entry delivers directly and holds the explicitly
 requested inspection.
-A domain directory only groups its entries; each child's `SKILL.md` owns its
-mode/domain index. No entry
+A domain cut by deliverable also has workflows, one skill per destination and
+format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
+(writing's `x-post` and `x-article`). The kernel selects a workflow over the
+domain's entries in every mode of its job, the workflow accepts within itself,
+and the entries serve what no workflow covers; the validator lists workflows
+in a table of their own beside the entries'
+([decision](../decisions/assistant-workflows-and-technics.md)).
+A domain directory only groups its entries and workflows (a destination
+directory only its formats); each child's `SKILL.md` owns its index. No entry
 lives inside the kernel's directory, whose `references/` holds only the
 shared lookups `workspace-layout.md`, `execute/resident-sessions.md` and
 `execute/lookups.md`; what every domain shares in a mode is the kernel's
