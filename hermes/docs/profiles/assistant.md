@@ -75,10 +75,10 @@ entries; creative's Execute entry delivers directly and holds the explicitly
 requested inspection.
 A domain cut by deliverable also has workflows, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
-(writing's `x-post` and `x-article`). The kernel selects a workflow over the
-domain's entries in every mode of its job, the workflow accepts within itself,
-and the entries serve what no workflow covers; the validator lists workflows
-in a table of their own beside the entries'
+(writing's `x-post`, `x-article` and `github-issue`). The kernel selects a
+workflow over the domain's entries in every mode of its job, the workflow
+accepts within itself, and the entries serve what no workflow covers; the
+validator lists workflows in a table of their own beside the entries'
 ([decision](../decisions/assistant-workflows-and-technics.md)).
 A domain directory only groups its entries and workflows (a destination
 directory only its formats); each child's `SKILL.md` owns its index. No entry
