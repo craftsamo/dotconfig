@@ -1894,7 +1894,7 @@ def validate_engineering_alignment(errors: list[str]) -> None:
 # acceptance branches (the profile's references/acceptance/, index
 # excluded), and every such branch must be claimed by at least one leaf —
 # a new text type can never ship with an ungated contract mapping. The
-# contract's index must exist: execute-writing loads it before any branch.
+# contract's index must exist: writer-commissioning loads it before any branch.
 
 def validate_writing_alignment(errors: list[str]) -> None:
     plan_dir = assistant_entry_dir("plan", "writing") / "references"

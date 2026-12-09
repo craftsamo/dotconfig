@@ -2,12 +2,13 @@
 
 The rubric itself moved to the public writer-pipeline (see
 `_public_writer_acceptance.py`); this file also guards that this repo's own
-Execute entry stays thin instead of re-accumulating a second copy.
+Execute entry and the writer-commissioning technic stay thin instead of
+re-accumulating a second copy.
 """
 
 import unittest
 
-from _entries import ENTRIES, entry
+from _entries import ENTRIES, entry, technic
 from _public_writer_acceptance import public_raw, public_text
 
 
@@ -56,20 +57,20 @@ class WriterScoringTest(unittest.TestCase):
             self.assertIn(f"| {name} |", prose)
 
     def test_revision_budget_and_latest_candidate_are_explicit(self):
-        execution = text(entry("execute-writing") / "SKILL.md")
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
         rubric = public_text("index.md")
         self.assertIn("at most two corrective returns per released unit", rubric)
         self.assertIn("does not reset the budget", rubric)
-        self.assertIn("Re-read the complete latest candidate", execution)
-        self.assertIn("never a substitute for it", execution)
+        self.assertIn("Re-read the complete latest candidate", commissioning)
+        self.assertIn("never a substitute for it", commissioning)
         self.assertIn("Escalation is not acceptance", rubric)
-        self.assertIn("Before releasing the unit, communicate", execution)
-        self.assertIn("Optional improvements on a passing score of 90-94", execution)
+        self.assertIn("Before releasing the unit, communicate", commissioning)
+        self.assertIn("Optional improvements on a passing score of 90-94", commissioning)
         headings = {line.lstrip("#").strip() for line in public_raw("index.md").splitlines()
                     if line.startswith("#")}
         for heading in ("Evidence-anchored scoring", "Correction ceiling"):
-            self.assertNotIn("../qa/SKILL.md#" + heading.lower().replace(" ", "-"), execution)
-            self.assertIn(f'"{heading}" in the', execution)
+            self.assertNotIn("../qa/SKILL.md#" + heading.lower().replace(" ", "-"), commissioning)
+            self.assertIn(f'"{heading}" in the', commissioning)
             self.assertIn(heading, headings)
         self.assertIn("before acceptance", rubric)
         self.assertIn("explicit corrective release", rubric)
@@ -93,7 +94,9 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("not a defect in the analysis itself", script)
 
     def test_execute_entry_points_at_public_source_and_blocks_on_failure(self):
-        skill = text(entry("execute-writing") / "SKILL.md")
+        execute = text(entry("execute-writing") / "SKILL.md")
+        self.assertIn('skill_view(name="writer-commissioning")', execute)
+        skill = text(technic("writer-commissioning") / "SKILL.md")
         for name in ("index.md", "prose.md", "script.md"):
             self.assertIn(
                 'skill_view(name="writer-pipeline", '
@@ -101,10 +104,11 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("BLOCKED", skill)
         self.assertIn("do not copy", skill.lower())
         # None of the moved rubric text is duplicated locally anymore.
-        self.assertNotIn("| Naturalness |", skill)
-        self.assertNotIn("at most two corrective returns", skill)
-        self.assertNotIn("30 satisfied respondents", skill)
-        self.assertNotIn("Narration | Spoken order", skill)
+        for local in (execute, skill):
+            self.assertNotIn("| Naturalness |", local)
+            self.assertNotIn("at most two corrective returns", local)
+            self.assertNotIn("30 satisfied respondents", local)
+            self.assertNotIn("Narration | Spoken order", local)
 
 
 if __name__ == "__main__":

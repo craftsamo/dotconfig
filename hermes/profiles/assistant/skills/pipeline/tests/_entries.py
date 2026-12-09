@@ -48,6 +48,11 @@ def entry(name):
     return ENTRY_ROOT / ENTRY_DIRS[name]
 
 
+def technic(name):
+    """The technic's directory on the Assistant's technic shelf."""
+    return SKILLS / "technic" / name
+
+
 def kernel_fallback(name):
     """The kernel's SKILL.md as the entry's `${HERMES_SKILL_DIR}`-relative path."""
     return Path(os.path.relpath(KERNEL / "SKILL.md", entry(name))).as_posix()

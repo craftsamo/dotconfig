@@ -4,7 +4,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import entry, entry_docs
+from _entries import entry, entry_docs, technic
 from _pair import private_config
 from _public_writer_acceptance import public_acceptance_dir, public_text
 
@@ -31,8 +31,11 @@ class WriterCleanupHandoffTest(unittest.TestCase):
 
     def test_consultation_is_decision_input_not_an_artifact_gate(self):
         for name in WRITING_ENTRIES:
-            self.assertIn("consult-writer", text(entry(name) / "SKILL.md"))
-        self.assertIn("requested sizing", text(entry("plan-writing") / "SKILL.md"))
+            self.assertIn('skill_view(name="writer-commissioning")',
+                          text(entry(name) / "SKILL.md"))
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
+        self.assertIn("consult-writer", commissioning)
+        self.assertIn("requested sizing", commissioning)
         gate = public_text("index.md")
         self.assertIn("not an artifact release or a writing-QA pass", gate)
         self.assertIn("It needs no manuscript path", gate)
@@ -40,7 +43,7 @@ class WriterCleanupHandoffTest(unittest.TestCase):
         self.assertIn("explicitly released outline is an artifact", gate)
 
     def test_old_lint_and_assess_routes_are_absent(self):
-        docs = entry_docs(WRITING_ENTRIES)
+        docs = [*entry_docs(WRITING_ENTRIES), technic("writer-commissioning") / "SKILL.md"]
         for name in WRITING_ENTRIES:
             self.assertIn(entry(name) / "SKILL.md", docs)
         for path in docs:

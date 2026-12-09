@@ -53,8 +53,8 @@ step.
    article leaves, with Marketer's decided claims, conditions and evidence
    carried in. Media goes through [creative Execute](../../creative/execute/SKILL.md)
    with its own budget and approval. Perform independent writing QA with the
-   shared requester contract ("Acceptance" in
-   [`execute-writing`](../../writing/execute/SKILL.md));
+   shared requester contract ("Acceptance" in `writer-commissioning`, which
+   [`execute-writing`](../../writing/execute/SKILL.md) loads);
    Writer self-review is not acceptance. The job consumes accepted text
    unchanged; findings go back to the same Writer, never local shortening, claim removal
    or stronger urgency. Analysis is decision input, not publishable copy.

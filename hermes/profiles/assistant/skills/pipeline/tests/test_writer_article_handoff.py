@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import entry
+from _entries import entry, technic
 from _public_writer_acceptance import public_raw, public_text
 
 
@@ -51,7 +51,7 @@ class WriterArticleHandoffTest(unittest.TestCase):
         self.assertIn("`scope: wording`", plan)
         self.assertIn("no new outline, tone samples, reader research", plan)
         self.assertIn("scope that conflicts with the request needs clarification", plan)
-        index = text(entry("plan-writing") / "SKILL.md")
+        index = text(technic("writer-commissioning") / "SKILL.md")
         self.assertIn("does not require every new-writing decision", index)
         execution = text(entry("execute-writing") / "SKILL.md")
         self.assertIn("existing text as its unit", execution)

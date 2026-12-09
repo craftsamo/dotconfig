@@ -14,7 +14,8 @@ verified the actual artifact per its domain's acceptance contract under
 Execute entry where acceptance is part of execution) and the floor in the
 kernel's `<QualityAssurance>` section. Writing acceptance uses Writer's public
 contract ([writer.md](./writer.md) "Writer craft and independent editorial
-QA"), which `execute-writing` loads and no Assistant entry copies.
+QA"), which the `writer-commissioning` technic loads and no Assistant skill
+copies.
 
 - Defects go back to the same resident session as itemized feedback; the
   session is closed on acceptance.
