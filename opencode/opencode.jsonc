@@ -869,6 +869,11 @@
     // config file names.
     "anthropic": {},
     "xai": {},
+    // Claude Agent: the subscription through the local Claude Code CLI on its
+    // own login (`claude auth login`), the one Hermes' subscription tiers use
+    // too. On trial beside the claude-max login: picked by hand in /models,
+    // named by no route.
+    "claude-agent": {},
     // Console credit lanes: the monthly API credits that Max plans grant, one
     // Console org per plan. The names are opaque labels; which org each one
     // is lives in the private overlay. They cannot be used by Claude Code or
