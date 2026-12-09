@@ -63,6 +63,15 @@ HANDS_COSTS = ("free", "metered")
 HANDS_FIELD_TYPES = ("text", "image", "file", "path", "int")
 HANDS_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITER_VERBS = ("write", "edit", "analyze")
+# Writer's workflows: each holds one deliverable's rules for every operation, at
+# `writing/<destination>/<format>` under Writer's skills root (outside
+# `pipeline/`, which callers read) and named `<destination>-<format>`. This maps
+# each name to its location under that root: the one place a Writer workflow's
+# location is written. A leaf serves an option through it with `workflows` in its
+# form field.
+WRITER_WORKFLOW_DIRS: dict[str, str] = {}
+# The one domain directory Writer's workflows live under.
+WRITER_WORKFLOW_DOMAIN = "writing"
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
 EXPECTED_MODES = ("plan", "execute", "quality-assurance")
 ASSISTANT_ENTRY_PREFIXES = {
@@ -538,6 +547,7 @@ def untracked_managed_files() -> list[str]:
         "hermes/profiles/*/skills/technic/**",
         "hermes/plugins/**/skills/**",
         "hermes/plugins/guards/skill-topology/**",
+        f"hermes/profiles/writer/skills/{WRITER_WORKFLOW_DOMAIN}/**",
     ]
     patterns += (f"{relative(directory)}/**" for directory in assistant_owned_dirs())
     result = subprocess.run(
@@ -984,9 +994,13 @@ def validate_worker(
             errors.append(f"duplicate creator entry name: {name}")
     writing: dict[str, Path] = {}
     if profile == "writer":
-        writing = validate_writer_leaves(pipeline_dir, errors)
+        workflows_served: dict[str, set[str]] = {}
+        writing = validate_writer_leaves(pipeline_dir, errors, workflows_served)
         consultation = validate_writer_consultation(pipeline_dir, errors)
-        entries = writing | consultation
+        workflows = validate_writer_workflows(skills, workflows_served, errors)
+        for name in workflows.keys() & (writing.keys() | consultation.keys()):
+            errors.append(f"duplicate writer skill name: {name}")
+        entries = writing | consultation | workflows
         for name in entries.keys() & (leaves.keys() | learned.keys()):
             errors.append(f"duplicate writer skill name: {name}")
         allowed.update(path.relative_to(skills).parts for path in entries.values())
@@ -1029,7 +1043,10 @@ def validate_worker(
 
     if profile == "creator":
         validate_creator_references(pipeline_dir, errors)
-    validate_git_boundary([pipeline_dir, technic_dir], learned_dir, errors)
+    managed = [pipeline_dir, technic_dir]
+    if profile == "writer":
+        managed.append(skills / WRITER_WORKFLOW_DOMAIN)
+    validate_git_boundary(managed, learned_dir, errors)
     validate_profile_configs(profile, profile_root, errors)
     return len(leaves) + len(writing) + len(entries) + len(creator_entries), len(learned)
 
@@ -1376,14 +1393,27 @@ def validate_marketer_references(pipeline_dir: Path, errors: list[str]) -> dict[
     return entries
 
 
-def validate_writer_read_contract(path: Path, pipeline_dir: Path, errors: list[str]) -> None:
+def validate_writer_read_contract(
+    path: Path,
+    pipeline_dir: Path,
+    errors: list[str],
+    kernel_rel: str | None = None,
+) -> None:
+    """Check ``path``'s ``<ReadBeforeWork>`` block.
+
+    The kernel recovery path is, from the skill's directory, ``kernel_rel``
+    (a workflow outside ``pipeline_dir`` passes its own) or else the path up
+    to ``pipeline_dir``'s ``SKILL.md``.
+    """
     text = path.read_text(encoding="utf-8")
     match = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
     block = " ".join(match.group(1).split()) if match else ""
-    up = "/".join(".." for _ in path.parent.relative_to(pipeline_dir).parts)
+    if kernel_rel is None:
+        up = "/".join(".." for _ in path.parent.relative_to(pipeline_dir).parts)
+        kernel_rel = f"{up}/SKILL.md"
     for required in (
         'skill_view(name="writer-pipeline")',
-        f"${{HERMES_SKILL_DIR}}/{up}/SKILL.md",
+        f"${{HERMES_SKILL_DIR}}/{kernel_rel}",
         "as Writer", "current context", "past load or summary", "Re-evaluate",
         "Reuse", "unchanged", "read_file", "next_offset", "stop the affected action",
         "Client reading", "inherit Writer's role",
@@ -1415,8 +1445,67 @@ def validate_writer_consultation(pipeline_dir: Path, errors: list[str]) -> dict[
     return {"consult-writer": path}
 
 
-def validate_writer_leaves(pipeline_dir: Path, errors: list[str]) -> dict[str, Path]:
-    """Writer adopts form-based leaves without changing Creator's verb set."""
+def validate_writer_field_workflows(
+    path: Path,
+    key: str,
+    field: dict[str, Any],
+    options: list[str] | None,
+    text: str,
+    errors: list[str],
+    skills_root: Path,
+) -> dict[str, str]:
+    """Check one form field's ``workflows`` mapping; return its valid option → workflow pairs.
+
+    A served option's leaf also names the workflow's file, from the leaf's own directory, so a
+    reader whose ``skill_view`` came back unchanged can recover the body with ``read_file``.
+    Both instructions must sit in the leaf's ``<Procedure>`` with HTML comments removed: a
+    comment, the frontmatter or a note is not an instruction. ``skills_root`` is Writer's
+    skills directory, where the workflows sit beside ``pipeline``.
+    """
+    mapping = field["workflows"]
+    if not isinstance(mapping, dict) or not mapping:
+        errors.append(f"writer workflows must be a non-empty mapping of option to workflow: {key}: {path}")
+        return {}
+    block = re.search(r"<Procedure>(.*?)</Procedure>", HTML_COMMENT.sub("", text), re.S)
+    procedure = " ".join(block.group(1).split()) if block else ""
+    up = "/".join(".." for _ in path.parent.relative_to(skills_root).parts)
+    pattern = field.get("references")
+    reference_roots = {path.parent / "references"}
+    if isinstance(pattern, str) and pattern.startswith("references/"):
+        reference_roots.add(path.parent / Path(pattern).parent)
+    served: dict[str, str] = {}
+    for option, workflow in mapping.items():
+        if not isinstance(option, str) or not HANDS_NAME.fullmatch(option) or option not in (options or []):
+            errors.append(f"writer workflow option must be one of the field options: {option}: {key}: {path}")
+            continue
+        if not isinstance(workflow, str) or workflow not in WRITER_WORKFLOW_DIRS:
+            errors.append(f"writer workflow is not listed in WRITER_WORKFLOW_DIRS: {workflow}: {path}")
+            continue
+        if any((root / f"{option}.md").exists() for root in reference_roots):
+            errors.append(f"writer option {option} has both a local reference and a workflow: {path}")
+        if f'skill_view(name="{workflow}")' not in procedure:
+            errors.append(f'writer option {option} must name skill_view(name="{workflow}"): {path}')
+        recovery = f"${{HERMES_SKILL_DIR}}/{up}/{WRITER_WORKFLOW_DIRS[workflow]}/SKILL.md"
+        if recovery not in procedure:
+            errors.append(f"writer option {option} must name the workflow file {recovery}: {path}")
+        elif not re.search(rf"read_file[^.]*{re.escape(recovery)}", procedure):
+            errors.append(f"writer option {option} must recover the workflow file with read_file {recovery}: {path}")
+        served[option] = workflow
+    return served
+
+
+def validate_writer_leaves(
+    pipeline_dir: Path,
+    errors: list[str],
+    workflows_served: dict[str, set[str]] | None = None,
+) -> dict[str, Path]:
+    """Writer adopts form-based leaves without changing Creator's verb set.
+
+    ``workflows_served``, when given, is filled with each leaf name → the
+    workflows its form options map to, for :func:`validate_writer_workflows`.
+    """
+    if workflows_served is None:
+        workflows_served = {}
     leaves: dict[str, Path] = {}
     for path in sorted(pipeline_dir.rglob("SKILL.md")):
         rel = path.relative_to(pipeline_dir)
@@ -1469,6 +1558,12 @@ def validate_writer_leaves(pipeline_dir: Path, errors: list[str]) -> dict[str, P
             ):
                 errors.append(f"writer options must be a non-empty list of string slugs: {key}: {path}")
                 continue
+            served: dict[str, str] = {}
+            if "workflows" in field:
+                served = validate_writer_field_workflows(
+                    path, key, field, options, text, errors, pipeline_dir.parent)
+                if served:
+                    workflows_served.setdefault(name, set()).update(served.values())
             if "references" not in field:
                 continue
             pattern = field["references"]
@@ -1482,6 +1577,8 @@ def validate_writer_leaves(pipeline_dir: Path, errors: list[str]) -> dict[str, P
                 continue
             reference_root = path.parent / Path(pattern).parent
             for option in options:
+                if option in served:
+                    continue
                 backing = reference_root / f"{option}.md"
                 if not backing.resolve().is_relative_to(path.parent.resolve()) or not backing.is_file():
                     errors.append(f"writer option {option} has no local reference: {path}")
@@ -1489,6 +1586,66 @@ def validate_writer_leaves(pipeline_dir: Path, errors: list[str]) -> dict[str, P
                     errors.append(f"writer option {option} needs a direct body link: {path}")
         leaves[name] = path
     return leaves
+
+
+def validate_writer_workflows(
+    skills: Path,
+    workflows_served: dict[str, set[str]],
+    errors: list[str],
+) -> dict[str, Path]:
+    """Validate Writer's workflows (``WRITER_WORKFLOW_DIRS``) under the skills root ``skills``.
+
+    ``workflows_served`` is what :func:`validate_writer_leaves` recorded: each
+    leaf name → the workflows its options map to. Returns ``{name: SKILL.md}``.
+    """
+    workflows: dict[str, Path] = {}
+    pipeline_dir = skills / "pipeline"
+    for name, directory in sorted(WRITER_WORKFLOW_DIRS.items()):
+        parts = Path(directory).parts
+        if (
+            len(parts) != WORKFLOW_PATH_PARTS
+            or parts[0] != WRITER_WORKFLOW_DOMAIN
+            or not all(HANDS_NAME.fullmatch(part) for part in parts[1:])
+        ):
+            errors.append(f"writer workflow path must be {WRITER_WORKFLOW_DOMAIN}/<destination>/<format>: {name}")
+            continue
+        destination, output_format = parts[1:]
+        if name != f"{destination}-{output_format}":
+            errors.append(f"writer workflow name must be {destination}-{output_format}: {name}")
+        path = skills / directory / "SKILL.md"
+        if not path.is_file():
+            errors.append(f"missing writer workflow skill: {path}")
+            continue
+        workflows[name] = path
+        validate_skill(path, name, errors, expected_category="writing")
+        description = frontmatter(path).get("description")
+        if not isinstance(description, str) or not description.strip():
+            errors.append(f"writer workflow must carry a description: {path}")
+        kernel_rel = "/".join(".." for _ in parts) + f"/{pipeline_dir.name}/SKILL.md"
+        validate_writer_read_contract(path, pipeline_dir, errors, kernel_rel)
+        leaves = sorted(leaf for leaf, served in workflows_served.items() if name in served)
+        if not leaves:
+            errors.append(f"writer workflow is served by no leaf: {name}")
+        text = path.read_text(encoding="utf-8")
+        headings = {line.strip() for line in text.splitlines()}
+        subjects = sorted({leaf.split("-", 1)[1] for leaf in leaves})
+        if len(subjects) > 1:
+            errors.append(f"writer workflow {name} is served by leaves of different subjects: {', '.join(subjects)}: {path}")
+        for leaf in leaves:
+            verb = leaf.split("-", 1)[0]
+            if f"`{leaf}`" not in text:
+                errors.append(f"writer workflow does not name leaf {leaf}: {path}")
+            if f"## {verb.capitalize()} (`{leaf}`)" not in headings:
+                errors.append(f"writer workflow lacks the heading ## {verb.capitalize()} (`{leaf}`): {path}")
+    listed = {Path(directory).as_posix() for directory in WRITER_WORKFLOW_DIRS.values()}
+    shelf = skills / WRITER_WORKFLOW_DOMAIN
+    for path in sorted(shelf.rglob("SKILL.md")) if shelf.is_dir() else []:
+        rel = path.parent.relative_to(skills)
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        if rel.as_posix() not in listed:
+            errors.append(f"unexpected writer workflow skill: {path}")
+    return workflows
 
 
 # ── Creator hands (v3) ──────────────────────────────────────────────────
@@ -2351,6 +2508,11 @@ def validate_shared(errors: list[str]) -> tuple[int, int]:
     return len(managed), len(learned)
 
 
+def writer_workflows_summary(profile: str) -> str:
+    """The workflows count appended to Writer's PASS summary; empty for every other profile."""
+    return f"/{len(WRITER_WORKFLOW_DIRS)} workflows" if profile == "writer" else ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("profile", nargs="?", choices=ALL_PROFILES)
@@ -2395,7 +2557,7 @@ def main() -> int:
         for profile in WORKER_PROFILES:
             technics, learned = validate_worker(profile, errors)
             kind = "mode entries and technics" if profile in {"searcher", "researcher"} else "technics"
-            summaries.append(f"{profile}={technics} {kind}/{learned} learned")
+            summaries.append(f"{profile}={technics} {kind}/{learned} learned{writer_workflows_summary(profile)}")
         hands_leaves: dict[str, dict[str, Path]] = {}
         for profile in HANDS_PROFILES:
             leaves, learned = validate_hands(profile, errors)
@@ -2428,7 +2590,7 @@ def main() -> int:
             args.profile, errors, args.dispatch
         )
         kind = "mode entries and technics" if args.profile in {"searcher", "researcher"} else "technics"
-        summaries.append(f"{args.profile}={technics} {kind}/{learned} learned")
+        summaries.append(f"{args.profile}={technics} {kind}/{learned} learned{writer_workflows_summary(args.profile)}")
 
     for warning in warnings:
         print(f"WARN: {warning}")
