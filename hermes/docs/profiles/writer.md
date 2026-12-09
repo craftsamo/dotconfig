@@ -51,22 +51,24 @@ form, Procedure, QA and Report.
 - **Callers never read it.** The Assistant reads only Writer's `pipeline/`
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
-  deliverable (both have `x-post`). The two line up one to one: the Assistant
+  deliverable (both have `x-post` and `x-article`). The two line up one to one: the Assistant
   commissions the leaf form and the platform or format, and Writer selects its
   own workflow.
-- **Selection:** Writer's kernel selects the workflow the skill list has for
-  the deliverable's destination and format, together with the leaf. A leaf's
-  form field can map an option to a workflow (`workflows: {x: x-post}` on the
-  post leaves' `platform` field); that option has no local
-  `references/<option>.md`, and the leaf names the workflow with `skill_view`.
+- **Selection:** a leaf's form field can map an option to a workflow
+  (`workflows: {x: x-post}` on the post leaves' `platform` field,
+  `workflows: {x-article: x-article}` on the article leaves'); that option has
+  no local `references/<option>.md`. The leaf's step loads the workflow with
+  `skill_view` where it would read that option's reference: an article
+  analysis reads `x-article` only when it assesses platform fit.
 - **Validation:** the validator lists every Writer workflow in
   `WRITER_WORKFLOW_DIRS` (`scripts/validate-profile-skills.py`) and checks its
   path and name, the read contract, that a leaf maps to the workflow and that
   the workflow names that leaf.
 
-| Workflow | Deliverable         | Leaf option                 |
-| -------- | ------------------- | --------------------------- |
-| `x-post` | X posts and threads | the post leaves' `x` option |
+| Workflow    | Deliverable         | Leaf option                            |
+| ----------- | ------------------- | -------------------------------------- |
+| `x-post`    | X posts and threads | the post leaves' `x` option            |
+| `x-article` | X Articles          | the article leaves' `x-article` option |
 
 ## Writer post family
 
@@ -84,9 +86,11 @@ the user publishes. Analyze never publishes or silently rewrites its target.
 
 ## Writer article family
 
-Article leaves live under `profiles/writer/skills/pipeline/article/<write|edit|analyze>/`, with
-destination-format references that distinguish source drafts from destination
-rendering (Zenn Markdown, X Article rich text, unspecified blog engines). A note
+Article leaves live under `profiles/writer/skills/pipeline/article/<write|edit|analyze>/`.
+X Article's rules live in the `x-article` workflow; note, Zenn and blog stay
+article leaf references. Together they distinguish source drafts from
+destination rendering (Zenn Markdown, X Article rich text, unspecified blog
+engines). A note
 source is written in the `note` tool's Markdown dialect, which the requester
 saves; Writer's `note` tool offers only the offline `check` action, on CLI and
 A2A ([note-access.md](../note-access.md)). Documented platform support is not a

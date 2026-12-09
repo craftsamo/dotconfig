@@ -168,7 +168,7 @@ def test_x_workflow_is_listed_and_names_the_post_leaves():
         "post_validator", HERMES / "scripts/validate-profile-skills.py")
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
-    assert validator.WRITER_WORKFLOW_DIRS == {"x-post": "writing/x/post"}
+    assert validator.WRITER_WORKFLOW_DIRS["x-post"] == "writing/x/post"
     assert X_POST == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["x-post"] / "SKILL.md"
     text, _, _ = x_sections()
     data = yaml.safe_load(text.split("---", 2)[1])

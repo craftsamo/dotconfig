@@ -69,7 +69,7 @@ WRITER_VERBS = ("write", "edit", "analyze")
 # each name to its location under that root: the one place a Writer workflow's
 # location is written. A leaf serves an option through it with `workflows` in its
 # form field.
-WRITER_WORKFLOW_DIRS: dict[str, str] = {"x-post": "writing/x/post"}
+WRITER_WORKFLOW_DIRS: dict[str, str] = {"x-post": "writing/x/post", "x-article": "writing/x/article"}
 # The one domain directory Writer's workflows live under.
 WRITER_WORKFLOW_DOMAIN = "writing"
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
