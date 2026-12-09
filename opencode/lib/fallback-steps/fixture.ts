@@ -29,9 +29,6 @@ export type Login = {
   method?: "oauth" | "external"
 }
 export const LOGINS: Record<string, Login[]> = {
-  anthropic: [
-    { id: "main-id", label: "Main", methodID: "claude-max" },
-  ],
   openai: [{ id: "chatgpt-id", methodID: "chatgpt-browser" }],
   xai: [{ id: "xai-id", methodID: "device" }],
   "claude-agent": [
@@ -44,7 +41,6 @@ export const LOGINS: Record<string, Login[]> = {
   ],
 }
 const ACTIVE: Record<string, string> = {
-  anthropic: "main-id",
   openai: "chatgpt-id",
   xai: "xai-id",
   "claude-agent": "claude-agent-id",

@@ -1,4 +1,4 @@
-import { CLAUDE_AGENT_PROVIDER, OAUTH_PROVIDER } from "./models"
+import { CLAUDE_AGENT_PROVIDER } from "./models"
 import { CREDIT_PROVIDERS } from "./quota"
 
 // The plugin's options in opencode.jsonc, read once at setup.
@@ -20,7 +20,6 @@ export function readOptions(
           (id): id is string =>
             typeof id === "string" &&
             id !== "" &&
-            id !== OAUTH_PROVIDER &&
             id !== CLAUDE_AGENT_PROVIDER,
         )
       : [],

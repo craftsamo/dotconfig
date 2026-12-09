@@ -7,7 +7,7 @@ import {
 } from "./accounts"
 import type { AccountProof } from "./policy"
 
-function fixture(providerID = "anthropic") {
+function fixture(providerID = "openai") {
   const state = {
     provider: {
       // As OpenCode 2.2+ reports them: OpenAI's is its Responses entrypoint.
@@ -21,7 +21,7 @@ function fixture(providerID = "anthropic") {
     credential: {
       type: "oauth",
       access: "fixture-token",
-      methodID: providerID === "anthropic" ? "claude-max" : "chatgpt-browser",
+      methodID: "chatgpt-browser",
       metadata: { accountID: "fixture-account" },
     } as any,
     resolves: 0,
@@ -42,9 +42,8 @@ function fixture(providerID = "anthropic") {
 }
 
 describe("native subscription identity", () => {
-  test("accepts Claude Max, both ChatGPT login methods and the xAI device login", async () => {
+  test("accepts both ChatGPT login methods and the xAI device login", async () => {
     for (const [provider, method] of [
-      ["anthropic", "claude-max"],
       ["openai", "chatgpt-browser"],
       ["openai", "chatgpt-headless"],
       ["xai", "device"],
@@ -65,19 +64,19 @@ describe("native subscription identity", () => {
     const { ctx, state } = fixture()
     expect(await subscription(ctx, "other")).toBeUndefined()
     state.provider.package = "third-party"
-    expect(await subscription(ctx, "anthropic")).toBeUndefined()
-    state.provider.package = "@opencode/ai/providers/anthropic-compatible"
-    expect(await subscription(ctx, "anthropic")).toBeUndefined()
-    state.provider.package = "@opencode/ai/providers/anthropic"
+    expect(await subscription(ctx, "openai")).toBeUndefined()
+    state.provider.package = "@opencode/ai/providers/openai-compatible"
+    expect(await subscription(ctx, "openai")).toBeUndefined()
+    state.provider.package = "@opencode/ai/providers/openai"
     state.provider.integrationID = "other"
-    expect(await subscription(ctx, "anthropic")).toBeUndefined()
+    expect(await subscription(ctx, "openai")).toBeUndefined()
     expect(state.resolves).toBe(0)
   })
   test("accepts an entrypoint of the provider's own package", async () => {
     for (const [provider, pkg] of [
       ["openai", "@opencode/ai/providers/openai/responses"],
       ["openai", "@opencode/ai/providers/openai"],
-      ["anthropic", "@opencode/ai/providers/anthropic/messages"],
+      ["openai", "@opencode/ai/providers/openai/chat"],
     ]) {
       const { ctx, state } = fixture(provider)
       state.provider.package = pkg
@@ -95,7 +94,7 @@ describe("native subscription identity", () => {
     ]) {
       const { ctx, state } = fixture()
       state.connection = connection
-      expect(await subscription(ctx, "anthropic")).toBeUndefined()
+      expect(await subscription(ctx, "openai")).toBeUndefined()
       expect(state.resolves).toBe(0)
     }
   })
@@ -108,7 +107,7 @@ describe("native subscription identity", () => {
     ]) {
       const { ctx, state } = fixture()
       Object.assign(state.credential, change)
-      expect(await subscription(ctx, "anthropic")).toBeUndefined()
+      expect(await subscription(ctx, "openai")).toBeUndefined()
     }
   })
   test("xAI needs no account metadata, but only its device login qualifies", async () => {
@@ -118,7 +117,7 @@ describe("native subscription identity", () => {
     const auth = await subscription(ctx, "xai")
     expect(auth?.proof.methodID).toBe("device")
     expect(auth?.accountID).toBeUndefined()
-    for (const methodID of ["browser", "api", "claude-max", undefined]) {
+    for (const methodID of ["browser", "api", "claude-login", undefined]) {
       state.credential.methodID = methodID
       expect(await subscription(ctx, "xai")).toBeUndefined()
     }
@@ -225,7 +224,7 @@ describe("Claude Code external login", () => {
   test("an OAuth provider is still refused an external connection", async () => {
     const { ctx, state } = fixture()
     state.connection = { type: "credential", id: "fixture", method: "external" }
-    expect(await subscription(ctx, "anthropic")).toBeUndefined()
+    expect(await subscription(ctx, "openai")).toBeUndefined()
     expect(state.resolves).toBe(0)
   })
   test("identify leaves the proof as it is, sole included", async () => {
@@ -257,8 +256,8 @@ describe("Claude Code external login", () => {
 describe("login identity for Quota 6 rows", () => {
   const proof: AccountProof = {
     connectionID: "fixture-a",
-    providerID: "anthropic",
-    methodID: "claude-max",
+    providerID: "openai",
+    methodID: "chatgpt-browser",
     type: "oauth",
   }
   const login = (id: string, label?: string, method = "oauth") => ({
@@ -270,7 +269,7 @@ describe("login identity for Quota 6 rows", () => {
   const ctx = (connections: unknown): IdentityContext => ({
     integration: {
       get: async ({ integrationID }) => {
-        expect(integrationID).toBe("anthropic")
+        expect(integrationID).toBe("openai")
         return { data: { connections: connections as any } }
       },
     },

@@ -115,4 +115,7 @@ test("opencode.jsonc declares the logged-in providers, so Quota writes no provid
 test("no plugin entry loads an obsolete local plugin", () => {
   expect(names.filter((name) => name.includes("subagent-fallback"))).toEqual([])
   expect(names).not.toContain("./lib/claude-logins")
+  expect(names.filter((name) => name.includes("opencode-anthropic-auth"))).toEqual(
+    [],
+  )
 })

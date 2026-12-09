@@ -24,6 +24,8 @@ import { readOptions } from "./options"
 
 useTempDir()
 
+const STEP = "claude-agent/claude-opus-5-5"
+
 describe("registration", () => {
   test("registers both handlers, listens for limits, and disposes", async () => {
     const f = await setup()
@@ -45,40 +47,7 @@ describe("registration", () => {
   })
 })
 
-describe("Claude subscription", () => {
-  test("the active login with quota left, or no data, is usable", async () => {
-    const f = await setup({}, fresh("anthropic", row("anthropic", "Main")))
-    expect(await f.ask("anthropic/claude-opus-5-5#high")).toEqual(USABLE)
-    expect(f.calls.refresh).toEqual([])
-    const unknown = await setup({}, {})
-    expect(await unknown.ask("anthropic/claude-opus-5-5")).toEqual(USABLE)
-  })
-  test("an exhausted active login is refused, naming it and the reset", async () => {
-    const f = await setup({}, fresh("anthropic", row("anthropic", "Main", 0)))
-    expect(await f.ask("anthropic/claude-opus-5-5#high")).toEqual({
-      usable: false,
-      reason: `the active Claude login has no included quota left until ${UNTIL}`,
-    })
-  })
-  test("a sole labelled active login is refused when exhausted rows have no account text", async () => {
-    const { account, ...unlabelled } = row("anthropic", "Main", 0)
-    const f = await setup({}, fresh("anthropic", unlabelled))
-    expect(await f.ask("anthropic/claude-opus-5-5")).toEqual({
-      usable: false,
-      reason: `the active Claude login has no included quota left until ${UNTIL}`,
-    })
-  })
-  test("no approved Claude login is refused", async () => {
-    const f = await setup({}, {}, { logins: { ...LOGINS, anthropic: [] } })
-    expect(await f.ask("anthropic/claude-opus-5-5")).toEqual({
-      usable: false,
-      reason: "no approved Claude login",
-    })
-  })
-})
-
 describe("Claude Code subscription", () => {
-  const STEP = "claude-agent/claude-opus-5-5"
   // Quota exports Claude Code's login under Claude; a login without account
   // text, as Quota 6 reports it.
   const weekly = (percent: number) => {
@@ -95,6 +64,14 @@ describe("Claude Code subscription", () => {
   test("a spent weekly window is refused, naming the login and the reset", async () => {
     const f = await setup({}, fresh("anthropic", weekly(0)))
     expect(await f.ask(STEP)).toEqual({
+      usable: false,
+      reason: `the active Claude Code login has no included quota left until ${UNTIL}`,
+    })
+  })
+  test("a spent 5h window is refused too", async () => {
+    const spent = { ...weekly(0), id: "anthropic.five_hour", window: "5h" }
+    const f = await setup({}, fresh("anthropic", spent))
+    expect(await f.ask("claude-agent/claude-opus-5-5#high")).toEqual({
       usable: false,
       reason: `the active Claude Code login has no included quota left until ${UNTIL}`,
     })
@@ -119,7 +96,7 @@ describe("Claude Code subscription", () => {
   })
   test("is no credit lane, even when the option names it", async () => {
     expect(
-      readOptions({ creditLanes: ["claude-agent", "anthropic", "lane"] })
+      readOptions({ creditLanes: ["claude-agent", "lane"] })
         .creditLanes,
     ).toEqual(["lane"])
   })
@@ -203,12 +180,12 @@ describe("ChatGPT credits", () => {
 describe("stale and unknown Quota data", () => {
   test("stale data never refuses; it asks Quota for one check without delaying the answer", async () => {
     const stale = {
-      anthropic: part([row("anthropic", "Main")], NOW / 1000 - 3_600),
+      anthropic: part([row("anthropic", "")], NOW / 1000 - 3_600),
     }
     const f = await setup({}, stale)
     const started = Date.now()
-    expect(await f.ask("anthropic/claude-opus-5-5")).toEqual({ usable: true })
-    expect(await f.ask("anthropic/claude-opus-5-5")).toEqual({ usable: true })
+    expect(await f.ask(STEP)).toEqual({ usable: true })
+    expect(await f.ask(STEP)).toEqual({ usable: true })
     expect(Date.now() - started).toBeLessThan(1_000)
     expect(f.calls.refresh).toEqual([
       { reason: "poll", providerIds: ["anthropic"] },
@@ -216,14 +193,14 @@ describe("stale and unknown Quota data", () => {
   })
   test("a spent window stays spent however stale the export, until its reset", async () => {
     const old = {
-      anthropic: part([row("anthropic", "Main", 0)], NOW / 1000 - 3_600),
+      anthropic: part([row("anthropic", "", 0)], NOW / 1000 - 3_600),
     }
     const f = await setup({}, old)
-    expect((await f.ask("anthropic/claude-opus-5-5")).usable).toBe(false)
+    expect((await f.ask(STEP)).usable).toBe(false)
   })
   test("an unreadable export is usable", async () => {
     const f = await setup({}, {}, { readExport: async () => "not json" })
-    expect(await f.ask("anthropic/claude-opus-5-5")).toEqual({ usable: true })
+    expect(await f.ask(STEP)).toEqual({ usable: true })
   })
 })
 

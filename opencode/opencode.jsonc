@@ -1,18 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
-    // Claude Pro/Max through OpenCode's own OAuth login (`opencode auth login
-    // anthropic --method claude-max`), not Claude Code's Keychain entries, so
-    // Claude Code's and Hermes' logins are never touched. Anthropic does not
-    // permit subscription use outside Claude Code; this is an accepted risk.
-    // Pinned: the 2.x line is a prerelease and tracks OpenCode 2's beta
-    // plugin API. Bump deliberately and re-test a login and a refresh.
-    "@ex-machina/opencode-anthropic-auth@2.0.0-next.6",
-    // Usage limits in the TUI and /quota. Reads the Anthropic login above, and
-    // Claude Code's login in a session on the claude-agent provider below.
-    // Pinned: lib/fallback-steps and Hermes' funding board read its export
-    // file (schema version 3), and lib/fallback-steps calls its RPC to refresh
-    // a stale export. Bump deliberately and re-check both and /quota_status.
+    // Usage limits in the TUI and /quota. Reads Claude usage from Claude Code's
+    // login, the one the claude-agent provider below runs on.
+    // Pinned: lib/fallback-steps reads its export file (schema version 3) and
+    // calls its RPC to refresh a stale export. Bump deliberately and re-check
+    // both and /quota_status.
     // It stretches a retry's wait to a window's reset, so it stays before the
     // model fallback, which reads the provider's own wait instead.
     "@slkiser/opencode-quota@6.3.0",

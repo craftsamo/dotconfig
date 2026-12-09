@@ -3,7 +3,7 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { recordCheckpoint } from "../credit-lanes/collect"
 import { readLaneBook, type LaneBook } from "./empty-lanes"
-import { CLAUDE_AGENT_PROVIDER, OAUTH_PROVIDER } from "./models"
+import { CLAUDE_AGENT_PROVIDER, CLAUDE_QUOTA_PROVIDER } from "./models"
 import type { SavedStore } from "./saved"
 import {
   QUOTA_MAX_AGE_MS,
@@ -64,10 +64,12 @@ const chatWindow = (row: unknown): row is Row =>
   row.renderType === "percent" &&
   (row.window === "5h" || row.window === "Weekly")
 
-// The part of Quota's export that holds a provider's usage, where it is not
-// the provider's own name: OpenCode Quota reads Claude Code's login as Claude.
+/**
+ * The part of Quota's export that holds a provider's usage, where it is not
+ * the provider's own name: OpenCode Quota reads Claude Code's login as Claude.
+ */
 const QUOTA_PROVIDERS: Readonly<Record<string, string>> = {
-  [CLAUDE_AGENT_PROVIDER]: OAUTH_PROVIDER,
+  [CLAUDE_AGENT_PROVIDER]: CLAUDE_QUOTA_PROVIDER,
 }
 export const quotaProvider = (providerID: string): string =>
   Object.hasOwn(QUOTA_PROVIDERS, providerID)
@@ -81,10 +83,15 @@ const v2Rows = (entries: unknown[], account: AccountProof): Row[] =>
       chatWindow(row) && row.sourceId === account.connectionID,
   )
 
-// The rows Quota 6 keeps per window, by id. A Claude model-specific window
-// (Fable) is weekly too, so the window alone no longer singles them out.
+/**
+ * The rows Quota 6 keeps per window, by id. A Claude model-specific window
+ * (Fable) is weekly too, so the window alone no longer singles them out.
+ */
 const V3_IDS: Readonly<Record<string, readonly string[]>> = {
-  anthropic: ["anthropic.five_hour", "anthropic.weekly"],
+  [CLAUDE_QUOTA_PROVIDER]: [
+    `${CLAUDE_QUOTA_PROVIDER}.five_hour`,
+    `${CLAUDE_QUOTA_PROVIDER}.weekly`,
+  ],
   openai: ["openai.five_hour", "openai.weekly"],
   xai: ["xai.credits"],
 }

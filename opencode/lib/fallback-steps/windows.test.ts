@@ -13,14 +13,6 @@ describe("windowOf", () => {
     expect(await of("lane-a", "claude-opus-5-5")).toEqual(lane)
     expect(await of("lane-a", "claude-haiku-5-5")).toEqual(lane)
   })
-  test("Claude models share the active login's window", async () => {
-    const claude = {
-      key: "anthropic",
-      name: "the active Claude login",
-    }
-    expect(await of("anthropic", "claude-opus-5-5")).toEqual(claude)
-    expect(await of("anthropic", "claude-haiku-5-5")).toEqual(claude)
-  })
   test("Claude Code models share its login's window, Fable one of its own", async () => {
     const claude = { key: "claude-agent", name: "the active Claude Code login" }
     const fable = {
@@ -32,10 +24,6 @@ describe("windowOf", () => {
     expect(await of("claude-agent", "haiku")).toEqual(claude)
     expect(await of("claude-agent", "claude-fable-5-2")).toEqual(fable)
     expect(await of("claude-agent", "Fable")).toEqual(fable)
-    expect(await of("anthropic", "claude-fable-5-2")).toEqual({
-      key: "anthropic",
-      name: "the active Claude login",
-    })
   })
   test("ChatGPT and xAI are one window each", async () => {
     expect(await of("openai", "gpt-6.1-sol")).toEqual({

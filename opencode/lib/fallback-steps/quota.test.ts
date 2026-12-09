@@ -16,7 +16,7 @@ const NOW = 1_710_000_000_000
 const account: AccountProof = {
   connectionID: "fixture-claude",
   providerID: "anthropic",
-  methodID: "claude-max",
+  methodID: "fixture-method",
   type: "oauth",
 }
 const row = (

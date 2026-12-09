@@ -336,10 +336,10 @@ model is the one the agent's own file names; a test keeps the two in step.
 `usable` and `limit` questions for this setup and shares windows from its
 `limited` event. A step is refused while:
 
-- its login has no approved login: an OAuth login (Claude Pro/Max, a ChatGPT
-  login, the xAI device login), or the Claude Agent provider's external Claude
-  Code login while OpenCode reports no problem with it (Claude Code missing or
-  signed out);
+- its login has no approved login: an OAuth login (a ChatGPT login, the xAI
+  device login), or the Claude Agent provider's external Claude Code login
+  while OpenCode reports no problem with it (Claude Code missing or signed
+  out);
 - Quota reports its login's window exhausted (fresh, or until the reset an
   empty window gave). Missing or stale data is no reason to pass a login over.
   A provider listed in `spendCredits` (`openai`) stays usable while Quota 6's
@@ -350,11 +350,10 @@ model is the one the agent's own file names; a test keeps the two in step.
   other;
 - its credit lane is known empty (below);
 - a limit holds its window. The package cools down only the model that hit
-  a limit, but a window is shared: the Claude login (every Claude model),
-  the Claude Code login (every `claude-agent` model but Fable, which has a
-  window of its own on the same account), a credit lane (every model of it),
-  or a subscription provider's login. The hold is in memory and lasts for the
-  end the limit gave.
+  a limit, but a window is shared: the Claude Code login (every
+  `claude-agent` model but Fable, which has a window of its own on the same
+  account), a credit lane (every model of it), or a subscription provider's
+  login. The hold is in memory and lasts for the end the limit gave.
 
 It takes two more errors for a limit, which the package's own rule misses: a
 lane's empty balance and a lane's refused key. What the plugin keeps (a lane's
@@ -386,7 +385,7 @@ the very last stops, on the route's Claude model; the searchers have no lane.
 
 Each login leads the work that fits it:
 
-- **The active Claude login** leads what is long or hard to hand over: Sonnet
+- **The Claude Code login** leads what is long or hard to hand over: Sonnet
   for the worker, the refactorer and worker-deep, Opus for explore-max, Haiku
   for the short lookups and the verifier. worker and worker-deep run the same
   model at different efforts. It backs up what the ChatGPT window leads:
@@ -405,9 +404,9 @@ Each login leads the work that fits it:
 
 There is no
 free-tier, API-key or environment-variable escalation; a subscription step
-must run on an approved native OAuth account (Claude Max, a ChatGPT login,
-or the xAI device login) or on Claude Code's own login through the Claude
-Agent provider. Neither plugin buys
+must run on an approved native OAuth account (a ChatGPT login or the xAI
+device login) or on Claude Code's own login through the Claude Agent
+provider. Neither plugin buys
 credits, enables auto-purchase, or changes account settings or logins.
 
 The primary agents (build, plan, debug, design, review) run Opus: a session
@@ -506,8 +505,8 @@ package's own settings (`max_wait_ms`, `cooldown_ms`, `cooldown_scope`,
 "Accounts") through `options.creditLanes`, a list of provider IDs. A route's
 step on a lane provider is a credit lane step; an empty list turns the lanes
 off (the lane steps are then judged like any other provider's). Lane steps
-close every Claude route, after the Claude login, so the credits are the very
-last stops.
+close every Claude route, after the Claude Code login, so the credits are the
+very last stops.
 
 - **Launches and moves** follow the route ("Model fallback for agents"
   above): a lane step is passed over while the lane is known empty (below) or
@@ -762,26 +761,23 @@ session picked onto it is off its route.
 
 ## Accounts
 
-- **Anthropic** (Claude Pro/Max): OpenCode's own OAuth login through the
-  `@ex-machina/opencode-anthropic-auth` plugin, stored in OpenCode's database.
-  It never reads or writes Claude Code's Keychain entries, and Hermes keeps its
-  own PKCE rows (`hermes/docs/models-auth.md` "Authentication inheritance"),
-  so the three logins are independent even where two of them are the same
-  account. Log in from a browser signed into the account OpenCode should use:
-  `opencode auth login anthropic --method claude-max`. OpenCode uses one active
-  Claude login.
-- **Claude Agent** (on trial beside the login above): OpenCode's built-in
-  `claude-agent` provider runs the local Claude Code CLI on its own login
-  (`claude auth login`, in `~/.claude`), the login Hermes' subscription tiers
-  use too, so both draw on that account's limits. Connect with
-  `opencode auth login claude-agent`. No route names it: pick its models in
-  `/models` by hand. In its sessions OpenCode Quota reads Claude usage through
-  this login, so it must be on the account of the login above. A subscription
-  limit reaches OpenCode as an unclassified error, which the model fallback
-  does not take for a limit. `claude` starts through the secret shim, so the
-  Keychain layers it gets (`global`, `opencode`, `claude`) must hold no
-  `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` or
-  `CLAUDE_CONFIG_DIR`: each would move it off the subscription login.
+- **Anthropic** (Claude Pro/Max): OpenCode's built-in `claude-agent` provider
+  runs the local Claude Code CLI on its own login (`claude auth login`, in
+  `~/.claude`), the login Hermes' subscription tiers use too, so both draw on
+  that account's limits. Connect with `opencode auth login claude-agent`. An
+  `anthropic` OAuth login an earlier setup stored in OpenCode's database goes
+  with `opencode auth logout anthropic`: it holds a token of its own, so
+  Claude Code's login and the credit lanes stay as they are, and
+  `opencode auth list` then shows no `Anthropic` login. OpenCode Quota reads
+  Claude usage through Claude Code's login. The models are pinned to full IDs
+  (see the provider in `opencode.jsonc`). A subscription limit reaches the
+  model fallback as a quota error with its reset only from the OpenCode
+  release after 2.5.0 (anomalyco/opencode#69369); on an older OpenCode a
+  limit stops the session instead of moving it. `claude` starts through the
+  secret shim, so the Keychain layers it gets (`global`, `opencode`,
+  `claude`) must hold no `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
+  `ANTHROPIC_BASE_URL` or `CLAUDE_CONFIG_DIR`: each would move it off the
+  subscription login.
 - **Anthropic Console credit lanes**: the monthly API credits that Max plans
   grant (one Console org per plan, spent before any purchased balance and lost
   at the end of the billing cycle). They work only through an API key, never
@@ -792,14 +788,14 @@ session picked onto it is off its route.
   in the private overlay with `lanes.json`. A key whose grant expires on
   someone else's schedule goes first in `creditLanes`, so it is spent while it
   lasts. Never name a key `ANTHROPIC_API_KEY`: it would take precedence over
-  the OAuth login. A lane stays inactive while its variable is unset, and its
-  models list Opus, Sonnet and Haiku 5.5 explicitly (`canonical` inherits
-  prices, not the model list). An org with no payment method or auto-reload
-  fails the request on an empty balance instead of billing; whether another
-  owner's org bills past its grant is their setting, so keep such a key only
-  while the grant lasts. The service reads the environment at start: a new or
-  rotated key needs `opencode service restart`, and `opencode reload` is
-  enough for config only.
+  the Claude Code login. A lane stays inactive while its variable is unset,
+  and its models list Opus, Sonnet and Haiku 5.5 explicitly (`canonical`
+  inherits prices, not the model list). An org with no payment method or
+  auto-reload fails the request on an empty balance instead of billing;
+  whether another owner's org bills past its grant is their setting, so keep
+  such a key only while the grant lasts. The service reads the environment at
+  start: a new or rotated key needs `opencode service restart`, and
+  `opencode reload` is enough for config only.
 - **OpenAI**: built-in ChatGPT login,
   `opencode auth login openai --method chatgpt-browser`.
 - **xAI** (the searchers and `x_search`): built-in device login for the xAI

@@ -4,10 +4,8 @@ export type ModelRef = {
   variant?: string
 }
 
-export const OAUTH_PROVIDER = "anthropic"
-
-/** The OAuth method the Claude login plugin registers. An API key never qualifies. */
-export const CLAUDE_METHODS: readonly string[] = ["claude-max"]
+/** The part of Quota's export that holds Claude usage. */
+export const CLAUDE_QUOTA_PROVIDER = "anthropic"
 
 /** OpenCode's built-in provider that runs on Claude Code's own login. */
 export const CLAUDE_AGENT_PROVIDER = "claude-agent"
