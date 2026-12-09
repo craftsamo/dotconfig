@@ -336,8 +336,10 @@ model is the one the agent's own file names; a test keeps the two in step.
 `usable` and `limit` questions for this setup and shares windows from its
 `limited` event. A step is refused while:
 
-- its login has no approved OAuth login (Claude Pro/Max, a ChatGPT login, the
-  xAI device login);
+- its login has no approved login: an OAuth login (Claude Pro/Max, a ChatGPT
+  login, the xAI device login), or the Claude Agent provider's external Claude
+  Code login while OpenCode reports no problem with it (Claude Code missing or
+  signed out);
 - Quota reports its login's window exhausted (fresh, or until the reset an
   empty window gave). Missing or stale data is no reason to pass a login over.
   A provider listed in `spendCredits` (`openai`) stays usable while Quota 6's
@@ -349,8 +351,10 @@ model is the one the agent's own file names; a test keeps the two in step.
 - its credit lane is known empty (below);
 - a limit holds its window. The package cools down only the model that hit
   a limit, but a window is shared: the Claude login (every Claude model),
-  a credit lane (every model of it), or a subscription provider's
-  login. The hold is in memory and lasts for the end the limit gave.
+  the Claude Code login (every `claude-agent` model but Fable, which has a
+  window of its own on the same account), a credit lane (every model of it),
+  or a subscription provider's login. The hold is in memory and lasts for the
+  end the limit gave.
 
 It takes two more errors for a limit, which the package's own rule misses: a
 lane's empty balance and a lane's refused key. What the plugin keeps (a lane's
@@ -402,7 +406,8 @@ Each login leads the work that fits it:
 There is no
 free-tier, API-key or environment-variable escalation; a subscription step
 must run on an approved native OAuth account (Claude Max, a ChatGPT login,
-or the xAI device login). Neither plugin buys
+or the xAI device login) or on Claude Code's own login through the Claude
+Agent provider. Neither plugin buys
 credits, enables auto-purchase, or changes account settings or logins.
 
 The primary agents (build, plan, debug, design, review) run Opus: a session
@@ -423,7 +428,10 @@ login's label (with the plan after it in parentheses for ChatGPT), so a login
 matches by a label no other login of the integration carries, and the
 integration's only login owns every row. Two rows for one window are logins
 Quota cannot tell apart and match nothing; a login without a usable label
-next to others stays unknown. Only the
+next to others stays unknown. The Claude Agent login has no token OpenCode
+could read: its usage is Quota's Claude rows, which Quota reads from Claude
+Code's own login (the default config directory), so that login owns them
+alone. Only the
 5h and Weekly rows decide, and at least one must be present: some ChatGPT plans
 have no 5h window, xAI exports only its weekly pool, and an exhausted ChatGPT
 account may export just one row. If

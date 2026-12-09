@@ -3,6 +3,7 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { recordCheckpoint } from "../credit-lanes/collect"
 import { readLaneBook, type LaneBook } from "./empty-lanes"
+import { CLAUDE_AGENT_PROVIDER, OAUTH_PROVIDER } from "./models"
 import type { SavedStore } from "./saved"
 import {
   QUOTA_MAX_AGE_MS,
@@ -63,6 +64,16 @@ const chatWindow = (row: unknown): row is Row =>
   row.renderType === "percent" &&
   (row.window === "5h" || row.window === "Weekly")
 
+// The part of Quota's export that holds a provider's usage, where it is not
+// the provider's own name: OpenCode Quota reads Claude Code's login as Claude.
+const QUOTA_PROVIDERS: Readonly<Record<string, string>> = {
+  [CLAUDE_AGENT_PROVIDER]: OAUTH_PROVIDER,
+}
+export const quotaProvider = (providerID: string): string =>
+  Object.hasOwn(QUOTA_PROVIDERS, providerID)
+    ? QUOTA_PROVIDERS[providerID]
+    : providerID
+
 // Quota 5 (v2): sourceId is the OpenCode credential connection ID.
 const v2Rows = (entries: unknown[], account: AccountProof): Row[] =>
   entries.filter(
@@ -96,7 +107,7 @@ function ownRows(rows: Row[], account: AccountProof): Row[] {
 // The login's own window rows. Two rows for one window are two logins Quota
 // cannot tell apart, which proves nothing.
 function v3Rows(entries: unknown[], account: AccountProof): Row[] {
-  const ids = V3_IDS[account.providerID] ?? []
+  const ids = V3_IDS[quotaProvider(account.providerID)] ?? []
   const windows = entries.filter(
     (row): row is Row => chatWindow(row) && ids.includes(String(row.id)),
   )
@@ -126,7 +137,7 @@ export function readCredits(
     !record(snapshot.providers)
   )
     return undefined
-  const provider = snapshot.providers[account.providerID]
+  const provider = snapshot.providers[quotaProvider(account.providerID)]
   const id = CREDIT_IDS[account.providerID]
   if (
     !id ||
@@ -170,7 +181,7 @@ export function readQuota(
     !record(snapshot.providers)
   )
     return unknown()
-  const provider = snapshot.providers[account.providerID]
+  const provider = snapshot.providers[quotaProvider(account.providerID)]
   if (
     !record(provider) ||
     !["ok", "partial"].includes(String(provider.status)) ||

@@ -77,6 +77,54 @@ describe("Claude subscription", () => {
   })
 })
 
+describe("Claude Code subscription", () => {
+  const STEP = "claude-agent/claude-opus-5-5"
+  // Quota exports Claude Code's login under Claude; a login without account
+  // text, as Quota 6 reports it.
+  const weekly = (percent: number) => {
+    const { account, ...rest } = row("anthropic", "", percent)
+    return { ...rest, id: "anthropic.weekly", window: "Weekly" }
+  }
+  test("the active login with quota left, or no data, is usable", async () => {
+    const f = await setup({}, fresh("anthropic", weekly(90)))
+    expect(await f.ask(STEP)).toEqual(USABLE)
+    expect(f.calls.refresh).toEqual([])
+    const unknown = await setup({}, {})
+    expect(await unknown.ask(STEP)).toEqual(USABLE)
+  })
+  test("a spent weekly window is refused, naming the login and the reset", async () => {
+    const f = await setup({}, fresh("anthropic", weekly(0)))
+    expect(await f.ask(STEP)).toEqual({
+      usable: false,
+      reason: `the active Claude Code login has no included quota left until ${UNTIL}`,
+    })
+  })
+  test("no approved Claude Code login is refused", async () => {
+    const logins = { ...LOGINS, "claude-agent": [] }
+    const f = await setup({}, {}, { logins })
+    expect(await f.ask(STEP)).toEqual({
+      usable: false,
+      reason: "no approved Claude Code login",
+    })
+  })
+  test("stale data asks Quota to check Claude, not the provider's own name", async () => {
+    const stale = {
+      anthropic: part([weekly(90)], NOW / 1000 - 3_600),
+    }
+    const f = await setup({}, stale)
+    expect(await f.ask(STEP)).toEqual(USABLE)
+    expect(f.calls.refresh).toEqual([
+      { reason: "poll", providerIds: ["anthropic"] },
+    ])
+  })
+  test("is no credit lane, even when the option names it", async () => {
+    expect(
+      readOptions({ creditLanes: ["claude-agent", "anthropic", "lane"] })
+        .creditLanes,
+    ).toEqual(["lane"])
+  })
+})
+
 describe("ChatGPT and xAI subscriptions", () => {
   test.each([
     ["openai", "ChatGPT", "openai/gpt-6.1-sol#high"],
