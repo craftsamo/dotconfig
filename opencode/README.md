@@ -293,7 +293,7 @@ name them:
 
 ```jsonc
 "explore-small": [
-  "anthropic/claude-haiku-5-5#low",
+  "claude-agent/claude-haiku-5-5#low",
   "openai/gpt-6-luna#low",
   "anthropic-credit-team/claude-haiku-5-5#low",
   "anthropic-credit-main/claude-haiku-5-5#low"

@@ -1,7 +1,7 @@
 ---
 description: "Primary PR review mode. Reviews a PR end-to-end, delegates broad scans to reviewer and high-risk deep dives to reviewer-deep, and reports only final PR findings."
 mode: primary
-model: anthropic/claude-opus-5-5#high
+model: claude-agent/claude-opus-5-5#high
 permissions:
   - { action: "*", resource: "*", effect: ask }
   - { action: glob, resource: "*", effect: allow }

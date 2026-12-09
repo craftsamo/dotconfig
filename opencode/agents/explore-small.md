@@ -2,7 +2,7 @@
 description: "Fast/cheap read-only codebase lookups: find files, simple keyword search."
 mode: subagent
 # Keep in sync with the first step of its route in opencode.jsonc.
-model: anthropic/claude-haiku-5-5#low
+model: claude-agent/claude-haiku-5-5#low
 hidden: false
 permissions:
   - { action: "*", resource: "*", effect: deny }

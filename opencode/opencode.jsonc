@@ -126,7 +126,7 @@
         // without a variant stands for every variant, and a move keeps the session's.
         // The first step's model is the one the agent file names.
         //
-        // The active Claude login leads the work that is long or hard to hand
+        // The Claude Code login leads the work that is long or hard to hand
         // over: Sonnet for the workers and the refactorer, Opus for
         // explore-max, Haiku for the short lookups and the verifier. The
         // ChatGPT window leads the read-only work in between: Sol for the
@@ -142,111 +142,111 @@
         // searchers have none.
         "routes": {
           "explore-max": [
-            "anthropic/claude-opus-5-5#xhigh",
+            "claude-agent/claude-opus-5-5#xhigh",
             "openai/gpt-6.2-sol#xhigh",
             "anthropic-credit-team/claude-opus-5-5#xhigh",
             "anthropic-credit-main/claude-opus-5-5#xhigh"
           ],
           "explore-high": [
             "openai/gpt-6.2-sol#high",
-            "anthropic/claude-sonnet-5-5#high",
+            "claude-agent/claude-sonnet-5-5#high",
             "anthropic-credit-team/claude-sonnet-5-5#high",
             "anthropic-credit-main/claude-sonnet-5-5#high"
           ],
           "explore-medium": [
             "openai/gpt-6.2-sol#medium",
-            "anthropic/claude-sonnet-5-5#medium",
+            "claude-agent/claude-sonnet-5-5#medium",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
             "anthropic-credit-main/claude-sonnet-5-5#medium"
           ],
           "reviewer": [
             "openai/gpt-6.2-sol#medium",
-            "anthropic/claude-sonnet-5-5#medium",
+            "claude-agent/claude-sonnet-5-5#medium",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
             "anthropic-credit-main/claude-sonnet-5-5#medium"
           ],
           "worker": [
-            "anthropic/claude-sonnet-5-5#medium",
+            "claude-agent/claude-sonnet-5-5#medium",
             "openai/gpt-6.2-sol#medium",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
             "anthropic-credit-main/claude-sonnet-5-5#medium"
           ],
           "refactorer": [
-            "anthropic/claude-sonnet-5-5#medium",
+            "claude-agent/claude-sonnet-5-5#medium",
             "openai/gpt-6.2-sol#medium",
             "anthropic-credit-team/claude-sonnet-5-5#medium",
             "anthropic-credit-main/claude-sonnet-5-5#medium"
           ],
           "worker-deep": [
-            "anthropic/claude-sonnet-5-5#high",
+            "claude-agent/claude-sonnet-5-5#high",
             "openai/gpt-6.2-sol#high",
             "anthropic-credit-team/claude-sonnet-5-5#high",
             "anthropic-credit-main/claude-sonnet-5-5#high"
           ],
           "explore-spark": [
-            "anthropic/claude-haiku-5-5#low",
+            "claude-agent/claude-haiku-5-5#low",
             "openai/gpt-6-luna-fast#low",
             "anthropic-credit-team/claude-haiku-5-5#low",
             "anthropic-credit-main/claude-haiku-5-5#low"
           ],
           "explore-small": [
-            "anthropic/claude-haiku-5-5#low",
+            "claude-agent/claude-haiku-5-5#low",
             "openai/gpt-6-luna#low",
             "anthropic-credit-team/claude-haiku-5-5#low",
             "anthropic-credit-main/claude-haiku-5-5#low"
           ],
           "verifier": [
-            "anthropic/claude-haiku-5-5#low",
+            "claude-agent/claude-haiku-5-5#low",
             "openai/gpt-6-luna#low",
             "anthropic-credit-team/claude-haiku-5-5#low",
             "anthropic-credit-main/claude-haiku-5-5#low"
           ],
           "debugger": [
             "openai/gpt-6.2-astra#high",
-            "anthropic/claude-opus-5-5#high",
+            "claude-agent/claude-opus-5-5#high",
             "anthropic-credit-team/claude-opus-5-5#high",
             "anthropic-credit-main/claude-opus-5-5#high"
           ],
           "reviewer-deep": [
             "openai/gpt-6.2-astra#high",
-            "anthropic/claude-opus-5-5#high",
+            "claude-agent/claude-opus-5-5#high",
             "anthropic-credit-team/claude-opus-5-5#high",
             "anthropic-credit-main/claude-opus-5-5#high"
           ],
           "searcher-deep": [
             "xai/grok-4.7#medium",
-            "anthropic/claude-sonnet-5-5#medium"
+            "claude-agent/claude-sonnet-5-5#medium"
           ],
           "searcher": [
             "xai/grok-4.7#low",
-            "anthropic/claude-haiku-5-5#low"
+            "claude-agent/claude-haiku-5-5#low"
           ],
           // The primary agents, all on Opus: a session that hits a limit
           // moves through the active login, then the lanes, in its own variant.
           // A session switched to another model (/models) is off its route and
           // left to OpenCode; nothing moves one back.
           "build": [
-            "anthropic/claude-opus-5-5",
+            "claude-agent/claude-opus-5-5",
             "anthropic-credit-team/claude-opus-5-5",
             "anthropic-credit-main/claude-opus-5-5"
           ],
           "plan": [
-            "anthropic/claude-opus-5-5",
+            "claude-agent/claude-opus-5-5",
             "anthropic-credit-team/claude-opus-5-5",
             "anthropic-credit-main/claude-opus-5-5"
           ],
           "debug": [
-            "anthropic/claude-opus-5-5",
+            "claude-agent/claude-opus-5-5",
             "anthropic-credit-team/claude-opus-5-5",
             "anthropic-credit-main/claude-opus-5-5"
           ],
           "design": [
-            "anthropic/claude-opus-5-5",
+            "claude-agent/claude-opus-5-5",
             "anthropic-credit-team/claude-opus-5-5",
             "anthropic-credit-main/claude-opus-5-5"
           ],
           "review": [
-            "anthropic/claude-opus-5-5",
+            "claude-agent/claude-opus-5-5",
             "anthropic-credit-team/claude-opus-5-5",
             "anthropic-credit-main/claude-opus-5-5"
           ]
@@ -321,7 +321,7 @@
   "agents": {
     "plan": {
       "color": "#f5f5f5",
-      "model": "anthropic/claude-opus-5-5#xhigh",
+      "model": "claude-agent/claude-opus-5-5#xhigh",
       // Global edit: ask overrides the built-in deny. Restore Plan's boundary
       // here, and allow only read-only specialists. Verifier can apply a
       // formatter and worker, worker-deep, refactorer and general can edit,
@@ -594,7 +594,7 @@
     },
     "build": {
       "color": "#ff6f00",
-      "model": "anthropic/claude-opus-5-5#high",
+      "model": "claude-agent/claude-opus-5-5#high",
       // A project's top-level `skill *` / `shell *` catch-all comes after the
       // global top-level rules and would re-ask what is allowed there; an
       // agent's own rules come after every top-level rule. So the personal
@@ -869,11 +869,86 @@
     // config file names.
     "anthropic": {},
     "xai": {},
-    // Claude Agent: the subscription through the local Claude Code CLI on its
-    // own login (`claude auth login`), the one Hermes' subscription tiers use
-    // too. On trial beside the claude-max login: picked by hand in /models,
-    // named by no route.
-    "claude-agent": {},
+    // Claude Pro/Max through OpenCode's built-in provider, which runs the
+    // local Claude Code CLI on its own login (`claude auth login`). Hermes'
+    // subscription tiers use the same login, so both draw on that account's
+    // limits. The models are pinned to full IDs: Claude Code's aliases (opus,
+    // sonnet, haiku, fable) follow its default, and an update would move every
+    // route to a new model. A full ID inherits nothing from Claude Code's
+    // list, so each model spells out what the list gives an alias: the 1M
+    // context, an output limit of 0 (unknown: the provider leaves the output
+    // budget to Claude Code, as it does for its listed models), the
+    // capabilities and the effort variants. Haiku also names its family,
+    // which OpenCode uses to pick the title model.
+    "claude-agent": {
+      "models": {
+        "claude-opus-5-5": {
+          "name": "Opus 5.5",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+        "claude-sonnet-5-5": {
+          "name": "Sonnet 5.5",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+        "claude-haiku-5-5": {
+          "name": "Haiku 5.5",
+          "family": "claude-haiku",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+        "claude-fable-5-2": {
+          "name": "Fable 5.2",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+      },
+    },
     // Console credit lanes: the monthly API credits that Max plans grant, one
     // Console org per plan. The names are opaque labels; which org each one
     // is lives in the private overlay. They cannot be used by Claude Code or
