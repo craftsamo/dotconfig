@@ -67,10 +67,11 @@ acceptance does not certify assembly or publication. Editing preserves protected
 claims and marker bindings. The requester's independent QA uses the served leaf
 contract, not legacy lint or the four-pass receipt.
 
-Article is the Writer Client-guide pilot: the Assistant's
-`writing/plan/references/article.md`, and for X Articles its `x-article`
-workflow, hold outcome questions, optional reference comparison and
-acceptance, not a second form catalog; Writer owns craft.
+Article is the Writer Client-guide pilot: the Assistant's `x-article`
+workflow for X Articles, and otherwise the section "When no workflow covers
+the deliverable" of its `writer-commissioning` technic, hold outcome
+questions, optional reference comparison and acceptance, not a second form
+catalog; Writer owns craft.
 
 `edit-article` distinguishes `proofread` (minimal correction) from `wording`
 (polishing, still the default), `structure` and `rewrite`. Findings-only
