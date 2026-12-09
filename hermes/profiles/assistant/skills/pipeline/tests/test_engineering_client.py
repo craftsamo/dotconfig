@@ -3,7 +3,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import KERNEL, SKILLS, entry
+from _entries import KERNEL, RETIRED_WRITING_POINTERS, SKILLS, entry
 
 
 ASSISTANT_SKILLS = SKILLS
@@ -352,7 +352,8 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("Refer to the workflow that owns the text where one does (`x-post`, `x-article`, "
                       "`github-issue`), else the \"When no workflow covers the deliverable\" section of "
                       "`writer-commissioning` (`skill_view(name=\"writer-commissioning\")`)", text)
-        self.assertNotIn("writing/execute", text)
+        for pointer in RETIRED_WRITING_POINTERS:
+            self.assertNotIn(pointer, text)
 
     def test_existing_change_routes_hands_catalogs_and_lets_opencode_investigate(self):
         text = read(entry("plan-engineering") / "references/existing-change.md")

@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import entry, workflow
+from _entries import ENTRY_ROOT, entry, workflow
 from _public_writer_acceptance import public_acceptance_dir
 
 
@@ -70,11 +70,9 @@ class GithubIssueWorkflowTest(unittest.TestCase):
         self.assertIn("the `github-tracking` technic", body)
         self.assertNotIn("skill_view(name=\"github-tracking\")", body)
 
-    def test_documentation_guide_no_longer_holds_the_issue_row(self):
-        guide = text(entry("plan-writing") / "references/documentation.md")
-        self.assertNotIn("| issue |", guide)
-        self.assertNotIn("sanitized evidence", guide)
-        self.assertIn("A GitHub Issue body is its own workflow, `github-issue`.", guide)
+    def test_writing_has_no_entry_to_hold_the_issue_row(self):
+        for mode in ("plan", "execute", "qa"):
+            self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
 
     def test_github_ops_names_the_workflow_and_no_longer_spells_the_pass_out(self):
         ops = text(entry("execute-engineering") / "references/github-ops.md")
@@ -88,13 +86,11 @@ class GithubIssueWorkflowTest(unittest.TestCase):
         for name in ("plan-engineering", "execute-engineering"):
             self.assertIn("`github-issue`", text(entry(name) / "SKILL.md"))
 
-    def test_the_writing_plan_entry_sends_issue_bodies_to_the_workflow(self):
-        raw = (entry("plan-writing") / "SKILL.md").read_text()
-        document_row = next(line for line in raw.splitlines() if "| Document —" in line)
-        self.assertNotIn("issue", document_row)
-        index = " ".join(raw.split())
-        self.assertIn("X posts and threads, X Articles and GitHub Issue bodies are their own workflows, "
-                      "`x-post`, `x-article` and `github-issue`: select those instead of this entry.", index)
+    def test_engineering_plan_sends_issue_bodies_to_the_workflow(self):
+        plan = text(entry("plan-engineering") / "SKILL.md")
+        self.assertIn("writing goes to its workflow (an issue body is the `github-issue` workflow), or to "
+                      "`writer-commissioning` where no workflow covers it;", plan)
+        self.assertNotIn("writing (an issue body is the `github-issue` workflow), creative work", plan)
 
 
 if __name__ == "__main__":

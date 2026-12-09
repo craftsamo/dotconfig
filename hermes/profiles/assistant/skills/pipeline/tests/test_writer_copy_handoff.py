@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import entry
+from _entries import RETIRED_WRITING_POINTERS, entry, technic
 from _public_writer_acceptance import public_raw, public_text
 
 
@@ -11,25 +11,10 @@ def text(path):
 
 
 class WriterCopyHandoffTest(unittest.TestCase):
-    def test_plan_routes_three_copy_leaves(self):
-        plan = text(entry("plan-writing") / "references/copy.md")
-        index = text(entry("plan-writing") / "SKILL.md")
-        self.assertIn("QA `prose`", plan)
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-copy`", plan)
-            self.assertIn(f"`{verb}-copy`", index)
-        self.assertIn("existing `marketing-copy` briefs", plan)
-        self.assertIn("custom destination", plan)
-
-    def test_adjacent_families_and_conditional_action(self):
-        plan = text(entry("plan-writing") / "references/copy.md")
-        for reference in ("post.md", "message.md", "documentation.md"):
-            self.assertIn(f"`{reference}`", plan)
-        self.assertIn("X posts and threads use the `x-post` workflow and Instagram captions `post.md`", plan)
-        self.assertIn("X post copy sent through this route instead of the `x-post` workflow", plan)
-        self.assertIn("An awareness announcement need not have a CTA", plan)
-        self.assertIn("offer corrections require supporting evidence", plan)
-        self.assertIn("other social platforms keep marketing Execute's existing drafting contract", plan)
+    def test_copy_is_commissioned_against_writers_leaves_and_prose_acceptance(self):
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
+        self.assertIn("select `write-`, `edit-` or `analyze-<type>`", commissioning)
+        self.assertIn("QA `prose` for article, copy, document, message and post", commissioning)
 
     def test_marketing_controller_releases_accepted_copy_parts(self):
         execution = text(entry("execute-marketing") / "SKILL.md")
@@ -50,8 +35,8 @@ class WriterCopyHandoffTest(unittest.TestCase):
         for body in (execution, planning):
             self.assertIn('"When no workflow covers the deliverable"', body)
             self.assertIn('skill_view(name="writer-commissioning")', body)
-            self.assertNotIn("writing/plan", body)
-            self.assertNotIn("writing/execute", body)
+            for pointer in RETIRED_WRITING_POINTERS:
+                self.assertNotIn(pointer, body)
         self.assertIn("with its post IDs and media mapping", execution)
         self.assertIn("a named owner", execution)
         for rule in ("resolves to an entry of the project's fact ledger",
@@ -87,13 +72,11 @@ class WriterCopyHandoffTest(unittest.TestCase):
         self.assertIn("scripts still use `script.md`", prose)
 
     def test_part_handoff_is_verbatim_after_independent_acceptance(self):
-        execution = text(entry("execute-writing") / "SKILL.md")
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-copy`", execution)
-        self.assertIn("consumer after independent writing QA", execution)
-        self.assertIn("no local shortening or humanizer rewrite", execution)
-        self.assertIn("changed approved text needs renewed approval", execution)
-        self.assertIn("analyze-copy report is decision input, not publishable copy", execution)
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
+        self.assertIn("after independent acceptance, carry the accepted part unchanged to the named consumer",
+                      commissioning)
+        self.assertIn("Changed approved text requires renewed acceptance and applicable downstream approval",
+                      commissioning)
 
 
 if __name__ == "__main__":

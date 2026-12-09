@@ -41,7 +41,6 @@ ENTRIES = {
     "plan-engineering", "execute-engineering", "qa-engineering",
     "plan-marketing", "execute-marketing",
     "plan-research", "execute-research",
-    "plan-writing", "execute-writing",
 }
 # The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
 WORKFLOWS = {"x-post", "x-article", "github-issue"}
@@ -356,11 +355,10 @@ def _child(case, sandbox, candidate_skills, source):
                 (skills / "technic").symlink_to(checkout / "technic")
                 st._SKILLS_CACHE.clear()
                 pb.clear_skills_system_prompt_cache(clear_snapshot=True)
-                execute = view("execute-writing")
-                body_matches(execute, skills / entry_dir("execute-writing") / "SKILL.md", rendered=True)
-                assert 'skill_view(name="writer-commissioning")' in execute["content"]
                 for workflow in sorted(WORKFLOWS):
-                    assert 'skill_view(name="writer-commissioning")' in view(workflow)["content"]
+                    loaded = view(workflow)
+                    body_matches(loaded, skills / entry_dir(workflow) / "SKILL.md", rendered=True)
+                    assert 'skill_view(name="writer-commissioning")' in loaded["content"]
                 commissioning_body = view("writer-commissioning")
                 body_matches(commissioning_body, skills / "technic/writer-commissioning/SKILL.md", rendered=True)
                 calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)',

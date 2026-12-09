@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import entry
+from _entries import technic
 from _public_writer_acceptance import public_raw, public_text
 
 
@@ -11,15 +11,9 @@ def text(path):
 
 
 class WriterScriptHandoffTest(unittest.TestCase):
-    def test_plan_routes_script_operations_and_actual_consumer(self):
-        plan = text(entry("plan-writing") / "references/script.md")
-        index = text(entry("plan-writing") / "SKILL.md")
-        self.assertIn("QA `script`", plan)
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-script`", plan)
-            self.assertIn(f"`{verb}-script`", index)
-        self.assertIn("Plain narration needs no scene table", plan)
-        self.assertIn("not a rendered or synthesized artifact", plan)
+    def test_scripts_are_accepted_against_the_script_contract(self):
+        commissioning = text(technic("writer-commissioning") / "SKILL.md")
+        self.assertIn("QA `script` for script", commissioning)
 
     def test_gate_routes_analysis_before_draft_requirements(self):
         index = public_raw("index.md")
@@ -45,15 +39,6 @@ class WriterScriptHandoffTest(unittest.TestCase):
         self.assertIn("no new scenes, dialogue, speaker roster, narration export", analysis)
         self.assertIn("not a production part", analysis)
         self.assertIn("descriptions need not invent faults", analysis)
-
-    def test_execution_preserves_approved_payload_and_timing_limits(self):
-        execution = text(entry("execute-writing") / "SKILL.md")
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-script`", execution)
-        self.assertIn("approved raw spoken file, never a structured master", execution)
-        self.assertIn("Text edits require renewed approval", execution)
-        self.assertIn("analyze-script report is decision input, never a production part", execution)
-        self.assertIn("sectioning or new takes need their own release", execution)
 
 
 if __name__ == "__main__":

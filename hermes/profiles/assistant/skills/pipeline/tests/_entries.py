@@ -18,8 +18,6 @@ ENTRIES = {
     "execute-marketing": ("execute", "marketing"),
     "plan-research": ("plan", "research"),
     "execute-research": ("execute", "research"),
-    "plan-writing": ("plan", "writing"),
-    "execute-writing": ("execute", "writing"),
 }
 
 KERNEL = Path(__file__).resolve().parents[1]
@@ -38,8 +36,6 @@ ENTRY_DIRS = {
     "execute-marketing": "marketing/execute",
     "plan-research": "research/plan",
     "execute-research": "research/execute",
-    "plan-writing": "writing/plan",
-    "execute-writing": "writing/execute",
 }
 # Where each workflow lives under ENTRY_ROOT: the one place this suite writes a
 # workflow's location (the validator keeps the same table; a test holds them equal).
@@ -48,6 +44,10 @@ WORKFLOW_DIRS = {
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
 }
+# What named the Plan, Execute and QA entries of the writing domain, which no longer exist: no document may point at them.
+RETIRED_WRITING_POINTERS = tuple(
+    pointer for mode in ("plan", "execute", "qa") for pointer in (f"{mode}-writing", f"writing/{mode}")
+)
 
 
 def entry(name):
