@@ -1,5 +1,7 @@
-import type { ModelRef } from "./models"
+import { CLAUDE_AGENT_PROVIDER, type ModelRef } from "./models"
 import { LOGIN_NAMES } from "./names"
+
+const FABLE = /fable/i
 
 /**
  * A usage window several steps share: a credit lane (every model of it) or a
@@ -20,11 +22,13 @@ export async function windowOf(
   const { providerID } = model
   if (env.creditLanes.includes(providerID))
     return { key: `lane:${providerID}`, name: `credit lane ${providerID}` }
-  if (Object.hasOwn(LOGIN_NAMES, providerID))
-    return {
-      key: providerID,
-      name: `the active ${LOGIN_NAMES[providerID]} login`,
-    }
+  if (Object.hasOwn(LOGIN_NAMES, providerID)) {
+    const login = `the active ${LOGIN_NAMES[providerID]} login`
+    // Fable has a weekly window of its own on the Claude Code account.
+    if (providerID === CLAUDE_AGENT_PROVIDER && FABLE.test(model.id))
+      return { key: `${providerID}:fable`, name: `Fable on ${login}` }
+    return { key: providerID, name: login }
+  }
   return undefined
 }
 

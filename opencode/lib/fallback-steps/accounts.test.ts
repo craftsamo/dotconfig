@@ -137,6 +137,123 @@ describe("native subscription identity", () => {
   })
 })
 
+describe("Claude Code external login", () => {
+  function external() {
+    const f = fixture("claude-agent")
+    f.state.provider.package = "aisdk:@opencode/claude-agent"
+    f.state.connection = {
+      type: "credential",
+      id: "cred_fixture",
+      label: "Claude Agent",
+      method: "external",
+    }
+    f.state.credential = { type: "external", methodID: "claude-login" }
+    return f
+  }
+
+  test("accepts an external connection, with no access token and the sole login", async () => {
+    const { ctx } = external()
+    const auth = await subscription(ctx, "claude-agent")
+    expect(auth?.proof).toEqual({
+      connectionID: "cred_fixture",
+      providerID: "claude-agent",
+      methodID: "claude-login",
+      type: "external",
+      sole: true,
+    })
+    expect(auth).not.toHaveProperty("access")
+  })
+  test("accepts the package with or without the aisdk prefix", async () => {
+    for (const pkg of [
+      "@opencode/claude-agent",
+      "aisdk:@opencode/claude-agent",
+    ]) {
+      const { ctx, state } = external()
+      state.provider.package = pkg
+      expect(await subscription(ctx, "claude-agent")).toBeDefined()
+    }
+  })
+  test("a connection OpenCode reports a problem on is refused before resolving", async () => {
+    const { ctx, state } = external()
+    state.connection.status = {
+      status: "needs_auth",
+      message: "Claude Code is signed out",
+    }
+    expect(await subscription(ctx, "claude-agent")).toBeUndefined()
+    expect(state.resolves).toBe(0)
+  })
+  test("rejects other connection methods and absent connections before resolving", async () => {
+    for (const connection of [
+      undefined,
+      { type: "env", id: "cred_fixture", method: "external" },
+      { type: "credential", id: "cred_fixture", method: "oauth" },
+      { type: "credential", id: "cred_fixture", method: "key" },
+      { type: "credential", method: "external" },
+    ]) {
+      const { ctx, state } = external()
+      state.connection = connection
+      expect(await subscription(ctx, "claude-agent")).toBeUndefined()
+      expect(state.resolves).toBe(0)
+    }
+  })
+  test("rejects a credential that is not Claude Code's external login", async () => {
+    for (const credential of [
+      undefined,
+      { type: "oauth", methodID: "claude-login", access: "fixture-token" },
+      { type: "api", methodID: "claude-login" },
+      { type: "external", methodID: "other" },
+      { type: "external" },
+    ]) {
+      const { ctx, state } = external()
+      state.credential = credential
+      expect(await subscription(ctx, "claude-agent")).toBeUndefined()
+    }
+  })
+  test("rejects another package or a redirected integration", async () => {
+    for (const change of [
+      { package: "@opencode/ai/providers/claude-agent" },
+      { package: "@opencode/claude-agent-compatible" },
+      { package: "third-party" },
+      { integrationID: "other" },
+    ]) {
+      const { ctx, state } = external()
+      Object.assign(state.provider, change)
+      expect(await subscription(ctx, "claude-agent")).toBeUndefined()
+      expect(state.resolves).toBe(0)
+    }
+  })
+  test("an OAuth provider is still refused an external connection", async () => {
+    const { ctx, state } = fixture()
+    state.connection = { type: "credential", id: "fixture", method: "external" }
+    expect(await subscription(ctx, "anthropic")).toBeUndefined()
+    expect(state.resolves).toBe(0)
+  })
+  test("identify leaves the proof as it is, sole included", async () => {
+    const { ctx } = external()
+    const auth = await subscription(ctx, "claude-agent")
+    const failing: IdentityContext = {
+      integration: {
+        get: async () => {
+          throw new Error("fixture")
+        },
+      },
+    }
+    expect(await identify(failing, auth!.proof)).toEqual(auth!.proof)
+    const listed: IdentityContext = {
+      integration: {
+        get: async () => ({
+          data: {
+            connections: [
+              { type: "credential", id: "cred_fixture", method: "external" },
+            ],
+          },
+        }),
+      },
+    }
+    expect(await identify(listed, auth!.proof)).toEqual(auth!.proof)
+  })
+})
+
 describe("login identity for Quota 6 rows", () => {
   const proof: AccountProof = {
     connectionID: "fixture-a",
