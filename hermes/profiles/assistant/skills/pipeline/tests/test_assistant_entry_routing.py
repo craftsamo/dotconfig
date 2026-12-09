@@ -17,6 +17,10 @@ from _pair import private_config
 CHAT_ROUTING = ("select the mode. Chat has no entry: the `assistant-pipeline` kernel's `<Chat>` "
                 "section is all of it.",
                 "the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`")
+# What the operating contract says of a workflow that serves a deliverable.
+WORKFLOW_ROUTING = ("Where the index lists a workflow for the deliverable's destination and format",
+                    "an entry or workflow names its own canonical fallback",
+                    "the workflow that owns the deliverable")
 # The entry's or the workflow's own words in its ReadBeforeWork block.
 RE_EVALUATE = {"entry": "Re-evaluate the entry when the request, mode or domain changes, including within a turn.",
                "workflow": "Re-evaluate the workflow when the request, mode or deliverable changes, "
@@ -197,10 +201,15 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         selection = " ".join(kernel.split())
         self.assertIn("select the mode. Chat has no entry", selection)
         self.assertIn("In every other mode, select the relevant entry", selection)
+        for needle in ("select that workflow instead",
+                       "a workflow `../<domain>/<destination>/<format>/SKILL.md`",
+                       "load the workflow that owns the deliverable"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, selection)
 
     def operating_contract_routes_chat(self, config):
         prompt = " ".join(config.read_text(encoding="utf-8").split())
-        for needle in CHAT_ROUTING:
+        for needle in (*CHAT_ROUTING, *WORKFLOW_ROUTING):
             with self.subTest(needle=needle):
                 self.assertIn(needle, prompt)
         self.assertNotIn("chat-assistant", prompt)

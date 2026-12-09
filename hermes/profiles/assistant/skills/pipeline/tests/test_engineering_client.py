@@ -346,6 +346,11 @@ class EngineeringClientTests(unittest.TestCase):
         rows = set(re.findall(r"^\| ([a-z][a-z-]+) \|", text, re.MULTILINE))
         self.assertEqual(names, rows)
 
+    def test_inspection_refers_text_to_its_owning_workflow_first(self):
+        text = " ".join((entry("qa-engineering") / "references/inspection.md").read_text().split())
+        self.assertIn("Refer to the workflow that owns the text where one does (`x-post`, `x-article`), else "
+                      "[writing]", text)
+
     def test_existing_change_routes_hands_catalogs_and_lets_opencode_investigate(self):
         text = read(entry("plan-engineering") / "references/existing-change.md")
         self.assertIn("existing-repository maintenance, not media production", text)
