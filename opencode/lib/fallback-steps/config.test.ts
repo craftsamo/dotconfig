@@ -108,7 +108,7 @@ test("no route step and no routed agent model names the anthropic provider", asy
 
 test("opencode.jsonc declares the logged-in providers, so Quota writes no provider entry", () => {
   expect((config as Record<string, unknown>).provider).toBeUndefined()
-  for (const provider of ["anthropic", "openai", "xai", "claude-agent"])
+  for (const provider of ["openai", "xai", "claude-agent"])
     expect(Object.keys(config.providers ?? {})).toContain(provider)
 })
 

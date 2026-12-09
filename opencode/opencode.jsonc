@@ -857,10 +857,9 @@
         },
       },
     },
-    // Declared, though they need no settings: OpenCode Quota writes a
+    // Declared, though it needs no settings: OpenCode Quota writes a
     // `provider` entry into this file for every logged-in provider that no
     // config file names.
-    "anthropic": {},
     "xai": {},
     // Claude Pro/Max through OpenCode's built-in provider, which runs the
     // local Claude Code CLI on its own login (`claude auth login`). Hermes'
