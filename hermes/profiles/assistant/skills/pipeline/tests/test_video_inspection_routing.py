@@ -104,6 +104,13 @@ class VideoInspectionRouting(unittest.TestCase):
         self.assertIn("in `template` only when the user told you to use it", text)
         self.assertIn("never patch the report yourself", text)
 
+    def test_report_is_released_through_the_writer_commissioning_section(self):
+        text = flat(TECHNIC / "SKILL.md")
+        self.assertIn("`writer-commissioning`'s section \"When no workflow covers the deliverable\"", text)
+        self.assertIn("through the section \"When no workflow covers the deliverable\" of `writer-commissioning`", text)
+        self.assertNotIn("execute-writing", text)
+        self.assertNotIn("writing/execute", text)
+
     def test_judgments_stay_with_the_user(self):
         text = flat(TECHNIC / "SKILL.md")
         self.assertIn("| Answers (seen, heard, checked), likeness, the final send | the user |", text)

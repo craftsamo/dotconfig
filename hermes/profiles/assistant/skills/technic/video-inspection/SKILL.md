@@ -31,9 +31,9 @@ changes nothing below except what the requester said they need. Someone
 else's downloaded video stays for the user's own inspection.
 
 You orchestrate; you produce nothing a specialist owns. Work in Execute
-(`execute-creative`, and `execute-writing` for the
-report); this technic adds the inspection's sequence and its ledger, not a
-second commissioning contract.
+(`execute-creative`, and for the report `writer-commissioning`'s section
+"When no workflow covers the deliverable"); this technic adds the
+inspection's sequence and its ledger, not a second commissioning contract.
 
 ## Three layers
 
@@ -338,8 +338,9 @@ conversation (`plan-research`).
    sheet, say which pairs are weak matches, and leave the verdict to the user.
    If they waive it, use their wording.
 9. **Report, only when the user asks for one.** Release a Writer
-   `write-document` unit through
-   [writing execution](../../writing/execute/SKILL.md):
+   `write-document` unit through the section "When no workflow covers the
+   deliverable" of `writer-commissioning`
+   (`skill_view(name="writer-commissioning")`):
    format `report`; reader the requester; purpose what the requester must
    decide or fix; sources the ledger path; `must_keep` every kept finding's
    time, quotes, figures and certainty, and the counts; `avoid` adding,

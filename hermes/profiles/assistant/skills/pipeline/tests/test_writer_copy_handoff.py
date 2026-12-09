@@ -44,6 +44,23 @@ class WriterCopyHandoffTest(unittest.TestCase):
         self.assertIn("findings go back to the same Writer", execution)
         self.assertIn("No Publish/P1 grant", execution)
 
+    def test_marketing_falls_back_to_the_commissioning_technic_and_owns_its_rules(self):
+        execution = " ".join(text(entry("execute-marketing") / "SKILL.md").split())
+        planning = " ".join(text(entry("plan-marketing") / "SKILL.md").split())
+        for body in (execution, planning):
+            self.assertIn('"When no workflow covers the deliverable"', body)
+            self.assertIn('skill_view(name="writer-commissioning")', body)
+            self.assertNotIn("writing/plan", body)
+            self.assertNotIn("writing/execute", body)
+        self.assertIn("with its post IDs and media mapping", execution)
+        self.assertIn("a named owner", execution)
+        for rule in ("resolves to an entry of the project's fact ledger",
+                     "the applicable entries are pasted in",
+                     "Voice anchors, required and banned terms and the default tone come from the positioning "
+                     "record when one exists, without overriding a voice the user decided",
+                     "boundaries and offer cadence are decided in the campaign plan, never by Writer"):
+            self.assertIn(rule, planning)
+
     def test_copy_gate_uses_operation_and_evidence(self):
         gate = public_raw("index.md")
         served = gate.split("## Served copy gate", 1)[1].split("## Outline gate", 1)[0]

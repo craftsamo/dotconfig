@@ -51,10 +51,19 @@ Turn the agreed direction into released units:
 
 - each text part through the workflow for its own destination and format
   where the index lists one (`x-post` for an X post or thread, `x-article`
-  for an X Article), else
-  [writing Plan](../../writing/plan/SKILL.md) (post, copy, article leaves);
-  media through [creative Plan](../../creative/plan/SKILL.md);
+  for an X Article), else the technic's "When no workflow covers the
+  deliverable" (`skill_view(name="writer-commissioning")`; post, copy,
+  article); media through [creative Plan](../../creative/plan/SKILL.md);
   carry Marketer's decided claims, conditions and evidence into those briefs;
+- what Marketing owns in those briefs, whichever route carries them: every
+  factual claim, number, testimonial and proof point resolves to an entry of
+  the project's fact ledger, and the applicable entries are pasted in (a proof
+  slot with no entry stays empty, never filled by eloquence; an unsupported
+  required claim blocks the unit). Voice anchors, required and banned terms
+  and the default tone come from the positioning record when one exists,
+  without overriding a voice the user decided. A mail sequence's boundaries
+  and offer cadence are decided in the campaign plan, never by Writer, and
+  each message is its own piece unit;
 - the destination: service, account, content type and create or update of a
   named draft. The destination is a service-side unpublished draft, not only
   a local manuscript, unless the user asks for the text alone.

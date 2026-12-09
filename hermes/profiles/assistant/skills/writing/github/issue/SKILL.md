@@ -125,5 +125,5 @@ decision input, never a body to file.
 
 - Repository and GitHub actions stay engineering's, on their own cards:
   Writer never writes to either.
-- This workflow covers an issue body only. Other documents use the writing
-  entry's documentation guide.
+- This workflow covers an issue body only. Other documents follow the section
+  "When no workflow covers the deliverable" of `writer-commissioning`.

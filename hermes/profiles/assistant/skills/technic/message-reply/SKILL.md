@@ -18,7 +18,9 @@ send on your own (a WhatsApp, Signal, Discord or Telegram reply the user
 tells you to send goes through that account's tools, under
 `skill_view(name="account-operations")`). Not for a brand-new outbound
 message with no sender or topic context; a reply that grows into a crafted
-piece goes through Plan (writing).
+piece goes to the workflow for its destination where the index lists one,
+else to the section "When no workflow covers the deliverable" of
+`writer-commissioning` (`skill_view(name="writer-commissioning")`).
 
 ## Steps
 
