@@ -35,6 +35,12 @@ the `learned/` Hermes writes); every other skill lives under its profile's
   references are modes only when tools, spend class and QA stay the same;
   styles, presets and formats remain references. Creator has no technics: new
   creative capability is a hands leaf ([`../broker.md`](../broker.md)).
+- **Writer's workflows** sit at `profiles/writer/skills/writing/<destination>/<format>/`,
+  named `<destination>-<format>`, beside `pipeline/` and not inside it:
+  callers read only `pipeline/` through `skills.external_dirs`, so they never
+  see a Writer workflow, and `install.sh` links the `writing` entry like any
+  other (design: [`../profiles/writer.md`](../profiles/writer.md) "Writer
+  workflows").
 - **A plugin ships the skill for its own tool** under
   `plugins/<group>/<name>/skills/<skill>/` (`SKILL.md` and `references/`),
   registered as `<plugin>:<skill>` for the profiles in its `SKILLS` table (for
