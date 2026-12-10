@@ -1249,6 +1249,9 @@ plugins:
           - action: google_*
             resource: '*'
             effect: deny
+          - action: substack_*
+            resource: '*'
+            effect: deny
           - action: git_worktree_add
             resource: '*'
             effect: deny
@@ -1529,6 +1532,9 @@ plugins:
           - action: google_*
             resource: '*'
             effect: deny
+          - action: substack_*
+            resource: '*'
+            effect: deny
           - action: git_worktree_add
             resource: '*'
             effect: deny
@@ -1761,6 +1767,7 @@ plugins:
         - cloudflare_*
         - google_*
         - x_*
+        - substack_*
         require_plugins:
         - opencode-tools-guard
     signal-tools:
@@ -1882,6 +1889,21 @@ plugins:
         age_recipients: []
         require_plugins:
           - google-tools-guard
+        language: ja
+    substack-tools:
+      settings:
+        toolsets:
+          - account
+          - posts
+          - inbox
+          - publication
+          - drafts
+          - publishing
+          - notes
+        upload_dirs:
+          - ~/Workspaces
+        require_plugins:
+          - substack-tools-guard
         language: ja
     web/cascade:
       settings:

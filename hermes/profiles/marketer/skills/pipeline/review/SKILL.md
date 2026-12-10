@@ -52,8 +52,8 @@ Identify the object and the question: a content candidate before the client
 accepts it, a saved draft, a published piece, or a strategy someone else wrote.
 Read the actual artifact, its sources and the relevant decisions, not a reply
 summary. A saved note or Substack draft is read with its tool (`note`
-`draft`, `substack` `draft`); a published post with its tool (`x` `thread`,
-`substack` `post`, `note` `article`) or, when no tool reaches it, through
+`draft`, `substack_draft_read` `view`); a published post with its tool (`x`
+`thread`, `substack_post_read` `view`, `note` `article`) or, when no tool reaches it, through
 [browsing](../references/browsing.md). Saved X and Zenn drafts live only in
 their editors, which you never open: review them from the text the client
 supplies.

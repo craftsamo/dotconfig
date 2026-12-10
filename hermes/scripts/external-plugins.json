@@ -80,6 +80,15 @@
     "requires": ["google-tools-guard"],
     "requires_setting": "require_plugins"
   },
+  "substack-tools": {
+    "repo": "craft-agent/substack-tools",
+    "version": "0.2.0",
+    "commit": "40eee7d70a03ef3b9785aed53a36a4907c6446b6",
+    "npm": "@craftsamo/substack-tools",
+    "skills": ["account", "posts", "inbox", "publication", "drafts", "publishing", "notes"],
+    "requires": ["substack-tools-guard"],
+    "requires_setting": "require_plugins"
+  },
   "writing-tools": {
     "repo": "craft-agent/writing-tools",
     "version": "0.2.0",

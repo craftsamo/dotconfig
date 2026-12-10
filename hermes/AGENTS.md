@@ -583,10 +583,9 @@ Commands: [README "Commands"](README.md#commands).
   `approvals.mode: off` do the same. Use it to check reads. A write is tried
   only in a gateway chat, where a person answers its card. A plugin that
   escalates writes to a card must itself refuse where no person can answer:
-  through `plugins/_shared/human_gate.py` (or web3's `_no_human`), or, for
-  substack-access, its own `_unattended()` and
-  `is_approval_bypass_active()` checks. A new plugin that returns an `approve`
-  directive needs one of these, and builds its card with
+  through `plugins/_shared/human_gate.py` (or web3's `_no_human`). A new
+  plugin that returns an `approve` directive needs one of these, and builds
+  its card with
   `plugins/_shared/card.py`: a card of its own shape reads unlike every other
   one and is cut by the chat rather than fitted
   ([card shape](docs/access-common.md#card-shape)). A third-party plugin
@@ -596,7 +595,8 @@ Commands: [README "Commands"](README.md#commands).
   `guards/discord-tools-guard`, `guards/whatsapp-tools-guard`,
   `guards/github-tools-guard`, `guards/git-tools-guard`,
   `guards/cloudflare-tools-guard`, `guards/x-tools-guard`,
-  `guards/google-tools-guard`, `guards/writing-tools-guard`,
+  `guards/google-tools-guard`, `guards/substack-tools-guard`,
+  `guards/writing-tools-guard`,
   `guards/opencode-tools-guard`;
   decisions: [Signal](docs/decisions/signal-tools-plugin.md),
   [Telegram](docs/decisions/telegram-tools-plugin.md),
@@ -607,6 +607,7 @@ Commands: [README "Commands"](README.md#commands).
   [Cloudflare](docs/decisions/cloudflare-tools-plugin.md),
   [X](docs/decisions/x-tools-plugin.md),
   [Google](docs/decisions/google-tools-plugin.md),
+  [Substack](docs/decisions/substack-tools-plugin.md),
   [Writing](docs/decisions/writing-tools-plugin.md),
   [OpenCode](docs/decisions/opencode-tools-plugin.md)).
   The one exception to a card is a

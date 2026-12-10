@@ -78,7 +78,7 @@ Run as the hunt's hop loop, the anchor first:
 1. **Anchor.** Read the start's own profile: `x_user_read` `view` (with
    `handle`) for an X handle, `note(action="creator")`,
    `google_youtube_read` `channels`,
-   `substack(action="archive")` or the page itself. Record the handle, URL,
+   `substack_post_read` `archive` (naming the publication) or the page itself. Record the handle, URL,
    display name, join or creation date, counts and every link it lists.
 2. **Follow its own links.** Open each listed account or site and check
    whether it links back: that settles confirmed or self-declared. Push the
@@ -86,7 +86,7 @@ Run as the hunt's hop loop, the anchor first:
 3. **Same subject per service** (not for a private individual). On each
    service in scope not reached yet, look for the subject's handle and name: `x_search` (`from:<handle>` for
    representative posts and the accounts they mention), `note` `search` /
-   `creator`, `google_youtube_read` `search`, `substack` `archive`, and `web_search` for
+   `creator`, `google_youtube_read` `search`, `substack_post_read` `archive` (naming the publication), and `web_search` for
    a personal site, GitHub, Zenn, talks, interviews and press. What turns up
    here is a lead until a link or first-party page ties it.
 4. **Claims.** List what the subject says about itself — role, employer,

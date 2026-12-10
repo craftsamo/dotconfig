@@ -320,8 +320,8 @@ def test_actual_config_is_a_read_only_advisor():
     for platform in ("cli", "a2a"):
         tools = config["platform_toolsets"][platform]
         assert "specialist" in tools and "a2a" not in tools and "no_mcp" in tools
-        assert "x_access" not in tools
-        for reader in ("x_search", "substack_access", "youtube_access", "note_access", "web"):
+        assert "x_access" not in tools and "substack_access" not in tools
+        for reader in ("x_search", "youtube_access", "note_access", "web"):
             assert reader in tools
         if platform == "a2a":
             assert not {"browser", "terminal", "delegation"} & set(tools)
@@ -329,6 +329,12 @@ def test_actual_config_is_a_read_only_advisor():
             assert "browser" in tools and "terminal" in tools
     assert "x_access" not in config["toolsets"] and "x_access" not in config
     assert "x-access" not in config["plugins"]["enabled"]
+    assert "substack_access" not in config["toolsets"]
+    assert "substack-access" not in config["plugins"]["enabled"]
+    substack_settings = config["plugins"]["entries"]["substack-tools"]["settings"]
+    assert substack_settings["toolsets"] == ["account", "posts", "inbox", "publication", "drafts"]
+    assert substack_settings["read_only"] is True
+    assert substack_settings["require_plugins"] == ["substack-tools-guard"]
     x_settings = config["plugins"]["entries"]["x-tools"]["settings"]
     assert x_settings["toolsets"] == ["account", "posts", "users", "lists", "communities", "trends"]
     assert x_settings["read_only"] is True

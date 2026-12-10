@@ -578,6 +578,67 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
+  const substackWrites = [
+    "substack_draft_create",
+    "substack_draft_update",
+    "substack_draft_publish",
+    "substack_draft_schedule",
+    "substack_draft_unschedule",
+    "substack_note_create",
+    "substack_grant_create",
+    "substack_grant_revoke",
+  ]
+  const substackReads = [
+    "substack_account_read",
+    "substack_post_read",
+    "substack_inbox_read",
+    "substack_publication_read",
+    "substack_draft_read",
+    "substack_grant_read",
+  ]
+  const substackSkills = [
+    "substack-account",
+    "substack-posts",
+    "substack-inbox",
+    "substack-publication",
+    "substack-drafts",
+    "substack-publishing",
+    "substack-notes",
+  ]
+
+  test("substack-tools 0.2.0 is loaded with its default toolsets, so grants stays off", () => {
+    const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/substack-tools@"))
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/substack-tools@0.2.0")
+    expect(typeof plugin === "object" && plugin.options?.language).toBe("ja")
+    expect(typeof plugin === "object" && plugin.options?.toolsets).toBeUndefined()
+  })
+
+  test("a Substack write asks in build and is denied in plan, where reads stay open", () => {
+    for (const tool of substackWrites) {
+      expect([tool, decide("build", tool, "*")]).toEqual([tool, "ask"])
+      expect([tool, decide("plan", tool, "*")]).toEqual([tool, "deny"])
+    }
+    for (const tool of substackReads) expect([tool, decide("plan", tool, "*")]).toEqual([tool, "allow"])
+    for (const id of substackSkills) {
+      expect([id, decide("build", "skill", id)]).toEqual([id, "allow"])
+      expect([id, decide("plan", "skill", id)]).toEqual([id, "allow"])
+    }
+  })
+
+  test("read-only primaries read Substack but never change it", async () => {
+    for (const agent of ["design", "review", "debug"]) {
+      const text = await Bun.file(join(import.meta.dir, `../../agents/${agent}.md`)).text()
+      const own = (Bun.YAML.parse(text.split("---")[1]) as { permissions: Rule[] }).permissions
+      const effect = (tool: string) => {
+        let result = "ask"
+        for (const r of [...rules, ...own]) if (matches(r.action, tool, false) && matches(r.resource, "*", false)) result = r.effect
+        return result
+      }
+      for (const tool of substackReads) expect([agent, tool, effect(tool)]).toEqual([agent, tool, "allow"])
+      for (const tool of substackWrites) expect([agent, tool, effect(tool)]).toEqual([agent, tool, "deny"])
+    }
+  })
+
   test("writing-tools 0.2.0 is loaded read-only with the text toolset and spaced Latin and units", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/writing-tools@"))
     expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/writing-tools@0.2.0")

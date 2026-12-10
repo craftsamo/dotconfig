@@ -44,10 +44,6 @@ EXPECTED = {
         "run-strategy": {"assistant"},
         "manage-strategy": {"assistant"},
     },
-    "social/substack-access": {
-        "read": ALL_READERS,
-        "manage": {"assistant"},
-    },
     "stripe-access": {"read": {"assistant", "researcher", "marketer"}, "manage": {"assistant"}},
     "workspace/workspace-drafts": {"inventory": {"assistant"}},
     "workspace/workspace-registry": {"manage": {"assistant"}},

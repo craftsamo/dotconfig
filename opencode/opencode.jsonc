@@ -74,6 +74,14 @@
     // thumbnail, watermark) stay off (no `upload_dirs`). Hermes pins the same
     // release (hermes/scripts/external-plugins.json).
     { "package": "@craftsamo/google-tools@0.2.0", "options": { "toolsets": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"], "language": "ja" } },
+    // The person's own Substack account (craft-agent/substack-tools): any
+    // publication's posts, the inbox, the person's own posts, stats and
+    // drafts, and writes (drafts, releases, Notes) that the substack_* rule
+    // below asks for. The account's state (cookies, pacing, the record of
+    // writes) is shared with Hermes. Default toolsets, so grants stays off (no
+    // unattended writes). Hermes pins the same release
+    // (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/substack-tools@0.2.0", "options": { "language": "ja" } },
     // Japanese writing (craft-agent/writing-tools): the read-only inspector
     // `writing_text_read` and its `japanese-writing` skill. read_only keeps
     // the grants tools out. The package holds no house style; the two spacing
@@ -519,6 +527,17 @@
           "resource": "*",
           "effect": "allow"
         },
+        // Substack: reads only.
+        {
+          "action": "substack_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "substack_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
         // Writing: reads only.
         {
           "action": "writing_*",
@@ -582,6 +601,7 @@
         { "action": "skill", "resource": "cloudflare-*", "effect": "allow" },
         { "action": "skill", "resource": "x-*", "effect": "allow" },
         { "action": "skill", "resource": "google-*", "effect": "allow" },
+        { "action": "skill", "resource": "substack-*", "effect": "allow" },
         { "action": "shell", "resource": "lsof *", "effect": "allow" },
       ],
     },
@@ -615,6 +635,7 @@
         { "action": "skill", "resource": "cloudflare-*", "effect": "allow" },
         { "action": "skill", "resource": "x-*", "effect": "allow" },
         { "action": "skill", "resource": "google-*", "effect": "allow" },
+        { "action": "skill", "resource": "substack-*", "effect": "allow" },
         { "action": "shell", "resource": "lsof *", "effect": "allow" },
         // A build runs the project's own scripts and installed tools all day:
         // nps tasks, package scripts and `pnpm exec` (which never downloads).
@@ -3007,6 +3028,13 @@
       "resource": "google-*",
       "effect": "allow"
     },
+    // substack-tools' skills (substack-account, substack-posts, …): how to use
+    // its tools; a write still asks on its own.
+    {
+      "action": "skill",
+      "resource": "substack-*",
+      "effect": "allow"
+    },
     // Claude Code syncs claude.ai skills into ~/.claude/skills/synced/,
     // which OpenCode reads as a compatibility source. These need tools only
     // the Claude app has (its browser, Claude in Chrome, computer use, connectors,
@@ -3229,6 +3257,14 @@
     // and the Assistant's opencode-tools `rules` deny the whole action.
     {
       "action": "google_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Substack tools (@craftsamo/substack-tools): reads never ask; every write
+    // (a draft, a release, a Note, a grant) asks here. Read-only agents deny
+    // the writes.
+    {
+      "action": "substack_*",
       "resource": "*",
       "effect": "ask"
     },

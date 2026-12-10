@@ -99,8 +99,9 @@ it reads public X posts and named accounts' profiles through `x_post_read`,
 `x_user_read` and `x_account_read` (`read_only`, with lower caps on the
 shared count; [x-tools.md](../x-tools.md)), YouTube through
 `google_youtube_read` (public methods only; [google-tools.md](../google-tools.md))
-and its transcripts through `youtube`, and note and Substack through the
-`note` and `substack` tools (each limited to a public-only action list),
+and its transcripts through `youtube`, Substack through `substack_post_read`
+and `substack_account_read` (`read_only`; [substack-tools.md](../substack-tools.md))
+and note through the `note` tool (limited to a public-only action list),
 and reads chains through `evm` and `solana`. When to use each service and what
 to record, kept to facts, is one reference per service in its
 `references/platforms/` (`x`, `youtube`, `note`, `substack`, `evm`, `solana`;

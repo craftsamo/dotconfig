@@ -114,9 +114,6 @@ Not LaunchAgents: they build an engine (a hash-locked venv, or a helper app from
 in-tree sources, under the machine-local `~/.hermes/local/`) and report state without printing
 secrets.
 
-- `scripts/substack-access.sh {install,status}` — the substack-access engine
-  venv and the state of the account's cookies; see
-  [docs/substack-access.md](../substack-access.md).
 - `scripts/youtube-access.sh {install,status}` — the youtube-access yt-dlp venv
   and Deno/ffmpeg; see [docs/youtube-access.md](../youtube-access.md).
 - `scripts/web3.sh {install,status,addresses,new-wallet}` — the web3 engine venv,

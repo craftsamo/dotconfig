@@ -18,8 +18,8 @@ Read the selected platform reference.
   (small samples stay inconclusive); [X ranking](../../references/x-ranking.md)
   lists what public counts cannot show.
 - note: the `note` tool's `stats` (state its period) and public reads.
-- Substack: the `substack` tool's `published` (per-post numbers) and `stats`
-  (subscribers, open rate), recorded with the period they were read.
+- Substack: `substack_publication_read` `published` (per-post numbers) and
+  `stats` (subscribers, open rate), recorded with the period they were read.
 - YouTube: `google_youtube_read` `analytics` (views, watch time, average view
   duration, subscribers gained/lost, by day, video, country, traffic
   source…) and `my_videos` for the user's channel; `account` names the label

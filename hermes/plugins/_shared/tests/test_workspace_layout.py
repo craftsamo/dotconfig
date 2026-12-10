@@ -164,7 +164,6 @@ def _load(name, path):
 
 BOUNDARIES = [
     ("social/note-access/na.py", "default_attach_root", "NoteError"),
-    ("social/substack-access/sa.py", "default_attach_root", "SubstackError"),
 ]
 
 
