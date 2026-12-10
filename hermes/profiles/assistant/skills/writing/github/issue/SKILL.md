@@ -62,7 +62,9 @@ Writer's leaf, with format `issue`:
 - Write (`write-document`): only when the user asks for Writer to write the
   body from supplied facts and evidence, for a defined reader and purpose (a
   small whole job needs no ceremony). That draft is the one pass; it is not
-  proofread again.
+  proofread again. Its sections are yours to supply: the `github-tracking`
+  shape for the issue's kind, or the repository's own template or form, goes
+  into the brief as the template, since Writer holds no house form.
 - Analyze (`analyze-document`): findings only, on the existing body and the
   question asked; supplied criteria only to the extent needed. An analysis is
   never a body to file. Advice before any text exists remains a consultation,
