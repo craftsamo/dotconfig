@@ -141,8 +141,10 @@ def _child(case, sandbox, candidate_skills, source):
     # The candidate's directories that hold the kernel and the entries, never technic/.
     owned = [candidate_skills / directory.relative_to(assistant_paths.SKILLS)
              for directory in assistant_paths.owned_dirs()]
-    # Only the writer_* cases read it: the one technic those cases place in the sandbox.
-    commissioning = candidate_skills / "technic/writer-commissioning"
+    # Only the writer_* cases read them: the technics the writing workflows load, which those cases place
+    # in the sandbox.
+    commissioning = tuple(candidate_skills / f"technic/{name}"
+                          for name in ("writer-commissioning", "article-commissioning"))
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     assert Path.home().resolve() == home
@@ -173,7 +175,7 @@ def _child(case, sandbox, candidate_skills, source):
                 return
             if write:
                 raise AssertionError("Write outside isolated temporary HOME forbidden")
-            if path.suffix == ".md" and any(path.is_relative_to(directory) for directory in (*owned, commissioning)):
+            if path.suffix == ".md" and any(path.is_relative_to(directory) for directory in (*owned, *commissioning)):
                 return
             if path.name in {".env", "auth.json", "config.yaml", "SOUL.md"}:
                 raise AssertionError("Non-fixture configuration/credentials forbidden")
@@ -346,12 +348,13 @@ def _child(case, sandbox, candidate_skills, source):
                     assert result.get("success") is False and "content" not in result
 
             elif case.startswith("writer_"):
-                # The technic in its installed shape: copied into the checkout, linked into the skills root.
-                for path in commissioning.rglob("*.md"):
-                    assert not path.is_symlink() and path.resolve().is_relative_to(candidate_skills)
-                    target = checkout / path.relative_to(candidate_skills)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(path.read_bytes())
+                # The technics in their installed shape: copied into the checkout, linked into the skills root.
+                for technic_dir in commissioning:
+                    for path in technic_dir.rglob("*.md"):
+                        assert not path.is_symlink() and path.resolve().is_relative_to(candidate_skills)
+                        target = checkout / path.relative_to(candidate_skills)
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(path.read_bytes())
                 (skills / "technic").symlink_to(checkout / "technic")
                 st._SKILLS_CACHE.clear()
                 pb.clear_skills_system_prompt_cache(clear_snapshot=True)
@@ -359,8 +362,12 @@ def _child(case, sandbox, candidate_skills, source):
                     loaded = view(workflow)
                     body_matches(loaded, skills / entry_dir(workflow) / "SKILL.md", rendered=True)
                     assert 'skill_view(name="writer-commissioning")' in loaded["content"]
+                    if workflow == "x-article":
+                        assert 'skill_view(name="article-commissioning")' in loaded["content"]
                 commissioning_body = view("writer-commissioning")
                 body_matches(commissioning_body, skills / "technic/writer-commissioning/SKILL.md", rendered=True)
+                article_body = view("article-commissioning")
+                body_matches(article_body, skills / "technic/article-commissioning/SKILL.md", rendered=True)
                 calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)',
                                    commissioning_body["content"])
                 writer_calls = [(name, path) for name, path in calls if name == "writer-pipeline"]
@@ -382,7 +389,9 @@ def _child(case, sandbox, candidate_skills, source):
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text(f"# Synthetic acceptance\nFixture branch: {relative}\n", encoding="utf-8")
                         body_matches(view("writer-pipeline", relative), target)
-                    assert set(rows(index())) == EXPECTED | {"writer-pipeline", "writer-commissioning"}
+                    assert set(rows(index())) == EXPECTED | {
+                        "writer-pipeline", "writer-commissioning", "article-commissioning",
+                    }
                 else:
                     for name, relative in writer_calls:
                         result = view(name, relative)
