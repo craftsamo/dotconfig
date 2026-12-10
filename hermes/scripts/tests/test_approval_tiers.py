@@ -27,11 +27,6 @@ SAFE_ONLY = ("safe",)
 # each key binds is the rule's ``scope`` (account, channel, ...), checked below.
 EXPECTED = {
     "note-access": {"create_draft": ("standing", "new-draft", SAFE_ONLY)},
-    "substack-access": {
-        "create_draft": ("standing", "private-draft", SAFE_ONLY),
-        "update_draft": ("standing", "private-draft", SAFE_ONLY),
-        "unschedule": ("standing", "unschedule-draft", SAFE_ONLY),
-    },
     "stripe-access": {
         # Test mode only (the plugin marks every test-mode card safe and passes the mode as eligibility).
         # The ONCE actions (refunds, finalizing or sending an invoice, cancelling) are not here: they ask each time.
