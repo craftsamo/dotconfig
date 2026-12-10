@@ -41,7 +41,7 @@ class NoteRouting(unittest.TestCase):
         execute = " ".join((entry("execute-marketing") / "SKILL.md").read_text().split())
         for route in ('skill_view(name="x-draft-post")',
                       'skill_view(name="x-draft-article")',
-                      'skill_view(name="substack-access:manage")',
+                      'skill_view(name="substack-tools:publishing")',
                       'skill_view(name="note-access:draft")', 'skill_view(name="zenn-dev")'):
             self.assertIn(route, execute)
         self.assertNotIn("save-package", execute)

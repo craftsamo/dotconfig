@@ -98,8 +98,8 @@ step.
    - X post or thread: `skill_view(name="x-draft-post")`;
    - X Article: `skill_view(name="x-draft-article")`, into a draft the user
      created, named as that skill says;
-   - Substack: the `substack` tool's `create_draft` / `update_draft`, per
-     `skill_view(name="substack-access:manage")` (Write);
+   - Substack: the `substack_draft_create` / `substack_draft_update` tools,
+     per `skill_view(name="substack-tools:publishing")` (Write);
    - note: the `note` tool, per `skill_view(name="note-access:draft")` (Save);
    - Zenn: `skill_view(name="zenn-dev")`.
    Then prove the save as the route's skill and "Verification" in service

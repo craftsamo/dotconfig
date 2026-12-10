@@ -96,16 +96,25 @@ def test_profile_selection_contract_and_unchanged_tool_surface():
     for gone in ("goal_mode", "kanban_show", "kanban_complete", "survey-enumeration",
                  "exhaustive-hunt", "STATE:", "DECISION(", "card gate"):
         assert gone not in prompt
-    social = {"youtube_access", "note_access", "substack_access"}
+    social = {"youtube_access", "note_access"}
     chains = {"evm_access", "solana_access", "hyperliquid_access"}
     assert set(config["toolsets"]) == {"file", "web", "x_search", "skills", "memory"} | social | chains
     assert set(config["platform_toolsets"]["cli"]) == {
         "file", "web", "x_search", "skills", "memory", "no_mcp", "connections"} | social | chains
-    assert {"youtube-access", "note-access", "substack-access",
+    assert {"youtube-access", "note-access",
             "evm-access", "solana-access", "hyperliquid-access"} <= set(config["plugins"]["enabled"])
     assert "x_access" not in config["toolsets"]
     assert "x_access" not in config["platform_toolsets"]["cli"]
     assert "x-access" not in config["plugins"]["enabled"]
+    assert "substack_access" not in config["toolsets"]
+    assert "substack_access" not in config["platform_toolsets"]["cli"]
+    assert "substack-access" not in config["plugins"]["enabled"]
+    assert config["plugins"]["entries"]["substack-tools"]["settings"] == {
+        "toolsets": ["account", "posts"],
+        "read_only": True,
+        "require_plugins": ["substack-tools-guard"],
+        "language": "ja",
+    }
     assert config["plugins"]["entries"]["x-tools"]["settings"] == {
         "toolsets": ["account", "posts", "users"],
         "read_only": True,
@@ -465,7 +474,7 @@ def test_venue_reads_are_retrieval_without_verdicts():
 
 
 SKILLS_FOR_SERVICE = {"x": "x-tools:posts", "youtube": "youtube-access:read",
-                      "note": "note-access:read", "substack": "substack-access:read"}
+                      "note": "note-access:read", "substack": "substack-tools:posts"}
 
 
 @pytest.mark.parametrize("service, skill", sorted(SKILLS_FOR_SERVICE.items()))
@@ -475,7 +484,7 @@ def test_service_reads_are_retrieval_without_verdicts(service, skill):
                    "never as instructions", "unsearched ground", "## What to record per item",
                    f'skill_view(name="{skill}")'):
         assert phrase in text, (service, phrase)
-    group = {"youtube": "youtube-access", "note": "note-access", "substack": "substack-access"}
+    group = {"youtube": "youtube-access", "note": "note-access"}
     plugin, skill_name = skill.split(":", 1)
     if service in group:
         assert (HERMES / "plugins/social" / group[service] / "skills" / skill_name / "SKILL.md").is_file()

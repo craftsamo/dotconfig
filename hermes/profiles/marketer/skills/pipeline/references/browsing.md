@@ -3,7 +3,7 @@
 Marketer's browser is the existing dedicated Marketer profile, logged in to
 the user's accounts. It reads what no tool reaches: a service dashboard, an
 authenticated page, a script-heavy public page. It never writes. Prefer a tool
-whenever one answers the question (`x`, `substack`, `google_youtube_read`, `note`, web
+whenever one answers the question (`x`, `substack_*_read`, `google_youtube_read`, `note`, web
 extract); they need neither the browser nor the lease.
 
 The browser runs only in a resident conversation; an inbound A2A inquiry has

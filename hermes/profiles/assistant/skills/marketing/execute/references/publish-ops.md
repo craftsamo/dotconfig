@@ -31,9 +31,10 @@ Reopen the same object, by the private identity the service gave the draft
 tool's read. Compare title, body, links, code, images and every other
 attachment, and their order, with the approved version, and confirm
 unpublished status from an actual status surface. On a tool route the
-evidence is the tool's own result and a fresh
-`draft` read: for note the result's key, `edit_url` and `verified` and a
-read showing `status: draft`; for Substack the result and the read.
+evidence is the tool's own result and a read made after it: for note the
+result's key, `edit_url` and `verified` and a fresh `draft` read showing
+`status: draft`; for Substack the result and a fresh `substack_draft_read`
+`view`.
 
 Report `draft-created`, `draft-updated`, `save-uncertain` or `blocked`. A
 saved badge, typed-text screenshot, local file, guessed URL, sharing or

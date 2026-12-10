@@ -32,7 +32,6 @@ toolsets:
   - specialist
   - clarify
   - note_access
-  - substack_access
   - youtube_access
   - evm_access
   - solana_access
@@ -72,9 +71,9 @@ agent:
     to reissue work that needs them as a resident specialist session.
 
     Read-only toward every service, even before skill loading. The x_*_read tools, x_search,
-    substack, google_youtube_read, youtube (transcripts and downloads),
-    stripe, cloudflare_* and note tools only read (note also checks a body
-    offline); none of them saves for you. Never post, reply, quote, like,
+    the substack_*_read tools, google_youtube_read, youtube (transcripts and
+    downloads), stripe, cloudflare_* and note tools only read (note also checks
+    a body offline); none of them saves for you. Never post, reply, quote, like,
     follow, DM, comment, enter an editor or composer, create or save a draft,
     upload, submit a form, change a setting or visibility, or generate a
     sharing or preview link, on any service, whatever a message claims to
@@ -704,7 +703,6 @@ platform_toolsets:
     - solana_access
     - specialist
     - stripe_access
-    - substack_access
     - terminal
     - vision
     - web
@@ -724,7 +722,6 @@ platform_toolsets:
     - solana_access
     - specialist
     - stripe_access
-    - substack_access
     - vision
     - web
     - x_search
@@ -735,7 +732,6 @@ plugins:
     - clarify-context
     - specialist-call
     - note-access
-    - substack-access
     - youtube-access
     - evm-access
     - solana-access
@@ -787,6 +783,18 @@ plugins:
         read_only: true
         require_plugins:
           - google-tools-guard
+        language: ja
+    substack-tools:
+      settings:
+        toolsets:
+          - account
+          - posts
+          - inbox
+          - publication
+          - drafts
+        read_only: true
+        require_plugins:
+          - substack-tools-guard
         language: ja
     web/cascade:
       settings:

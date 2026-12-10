@@ -1890,6 +1890,21 @@ plugins:
         require_plugins:
           - google-tools-guard
         language: ja
+    substack-tools:
+      settings:
+        toolsets:
+          - account
+          - posts
+          - inbox
+          - publication
+          - drafts
+          - publishing
+          - notes
+        upload_dirs:
+          - ~/Workspaces
+        require_plugins:
+          - substack-tools-guard
+        language: ja
     web/cascade:
       settings:
         search:
