@@ -149,9 +149,10 @@ Read the complete released document/outline, original for edits, brief and
 supplied evidence. Check the actual format: task order and identifiers for
 technical docs, definitions and qualifications for reports, recorded states
 and attributions for minutes, real alternatives for proposals, visible text
-versus notes for slides, release status for change notes, and observed versus
-expected behavior for issues. Do not force every format's template on every
-document or demand full prose from a released outline.
+versus notes for slides, release status for change notes, observed versus
+expected behavior for issues, and supplied check results and closing references
+for pull request text. Do not force every format's template on every document
+or demand full prose from a released outline.
 
 Compare edits with the authorized scope and protected facts, code, commands,
 values, links and sections. Missing owners/deadlines are not decisions to leave
@@ -175,6 +176,7 @@ including scoped edits and outlines. Do not demand every row from one document.
 | Slides | Message lines carry a qualified argument; evidence and speaker notes have distinct roles. | A limitation is lost in the visible message or text-only inspection is called rendered legibility. |
 | Release notes | The changed behavior, availability and required reader action are distinguishable. | Planned behavior is called shipped, or a supplied compatibility caveat disappears. |
 | Issue | Observed and expected behavior, supplied conditions and hypotheses remain separate. | A guessed cause is reported as reproduced or essential supplied reproduction context is omitted. |
+| Pull request | A reader with only the repository learns why the change is made and what it achieves; each check result and closing reference matches the supplied material. | A check nobody ran is reported as passed, a closing keyword claims an issue the change does not complete, or a plan label or a tool's name stands in for content. |
 
 ### Report-format scoring anchors
 

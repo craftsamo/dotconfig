@@ -64,14 +64,24 @@ HANDS_FIELD_TYPES = ("text", "image", "file", "path", "int")
 HANDS_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITER_VERBS = ("write", "edit", "analyze")
 # Writer's workflows: each holds one deliverable's rules for every operation, at
-# `writing/<destination>/<format>` under Writer's skills root (outside
-# `pipeline/`, which callers read) and named `<destination>-<format>`. This maps
+# `<destination>/<format>` under Writer's skills root, beside `pipeline/` (which
+# callers read) and never inside it, and named `<destination>-<format>`. This maps
 # each name to its location under that root: the one place a Writer workflow's
 # location is written. A leaf serves an option through it with `workflows` in its
 # form field.
-WRITER_WORKFLOW_DIRS: dict[str, str] = {"x-post": "writing/x/post", "x-article": "writing/x/article"}
-# The one domain directory Writer's workflows live under.
-WRITER_WORKFLOW_DOMAIN = "writing"
+WRITER_WORKFLOW_DIRS: dict[str, str] = {
+    "x-post": "x/post",
+    "x-article": "x/article",
+    "github-issue": "github/issue",
+    "github-pull-request": "github/pull-request",
+}
+# A Writer workflow's path has two parts: its destination and format.
+WRITER_WORKFLOW_PATH_PARTS = 2
+# Shelves of Writer's skills root that are not destinations: no workflow path
+# may start there.
+WRITER_RESERVED_DIRS = ("pipeline", "technic", "learned")
+WRITER_KERNEL_NAME = "writer-pipeline"
+SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
 EXPECTED_MODES = ("plan", "execute", "quality-assurance")
 ASSISTANT_ENTRY_PREFIXES = {
@@ -110,11 +120,12 @@ ASSISTANT_ENTRY_DIRS: dict[str, str] = {
 # place a workflow's location is written.
 ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "github-issue": "writing/github/issue",
+    "github-pull-request": "writing/github/pull-request",
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
 }
-# A workflow's path has three parts: its domain, destination and format.
-WORKFLOW_PATH_PARTS = 3
+# An Assistant workflow's path has three parts: its domain, destination and format.
+ASSISTANT_WORKFLOW_PATH_PARTS = 3
 # Shelves beside the kernel that are not skill domains: no entry or workflow
 # may start its path there.
 ASSISTANT_RESERVED_DIRS = ("technic", "learned")
@@ -462,7 +473,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
 
     for name in sorted(ASSISTANT_WORKFLOW_DIRS):
         parts = assistant_workflow_rel(name).parts
-        if len(parts) != WORKFLOW_PATH_PARTS:
+        if len(parts) != ASSISTANT_WORKFLOW_PATH_PARTS:
             errors.append(
                 f"assistant workflow path must be <domain>/<destination>/<format>: {name}"
             )
@@ -540,6 +551,16 @@ def tracked_learned_files() -> list[str]:
     return [line for line in result.stdout.splitlines() if line]
 
 
+def writer_workflow_destinations() -> list[str]:
+    """Return the destinations Writer's workflows sit under, each a directory of its skills root.
+
+    A path with no part (``""``, ``"."``) has no destination and is skipped; the path rule reports it.
+    """
+    return sorted(
+        {Path(directory).parts[0] for directory in WRITER_WORKFLOW_DIRS.values() if Path(directory).parts}
+    )
+
+
 def untracked_managed_files() -> list[str]:
     patterns = [
         "hermes/skills/pipeline/**",
@@ -547,8 +568,8 @@ def untracked_managed_files() -> list[str]:
         "hermes/profiles/*/skills/technic/**",
         "hermes/plugins/**/skills/**",
         "hermes/plugins/guards/skill-topology/**",
-        f"hermes/profiles/writer/skills/{WRITER_WORKFLOW_DOMAIN}/**",
     ]
+    patterns += (f"hermes/profiles/writer/skills/{destination}/**" for destination in writer_workflow_destinations())
     patterns += (f"{relative(directory)}/**" for directory in assistant_owned_dirs())
     result = subprocess.run(
         ["git", "ls-files", "--others", "--exclude-standard", "--", *dict.fromkeys(patterns)],
@@ -998,6 +1019,7 @@ def validate_worker(
         writing = validate_writer_leaves(pipeline_dir, errors, workflows_served)
         consultation = validate_writer_consultation(pipeline_dir, errors)
         workflows = validate_writer_workflows(skills, workflows_served, errors)
+        validate_writer_technics(skills, leaves, workflows, writing.keys() | consultation.keys(), errors)
         for name in workflows.keys() & (writing.keys() | consultation.keys()):
             errors.append(f"duplicate writer skill name: {name}")
         entries = writing | consultation | workflows
@@ -1045,7 +1067,7 @@ def validate_worker(
         validate_creator_references(pipeline_dir, errors)
     managed = [pipeline_dir, technic_dir]
     if profile == "writer":
-        managed.append(skills / WRITER_WORKFLOW_DOMAIN)
+        managed += (skills / destination for destination in writer_workflow_destinations())
     validate_git_boundary(managed, learned_dir, errors)
     validate_profile_configs(profile, profile_root, errors)
     return len(leaves) + len(writing) + len(entries) + len(creator_entries), len(learned)
@@ -1603,13 +1625,13 @@ def validate_writer_workflows(
     for name, directory in sorted(WRITER_WORKFLOW_DIRS.items()):
         parts = Path(directory).parts
         if (
-            len(parts) != WORKFLOW_PATH_PARTS
-            or parts[0] != WRITER_WORKFLOW_DOMAIN
-            or not all(HANDS_NAME.fullmatch(part) for part in parts[1:])
+            len(parts) != WRITER_WORKFLOW_PATH_PARTS
+            or parts[0] in WRITER_RESERVED_DIRS
+            or not all(HANDS_NAME.fullmatch(part) for part in parts)
         ):
-            errors.append(f"writer workflow path must be {WRITER_WORKFLOW_DOMAIN}/<destination>/<format>: {name}")
+            errors.append(f"writer workflow path must be <destination>/<format>: {name}")
             continue
-        destination, output_format = parts[1:]
+        destination, output_format = parts
         if name != f"{destination}-{output_format}":
             errors.append(f"writer workflow name must be {destination}-{output_format}: {name}")
         path = skills / directory / "SKILL.md"
@@ -1638,14 +1660,64 @@ def validate_writer_workflows(
             if f"## {verb.capitalize()} (`{leaf}`)" not in headings:
                 errors.append(f"writer workflow lacks the heading ## {verb.capitalize()} (`{leaf}`): {path}")
     listed = {Path(directory).as_posix() for directory in WRITER_WORKFLOW_DIRS.values()}
-    shelf = skills / WRITER_WORKFLOW_DOMAIN
-    for path in sorted(shelf.rglob("SKILL.md")) if shelf.is_dir() else []:
+    shelves = [
+        shelf
+        for shelf in sorted(skills.iterdir() if skills.is_dir() else [])
+        if shelf.is_dir() and not shelf.name.startswith(".") and shelf.name not in WRITER_RESERVED_DIRS
+    ]
+    for path in sorted(path for shelf in shelves for path in shelf.rglob("SKILL.md")):
         rel = path.parent.relative_to(skills)
         if any(part.startswith(".") for part in rel.parts):
             continue
         if rel.as_posix() not in listed:
             errors.append(f"unexpected writer workflow skill: {path}")
     return workflows
+
+
+def validate_writer_technics(
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    others: set[str],
+    errors: list[str],
+) -> None:
+    """Check the Writer technics (``technic/<name>``) against the workflows that name them.
+
+    A technic is named by a workflow with ``skill_view(name="<name>")``, and that workflow also
+    names the technic's file from its own directory and tells the reader to recover it with
+    ``read_file`` when ``skill_view`` came back unchanged; the technic carries a description, its
+    line in Writer's skill list. A workflow names only skills that exist: the kernel, a technic, ``others`` (Writer's
+    leaves and the advisory entry), another workflow, or a plugin skill (``<plugin>:<skill>``).
+    A name containing ``:`` is a plugin skill and is not checked for existence.
+    Workflow text is read with HTML comments removed: an instruction in a comment is not one.
+    ``skills`` is Writer's skills root.
+    """
+    texts = {
+        name: HTML_COMMENT.sub("", path.read_text(encoding="utf-8"))
+        for name, path in workflows.items()
+    }
+    known = {WRITER_KERNEL_NAME, *technics, *others, *workflows}
+    for name, path in sorted(technics.items()):
+        description = frontmatter(path).get("description")
+        if not isinstance(description, str) or not description.strip():
+            errors.append(f"writer technic must carry a description: {path}")
+        if not any(f'skill_view(name="{name}")' in text for text in texts.values()):
+            errors.append(f"writer technic is named by no workflow: {name}: {path}")
+    for workflow, text in sorted(texts.items()):
+        path = workflows[workflow]
+        up = "/".join(".." for _ in path.parent.relative_to(skills).parts)
+        for name in sorted(set(SKILL_VIEW_NAME.findall(text))):
+            if name in technics:
+                recovery = f"${{HERMES_SKILL_DIR}}/{up}/technic/{name}/SKILL.md"
+                whole = re.escape(recovery) + r"(?![\w./-])"
+                if not re.search(whole, text):
+                    errors.append(f"writer workflow {workflow} must name the technic file {recovery}: {path}")
+                elif not re.search(rf"read_file[^.]*{whole}", text):
+                    errors.append(
+                        f"writer workflow {workflow} must recover the technic file with read_file {recovery}: {path}"
+                    )
+            elif name not in known and ":" not in name:
+                errors.append(f"writer workflow {workflow} names an unknown skill: {name}: {path}")
 
 
 # ── Creator hands (v3) ──────────────────────────────────────────────────

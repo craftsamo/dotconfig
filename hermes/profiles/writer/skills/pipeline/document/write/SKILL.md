@@ -2,10 +2,10 @@
 name: write-document
 description: >-
   Write a README, guide, reference, report, meeting record, proposal, slide
-  outline, release notes or issue from supplied materials and a defined purpose.
-  Keep recorded facts distinct from decisions and missing evidence. Not a
-  read-through article, promotional copy, rendered slide deck, software execution,
-  research assignment or publication.
+  outline, release notes, issue or pull request text from supplied materials and
+  a defined purpose. Keep recorded facts distinct from decisions and missing
+  evidence. Not a read-through article, promotional copy, rendered slide deck,
+  software execution, research assignment or publication.
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -18,9 +18,10 @@ metadata:
       reader: {required: true, label: "Intended readers and relevant prior knowledge"}
       format:
         required: true
-        options: [readme, guide, reference, report, minutes, proposal, slides, release-notes, issue]
+        options: [readme, guide, reference, report, minutes, proposal, slides, release-notes, issue, pull-request]
         other: true
         references: references/*.md
+        workflows: {issue: github-issue, pull-request: github-pull-request}
         label: "Document format; infer an explicit type in the brief before asking"
       scope: {required: false, label: "Covered tasks, versions, periods or issues, and exclusions"}
       sources: {required: false, type: text, label: "Material paths, readable URLs or excerpts; required for records, commands, results and factual claims"}
@@ -65,8 +66,18 @@ or inherit Writer's role. Read only the detail references selected below.
 2. Read only the selected format: [README](references/readme.md),
    [guide](references/guide.md), [reference](references/reference.md),
    [report](references/report.md), [minutes](references/minutes.md),
-   [proposal](references/proposal.md), [slides](references/slides.md),
-   [release notes](references/release-notes.md) or [issue](references/issue.md).
+   [proposal](references/proposal.md), [slides](references/slides.md) or
+   [release notes](references/release-notes.md). For `format: issue`, load
+   the `github-issue` workflow with `skill_view(name="github-issue")`; for
+   `format: pull-request`, load the `github-pull-request` workflow with
+   `skill_view(name="github-pull-request")`. Apply the workflow's shared
+   section and this operation's section only. If `skill_view` returns
+   unchanged without the earlier body, recover the issue workflow with
+   `read_file` on `${HERMES_SKILL_DIR}/../../../github/issue/SKILL.md`, or
+   the pull request workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../github/pull-request/SKILL.md`, following
+   `next_offset`. An issue for another tracker, or a change request for
+   another host, is a custom format.
    For a custom format use its supplied constraints; do not coerce it into a
    listed type or create a new reference file. Parts of a mixed document use
    only their relevant guidance, not every format's required fields.

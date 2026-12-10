@@ -23,6 +23,14 @@ user expects on top of them. The method and message of a merge are
   `skill_view(name="github-tracking")` "Before writing, by tier" for the
   repository's tier, and [text-hygiene](text-hygiene.md) for what must not be
   in it.
+- **A text the user asks to have written or reworked** (a title and body for
+  a pushed branch, or the rewrite or review of an existing one) goes through
+  the `github-pull-request` workflow first
+  (`skill_view(name="github-pull-request")`): Writer writes or reads it and
+  you accept the result. An accepted text is published by the call here; a
+  review's findings go to the user and publish nothing. A build run's own
+  text is not that case: Execute reads it and opens the pull request as
+  reported.
 - **Labels, assignees, reviewers.** Use the labels the repository's recent
   merged pull requests carry. Request a reviewer only when the user names one:
   a request notifies a person.

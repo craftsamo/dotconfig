@@ -65,6 +65,19 @@ def test_all_six_families_and_three_operations_present():
         assert f"`{verb}-" in index or f"`{verb}-" in prose
 
 
+def test_document_acceptance_covers_pull_request_text():
+    assert (
+        "observed versus expected behavior for issues, and supplied check results and closing "
+        "references for pull request text."
+    ) in text("prose.md")
+    lines = raw("prose.md").splitlines()
+    issue = next(i for i, line in enumerate(lines) if line.startswith("| Issue |"))
+    row = lines[issue + 1]
+    assert row.startswith("| Pull request |") and "  " not in row
+    assert "A check nobody ran is reported as passed" in row
+    assert "a closing keyword claims an issue the change does not complete" in row
+
+
 def test_evidence_anchored_rubric_and_ceiling_are_intact():
     index = text("index.md")
     for axis in ("Naturalness", "Density and concision", "Function and navigation",

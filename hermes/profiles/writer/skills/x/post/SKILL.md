@@ -22,7 +22,7 @@ Re-evaluate the operation, subject and selected workflow on each turn and
 before a scope-changing action. Reuse bodies still present; reading does not
 restart a released unit, expand a grant or replace protected text.
 If `skill_view` returns unchanged without the earlier body, use `read_file` on
-`${HERMES_SKILL_DIR}/../../../pipeline/SKILL.md` for the kernel, or the
+`${HERMES_SKILL_DIR}/../../pipeline/SKILL.md` for the kernel, or the
 canonical document under this workflow for its own instructions. Follow
 `next_offset` to complete a truncated read; never evade dedup with alternate
 paths or artificial ranges. If a required body remains unavailable, stop the

@@ -76,7 +76,8 @@ inspection. Writing accepts in its workflows, or, for a deliverable no
 workflow covers, in the technic `writer-commissioning`'s section.
 A domain cut by deliverable also has workflows, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
-(writing's `x-post`, `x-article` and `github-issue`). The kernel selects a
+(writing's `x-post`, `x-article`, `github-issue` and `github-pull-request`).
+The kernel selects a
 workflow over the domain's entries in every mode of its job, the workflow
 accepts within itself, and the entries serve what no workflow covers; writing
 has no entries, so the section "When no workflow covers the deliverable" of

@@ -271,6 +271,15 @@ skills.
   installer creates. After adding or moving a curated skill, run it on the
   merged checkout before the next Hermes session, or the leaves'
   `skill_view(name="motion-vocabulary")` finds nothing at read time.
+- **A Writer destination is a top-level entry of its skills root.** Writer's
+  workflows sit at `profiles/writer/skills/<destination>/<format>/`, and
+  `../install.sh` links each destination into Writer's home. After adding a
+  destination, run it on the merged checkout before the next Hermes session,
+  or a leaf's `skill_view` for that workflow finds nothing at read time. Never
+  name a destination after a shelf (`pipeline`, `technic`, `learned`; the
+  validator refuses it) or after a skill category Hermes seeds into profile
+  homes: its `DESCRIPTION.md` would be written through the link into this tree
+  ([docs/profiles/writer.md "Writer workflows"](docs/profiles/writer.md#writer-workflows)).
 - **Writing worker playbooks:** worker terminal approvals cannot prompt, so a
   flagged command just fails. Build playbooks on scripts and wrapper CLIs,
   never inline interpreters or one-liners, and keep `command_allowlist` empty

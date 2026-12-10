@@ -10,7 +10,7 @@ import hermes_yaml as yaml
 HERMES = Path(__file__).resolve().parents[2]
 WRITER_SKILLS = HERMES / "profiles/writer/skills"
 PIPELINE = WRITER_SKILLS / "pipeline"
-X_ARTICLE = WRITER_SKILLS / "writing/x/article/SKILL.md"
+X_ARTICLE = WRITER_SKILLS / "x/article/SKILL.md"
 SHARED_HEADING = "## X Articles"
 OPERATION_HEADINGS = {
     "write": "## Write (`write-article`)",
@@ -54,7 +54,7 @@ LEAF_STEPS = {
 LOADING_STEP = (
     "the `x-article` workflow with `skill_view(name=\"x-article\")` and apply its shared section and "
     "this operation's section only. If `skill_view` returns unchanged without the earlier body, "
-    "recover it with `read_file` on `${HERMES_SKILL_DIR}/../../../writing/x/article/SKILL.md`, "
+    "recover it with `read_file` on `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, "
     "following `next_offset`."
 )
 
@@ -108,7 +108,7 @@ def test_article_leaf_loads_x_article_through_the_workflow_and_keeps_the_rest_lo
     lead, tail = LEAF_STEPS[verb]
     assert f"{lead} {LOADING_STEP} {tail}" in flat
     assert "](references/x-article.md)" not in text and "[X Article]" not in text
-    recovery = "${HERMES_SKILL_DIR}/../../../writing/x/article/SKILL.md"
+    recovery = "${HERMES_SKILL_DIR}/../../../x/article/SKILL.md"
     assert text.count(recovery) == 1
     assert (leaf_dir / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == X_ARTICLE.resolve()
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
@@ -303,7 +303,7 @@ def test_x_article_workflow_is_listed_and_names_the_article_leaves():
         "article_validator", HERMES / "scripts/validate-profile-skills.py")
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
-    assert validator.WRITER_WORKFLOW_DIRS["x-article"] == "writing/x/article"
+    assert validator.WRITER_WORKFLOW_DIRS["x-article"] == "x/article"
     assert X_ARTICLE == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["x-article"] / "SKILL.md"
     text, _, _ = x_article_sections()
     data = yaml.safe_load(text.split("---", 2)[1])
@@ -319,7 +319,7 @@ def test_x_article_workflow_is_listed_and_names_the_article_leaves():
     assert 'Apply "X Articles" and the section for the current operation only.' in intro
     assert "holds loading and recovery rules, not X Article craft" in intro
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
-    assert "${HERMES_SKILL_DIR}/../../../pipeline/SKILL.md" in block
+    assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
     assert "A Client reading a form, reference or workflow for briefing" in block
     assert text.count(OFFICIAL_REFERENCE) == 1
 

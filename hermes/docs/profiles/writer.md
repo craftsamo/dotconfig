@@ -43,32 +43,54 @@ only. The workflow names the leaf for each operation, and the leaf keeps its
 form, Procedure, QA and Report.
 
 - **Location and name:**
-  `profiles/writer/skills/writing/<destination>/<format>/SKILL.md`, named
-  `<destination>-<format>`. It sits beside Writer's `pipeline/` (kernel
-  `writer-pipeline`, `consult-writer`, the leaves, the acceptance references),
-  not inside it. `install.sh` links Writer's `writing` entry into its profile
-  home like every other entry of `skills/`.
+  `profiles/writer/skills/<destination>/<format>/SKILL.md`, named
+  `<destination>-<format>`. A destination is a directory of Writer's skills
+  root, beside `pipeline/` (kernel `writer-pipeline`, `consult-writer`, the
+  leaves, the acceptance references) and `technic/`, never inside them:
+  Writer has one domain, so no domain level sits above the destination.
+  `install.sh` links each destination into Writer's profile home like every
+  other entry of `skills/`, so a new destination needs it run before the next
+  session.
 - **Callers never read it.** The Assistant reads only Writer's `pipeline/`
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
-  deliverable (both have `x-post` and `x-article`). The two line up one to one: the Assistant
+  deliverable (both have `x-post`, `x-article`, `github-issue` and
+  `github-pull-request`). The two line up one to one: the Assistant
   commissions the leaf form and the platform or format, and Writer selects its
   own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
   (`workflows: {x: x-post}` on the post leaves' `platform` field,
-  `workflows: {x-article: x-article}` on the article leaves'); that option has
-  no local `references/<option>.md`. The leaf's step loads the workflow with
+  `workflows: {x-article: x-article}` on the article leaves',
+  `workflows: {issue: github-issue, pull-request: github-pull-request}` on the
+  document leaves' `format` field); that option has no local
+  `references/<option>.md`. The leaf's step loads the workflow with
   `skill_view` where it would read that option's reference: an article
-  analysis reads `x-article` only when it assesses platform fit.
+  analysis reads `x-article` only when it assesses platform fit, and a
+  document analysis reads a GitHub workflow only for a format-specific
+  judgment.
+- **Technics:** a workflow may name a technic at
+  `profiles/writer/skills/technic/<name>/SKILL.md`: how to do one step well,
+  for every workflow that has the step. `github-markdown` holds the forms
+  GitHub renders and how to use, keep and read them, for a workflow whose text
+  is bound for GitHub.
+  A technic holds no deliverable's rules, and only what its workflows would
+  state alike; Writer loads it with the workflow that names it and never
+  selects it on its own.
 - **Validation:** the validator lists every Writer workflow in
   `WRITER_WORKFLOW_DIRS` (`scripts/validate-profile-skills.py`) and checks its
   path and name, the read contract, that a leaf maps to the workflow and that
-  the workflow names that leaf.
+  the workflow names that leaf. A path may not start on a shelf (`pipeline`,
+  `technic`, `learned`), and the Git checks cover every listed destination.
+  Every technic must be named by a workflow, with its file for recovery, and a
+  workflow may load only Writer skills that exist (a plugin skill, named
+  `<plugin>:<skill>`, is not checked).
 
-| Workflow    | Deliverable         | Leaf option                            |
-| ----------- | ------------------- | -------------------------------------- |
-| `x-post`    | X posts and threads | the post leaves' `x` option            |
-| `x-article` | X Articles          | the article leaves' `x-article` option |
+| Workflow              | Deliverable                           | Leaf option                                |
+| --------------------- | ------------------------------------- | ------------------------------------------ |
+| `x-post`              | X posts and threads                   | the post leaves' `x` option                |
+| `x-article`           | X Articles                            | the article leaves' `x-article` option     |
+| `github-issue`        | GitHub issue titles and bodies        | the document leaves' `issue` option        |
+| `github-pull-request` | GitHub pull request titles and bodies | the document leaves' `pull-request` option |
 
 ## Writer post family
 
@@ -124,9 +146,20 @@ requested factual checks are never waived by proofreading scope.
 ## Writer document family
 
 Document leaves live under `profiles/writer/skills/pipeline/document/<write|edit|analyze>/`,
-including briefs named documentation or business-document. Formats are local
-form options, not new profiles. Factual release notes are documents;
-promotional announcements remain copy.
+including briefs named documentation or business-document. Formats are form
+options, not new profiles: each has a local reference, except `issue` and
+`pull-request`, which are the `github-issue` and `github-pull-request`
+workflows (an issue for another tracker, or a change request for another host,
+is a custom format). Factual release notes are documents; promotional
+announcements remain copy.
+
+The pull request workflow's default sections and keep-out list restate the
+convention that build runs read from the OpenCode `pullrequest` skill
+(`opencode/skills/git/pullrequest/SKILL.md`). Each runtime reads only its own
+skills, so the convention has two homes; `test_writer_document.py` compares
+their section names and order, their keep-out categories and the title bound,
+and fails when these stop agreeing. It cannot compare the wording of a rule:
+a change to one home is read against the other by whoever makes it.
 
 The leaves preserve facts, recorded decisions, identifiers, conditions and
 uncertainty. Keep absent records distinct from explicit decisions: never infer

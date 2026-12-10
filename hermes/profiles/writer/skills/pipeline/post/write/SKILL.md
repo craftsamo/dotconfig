@@ -67,7 +67,7 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    `skill_view(name="x-post")` and apply its shared section and this
    operation's section only. If `skill_view` returns unchanged without the
    earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../writing/x/post/SKILL.md`, following
+   `${HERMES_SKILL_DIR}/../../../x/post/SKILL.md`, following
    `next_offset`. For `platform: instagram`, read only
    [Instagram](references/instagram.md). A thread consists of separate X
    posts; an Instagram caption accompanies media, and an X Article is neither

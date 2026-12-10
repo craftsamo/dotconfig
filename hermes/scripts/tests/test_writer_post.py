@@ -11,7 +11,7 @@ import hermes_yaml as yaml
 HERMES = Path(__file__).resolve().parents[2]
 WRITER_SKILLS = HERMES / "profiles/writer/skills"
 PIPELINE = WRITER_SKILLS / "pipeline"
-X_POST = WRITER_SKILLS / "writing/x/post/SKILL.md"
+X_POST = WRITER_SKILLS / "x/post/SKILL.md"
 SHARED_HEADING = "## X posts and threads"
 OPERATION_HEADINGS = {
     "write": "## Write (`write-post`)",
@@ -60,7 +60,7 @@ def test_post_leaf_loads_x_through_the_workflow_and_keeps_instagram_local(verb):
     text = (leaf_dir(verb) / "SKILL.md").read_text()
     flat = flat_text(text)
     assert "](references/x.md)" not in text
-    recovery = "${HERMES_SKILL_DIR}/../../../writing/x/post/SKILL.md"
+    recovery = "${HERMES_SKILL_DIR}/../../../x/post/SKILL.md"
     assert (
         "For `platform: x`, load the `x-post` workflow with `skill_view(name=\"x-post\")` "
         "and apply its shared section and this operation's section only. "
@@ -168,7 +168,7 @@ def test_x_workflow_is_listed_and_names_the_post_leaves():
         "post_validator", HERMES / "scripts/validate-profile-skills.py")
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
-    assert validator.WRITER_WORKFLOW_DIRS["x-post"] == "writing/x/post"
+    assert validator.WRITER_WORKFLOW_DIRS["x-post"] == "x/post"
     assert X_POST == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["x-post"] / "SKILL.md"
     text, _, _ = x_sections()
     data = yaml.safe_load(text.split("---", 2)[1])
@@ -183,7 +183,7 @@ def test_x_workflow_is_listed_and_names_the_post_leaves():
     intro = flat_text(text.split("# X post", 1)[1].split(SHARED_HEADING, 1)[0])
     assert 'Apply "X posts and threads" and the section for the current operation only.' in intro
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
-    assert "${HERMES_SKILL_DIR}/../../../pipeline/SKILL.md" in block
+    assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
     assert "A Client reading a form, reference or workflow for briefing" in block
 
 

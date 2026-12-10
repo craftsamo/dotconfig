@@ -72,7 +72,7 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    `skill_view(name="x-article")` and apply its shared section and this
    operation's section only. If `skill_view` returns unchanged without the
    earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../writing/x/article/SKILL.md`, following
+   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, following
    `next_offset`. Otherwise read only the selected destination:
    [note](references/note.md), [Zenn](references/zenn.md) or
    [blog](references/blog.md). For an unspecified/custom destination, retain
