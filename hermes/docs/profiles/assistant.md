@@ -77,7 +77,7 @@ workflow covers, in the technic `writer-commissioning`'s section.
 A domain cut by deliverable also has workflows, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
 (writing's `x-post`, `x-article`, `note-article`, `zenn-article`,
-`github-issue` and `github-pull-request`).
+`substack-article`, `github-issue` and `github-pull-request`).
 The kernel selects a
 workflow over the domain's entries in every mode of its job, the workflow
 accepts within itself, and the entries serve what no workflow covers; writing
