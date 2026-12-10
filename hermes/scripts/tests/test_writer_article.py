@@ -11,13 +11,19 @@ HERMES = Path(__file__).resolve().parents[2]
 WRITER_SKILLS = HERMES / "profiles/writer/skills"
 PIPELINE = WRITER_SKILLS / "pipeline"
 X_ARTICLE = WRITER_SKILLS / "x/article/SKILL.md"
+NOTE_ARTICLE = WRITER_SKILLS / "note/article/SKILL.md"
 SHARED_HEADING = "## X Articles"
+NOTE_SHARED_HEADING = "## note articles"
 OPERATION_HEADINGS = {
     "write": "## Write (`write-article`)",
     "edit": "## Edit (`edit-article`)",
     "analyze": "## Analyze (`analyze-article`)",
 }
 OFFICIAL_REFERENCE = "https://help.x.com/en/using-x/articles"
+NOTE_OFFICIAL_REFERENCES = (
+    "https://www.help-note.com/hc/ja/articles/360012426133",
+    "https://www.help-note.com/hc/ja/articles/4410617032217",
+)
 NATURAL_JAPANESE = "https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/"
 # Clauses that only some of the original X Article references stated, or stated with
 # another force: none of them may be lifted into the section every operation reads.
@@ -26,35 +32,41 @@ OPERATION_ONLY = (
     "promotional", "no-op", "eligib", "subscription", "figure", "marker", "unverified", "example",
     "retain", "qa evidence", "local adaptation", "locally authored", "standalone", "caveat",
 )
-# The platform-specific step each leaf writes in its own voice: what leads into the
-# workflow's loading sentence, and what follows it for the other destinations.
+# The platform-specific step each leaf writes in its own voice: the sentence that loads
+# either workflow, and what follows the recovery clause for the other destinations.
+LOAD_X_ARTICLE = 'load the `x-article` workflow with `skill_view(name="x-article")`'
+LOAD_NOTE_ARTICLE = 'load the `note-article` workflow with `skill_view(name="note-article")`'
 LEAF_STEPS = {
     "write": (
-        "2. For `platform: x-article`, load",
-        "Otherwise read only the selected destination: [note](references/note.md), "
-        "[Zenn](references/zenn.md) or [blog](references/blog.md). For an unspecified/custom "
+        f"2. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}.",
+        "For `platform: zenn` or `platform: blog`, read only the selected destination: "
+        "[Zenn](references/zenn.md) or "
+        "[blog](references/blog.md). For an unspecified/custom "
         "destination, retain its stated constraints and use a portable source draft for the rest; "
         "do not silently coerce it into a known platform or promise rendering.",
     ),
     "edit": (
-        "3. For `platform: x-article`, load",
-        "Otherwise read the matching destination guidance only: [note](references/note.md), "
-        "[Zenn](references/zenn.md) or [blog](references/blog.md). An unknown/custom destination "
+        f"3. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}.",
+        "For `platform: zenn` or `platform: blog`, read the matching destination guidance only: "
+        "[Zenn](references/zenn.md) or "
+        "[blog](references/blog.md). An unknown/custom destination "
         "retains the supplied constraints; do not guess its markup support or silently convert "
         "the article to a post.",
     ),
     "analyze": (
-        "For platform-specific assessment of `platform: x-article`, load",
-        "For platform-specific assessment of another platform, read only [note](references/note.md), "
-        "[Zenn](references/zenn.md) "
+        f"For platform-specific assessment of `platform: x-article`, {LOAD_X_ARTICLE}; for "
+        f"platform-specific assessment of `platform: note`, {LOAD_NOTE_ARTICLE}.",
+        "For platform-specific assessment of another platform, read only [Zenn](references/zenn.md) "
         "or [blog](references/blog.md). Unknown/custom destination behavior is not inferred from "
         "a familiar platform.",
     ),
 }
-LOADING_STEP = (
-    "the `x-article` workflow with `skill_view(name=\"x-article\")` and apply its shared section and "
-    "this operation's section only. If `skill_view` returns unchanged without the earlier body, "
-    "recover it with `read_file` on `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, "
+X_RECOVERY = "${HERMES_SKILL_DIR}/../../../x/article/SKILL.md"
+NOTE_RECOVERY = "${HERMES_SKILL_DIR}/../../../note/article/SKILL.md"
+RECOVERY_STEP = (
+    "Apply the workflow's shared section and this operation's section only. If `skill_view` "
+    "returns unchanged without the earlier body, recover the X Article workflow with `read_file` "
+    f"on `{X_RECOVERY}`, or the note workflow with `read_file` on `{NOTE_RECOVERY}`, "
     "following `next_offset`."
 )
 
@@ -64,15 +76,23 @@ def flat_text(text):
 
 
 def x_article_sections():
+    return workflow_sections(X_ARTICLE, SHARED_HEADING)
+
+
+def note_article_sections():
+    return workflow_sections(NOTE_ARTICLE, NOTE_SHARED_HEADING)
+
+
+def workflow_sections(path, shared_heading):
     """The workflow text, its shared section and one section per operation, split at the `## ` headings."""
-    text = X_ARTICLE.read_text()
-    headings = [SHARED_HEADING, *OPERATION_HEADINGS.values()]
+    text = path.read_text()
+    headings = [shared_heading, *OPERATION_HEADINGS.values()]
     starts = [text.index(f"\n{heading}\n") + 1 for heading in headings]
     assert starts == sorted(starts)
     ends = [*starts[1:], len(text)]
     parts = {heading: text[start:end] for heading, start, end in zip(headings, starts, ends)}
     assert [line for line in text.splitlines() if line.startswith("## ")] == headings
-    return text, parts[SHARED_HEADING], {verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()}
+    return text, parts[shared_heading], {verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()}
 
 
 @pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
@@ -90,7 +110,7 @@ def test_article_form_and_platform_references(verb):
     assert platform["options"] == ["x-article", "note", "zenn", "blog"]
     assert platform["other"] is True
     assert platform["references"] == "references/*.md"
-    assert platform["workflows"] == {"x-article": "x-article"}
+    assert platform["workflows"] == {"x-article": "x-article", "note": "note-article"}
     assert form["humanizer"]["options"] == ["yes", "no"]
     for option in platform["options"]:
         # An option a workflow serves has no local reference of its own.
@@ -101,16 +121,17 @@ def test_article_form_and_platform_references(verb):
 
 
 @pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-def test_article_leaf_loads_x_article_through_the_workflow_and_keeps_the_rest_local(verb):
+def test_article_leaf_loads_the_article_workflows_and_keeps_the_rest_local(verb):
     leaf_dir = PIPELINE / "article" / verb
     text = (leaf_dir / "SKILL.md").read_text()
     flat = flat_text(text)
-    lead, tail = LEAF_STEPS[verb]
-    assert f"{lead} {LOADING_STEP} {tail}" in flat
+    loading, tail = LEAF_STEPS[verb]
+    assert f"{loading} {RECOVERY_STEP} {tail}" in flat
     assert "](references/x-article.md)" not in text and "[X Article]" not in text
-    recovery = "${HERMES_SKILL_DIR}/../../../x/article/SKILL.md"
-    assert text.count(recovery) == 1
-    assert (leaf_dir / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == X_ARTICLE.resolve()
+    assert "](references/note.md)" not in text
+    for recovery, workflow in ((X_RECOVERY, X_ARTICLE), (NOTE_RECOVERY, NOTE_ARTICLE)):
+        assert text.count(recovery) == 1
+        assert (leaf_dir / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == workflow.resolve()
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
     assert "A Client reading a form, reference or workflow for briefing" in block
     assert "Read only the detail references or workflow selected below." in block
@@ -150,8 +171,8 @@ def test_production_record_contract_agrees_across_operations(verb):
 def test_platform_input_models_are_not_conflated():
     refs = PIPELINE / "article/write/references"
     zenn = (refs / "zenn.md").read_text()
-    note = " ".join((refs / "note.md").read_text().split())
-    assert not (refs / "x-article.md").exists()
+    assert not (refs / "x-article.md").exists() and not (refs / "note.md").exists()
+    note = flat_text(note_article_sections()[2]["write"])
     _, _, sections = x_article_sections()
     x = flat_text(sections["write"])
     assert "Input is Markdown source" in zenn
@@ -167,9 +188,8 @@ def test_writer_checks_note_format_through_the_tool_only():
     assert "note-access" in config["plugins"]["enabled"] and "note_access" in config["toolsets"]
     for platform, names in config["platform_toolsets"].items():
         assert ("note_access" in names) == (platform in ("cli", "a2a")), platform
-    for verb in ("write", "edit", "analyze"):
-        reference = " ".join((PIPELINE / "article" / verb / "references/note.md").read_text().split())
-        assert "`check`" in reference, verb
+    for verb, section in note_article_sections()[2].items():
+        assert "`check`" in flat_text(section), verb
     spec = importlib.util.spec_from_file_location("note_access_for_writer", HERMES / "plugins/social/note-access/__init__.py")
     plugin = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(plugin)
@@ -235,23 +255,24 @@ ARTICLE_CRAFT_CASES = [
     ("write", "approach/comparison", ("same axes for every option", "On the same 100-file workload")),
     ("write", "blog", ("audience and house notation", "preserve supplied usage")),
     ("write", "zenn", ("which expression supports which claim", "valid supplied Markdown")),
-    ("write", "note", ("epistemic strength", "source draft", "section pacing")),
     ("write", "production/assets", ("supplied file only", "caption", "alt text", "State: needs-assets")),
     ("edit", "blog", ("house notation", "proofread", "verified no-op", "Protected quotations")),
     ("edit", "zenn", ("code/claim relationship", "valid supplied Markdown", "no-op")),
-    ("edit", "note", ("epistemic strength", "story pacing", "byte-identical no-op")),
     ("edit", "production/assets", ("State: needs-assets", "caption", "alt text", "no-op")),
     ("analyze", "blog", ("house notation", "Reader impact", "no replacement article")),
     ("analyze", "zenn", ("code/claim relationship", "Reader impact", "without editing code")),
-    ("analyze", "note", ("epistemic strength", "section pacing", "no replacement article")),
     ("analyze", "production/assets", ("Source: not supplied", "alt text", "no replacement article")),
 ]
-# X Article's former references are the operation sections of the `x-article` workflow.
+# The former X Article and note references are the operation sections of their workflows.
 ARTICLE_WORKFLOW_CRAFT_CASES = [
-    ("write", ("compact standalone context", "promotional hook is not")),
-    ("edit", ("standalone section context", "title promise", "no-op")),
-    ("analyze", ("standalone context", "title promise", "no replacement article")),
+    ("x-article", "write", ("compact standalone context", "promotional hook is not")),
+    ("x-article", "edit", ("standalone section context", "title promise", "no-op")),
+    ("x-article", "analyze", ("standalone context", "title promise", "no replacement article")),
+    ("note-article", "write", ("epistemic strength", "source draft", "section pacing")),
+    ("note-article", "edit", ("epistemic strength", "story pacing", "byte-identical no-op")),
+    ("note-article", "analyze", ("epistemic strength", "section pacing", "no replacement article")),
 ]
+ARTICLE_WORKFLOW_SECTIONS = {"x-article": x_article_sections, "note-article": note_article_sections}
 
 
 def test_article_craft_cases_cover_every_reference_and_the_workflow():
@@ -264,10 +285,11 @@ def test_article_craft_cases_cover_every_reference_and_the_workflow():
         for verb in ("write", "edit", "analyze")
         for path in (PIPELINE / "article" / verb / "references").rglob("*.md")
     }
-    assert len(expected) == len(ARTICLE_CRAFT_CASES) == 16
+    assert len(expected) == len(ARTICLE_CRAFT_CASES) == 13
     assert actual == expected
-    assert not any(reference == "x-article" for _, reference, _ in ARTICLE_CRAFT_CASES)
-    assert [verb for verb, _ in ARTICLE_WORKFLOW_CRAFT_CASES] == list(OPERATION_HEADINGS)
+    assert not any(reference in ("x-article", "note") for _, reference, _ in ARTICLE_CRAFT_CASES)
+    for workflow in ARTICLE_WORKFLOW_SECTIONS:
+        assert [verb for name, verb, _ in ARTICLE_WORKFLOW_CRAFT_CASES if name == workflow] == list(OPERATION_HEADINGS)
     assert len(ARTICLE_CRAFT_CASES) + len(ARTICLE_WORKFLOW_CRAFT_CASES) == 19
 
 
@@ -277,9 +299,9 @@ def test_article_reference_has_local_evidence_oriented_craft(verb, reference, co
     assert_evidence_oriented_craft(path.read_text(), concepts)
 
 
-@pytest.mark.parametrize("verb,concepts", ARTICLE_WORKFLOW_CRAFT_CASES)
-def test_x_article_section_has_local_evidence_oriented_craft(verb, concepts):
-    _, _, sections = x_article_sections()
+@pytest.mark.parametrize("workflow,verb,concepts", ARTICLE_WORKFLOW_CRAFT_CASES)
+def test_article_workflow_section_has_local_evidence_oriented_craft(workflow, verb, concepts):
+    _, _, sections = ARTICLE_WORKFLOW_SECTIONS[workflow]()
     assert_evidence_oriented_craft(sections[verb], concepts)
 
 
@@ -298,11 +320,16 @@ def assert_evidence_oriented_craft(source, concepts):
         assert upstream_workflow not in text
 
 
-def test_x_article_workflow_is_listed_and_names_the_article_leaves():
+def load_validator():
     spec = importlib.util.spec_from_file_location(
         "article_validator", HERMES / "scripts/validate-profile-skills.py")
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
+    return validator
+
+
+def test_x_article_workflow_is_listed_and_names_the_article_leaves():
+    validator = load_validator()
     assert validator.WRITER_WORKFLOW_DIRS["x-article"] == "x/article"
     assert X_ARTICLE == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["x-article"] / "SKILL.md"
     text, _, _ = x_article_sections()
@@ -491,3 +518,184 @@ def test_x_article_analyze_section_keeps_analyze_wording_and_force():
     assert "do not promise raw Markdown import" not in flat and "Subscription" not in flat
     assert "Before:" not in section and "never drop" not in flat and "Do not drop" not in flat
     assert "marker" not in flat and "no-op" not in flat
+
+
+def test_note_article_workflow_is_listed_and_names_the_article_leaves():
+    validator = load_validator()
+    assert validator.WRITER_WORKFLOW_DIRS["note-article"] == "note/article"
+    assert NOTE_ARTICLE == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["note-article"] / "SKILL.md"
+    text, _, _ = note_article_sections()
+    data = yaml.safe_load(text.split("---", 2)[1])
+    assert data["name"] == "note-article"
+    assert data["description"].startswith("note article:")
+    assert "Not X Articles, Zenn or blog articles" in flat_text(data["description"])
+    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert data["metadata"]["hermes"]["category"] == "writing"
+    assert data["metadata"]["hermes"]["tags"] == ["writing", "note", "article"]
+    for verb in OPERATION_HEADINGS:
+        assert f"`{verb}-article`" in text
+    intro = flat_text(text.split("# note article", 1)[1].split(NOTE_SHARED_HEADING, 1)[0])
+    assert 'Apply "note articles" and the section for the current operation only.' in intro
+    assert "holds loading and recovery rules, not note article craft" in intro
+    block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
+    assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
+    assert "A Client reading a form, reference or workflow for briefing" in block
+    for url in NOTE_OFFICIAL_REFERENCES:
+        assert text.count(url) == 1
+
+
+# Clauses that only some note operations stated, or stated with another force; the
+# shared section holds only the official references.
+NOTE_OPERATION_ONLY = (
+    "2026-09-08", "note-block", "assets.st-note.com", "title", "no-op", "byte-identical", "reader impact",
+    "epistemic strength", "retain", "qa evidence", "local adaptation", "locally authored", "example",
+    "anecdote", "needs-assets", "editor", "`check`", "marker", "table",
+)
+
+
+def test_note_article_shared_section_holds_only_the_official_references():
+    _, shared, _ = note_article_sections()
+    flat = flat_text(shared)
+    allowed = [NOTE_SHARED_HEADING, "Official references:", *(f"- {url}" for url in NOTE_OFFICIAL_REFERENCES)]
+    assert flat == flat_text("\n".join(allowed))
+    for phrase in NOTE_OPERATION_ONLY:
+        assert phrase not in flat.lower(), phrase
+
+
+NOTE_OPERATION_ONLY_CLAUSES = (
+    ("the requester saves it, never Writer", {"write"}),
+    ("The title is not part of the body", {"write"}),
+    ("never a `#` title line", {"write"}),
+    ("a relative path is read from ~/Workspaces", {"write"}),
+    ("Embeds, files, sounds, a paid line", {"write"}),
+    ("needs-assets", {"write"}),
+    ("Run `check` on the delivered file", {"write"}),
+    ("a passed check is a format verdict, not a page-render one", {"write"}),
+    ("Do not add a personal anecdote", {"write"}),
+    ("note-block:", {"edit"}),
+    ("assets.st-note.com", {"edit"}),
+    ("A request for a warmer voice does not authorize a new anecdote", {"edit"}),
+    ("an existing table needs the requester's choice of a list or an image", {"edit"}),
+    ("byte-identical", {"edit"}),
+    ("no-op", {"edit"}),
+    ("In proofread scope", {"edit"}),
+    ("Run the `note` tool's `check` on the revised file", {"edit"}),
+    ("not a presumed note genre", {"analyze"}),
+    ("already note's stored form", {"analyze"}),
+    ("Do not infer sincerity", {"analyze"}),
+    ("Reader impact", {"analyze"}),
+    ("the tool's `check` action is the evidence", {"analyze"}),
+    ("A passed format check is not evidence of how the published page reads.", {"analyze"}),
+    ("In description mode", {"analyze"}),
+    ("checked 2026-09-08", {"edit", "analyze"}),
+    ("epistemic strength", {"write", "edit", "analyze"}),
+)
+
+
+@pytest.mark.parametrize("clause,verbs", NOTE_OPERATION_ONLY_CLAUSES)
+def test_note_article_operation_clauses_stay_in_their_own_sections(clause, verbs):
+    _, shared, sections = note_article_sections()
+    assert clause not in flat_text(shared)
+    assert {verb for verb, section in sections.items() if clause in flat_text(section)} == verbs
+
+
+def test_note_article_operation_sections_keep_the_example_structure():
+    _, _, sections = note_article_sections()
+    subsections = {
+        "write": "### Give the Story Appropriate Space",
+        "edit": "### Preserve the Voice While Clarifying",
+        "analyze": "### Read Voice and Pacing as Evidence",
+    }
+    pointers = {
+        "write": 'Sources: the official references in "note articles".',
+        "edit": 'Documentary sources (checked 2026-09-08): the official references in "note articles".',
+        "analyze": 'Documentary sources (checked 2026-09-08): the official references in "note articles".',
+    }
+    local_notes = {
+        "write": "note pacing and the example are locally authored.",
+        "edit": "note-specific handling and the example are local.",
+        "analyze": "note assessment and the example are locally authored.",
+    }
+    second_sources = {"write": "revision-guide", "edit": "revision-guide", "analyze": "writing-constitution"}
+    for verb, section in sections.items():
+        flat = flat_text(section)
+        assert [line for line in section.splitlines() if line.startswith("### ")] == [subsections[verb]], verb
+        assert flat.count("Locally authored example") == 1 and "Retain:" in flat and "QA evidence:" in flat
+        assert "Reason:" in flat or "Finding:" in flat
+        assert pointers[verb] in flat and local_notes[verb] in flat
+        assert f"]({NATURAL_JAPANESE}genre-notes.md)" in section, verb
+        assert f"]({NATURAL_JAPANESE}{second_sources[verb]}.md)" in section, verb
+        assert "Official reference" not in section
+        assert not any(url in section for url in NOTE_OFFICIAL_REFERENCES)
+
+
+def test_note_article_write_section_keeps_write_wording_and_force():
+    _, _, sections = note_article_sections()
+    section = sections["write"]
+    flat = flat_text(section)
+    assert "A note draft is saved from Markdown in the `note` tool's dialect, so the source draft is " \
+           "written in it; the requester saves it, never Writer." in flat
+    assert "its `check` action (`path` = the draft file, or `body`) says whether a save would accept " \
+           "the format, without contacting note or the user's account." in flat
+    assert "The title is not part of the body: name it separately (the requester passes it as `title`)." in flat
+    assert "The body starts at its first `##` heading or paragraph, never a `#` title line." in flat
+    assert "| Headings | `##` and `###` only; a deeper level becomes `###` or bold text |" in flat
+    assert "| Tables | No note form, and a table row is refused: a list, or a separate image-of-table " \
+           "asset job |" in flat
+    assert "| Embeds, files, sounds, a paid line | The user adds them in the browser after the save: " \
+           "record them as editor operations |" in flat
+    assert section.count("\n| ") == 8
+    assert "Write image paths in full: a relative path is read from ~/Workspaces, not from the draft's " \
+           "folder." in flat
+    assert "markers keep the draft needs-assets and are refused by a save; `check` lists them under " \
+           "`markers`. Never drop one to make the check pass." in flat
+    assert "Do not add a personal anecdote, emotional confession or subscription appeal by default." in flat
+    assert "Without the `note` tool in this run, say the format check was not run." in flat
+    assert "a passed check is a format verdict, not a page-render one." in flat
+    assert "Before:" not in section and "no-op" not in flat and "note-block" not in flat
+
+
+def test_note_article_edit_section_keeps_edit_wording_and_force():
+    _, _, sections = note_article_sections()
+    section = sections["edit"]
+    flat = flat_text(section)
+    assert "A draft read from note marks embeds, files and sounds as `[label](note-block:…)` lines: keep " \
+           "each where it is, since removing the line removes the block." in flat
+    assert "Keep its image lines with `https://assets.st-note.com/…` addresses as they are too: an update " \
+           "keeps such an image only where the draft already has it." in flat
+    assert "Preserve existing editor intent when revising a source draft: link targets, quote/code " \
+           "boundaries, headings, captions and alt text are distinct content, not decorative punctuation " \
+           "to strip indiscriminately." in flat
+    assert "tables, HTML comments and unresolved insertion markers are refused by a save. Do not introduce " \
+           "any of them." in flat
+    assert "an existing table needs the requester's choice of a list or an image, not a silent " \
+           "conversion." in flat
+    assert "A request for a warmer voice does not authorize a new anecdote or personal emotion. Keep " \
+           "actual experiences and the original level of certainty." in flat
+    assert "with no qualifying errors, deliver a verified byte-identical no-op, including line breaks." in flat
+    assert "a no-op is checked too but never changed to pass." in flat
+    assert "The output remains a source draft, not a saved or live note edit." in flat
+    assert "the requester saves it" not in flat and "needs-assets" not in flat and "Reader impact" not in flat
+
+
+def test_note_article_analyze_section_keeps_analyze_wording_and_force():
+    _, _, sections = note_article_sections()
+    section = sections["analyze"]
+    flat = flat_text(section)
+    assert "Analyze the article's actual account and voice, not a presumed note genre." in flat
+    assert "Quote the passages that support an observation about intimacy, restraint or progression." in flat
+    assert "Do not infer sincerity, biographical truth or the audience's reaction from prose alone." in flat
+    assert "an article the requester read from note with its `note` tool is already note's stored form, " \
+           "a source file is not." in flat
+    assert "When the question covers format, the tool's `check` action is the evidence: errors a save " \
+           "would refuse (tables, HTML comments, `#`/`####` headings, nested lists)" in flat
+    assert "Embeds, sounds and a paid line are added in the browser and are not judged from the source." in flat
+    assert "Finding: the heading raises the body's epistemic strength from a tentative single-day " \
+           "observation to a general causal assertion." in flat
+    assert "Reader impact: someone skimming headings could take an uncertain experience as advice backed " \
+           "by proof." in flat
+    assert "A passed format check is not evidence of how the published page reads." in flat
+    assert "Keep article and notes unchanged, deliver no replacement article, and state which " \
+           "page/editor evidence is unavailable instead of inferring rendered pacing." in flat
+    assert "Before:" not in section and "no-op" not in flat and "note-block" not in flat
+    assert "Run `check`" not in flat and "the requester saves it" not in flat
