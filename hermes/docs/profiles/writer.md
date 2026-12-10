@@ -54,25 +54,39 @@ form, Procedure, QA and Report.
 - **Callers never read it.** The Assistant reads only Writer's `pipeline/`
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
-  deliverable (both have `x-post` and `x-article`). The two line up one to one: the Assistant
-  commissions the leaf form and the platform or format, and Writer selects its
-  own workflow.
+  deliverable (both have `x-post`, `x-article` and `github-issue`). The two
+  line up one to one: the Assistant commissions the leaf form and the platform
+  or format, and Writer selects its own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
   (`workflows: {x: x-post}` on the post leaves' `platform` field,
-  `workflows: {x-article: x-article}` on the article leaves'); that option has
-  no local `references/<option>.md`. The leaf's step loads the workflow with
-  `skill_view` where it would read that option's reference: an article
-  analysis reads `x-article` only when it assesses platform fit.
+  `workflows: {x-article: x-article}` on the article leaves',
+  `workflows: {issue: github-issue}` on the document leaves' `format` field);
+  that option has no local `references/<option>.md`. The leaf's step loads the
+  workflow with `skill_view` where it would read that option's reference: an
+  article analysis reads `x-article` only when it assesses platform fit, and a
+  document analysis reads `github-issue` only for a format-specific judgment.
+- **Technics:** a workflow may name a technic at
+  `profiles/writer/skills/technic/<name>/SKILL.md`: how to do one step well,
+  for every workflow that has the step. `github-markdown` holds the forms
+  GitHub renders and how to use, keep and read them, for a workflow whose text
+  is bound for GitHub.
+  A technic holds no deliverable's rules, and only what its workflows would
+  state alike; Writer loads it with the workflow that names it and never
+  selects it on its own.
 - **Validation:** the validator lists every Writer workflow in
   `WRITER_WORKFLOW_DIRS` (`scripts/validate-profile-skills.py`) and checks its
   path and name, the read contract, that a leaf maps to the workflow and that
   the workflow names that leaf. A path may not start on a shelf (`pipeline`,
   `technic`, `learned`), and the Git checks cover every listed destination.
+  Every technic must be named by a workflow, with its file for recovery, and a
+  workflow may load only Writer skills that exist (a plugin skill, named
+  `<plugin>:<skill>`, is not checked).
 
-| Workflow    | Deliverable         | Leaf option                            |
-| ----------- | ------------------- | -------------------------------------- |
-| `x-post`    | X posts and threads | the post leaves' `x` option            |
-| `x-article` | X Articles          | the article leaves' `x-article` option |
+| Workflow       | Deliverable                    | Leaf option                            |
+| -------------- | ------------------------------ | -------------------------------------- |
+| `x-post`       | X posts and threads            | the post leaves' `x` option            |
+| `x-article`    | X Articles                     | the article leaves' `x-article` option |
+| `github-issue` | GitHub issue titles and bodies | the document leaves' `issue` option    |
 
 ## Writer post family
 
@@ -128,9 +142,11 @@ requested factual checks are never waived by proofreading scope.
 ## Writer document family
 
 Document leaves live under `profiles/writer/skills/pipeline/document/<write|edit|analyze>/`,
-including briefs named documentation or business-document. Formats are local
-form options, not new profiles. Factual release notes are documents;
-promotional announcements remain copy.
+including briefs named documentation or business-document. Formats are form
+options, not new profiles: each has a local reference, except `issue`, which
+is the `github-issue` workflow (an issue for another tracker is a custom
+format). Factual release notes are documents; promotional announcements remain
+copy.
 
 The leaves preserve facts, recorded decisions, identifiers, conditions and
 uncertainty. Keep absent records distinct from explicit decisions: never infer

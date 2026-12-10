@@ -7,14 +7,15 @@ Assistant's technic shelf (`profiles/assistant/skills/technic/`)
 ## Decision
 
 The Assistant's skills are of four kinds; a specialist's are leaves, and
-Writer's also workflows. Each kind has one home and one naming rule:
+Writer's also workflows and technics. Each kind has one home and one naming
+rule:
 
 | Kind     | Holds                                                                                                                                                            | Lives at                                                                                                      | Named                                                 |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Kernel   | the lifecycle every request shares: Chat whole, and what every domain shares in Plan, Execute and QA                                                             | the Assistant's `pipeline/`                                                                                   | `assistant-pipeline`                                  |
 | Entry    | one domain in one mode                                                                                                                                           | the Assistant's `<domain>/<mode>/`                                                                            | `<mode>-<domain>` (`plan-`, `execute-`, `qa-`)        |
 | Workflow | one deliverable from planning to handoff: its steps, who does each, and which technic each step uses; Writer's holds one deliverable's rules for every operation | the Assistant's `<domain>/<destination>/<format>/`; Writer's `<destination>/<format>/` beside its `pipeline/` | `<destination>-<format>`                              |
-| Technic  | how to do one step well, for every workflow or entry that has the step                                                                                           | the Assistant's `technic/<name>/`, or its private shelf                                                       | what it does (`writer-commissioning`, `x-draft-post`) |
+| Technic  | how to do one step well, for every workflow or entry that has the step                                                                                           | the Assistant's `technic/<name>/`, or its private shelf; Writer's `technic/<name>/`                           | what it does (`writer-commissioning`, `x-draft-post`) |
 | Leaf     | one form of a specialist's work                                                                                                                                  | the specialist's `pipeline/<subject>/<verb>/`                                                                 | `<verb>-<subject>`                                    |
 
 - In the Assistant, a domain cut by deliverable has workflows: its kernel
@@ -37,6 +38,10 @@ Writer's also workflows. Each kind has one home and one naming rule:
   it, which callers never read; a Writer leaf loads its workflow where it
   would read that option's reference
   ([Writer workflows](../profiles/writer.md#writer-workflows)).
+- A Writer workflow names a technic for what its destination's formats share:
+  how GitHub renders a reference is one fact for an issue and for a pull
+  request. Writer loads the technic with the workflow that names it and never
+  selects it on its own.
 
 ## Why
 
@@ -65,6 +70,9 @@ Writer's also workflows. Each kind has one home and one naming rule:
   lists each under its destination. The Assistant keeps the domain level,
   where the domain decides the commissioning rules and what serves a
   deliverable no workflow covers.
+- A destination's formats share facts about the destination itself. Stated in
+  each Writer workflow they drift apart; as a technic they have one text,
+  which holds only what those workflows would state alike.
 
 ## Do not
 
@@ -76,3 +84,5 @@ Writer's also workflows. Each kind has one home and one naming rule:
   technic's section.
 - Copy a technic's or the kernel's text into a workflow.
 - Copy a leaf's form, Procedure, QA or Report into a Writer workflow.
+- Put one deliverable's rule into a Writer technic, or a rule its workflows
+  state with different force.

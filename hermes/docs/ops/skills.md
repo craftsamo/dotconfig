@@ -35,6 +35,9 @@ the `learned/` Hermes writes); every other skill lives under its profile's
   references are modes only when tools, spend class and QA stay the same;
   styles, presets and formats remain references. Creator has no technics: new
   creative capability is a hands leaf ([`../broker.md`](../broker.md)).
+  Writer's technics are not directly selectable: a Writer workflow names one,
+  and Writer loads it only with that workflow
+  ([`../profiles/writer.md`](../profiles/writer.md) "Writer workflows").
 - **Writer's workflows** sit at `profiles/writer/skills/<destination>/<format>/`,
   named `<destination>-<format>`: each destination is a directory of Writer's
   skills root, beside `pipeline/` and not inside it. Callers read only
