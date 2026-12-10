@@ -21,7 +21,7 @@ metadata:
         options: [x-article, note, zenn, blog]
         other: true
         references: references/*.md
-        workflows: {x-article: x-article, note: note-article}
+        workflows: {x-article: x-article, note: note-article, zenn: zenn-article}
         label: "Destination; unspecified means a portable source draft, not verified platform fit"
       approach:
         required: false
@@ -70,14 +70,16 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    experience or results. A factual gap is not filled by fluent prose.
 2. For `platform: x-article`, load the `x-article` workflow with
    `skill_view(name="x-article")`; for `platform: note`, load the
-   `note-article` workflow with `skill_view(name="note-article")`. Apply the
-   workflow's shared section and this operation's section only. If
-   `skill_view` returns unchanged without the earlier body, recover the X
-   Article workflow with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, or the note workflow
-   with `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`,
-   following `next_offset`. For `platform: zenn` or `platform: blog`, read
-   only the selected destination: [Zenn](references/zenn.md) or
+   `note-article` workflow with `skill_view(name="note-article")`; for
+   `platform: zenn`, load the `zenn-article` workflow with
+   `skill_view(name="zenn-article")`. Apply the workflow's shared section and
+   this operation's section only. If `skill_view` returns unchanged without
+   the earlier body, recover the X Article workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, the note workflow with
+   `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`, or the
+   Zenn workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../zenn/article/SKILL.md`, following
+   `next_offset`. For `platform: blog`, read only
    [blog](references/blog.md). For an
    unspecified/custom destination, retain its stated constraints and use a
    portable source draft for the rest; do not silently coerce it into a known

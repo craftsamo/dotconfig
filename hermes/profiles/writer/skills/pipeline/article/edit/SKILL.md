@@ -22,7 +22,7 @@ metadata:
         options: [x-article,note,zenn,blog]
         other: true
         references: references/*.md
-        workflows: {x-article: x-article, note: note-article}
+        workflows: {x-article: x-article, note: note-article, zenn: zenn-article}
         label: "Keep the original destination unless a change is requested"
       approved_outline: {required: false, type: text, label: "Approved outline/version; a path alone is not approval"}
       production_notes: {required: false, type: text, label: "Existing asset/editor notes or their path; required when unresolved markers need interpretation"}
@@ -96,14 +96,16 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    never report a complete machine check.
 3. For `platform: x-article`, load the `x-article` workflow with
    `skill_view(name="x-article")`; for `platform: note`, load the
-   `note-article` workflow with `skill_view(name="note-article")`. Apply the
-   workflow's shared section and this operation's section only. If
-   `skill_view` returns unchanged without the earlier body, recover the X
-   Article workflow with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, or the note workflow
-   with `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`,
-   following `next_offset`. For `platform: zenn` or `platform: blog`, read
-   the matching destination guidance only: [Zenn](references/zenn.md) or
+   `note-article` workflow with `skill_view(name="note-article")`; for
+   `platform: zenn`, load the `zenn-article` workflow with
+   `skill_view(name="zenn-article")`. Apply the workflow's shared section and
+   this operation's section only. If `skill_view` returns unchanged without
+   the earlier body, recover the X Article workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, the note workflow with
+   `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`, or the
+   Zenn workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../zenn/article/SKILL.md`, following
+   `next_offset`. For `platform: blog`, read only
    [blog](references/blog.md).
    An unknown/custom destination retains the supplied constraints; do not
    guess its markup support or silently convert the article to a post.

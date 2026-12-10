@@ -35,6 +35,7 @@ WORKFLOWS = {
     "x-post": "x/post/SKILL.md",
     "x-article": "x/article/SKILL.md",
     "note-article": "note/article/SKILL.md",
+    "zenn-article": "zenn/article/SKILL.md",
     "github-issue": "github/issue/SKILL.md",
     "github-pull-request": "github/pull-request/SKILL.md",
 }
@@ -42,12 +43,12 @@ WORKFLOWS = {
 WORKFLOW_DESTINATIONS = sorted({path.split("/")[0] for path in WORKFLOWS.values()})
 # The production subject whose leaves map an option to each workflow, and how its description opens.
 WORKFLOW_SUBJECTS = {
-    "x-post": "post", "x-article": "article", "note-article": "article", "github-issue": "document",
-    "github-pull-request": "document",
+    "x-post": "post", "x-article": "article", "note-article": "article", "zenn-article": "article",
+    "github-issue": "document", "github-pull-request": "document",
 }
 WORKFLOW_DESCRIPTIONS = {
     "x-post": "X post or thread:", "x-article": "X Article:", "note-article": "note article:",
-    "github-issue": "GitHub issue:", "github-pull-request": "GitHub pull request:",
+    "zenn-article": "Zenn article:", "github-issue": "GitHub issue:", "github-pull-request": "GitHub pull request:",
 }
 # Writer's technics sit on the `technic` shelf of the same skills dir. Each is named by the workflows
 # listed here, every one of which renders the path that recovers it, and ends on a clause the
@@ -273,7 +274,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
 
         if case == "discovery":
             files = list(su.iter_skill_index_files(hermes / "skills", "SKILL.md"))
-            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 26
+            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 27
             assert {p.relative_to(skills).as_posix() for p in files} == (
                 {f"{KERNEL_DIR}/{relative}" for relative in PATHS.values()}
                 | set(WORKFLOWS.values()) | set(TECHNICS.values()))
@@ -349,6 +350,9 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                     assert writers.is_file() and loaded["skill_dir"] != str(writers.parent)
                     assert loaded["content"] != writers.read_text(encoding="utf-8").replace(
                         "${HERMES_SKILL_DIR}", str(writers.parent))
+            for name in sorted(set(WORKFLOWS) - set(ASSISTANT_WORKFLOWS)):
+                result = view(name)
+                assert result.get("success") is False and "content" not in result, (name, result)
             missing = tree / "references/acceptance/script.md"
             missing.unlink()
             result = view(ROOT, "references/acceptance/script.md")
