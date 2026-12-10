@@ -127,5 +127,6 @@ decision input, never a body to file.
 
 - Repository and GitHub actions stay engineering's, on their own cards:
   Writer never writes to either.
-- This workflow covers an issue body only. Other documents follow the section
+- This workflow covers an issue body only. A pull request's title and body are
+  the `github-pull-request` workflow's; other documents follow the section
   "When no workflow covers the deliverable" of `writer-commissioning`.

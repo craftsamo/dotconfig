@@ -88,7 +88,8 @@ class GithubIssueWorkflowTest(unittest.TestCase):
 
     def test_engineering_plan_sends_issue_bodies_to_the_workflow(self):
         plan = text(entry("plan-engineering") / "SKILL.md")
-        self.assertIn("writing goes to its workflow (an issue body is the `github-issue` workflow), or to "
+        self.assertIn("writing goes to its workflow (an issue body is the `github-issue` workflow, and a pull "
+                      "request text the user asks for is the `github-pull-request` workflow), or to "
                       "`writer-commissioning` where no workflow covers it;", plan)
         self.assertNotIn("writing (an issue body is the `github-issue` workflow), creative work", plan)
 

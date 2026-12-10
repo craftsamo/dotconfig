@@ -43,7 +43,7 @@ ENTRIES = {
     "plan-research", "execute-research",
 }
 # The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
-WORKFLOWS = {"x-post", "x-article", "github-issue"}
+WORKFLOWS = {"x-post", "x-article", "github-issue", "github-pull-request"}
 EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
 

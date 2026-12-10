@@ -120,6 +120,7 @@ ASSISTANT_ENTRY_DIRS: dict[str, str] = {
 # place a workflow's location is written.
 ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "github-issue": "writing/github/issue",
+    "github-pull-request": "writing/github/pull-request",
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
 }

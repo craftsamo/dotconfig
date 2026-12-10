@@ -62,6 +62,7 @@ INDEXED = len(PATHS) + len(WORKFLOWS) + len(TECHNICS)
 # names with Writer's: it attaches Writer's pipeline alone, so these are what its names mean.
 ASSISTANT_WORKFLOWS = {
     "github-issue": "writing/github/issue/SKILL.md",
+    "github-pull-request": "writing/github/pull-request/SKILL.md",
     "x-article": "writing/x/article/SKILL.md",
     "x-post": "writing/x/post/SKILL.md",
 }

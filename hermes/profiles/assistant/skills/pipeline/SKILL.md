@@ -313,7 +313,9 @@ these boundaries:
   red run you only read and explain stays in Chat. So does opening a pull
   request for a branch that is already pushed and that the user names; a
   branch a build run made gets its PR in Execute, from what the run
-  reported.
+  reported. A title and body the user asks to have written, reworked or
+  reviewed is writing: it goes to its workflow first, and opening or editing
+  the pull request stays a separate step on its own card.
 - **A job's record on GitHub.** Tracking a job's work on issues and a board
   belongs to the engineering pipeline. A single draft or issue the user asks
   for stays in Chat. A bug report to someone else's repository is one issue

@@ -41,6 +41,7 @@ ENTRY_DIRS = {
 # workflow's location (the validator keeps the same table; a test holds them equal).
 WORKFLOW_DIRS = {
     "github-issue": "writing/github/issue",
+    "github-pull-request": "writing/github/pull-request",
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
 }
