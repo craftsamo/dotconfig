@@ -60,11 +60,13 @@ TECHNIC_MARKERS = {"github-markdown": "never assume either way"}
 SHELVES = (*WORKFLOW_DESTINATIONS, TECHNIC_SHELF)
 SHELF_SKILLS = {**WORKFLOWS, **TECHNICS}
 INDEXED = len(PATHS) + len(WORKFLOWS) + len(TECHNICS)
-# The Assistant's own workflows beside its kernel, which share the `x-post` and `x-article`
-# names with Writer's: it attaches Writer's pipeline alone, so these are what its names mean.
+# The Assistant's own workflows beside its kernel, which share the `x-post`, `x-article` and
+# `note-article` names with Writer's: it attaches Writer's pipeline alone, so these are what
+# its names mean.
 ASSISTANT_WORKFLOWS = {
     "github-issue": "writing/github/issue/SKILL.md",
     "github-pull-request": "writing/github/pull-request/SKILL.md",
+    "note-article": "writing/note/article/SKILL.md",
     "x-article": "writing/x/article/SKILL.md",
     "x-post": "writing/x/post/SKILL.md",
 }
@@ -334,8 +336,8 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 relative = f"references/acceptance/{branch}.md"
                 body(view(ROOT, relative), tree / relative)
             body(view(ROOT), tree / "SKILL.md")
-            # `x-post` and `x-article` mean the caller's own workflows, never Writer's, whose files
-            # sit in the same install but outside the attached pipeline.
+            # `x-post`, `x-article` and `note-article` mean the caller's own workflows, never Writer's,
+            # whose files sit in the same install but outside the attached pipeline.
             for name, relative in ASSISTANT_WORKFLOWS.items():
                 own = local / relative
                 loaded = view(name)

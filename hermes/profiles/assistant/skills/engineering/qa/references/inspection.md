@@ -21,9 +21,9 @@ safe development/test behavior, never duplicate sends/payments in production.
 
 Accepted Writer text and Creator media keep their own acceptance evidence.
 Engineering checks their integration, not authorship. Refer to the workflow
-that owns the text where one does (`x-post`, `x-article`, `github-issue`,
-`github-pull-request`), else the "When no workflow covers the deliverable"
-section of
+that owns the text where one does (`x-post`, `x-article`, `note-article`,
+`github-issue`, `github-pull-request`), else the "When no workflow covers the
+deliverable" section of
 `writer-commissioning` (`skill_view(name="writer-commissioning")`), or to
 [creative](../../../creative/execute/SKILL.md) when their content, rather
 than its integration, actually needs a new acceptance decision.

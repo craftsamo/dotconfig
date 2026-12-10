@@ -43,7 +43,9 @@ ENTRIES = {
     "plan-research", "execute-research",
 }
 # The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
-WORKFLOWS = {"x-post", "x-article", "github-issue", "github-pull-request"}
+WORKFLOWS = {"x-post", "x-article", "note-article", "github-issue", "github-pull-request"}
+# The workflows that also load the article technic.
+ARTICLE_WORKFLOWS = {"x-article", "note-article"}
 EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
 
@@ -362,7 +364,7 @@ def _child(case, sandbox, candidate_skills, source):
                     loaded = view(workflow)
                     body_matches(loaded, skills / entry_dir(workflow) / "SKILL.md", rendered=True)
                     assert 'skill_view(name="writer-commissioning")' in loaded["content"]
-                    if workflow == "x-article":
+                    if workflow in ARTICLE_WORKFLOWS:
                         assert 'skill_view(name="article-commissioning")' in loaded["content"]
                 commissioning_body = view("writer-commissioning")
                 body_matches(commissioning_body, skills / "technic/writer-commissioning/SKILL.md", rendered=True)

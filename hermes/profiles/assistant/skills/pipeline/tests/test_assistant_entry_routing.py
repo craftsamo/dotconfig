@@ -38,7 +38,7 @@ SKILLS_WITH_KIND = (*((name, "entry") for name in ENTRIES), *((name, "workflow")
 COMMISSIONING_CALL = 'skill_view(name="writer-commissioning")'
 ARTICLE_COMMISSIONING_CALL = 'skill_view(name="article-commissioning")'
 # The workflows that load the article technic beside the writing one.
-ARTICLE_WORKFLOWS = ("x-article",)
+ARTICLE_WORKFLOWS = ("x-article", "note-article")
 
 
 def skill_dir(name):
