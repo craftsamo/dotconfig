@@ -54,10 +54,10 @@ form, Procedure, QA and Report.
 - **Callers never read it.** The Assistant reads only Writer's `pipeline/`
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
-  deliverable (both have `x-post`, `x-article`, `github-issue` and
-  `github-pull-request`). The two line up one to one: the Assistant
-  commissions the leaf form and the platform or format, and Writer selects its
-  own workflow.
+  deliverable (both have `x-post`, `x-article`, `note-article`,
+  `github-issue` and `github-pull-request`). The two line up one to one: the
+  Assistant commissions the leaf form and the platform or format, and Writer
+  selects its own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
   (`workflows: {x: x-post}` on the post leaves' `platform` field,
   `workflows: {x-article: x-article, note: note-article}` on the article
@@ -134,10 +134,11 @@ claims and marker bindings. The requester's independent QA uses the served leaf
 contract, not legacy lint or the four-pass receipt.
 
 Article is the Writer Client-guide pilot: the Assistant's
-`article-commissioning` technic, which its article workflows (`x-article`)
-load, and otherwise the section "When no workflow covers the deliverable" of
-its `writer-commissioning` technic, hold outcome questions, optional reference
-comparison and acceptance, not a second form catalog; Writer owns craft.
+`article-commissioning` technic, which its article workflows (`x-article`,
+`note-article`) load, and otherwise the section "When no workflow covers the
+deliverable" of its `writer-commissioning` technic, hold outcome questions,
+optional reference comparison and acceptance, not a second form catalog;
+Writer owns craft.
 
 `edit-article` distinguishes `proofread` (minimal correction) from `wording`
 (polishing, still the default), `structure` and `rewrite`. Findings-only
