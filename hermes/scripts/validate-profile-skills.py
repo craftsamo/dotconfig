@@ -69,7 +69,11 @@ WRITER_VERBS = ("write", "edit", "analyze")
 # each name to its location under that root: the one place a Writer workflow's
 # location is written. A leaf serves an option through it with `workflows` in its
 # form field.
-WRITER_WORKFLOW_DIRS: dict[str, str] = {"x-post": "x/post", "x-article": "x/article"}
+WRITER_WORKFLOW_DIRS: dict[str, str] = {
+    "x-post": "x/post",
+    "x-article": "x/article",
+    "github-issue": "github/issue",
+}
 # A Writer workflow's path has two parts: its destination and format.
 WRITER_WORKFLOW_PATH_PARTS = 2
 # Shelves of Writer's skills root that are not destinations: no workflow path

@@ -21,6 +21,7 @@ metadata:
         options: [readme, guide, reference, report, minutes, proposal, slides, release-notes, issue]
         other: true
         references: references/*.md
+        workflows: {issue: github-issue}
         label: "Document format; infer an explicit type in the brief before asking"
       scope: {required: false, label: "Covered tasks, versions, periods or issues, and exclusions"}
       sources: {required: false, type: text, label: "Material paths, readable URLs or excerpts; required for records, commands, results and factual claims"}
@@ -65,8 +66,14 @@ or inherit Writer's role. Read only the detail references selected below.
 2. Read only the selected format: [README](references/readme.md),
    [guide](references/guide.md), [reference](references/reference.md),
    [report](references/report.md), [minutes](references/minutes.md),
-   [proposal](references/proposal.md), [slides](references/slides.md),
-   [release notes](references/release-notes.md) or [issue](references/issue.md).
+   [proposal](references/proposal.md), [slides](references/slides.md) or
+   [release notes](references/release-notes.md). For `format: issue`, load
+   the `github-issue` workflow with `skill_view(name="github-issue")` and
+   apply its shared section and this operation's section only. If
+   `skill_view` returns unchanged without the earlier body, recover it with
+   `read_file` on `${HERMES_SKILL_DIR}/../../../github/issue/SKILL.md`,
+   following `next_offset`. An issue for a tracker other than GitHub is a
+   custom format.
    For a custom format use its supplied constraints; do not coerce it into a
    listed type or create a new reference file. Parts of a mixed document use
    only their relevant guidance, not every format's required fields.

@@ -173,8 +173,9 @@ Technical and business documents use [write-document](document/write/SKILL.md),
 [edit-document](document/edit/SKILL.md) or [analyze-document](document/analyze/SKILL.md).
 Existing briefs saying documentation or business-document select this family.
 Factual release notes belong here, not promotional copy; a slide outline is
-document text, not a rendered deck. The format selects only the leaf's local
-guidance. Do not add the legacy business/inspection workflow to these leaves.
+document text, not a rendered deck. The format selects the leaf's local
+guidance, or the workflow the leaf names for that format. Do not add the legacy
+business/inspection workflow to these leaves.
 Preserve source status: missing from a record does not mean explicitly undecided.
 An analysis is a report, not a new document that must satisfy the target's
 template. Runtime checks and repository integration stay with their owners.
