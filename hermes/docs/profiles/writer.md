@@ -60,14 +60,14 @@ form, Procedure, QA and Report.
   selects its own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
   (`workflows: {x: x-post}` on the post leaves' `platform` field,
-  `workflows: {x-article: x-article, note: note-article, zenn: zenn-article}`
-  on the article leaves',
+  `workflows: {x-article: x-article, note: note-article, zenn: zenn-article,
+substack: substack-article}` on the article leaves',
   `workflows: {issue: github-issue, pull-request: github-pull-request}` on the
   document leaves' `format` field); that option has no local
   `references/<option>.md`. The leaf's step loads the workflow with
   `skill_view` where it would read that option's reference: an article
-  analysis reads `x-article`, `note-article` or `zenn-article` only when it
-  assesses platform fit, and a
+  analysis reads `x-article`, `note-article`, `zenn-article` or
+  `substack-article` only when it assesses platform fit, and a
   document analysis reads a GitHub workflow only for a format-specific
   judgment.
 - **Technics:** a workflow may name a technic at
@@ -93,6 +93,7 @@ form, Procedure, QA and Report.
 | `x-article`           | X Articles                            | the article leaves' `x-article` option     |
 | `note-article`        | note articles                         | the article leaves' `note` option          |
 | `zenn-article`        | Zenn articles                         | the article leaves' `zenn` option          |
+| `substack-article`    | Substack posts                        | the article leaves' `substack` option      |
 | `github-issue`        | GitHub issue titles and bodies        | the document leaves' `issue` option        |
 | `github-pull-request` | GitHub pull request titles and bodies | the document leaves' `pull-request` option |
 
@@ -114,14 +115,18 @@ the user publishes. Analyze never publishes or silently rewrites its target.
 
 Article leaves live under `profiles/writer/skills/pipeline/article/<write|edit|analyze>/`.
 X Article's rules live in the `x-article` workflow, note's in the
-`note-article` workflow and Zenn's in the `zenn-article` workflow; blog stays
-an article leaf reference.
+`note-article` workflow, Zenn's in the `zenn-article` workflow and
+Substack's in the `substack-article` workflow; blog stays an article leaf
+reference.
 Together they distinguish source drafts from
 destination rendering (Zenn Markdown, X Article rich text, unspecified blog
 engines). A note
 source is written in the `note` tool's Markdown dialect, which the requester
 saves; Writer's `note` tool offers only the offline `check` action, on CLI and
-A2A ([note-access.md](../note-access.md)). Documented platform support is not a
+A2A ([note-access.md](../note-access.md)). A Substack source is Markdown the
+requester saves as a draft with its own Substack tools; Writer has none, so
+the source first meets Substack's conversion at that save, which refuses what
+it cannot convert ([substack-tools.md](../substack-tools.md)). Documented platform support is not a
 live preview test: do not promise X Article Markdown import, unknown HTML
 support or untested embeds, and assume no universal platform cap or HTML-comment
 hiding.
