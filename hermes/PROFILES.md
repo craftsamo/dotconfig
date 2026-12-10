@@ -48,7 +48,7 @@ Each doc then holds only its own deltas.
 [WhatsApp](./docs/whatsapp-tools.md) ·
 [Signal](./docs/signal-tools.md) · [Discord](./docs/discord-tools.md) ·
 [Telegram](./docs/telegram-tools.md) · [X](./docs/x-tools.md) ·
-[note](./docs/note-access.md) · [Substack](./docs/substack-access.md) ·
+[note](./docs/note-access.md) · [Substack](./docs/substack-tools.md) ·
 [YouTube transcripts](./docs/youtube-access.md) · [Stripe](./docs/stripe-access.md) ·
 [Cloudflare](./docs/cloudflare-tools.md) · [Web3](./docs/web3.md) ·
 [Hyperliquid](./docs/hyperliquid.md) · [Writing tools](./docs/writing-tools.md)
@@ -87,6 +87,7 @@ look arbitrary:
 [Cloudflare tools](./docs/decisions/cloudflare-tools-plugin.md) ·
 [X tools](./docs/decisions/x-tools-plugin.md) ·
 [Google tools](./docs/decisions/google-tools-plugin.md) ·
+[Substack tools](./docs/decisions/substack-tools-plugin.md) ·
 [Writing tools](./docs/decisions/writing-tools-plugin.md) ·
 [OpenCode tools](./docs/decisions/opencode-tools-plugin.md) ·
 [Assistant workflows and technics](./docs/decisions/assistant-workflows-and-technics.md).

@@ -39,7 +39,7 @@ restart. Short rule: [AGENTS.md](../AGENTS.md) "Secrets, auth and accounts".
 ## State directory and bridge process
 
 State lives outside every repository and is private (mode 700). The cookie
-services (note, Substack) keep pacing timestamps, caps, locks and
+service (note) keeps pacing timestamps, caps, locks and
 the service's last verdict in `~/.<name>-access/`, with no secret; Stripe
 keeps its key's last verdict there the same way. The
 messaging plugins keep their mirror and outbox under
@@ -83,13 +83,13 @@ was changed.
   exists. Note and Stripe use the shared check
   `plugins/_shared/human_gate.py` (`no_human`), which fails closed when
   Hermes' approval context cannot be read, and so does the guard of the
-  third-party Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X and Google packages
+  third-party Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X, Google and Substack packages
   ([signal-tools.md](signal-tools.md), [telegram-tools.md](telegram-tools.md),
   [discord-tools.md](discord-tools.md), [whatsapp-tools.md](whatsapp-tools.md),
   [github-tools.md](github-tools.md),
   [git-tools.md](git-tools.md), [cloudflare-tools.md](cloudflare-tools.md),
-  [x-tools.md](x-tools.md), [google-tools.md](google-tools.md)); Substack refuses through
-  its own `_unattended()` and `is_approval_bypass_active()`. A write
+  [x-tools.md](x-tools.md), [google-tools.md](google-tools.md),
+  [substack-tools.md](substack-tools.md)). A write
   inside a mandate (Hyperliquid) has no card to answer and runs also unattended; the mandate's bounds, checked at the
   write, take the card's place. A mandate is stored by the one shared store
   (`plugins/_shared/mandate_store.py`) and its MAC key is a Keychain item under a
@@ -97,7 +97,7 @@ was changed.
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.
-  Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X and Google are the exceptions: their package handlers
+  Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X, Google and Substack are the exceptions: their package handlers
   are not ours, so only the guards' hooks refuse, and the profile validator refuses a
   config that enables a package without its guard.
 - **A card must outlast a tap.** The Assistant keeps `approvals.timeout` at

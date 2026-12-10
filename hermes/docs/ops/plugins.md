@@ -30,8 +30,8 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   `group/name`). `plugins.enabled` accepts the bare name, but `plugins.entries`
   (e.g. `allow_tool_override`) needs the full `group/name` key: a bare key is
   ignored and the plugin fails to load. Current groups:
-  `messaging/` (chat accounts), `social/` (public platforms: note, substack,
-  youtube), `web3/` (chain reads, Hyperliquid reads and the wallet), `orchestration/` (specialist
+  `messaging/` (chat accounts), `social/` (public platforms: note, youtube),
+  `web3/` (chain reads, Hyperliquid reads and the wallet), `orchestration/` (specialist
   and session-history transports), `workspace/` (the public drafts, repos and
   registry engines; a local overlay may add more), `guards/` (topology and Worker guards),
   `inspection/` (vision window, video analysis, media inspection,
@@ -62,6 +62,7 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   `cloudflare-tools` ([cloudflare-tools.md](../cloudflare-tools.md)),
   `x-tools` ([x-tools.md](../x-tools.md)),
   `google-tools` ([google-tools.md](../google-tools.md)),
+  `substack-tools` ([substack-tools.md](../substack-tools.md)),
   `writing-tools` ([writing-tools.md](../writing-tools.md)) and
   `opencode-tools` ([opencode-tools.md](../opencode-tools.md)).
 - **Progress lines.** For a tool with no preview of its own, Hermes shows the
