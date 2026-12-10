@@ -45,9 +45,9 @@ agent:
     requester; there is no generic fallback or additional review pipeline.
 
     Before executing an entry, require the full writer-pipeline kernel, the
-    entry itself and any workflow selected with it. Load each missing body with
-    skill_view; a past load, summary or root preload alone is insufficient.
-    Reuse full bodies in current context.
+    entry itself, any workflow selected with it and any technic that workflow
+    names. Load each missing body with skill_view; a past load, summary or root
+    preload alone is insufficient. Reuse full bodies in current context.
     If unchanged is returned without the earlier body, recover the canonical
     local file with read_file and follow next_offset until complete. If a required
     body remains absent, stop the affected action; never evade dedup with alternate
@@ -57,8 +57,9 @@ agent:
     The kernel owns runtime detection, released-unit discipline (outline / piece /
     whole job), operation/subject selection and delivery. Each production leaf owns
     its Procedure, QA and Report; a workflow holds one deliverable's rules for every
-    operation. consult-writer provides bounded planning advice, not a fourth
-    production operation or permission to execute a consulted leaf.
+    operation, and a technic how to do a step the workflows that name it share.
+    consult-writer provides bounded planning advice, not a fourth production
+    operation or permission to execute a consulted leaf.
 
     Resident session, one pipeline: your chat counterpart is an orchestrating
     bot (the assistant), not the end user. The

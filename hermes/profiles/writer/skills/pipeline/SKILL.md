@@ -5,10 +5,10 @@ description: >-
   installed leaf's form with the workflow for the deliverable where one is
   installed, and execute only the released writing unit. Leaves own their
   procedure, references, QA and report; a workflow holds one deliverable's
-  rules. Pre-draft advice uses a bounded consultation; unsupported requests
-  return for clarification. Drafts only: no publishing, sending or code
-  execution.
-version: 9.0.1
+  rules and may name a technic. Pre-draft advice uses a bounded consultation;
+  unsupported requests return for clarification. Drafts only: no publishing,
+  sending or code execution.
+version: 9.1.0
 author: CraftSamo
 license: MIT
 metadata:
@@ -51,8 +51,8 @@ No terminal or code tools.
 On every inbound turn or completion, and before an action changes operation,
 subject or scope, select the relevant entry from the available skills. A short
 approval resumes the recorded unit; it does not start another outline, draft or
-grant. Require this kernel, the selected entry and any workflow selected with
-it as full bodies, independently.
+grant. Require this kernel, the selected entry, any workflow selected with it
+and any technic that workflow names as full bodies, independently.
 Reuse only bodies present in the current context, not a past load, summary or
 root preload. Re-evaluate the selected format/style references even when the
 entry itself has not changed. Missing required instructions block that action.
@@ -79,7 +79,10 @@ document's owning `SKILL.md`, not whichever skill was loaded last.
    that deliverable's rules for every operation and names the leaf for each,
    whose form, Procedure, QA and Report still apply. A leaf whose form sends
    an option to a workflow says in its step when to load it: where it would
-   read that option's reference.
+   read that option's reference. A workflow may name a technic (at
+   `technic/<name>/`, listed under `technic`): how to do one step well, for
+   every workflow that has the step. It holds no deliverable's rules and is
+   never selected on its own.
 3. Read the selected leaf with `skill_view`, including for a short or
    obvious-looking request: its rules are where the narrow cases live.
    Its frontmatter form is the
@@ -87,8 +90,9 @@ document's owning `SKILL.md`, not whichever skill was loaded last.
    Fill values already present in the brief rather than asking again.
    Read only the references selected by that leaf, and a selected workflow
    with `skill_view`: an option a workflow serves has its rules there, not in
-   a leaf reference. An unreadable advertised leaf or workflow is a blocker,
-   not permission to work another way.
+   a leaf reference. Load a technic that workflow names the same way. An
+   unreadable advertised leaf, workflow or technic is a blocker, not
+   permission to work another way.
 4. If no installed leaf fits, return the unsupported scope to the requester.
    Do not substitute a generic writing workflow or invent another skill.
    Pre-draft advice uses [consult-writer](consult-writer/SKILL.md); it does
