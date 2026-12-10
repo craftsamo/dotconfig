@@ -18,10 +18,10 @@ metadata:
       scope: {required: false, options: [wording, structure, rewrite], label: "Default wording; broader changes require explicit authorization"}
       format:
         required: false
-        options: [readme, guide, reference, report, minutes, proposal, slides, release-notes, issue]
+        options: [readme, guide, reference, report, minutes, proposal, slides, release-notes, issue, pull-request]
         other: true
         references: references/*.md
-        workflows: {issue: github-issue}
+        workflows: {issue: github-issue, pull-request: github-pull-request}
         label: "Infer from the source; retain its format unless conversion is requested"
       sections: {required: false, label: "Section names or stable IDs covered by this edit"}
       sources: {required: false, type: text, label: "Evidence for corrections or additions, not permission to investigate systems"}
@@ -68,12 +68,16 @@ or inherit Writer's role. Read only the detail references selected below.
    [report](references/report.md), [minutes](references/minutes.md),
    [proposal](references/proposal.md), [slides](references/slides.md) or
    [release notes](references/release-notes.md). For `format: issue`, load
-   the `github-issue` workflow with `skill_view(name="github-issue")` and
-   apply its shared section and this operation's section only. If
-   `skill_view` returns unchanged without the earlier body, recover it with
-   `read_file` on `${HERMES_SKILL_DIR}/../../../github/issue/SKILL.md`,
-   following `next_offset`. An issue for a tracker other than GitHub is a
-   custom format.
+   the `github-issue` workflow with `skill_view(name="github-issue")`; for
+   `format: pull-request`, load the `github-pull-request` workflow with
+   `skill_view(name="github-pull-request")`. Apply the workflow's shared
+   section and this operation's section only. If `skill_view` returns
+   unchanged without the earlier body, recover the issue workflow with
+   `read_file` on `${HERMES_SKILL_DIR}/../../../github/issue/SKILL.md`, or
+   the pull request workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../github/pull-request/SKILL.md`, following
+   `next_offset`. An issue for another tracker, or a change request for
+   another host, is a custom format.
    A custom format follows its known constraints. Do not silently change the
    document type, audience or purpose to make the edit easier.
 3. Apply only the requested changes. Wording edits preserve statements,

@@ -19,10 +19,10 @@ metadata:
       focus: {required: false, type: text, label: "One or more aspects: coverage, lookup, task order, consistency, evidence, ambiguity or wording"}
       format:
         required: false
-        options: [readme, guide, reference, report, minutes, proposal, slides, release-notes, issue]
+        options: [readme, guide, reference, report, minutes, proposal, slides, release-notes, issue, pull-request]
         other: true
         references: references/*.md
-        workflows: {issue: github-issue}
+        workflows: {issue: github-issue, pull-request: github-pull-request}
         label: "Infer from the target; needed only for format-specific judgments"
       criteria: {required: false, type: text, label: "Known reader, purpose, scope and acceptance conditions"}
       compare_with: {required: false, type: text, label: "Other document text/path/URL; required for compare"}
@@ -69,12 +69,16 @@ or inherit Writer's role. Read only the detail references selected below.
    [proposal](references/proposal.md), [slides](references/slides.md) or
    [release notes](references/release-notes.md). For a format-specific
    analysis of `format: issue`, load the `github-issue` workflow with
-   `skill_view(name="github-issue")` and apply its shared section and this
-   operation's section only. If `skill_view` returns unchanged without the
-   earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../github/issue/SKILL.md`, following
-   `next_offset`. An issue for a tracker other than GitHub is a custom
-   format.
+   `skill_view(name="github-issue")`; for a format-specific analysis of
+   `format: pull-request`, load the `github-pull-request` workflow with
+   `skill_view(name="github-pull-request")`. Apply the workflow's shared
+   section and this operation's section only. If `skill_view` returns
+   unchanged without the earlier body, recover the issue workflow with
+   `read_file` on `${HERMES_SKILL_DIR}/../../../github/issue/SKILL.md`, or
+   the pull request workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../github/pull-request/SKILL.md`, following
+   `next_offset`. An issue for another tracker, or a change request for
+   another host, is a custom format.
    Judge custom formats against their supplied constraints, not a nearby type.
 4. Anchor observations to passages, section names, row labels or stable IDs.
    Separate observed omissions/inconsistencies from possible reader effects

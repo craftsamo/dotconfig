@@ -73,6 +73,7 @@ WRITER_WORKFLOW_DIRS: dict[str, str] = {
     "x-post": "x/post",
     "x-article": "x/article",
     "github-issue": "github/issue",
+    "github-pull-request": "github/pull-request",
 }
 # A Writer workflow's path has two parts: its destination and format.
 WRITER_WORKFLOW_PATH_PARTS = 2
