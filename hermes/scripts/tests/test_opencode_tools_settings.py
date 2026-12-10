@@ -33,7 +33,8 @@ RULE_LIMIT = 100
 CALLER_MARGIN_SECONDS = 30
 # A run's request for these can only be rejected: the Assistant opens PRs and writes GitHub itself.
 NEVER_APPROVED = ["github_issue_create", "github_project_item_edit", "github_pr_create", "github_stack_link",
-                  "github_pr_edit", "github_pr_merge", "git_worktree_add", "signal_message_send"]
+                  "github_pr_edit", "github_pr_merge", "git_worktree_add", "signal_message_send",
+                  "substack_draft_publish"]
 
 
 def _matches(pattern: str, value: str, shell: bool = False) -> bool:
@@ -163,6 +164,8 @@ COMMON_DECISIONS = [
     ("x_post_read", "*", "deny"),
     ("x_search", "*", None),
     ("google_gmail_send", "*", "deny"),
+    ("substack_post_read", "*", "deny"),
+    ("substack_draft_publish", "*", "deny"),
     ("shell", "gh api repos/o/r/dependabot/alerts", "allow"),
     ("shell", "gh api --paginate repos/o/r/dependabot/alerts", "allow"),
     ("shell", "gh api repos/o/r/dependabot/alerts/1 -X PATCH", "deny"),
