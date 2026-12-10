@@ -3,7 +3,7 @@
 When a plugin's ``pre_tool_call`` hook returns an ``approve`` directive, Hermes stores "session"
 or "always" decisions under the returned ``rule_key``. Most calls hash their exact arguments so an
 approval never covers a different call. Standing rules coalesce similar calls to the same target
-(for example, drafts in one Substack publication), so the human approves the target
+(for example, new drafts in one Note account), so the human approves the target
 once.
 
 Shared by plugins that build approval keys (each loads this file by path; it is not a plugin and
@@ -66,11 +66,6 @@ class Rule:
 # read on each call, so a call that reaches others or cannot be undone keeps its exact key.
 TIERS: dict[str, dict[str, Rule]] = {
     "note-access": {"create_draft": Rule(STANDING, "new-draft", "account")},
-    "substack-access": {
-        "create_draft": Rule(STANDING, "private-draft", "publication"),
-        "update_draft": Rule(STANDING, "private-draft", "publication"),
-        "unschedule": Rule(STANDING, "unschedule-draft", "publication"),
-    },
     "stripe-access": {
         action: Rule(STANDING, "test-write", "account")
         for action in ("customer_create", "customer_update", "product_create", "product_update", "price_create",
