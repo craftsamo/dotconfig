@@ -43,11 +43,14 @@ only. The workflow names the leaf for each operation, and the leaf keeps its
 form, Procedure, QA and Report.
 
 - **Location and name:**
-  `profiles/writer/skills/writing/<destination>/<format>/SKILL.md`, named
-  `<destination>-<format>`. It sits beside Writer's `pipeline/` (kernel
-  `writer-pipeline`, `consult-writer`, the leaves, the acceptance references),
-  not inside it. `install.sh` links Writer's `writing` entry into its profile
-  home like every other entry of `skills/`.
+  `profiles/writer/skills/<destination>/<format>/SKILL.md`, named
+  `<destination>-<format>`. A destination is a directory of Writer's skills
+  root, beside `pipeline/` (kernel `writer-pipeline`, `consult-writer`, the
+  leaves, the acceptance references) and `technic/`, never inside them:
+  Writer has one domain, so no domain level sits above the destination.
+  `install.sh` links each destination into Writer's profile home like every
+  other entry of `skills/`, so a new destination needs it run before the next
+  session.
 - **Callers never read it.** The Assistant reads only Writer's `pipeline/`
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
@@ -63,7 +66,8 @@ form, Procedure, QA and Report.
 - **Validation:** the validator lists every Writer workflow in
   `WRITER_WORKFLOW_DIRS` (`scripts/validate-profile-skills.py`) and checks its
   path and name, the read contract, that a leaf maps to the workflow and that
-  the workflow names that leaf.
+  the workflow names that leaf. A path may not start on a shelf (`pipeline`,
+  `technic`, `learned`), and the Git checks cover every listed destination.
 
 | Workflow    | Deliverable         | Leaf option                            |
 | ----------- | ------------------- | -------------------------------------- |
