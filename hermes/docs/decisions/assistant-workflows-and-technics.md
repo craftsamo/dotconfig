@@ -33,6 +33,11 @@ rule:
   against Writer's contract and the revision budget) is the Assistant's
   technic `writer-commissioning`, the same for every writing workflow; it also
   holds the procedure for writing no workflow covers.
+- What an article needs whatever its destination (choosing the leaf, the
+  decisions for new or existing text, reference examples, acceptance of the
+  actual text, the unit loop and the handoff of a source draft) is the
+  technic `article-commissioning`, which each article workflow loads beside
+  `writer-commissioning`; the workflow holds what its destination adds.
 - The specialists keep their leaves in `pipeline/`, the one
   `skills.external_dirs` root their callers read. Writer adds workflows beside
   it, which callers never read; a Writer leaf loads its workflow where it
@@ -52,6 +57,10 @@ rule:
 - A step recurs across deliverables (commissioning Writer, saving a draft in
   the browser). As a technic it has one text, and after a compaction it is
   reloaded by name, which a reference cannot be.
+- The decisions, references and acceptance every article needs do not depend
+  on its destination. Held by each article workflow they would drift apart;
+  as one technic they have one text, and a new destination adds only its own
+  decisions and handoff.
 - Destination before format puts a destination's formats together in the
   skill index (`writing/x:`), where the Assistant chooses.
 - Writer's own leaf forms and public acceptance contract already hold the
