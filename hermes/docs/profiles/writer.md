@@ -55,7 +55,7 @@ form, Procedure, QA and Report.
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
   deliverable (both have `x-post`, `x-article`, `note-article`,
-  `github-issue` and `github-pull-request`). The two line up one to one: the
+  `zenn-article`, `github-issue` and `github-pull-request`). The two line up one to one: the
   Assistant commissions the leaf form and the platform or format, and Writer
   selects its own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
@@ -137,7 +137,7 @@ contract, not legacy lint or the four-pass receipt.
 
 Article is the Writer Client-guide pilot: the Assistant's
 `article-commissioning` technic, which its article workflows (`x-article`,
-`note-article`) load, and otherwise the section "When no workflow covers the
+`note-article`, `zenn-article`) load, and otherwise the section "When no workflow covers the
 deliverable" of its `writer-commissioning` technic, hold outcome questions,
 optional reference comparison and acceptance, not a second form catalog;
 Writer owns craft.
