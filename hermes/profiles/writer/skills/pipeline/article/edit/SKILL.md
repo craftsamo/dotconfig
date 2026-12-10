@@ -22,7 +22,7 @@ metadata:
         options: [x-article,note,zenn,blog]
         other: true
         references: references/*.md
-        workflows: {x-article: x-article}
+        workflows: {x-article: x-article, note: note-article}
         label: "Keep the original destination unless a change is requested"
       approved_outline: {required: false, type: text, label: "Approved outline/version; a path alone is not approval"}
       production_notes: {required: false, type: text, label: "Existing asset/editor notes or their path; required when unresolved markers need interpretation"}
@@ -95,12 +95,16 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    checks unverified; keep reading the source directly for the rest and
    never report a complete machine check.
 3. For `platform: x-article`, load the `x-article` workflow with
-   `skill_view(name="x-article")` and apply its shared section and this
-   operation's section only. If `skill_view` returns unchanged without the
-   earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, following
-   `next_offset`. Otherwise read the matching destination guidance only:
-   [note](references/note.md), [Zenn](references/zenn.md) or [blog](references/blog.md).
+   `skill_view(name="x-article")`; for `platform: note`, load the
+   `note-article` workflow with `skill_view(name="note-article")`. Apply the
+   workflow's shared section and this operation's section only. If
+   `skill_view` returns unchanged without the earlier body, recover the X
+   Article workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, or the note workflow
+   with `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`,
+   following `next_offset`. For `platform: zenn` or `platform: blog`, read
+   the matching destination guidance only: [Zenn](references/zenn.md) or
+   [blog](references/blog.md).
    An unknown/custom destination retains the supplied constraints; do not
    guess its markup support or silently convert the article to a post.
 4. Edit only what the request authorizes. Keep source-backed claims,

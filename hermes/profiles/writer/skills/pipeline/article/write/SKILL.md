@@ -21,7 +21,7 @@ metadata:
         options: [x-article, note, zenn, blog]
         other: true
         references: references/*.md
-        workflows: {x-article: x-article}
+        workflows: {x-article: x-article, note: note-article}
         label: "Destination; unspecified means a portable source draft, not verified platform fit"
       approach:
         required: false
@@ -69,15 +69,19 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    or purpose the article serves without inventing the client's position,
    experience or results. A factual gap is not filled by fluent prose.
 2. For `platform: x-article`, load the `x-article` workflow with
-   `skill_view(name="x-article")` and apply its shared section and this
-   operation's section only. If `skill_view` returns unchanged without the
-   earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, following
-   `next_offset`. Otherwise read only the selected destination:
-   [note](references/note.md), [Zenn](references/zenn.md) or
-   [blog](references/blog.md). For an unspecified/custom destination, retain
-   its stated constraints and use a portable source draft for the rest;
-   do not silently coerce it into a known platform or promise rendering.
+   `skill_view(name="x-article")`; for `platform: note`, load the
+   `note-article` workflow with `skill_view(name="note-article")`. Apply the
+   workflow's shared section and this operation's section only. If
+   `skill_view` returns unchanged without the earlier body, recover the X
+   Article workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, or the note workflow
+   with `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`,
+   following `next_offset`. For `platform: zenn` or `platform: blog`, read
+   only the selected destination: [Zenn](references/zenn.md) or
+   [blog](references/blog.md). For an
+   unspecified/custom destination, retain its stated constraints and use a
+   portable source draft for the rest; do not silently coerce it into a known
+   platform or promise rendering.
    Read only the selected approach: [explanation](references/approach/explanation.md),
    [tutorial](references/approach/tutorial.md), [experience](references/approach/experience.md)
    or [comparison](references/approach/comparison.md).

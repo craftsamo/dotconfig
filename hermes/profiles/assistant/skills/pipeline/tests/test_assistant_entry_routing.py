@@ -36,6 +36,9 @@ RECOVER = {"entry": "Recover this entry and its own references from ${HERMES_SKI
            "workflow": "Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise."}
 SKILLS_WITH_KIND = (*((name, "entry") for name in ENTRIES), *((name, "workflow") for name in WORKFLOW_DIRS))
 COMMISSIONING_CALL = 'skill_view(name="writer-commissioning")'
+ARTICLE_COMMISSIONING_CALL = 'skill_view(name="article-commissioning")'
+# The workflows that load the article technic beside the writing one.
+ARTICLE_WORKFLOWS = ("x-article", "note-article")
 
 
 def skill_dir(name):
@@ -126,6 +129,24 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                       "decisions, receipt and handoff; for writing no workflow covers, the type leaf is the "
                       "section \"When no workflow covers the deliverable\" below.", commissioning)
         self.assertNotIn("entry or workflow", commissioning)
+
+    def test_article_workflows_load_the_article_technic_from_its_own_path(self):
+        technic_skill = technic("article-commissioning") / "SKILL.md"
+        naming = []
+        for name in WORKFLOW_DIRS:
+            _, body, contract = self.document(name)
+            flat = " ".join(body.split())
+            if "article-commissioning" not in flat:
+                continue
+            naming.append(name)
+            with self.subTest(workflow=name):
+                self.assertNotIn(ARTICLE_COMMISSIONING_CALL, contract)
+                self.assertEqual(flat.count(ARTICLE_COMMISSIONING_CALL), 1)
+                after = flat.split(ARTICLE_COMMISSIONING_CALL, 1)[1]
+                relative = re.match(r".*?\(its file is `\$\{HERMES_SKILL_DIR\}/([^`]+)`\)", after)
+                self.assertIsNotNone(relative, name)
+                self.assertEqual(os.path.normpath(workflow(name) / relative[1]), str(technic_skill))
+        self.assertEqual(sorted(naming), sorted(ARTICLE_WORKFLOWS))
 
     def test_every_entry_and_workflow_depends_on_the_kernel_alone(self):
         for name, kind in SKILLS_WITH_KIND:

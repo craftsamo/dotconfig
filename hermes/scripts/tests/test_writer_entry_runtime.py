@@ -34,6 +34,7 @@ KERNEL_DIR = "pipeline"
 WORKFLOWS = {
     "x-post": "x/post/SKILL.md",
     "x-article": "x/article/SKILL.md",
+    "note-article": "note/article/SKILL.md",
     "github-issue": "github/issue/SKILL.md",
     "github-pull-request": "github/pull-request/SKILL.md",
 }
@@ -41,11 +42,12 @@ WORKFLOWS = {
 WORKFLOW_DESTINATIONS = sorted({path.split("/")[0] for path in WORKFLOWS.values()})
 # The production subject whose leaves map an option to each workflow, and how its description opens.
 WORKFLOW_SUBJECTS = {
-    "x-post": "post", "x-article": "article", "github-issue": "document", "github-pull-request": "document",
+    "x-post": "post", "x-article": "article", "note-article": "article", "github-issue": "document",
+    "github-pull-request": "document",
 }
 WORKFLOW_DESCRIPTIONS = {
-    "x-post": "X post or thread:", "x-article": "X Article:", "github-issue": "GitHub issue:",
-    "github-pull-request": "GitHub pull request:",
+    "x-post": "X post or thread:", "x-article": "X Article:", "note-article": "note article:",
+    "github-issue": "GitHub issue:", "github-pull-request": "GitHub pull request:",
 }
 # Writer's technics sit on the `technic` shelf of the same skills dir. Each is named by the workflows
 # listed here, every one of which renders the path that recovers it, and ends on a clause the
@@ -58,11 +60,13 @@ TECHNIC_MARKERS = {"github-markdown": "never assume either way"}
 SHELVES = (*WORKFLOW_DESTINATIONS, TECHNIC_SHELF)
 SHELF_SKILLS = {**WORKFLOWS, **TECHNICS}
 INDEXED = len(PATHS) + len(WORKFLOWS) + len(TECHNICS)
-# The Assistant's own workflows beside its kernel, which share the `x-post` and `x-article`
-# names with Writer's: it attaches Writer's pipeline alone, so these are what its names mean.
+# The Assistant's own workflows beside its kernel, which share the `x-post`, `x-article` and
+# `note-article` names with Writer's: it attaches Writer's pipeline alone, so these are what
+# its names mean.
 ASSISTANT_WORKFLOWS = {
     "github-issue": "writing/github/issue/SKILL.md",
     "github-pull-request": "writing/github/pull-request/SKILL.md",
+    "note-article": "writing/note/article/SKILL.md",
     "x-article": "writing/x/article/SKILL.md",
     "x-post": "writing/x/post/SKILL.md",
 }
@@ -269,7 +273,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
 
         if case == "discovery":
             files = list(su.iter_skill_index_files(hermes / "skills", "SKILL.md"))
-            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 25
+            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 26
             assert {p.relative_to(skills).as_posix() for p in files} == (
                 {f"{KERNEL_DIR}/{relative}" for relative in PATHS.values()}
                 | set(WORKFLOWS.values()) | set(TECHNICS.values()))
@@ -332,8 +336,8 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 relative = f"references/acceptance/{branch}.md"
                 body(view(ROOT, relative), tree / relative)
             body(view(ROOT), tree / "SKILL.md")
-            # `x-post` and `x-article` mean the caller's own workflows, never Writer's, whose files
-            # sit in the same install but outside the attached pipeline.
+            # `x-post`, `x-article` and `note-article` mean the caller's own workflows, never Writer's,
+            # whose files sit in the same install but outside the attached pipeline.
             for name, relative in ASSISTANT_WORKFLOWS.items():
                 own = local / relative
                 loaded = view(name)

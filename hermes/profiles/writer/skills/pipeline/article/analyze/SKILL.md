@@ -23,7 +23,7 @@ metadata:
         options: [x-article,note,zenn,blog]
         other: true
         references: references/*.md
-        workflows: {x-article: x-article}
+        workflows: {x-article: x-article, note: note-article}
         label: "Source or intended destination; required only when assessing platform fit"
       criteria: {required: false, label: "Known purpose, reader, constraints and acceptance criteria"}
       compare_with: {required: false, type: text, label: "Comparison text/path/URL; required for compare"}
@@ -62,12 +62,15 @@ or inherit Writer's role. Read only the detail references or workflow selected b
 2. Select describe/review/compare from the request. Read both texts for a
    comparison and use common criteria. For platform-specific assessment of
    `platform: x-article`, load the `x-article` workflow with
-   `skill_view(name="x-article")` and apply its shared section and this
-   operation's section only. If `skill_view` returns unchanged without the
-   earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, following
-   `next_offset`. For platform-specific assessment of another platform, read
-   only [note](references/note.md), [Zenn](references/zenn.md) or
+   `skill_view(name="x-article")`; for platform-specific assessment of
+   `platform: note`, load the `note-article` workflow with
+   `skill_view(name="note-article")`. Apply the workflow's shared section and
+   this operation's section only. If `skill_view` returns unchanged without
+   the earlier body, recover the X Article workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, or the note workflow
+   with `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`,
+   following `next_offset`. For platform-specific assessment of another
+   platform, read only [Zenn](references/zenn.md) or
    [blog](references/blog.md). Unknown/custom destination behavior is not
    inferred from a familiar platform. For an
    outline-only source, `outline` check of `writing_text_read` may
