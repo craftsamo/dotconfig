@@ -8,7 +8,7 @@ description: >-
   rules. Pre-draft advice uses a bounded consultation; unsupported requests
   return for clarification. Drafts only: no publishing, sending or code
   execution.
-version: 9.0.0
+version: 9.0.1
 author: CraftSamo
 license: MIT
 metadata:
@@ -74,12 +74,12 @@ document's owning `SKILL.md`, not whichever skill was loaded last.
    at `<subject>/<operation>/SKILL.md` and is named `<operation>-<subject>`.
    Do not infer that every possible combination is installed. Where the
    skill list has a Writer workflow for the deliverable's destination and
-   format (at `writing/<destination>/<format>/`, named
-   `<destination>-<format>`, such as `x-post`), it holds that deliverable's
-   rules for every operation and names the leaf for each, whose form,
-   Procedure, QA and Report still apply. A leaf whose form sends an option to
-   a workflow says in its step when to load it: where it would read that
-   option's reference.
+   format (at `<destination>/<format>/`, listed under its destination and
+   named `<destination>-<format>`, such as `x-post` under `x`), it holds
+   that deliverable's rules for every operation and names the leaf for each,
+   whose form, Procedure, QA and Report still apply. A leaf whose form sends
+   an option to a workflow says in its step when to load it: where it would
+   read that option's reference.
 3. Read the selected leaf with `skill_view`, including for a short or
    obvious-looking request: its rules are where the narrow cases live.
    Its frontmatter form is the

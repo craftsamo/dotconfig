@@ -31,7 +31,9 @@ ENTRIES = set(PATHS) - {ROOT}
 # Writer's workflows sit beside the pipeline in the profile's skills dir, where install.sh
 # links every entry of skills/; the path is from that dir.
 KERNEL_DIR = "pipeline"
-WORKFLOWS = {"x-post": "writing/x/post/SKILL.md", "x-article": "writing/x/article/SKILL.md"}
+WORKFLOWS = {"x-post": "x/post/SKILL.md", "x-article": "x/article/SKILL.md"}
+# The destination directories of Writer's skills dir that hold the workflows.
+WORKFLOW_DESTINATIONS = sorted({path.split("/")[0] for path in WORKFLOWS.values()})
 # The production subject whose leaves map an option to each workflow, and how its description opens.
 WORKFLOW_SUBJECTS = {"x-post": "post", "x-article": "article"}
 WORKFLOW_DESCRIPTIONS = {"x-post": "X post or thread:", "x-article": "X Article:"}
@@ -73,8 +75,9 @@ def test_writer_entry_runtime(case):
         external = skills_config["external_dirs"]
         mounts = [entry for entry in external if entry.endswith(WRITER_MOUNT_TAIL)]
         assert len(mounts) == 1 and mounts[0].startswith(HERMES_HOME_PREFIX), external
-        # Only Writer's pipeline is attached: no entry reaches its workflow shelf.
-        assert not any(entry.rstrip("/").endswith(("writer/skills", "writer/skills/writing")) for entry in external)
+        # Only Writer's pipeline is attached: no entry reaches its skills root or a workflow destination.
+        refused = ("writer/skills", *(f"writer/skills/{destination}" for destination in WORKFLOW_DESTINATIONS))
+        assert not any(entry.rstrip("/").endswith(refused) for entry in external)
         mount = mounts[0].removeprefix(HERMES_HOME_PREFIX)
     with tempfile.TemporaryDirectory(prefix="writer-entry-runtime-") as directory:
         sandbox = Path(directory).resolve()
@@ -109,7 +112,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     hermes = home / ".hermes"
-    writing = candidate.parent / "writing"
+    workflow_shelves = {destination: candidate.parent / destination for destination in WORKFLOW_DESTINATIONS}
     assistant_writing = candidate.parents[2] / "assistant/skills/writing"
     assert Path.home().resolve() == home and Path(os.environ["HERMES_HOME"]).resolve() == hermes
     assert not any(n == "agent" or n.startswith("tools.") for n in sys.modules)
@@ -144,7 +147,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 allowed = not write and (
                     # Container detection probes (absent on macOS), read via load_config.
                     path in {Path(__file__).resolve(), Path("/proc/1/cgroup"), Path("/proc/self/mountinfo")}
-                    or any(path.is_relative_to(root) for root in (candidate, writing, assistant_writing))
+                    or any(path.is_relative_to(root) for root in (candidate, *workflow_shelves.values(), assistant_writing))
                     and path.suffix == ".md"
                     or path.name not in {"config.yaml", "SOUL.md"}
                     and any(path.is_relative_to(root) for root in code_roots))
@@ -172,7 +175,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
         # workflows beside it as installed, and the caller's own workflows sit in its skills dir.
         tree = hermes / mount if caller else local / KERNEL_DIR
         skills = tree.parent if caller else local
-        sources = [(candidate, tree), (writing, skills / "writing")]
+        sources = [(candidate, tree), *((shelf, skills / destination) for destination, shelf in workflow_shelves.items())]
         if caller:
             sources.append((assistant_writing, local / "writing"))
         for source_root, destination in sources:
