@@ -75,6 +75,8 @@ WRITER_WORKFLOW_PATH_PARTS = 2
 # Shelves of Writer's skills root that are not destinations: no workflow path
 # may start there.
 WRITER_RESERVED_DIRS = ("pipeline", "technic", "learned")
+WRITER_KERNEL_NAME = "writer-pipeline"
+SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
 EXPECTED_MODES = ("plan", "execute", "quality-assurance")
 ASSISTANT_ENTRY_PREFIXES = {
@@ -1011,6 +1013,7 @@ def validate_worker(
         writing = validate_writer_leaves(pipeline_dir, errors, workflows_served)
         consultation = validate_writer_consultation(pipeline_dir, errors)
         workflows = validate_writer_workflows(skills, workflows_served, errors)
+        validate_writer_technics(skills, leaves, workflows, writing.keys() | consultation.keys(), errors)
         for name in workflows.keys() & (writing.keys() | consultation.keys()):
             errors.append(f"duplicate writer skill name: {name}")
         entries = writing | consultation | workflows
@@ -1663,6 +1666,52 @@ def validate_writer_workflows(
         if rel.as_posix() not in listed:
             errors.append(f"unexpected writer workflow skill: {path}")
     return workflows
+
+
+def validate_writer_technics(
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    others: set[str],
+    errors: list[str],
+) -> None:
+    """Check the Writer technics (``technic/<name>``) against the workflows that name them.
+
+    A technic is named by a workflow with ``skill_view(name="<name>")``, and that workflow also
+    names the technic's file from its own directory and tells the reader to recover it with
+    ``read_file`` when ``skill_view`` came back unchanged; the technic carries a description, its
+    line in Writer's skill list. A workflow names only skills that exist: the kernel, a technic, ``others`` (Writer's
+    leaves and the advisory entry), another workflow, or a plugin skill (``<plugin>:<skill>``).
+    A name containing ``:`` is a plugin skill and is not checked for existence.
+    Workflow text is read with HTML comments removed: an instruction in a comment is not one.
+    ``skills`` is Writer's skills root.
+    """
+    texts = {
+        name: HTML_COMMENT.sub("", path.read_text(encoding="utf-8"))
+        for name, path in workflows.items()
+    }
+    known = {WRITER_KERNEL_NAME, *technics, *others, *workflows}
+    for name, path in sorted(technics.items()):
+        description = frontmatter(path).get("description")
+        if not isinstance(description, str) or not description.strip():
+            errors.append(f"writer technic must carry a description: {path}")
+        if not any(f'skill_view(name="{name}")' in text for text in texts.values()):
+            errors.append(f"writer technic is named by no workflow: {name}: {path}")
+    for workflow, text in sorted(texts.items()):
+        path = workflows[workflow]
+        up = "/".join(".." for _ in path.parent.relative_to(skills).parts)
+        for name in sorted(set(SKILL_VIEW_NAME.findall(text))):
+            if name in technics:
+                recovery = f"${{HERMES_SKILL_DIR}}/{up}/technic/{name}/SKILL.md"
+                whole = re.escape(recovery) + r"(?![\w./-])"
+                if not re.search(whole, text):
+                    errors.append(f"writer workflow {workflow} must name the technic file {recovery}: {path}")
+                elif not re.search(rf"read_file[^.]*{whole}", text):
+                    errors.append(
+                        f"writer workflow {workflow} must recover the technic file with read_file {recovery}: {path}"
+                    )
+            elif name not in known and ":" not in name:
+                errors.append(f"writer workflow {workflow} names an unknown skill: {name}: {path}")
 
 
 # ── Creator hands (v3) ──────────────────────────────────────────────────

@@ -647,6 +647,149 @@ def test_workflow_name_cannot_collide_with_a_leaf_or_learned_skill(tmp_path, mon
     assert any("duplicate writer skill name: x-post" in error for error in found)
 
 
+TECHNIC = "github-markdown"
+TECHNIC_LOAD = (
+    "Every job also requires the `{name}` technic: load skill_view(name=\"{name}\") unless its "
+    "full body is in the current context."
+)
+TECHNIC_RECOVERY = (
+    " If `skill_view` returns unchanged without the earlier body, recover it with `read_file` on "
+    "${{HERMES_SKILL_DIR}}/{up}/technic/{name}/SKILL.md, following `next_offset`."
+)
+TECHNIC_INSTRUCTION = TECHNIC_LOAD + TECHNIC_RECOVERY + "\n"
+
+
+def write_technic(skills, name=TECHNIC, **overrides):
+    path = skills / "technic" / name / "SKILL.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = {
+        "name": name,
+        "description": "How to write GitHub-flavored Markdown well.",
+        "metadata": {"hermes": {"category": "technic"}},
+    }
+    data.update(overrides)
+    path.write_text("---\n" + yaml.safe_dump(data) + "---\nBody.\n")
+    return path
+
+
+def name_technic(workflow, name=TECHNIC, up="../.."):
+    workflow.write_text(workflow.read_text() + TECHNIC_INSTRUCTION.format(name=name, up=up))
+
+
+def technic_errors(skills, others=("write-post", "consult-writer")):
+    found = []
+    technics = {path.parent.name: path for path in sorted((skills / "technic").glob("*/SKILL.md"))}
+    workflows = {name: skills / directory / "SKILL.md" for name, directory in VALIDATOR.WRITER_WORKFLOW_DIRS.items()}
+    VALIDATOR.validate_writer_technics(skills, technics, workflows, set(others), found)
+    return found
+
+
+def test_technic_named_by_a_workflow_is_valid(tmp_path, monkeypatch):
+    skills, _ = writer_worker(tmp_path, monkeypatch)
+    write_technic(skills)
+    name_technic(skills / "x/post/SKILL.md")
+    found = []
+    assert VALIDATOR.validate_worker("writer", found) == (2, 0)
+    assert found == []
+
+
+def test_technic_named_by_no_workflow_is_refused(tmp_path, monkeypatch):
+    skills, _ = writer_worker(tmp_path, monkeypatch)
+    technic = write_technic(skills)
+    found = []
+    VALIDATOR.validate_worker("writer", found)
+    assert f"writer technic is named by no workflow: {TECHNIC}: {technic}" in found
+
+
+def test_technic_named_only_in_a_comment_is_named_by_no_workflow(tmp_path, monkeypatch):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    technic = write_technic(skills)
+    workflow = skills / "x/post/SKILL.md"
+    name_technic(workflow)
+    workflow.write_text(workflow.read_text().replace(TECHNIC_INSTRUCTION.format(name=TECHNIC, up="../.."), "")
+                        + "<!--\n" + TECHNIC_INSTRUCTION.format(name=TECHNIC, up="../..") + "-->\n")
+    assert technic_errors(skills) == [f"writer technic is named by no workflow: {TECHNIC}: {technic}"]
+
+
+def test_workflow_naming_a_technic_must_name_its_file(tmp_path, monkeypatch):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    write_technic(skills)
+    workflow = skills / "x/post/SKILL.md"
+    name_technic(workflow)
+    assert technic_errors(skills) == []
+    recovery = f"${{HERMES_SKILL_DIR}}/../../technic/{TECHNIC}/SKILL.md"
+    expected = f"writer workflow x-post must name the technic file {recovery}: {workflow}"
+    workflow.write_text(workflow.read_text().replace(TECHNIC_RECOVERY.format(name=TECHNIC, up="../.."), ""))
+    assert technic_errors(skills) == [expected]
+    workflow.write_text(workflow.read_text() + f"File: ${{HERMES_SKILL_DIR}}/../../../technic/{TECHNIC}/SKILL.md\n")
+    assert technic_errors(skills) == [expected]
+
+
+def test_workflow_naming_a_technic_must_recover_its_file_with_read_file(tmp_path, monkeypatch):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    write_technic(skills)
+    workflow = skills / "x/post/SKILL.md"
+    recovery = f"${{HERMES_SKILL_DIR}}/../../technic/{TECHNIC}/SKILL.md"
+    workflow.write_text(workflow.read_text() + TECHNIC_LOAD.format(name=TECHNIC) + f" (its file is {recovery})\n")
+    expected = f"writer workflow x-post must recover the technic file with read_file {recovery}: {workflow}"
+    assert technic_errors(skills) == [expected]
+
+
+@pytest.mark.parametrize("suffix", [".bak", "x"])
+def test_technic_recovery_path_must_be_the_whole_path(tmp_path, monkeypatch, suffix):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    write_technic(skills)
+    workflow = skills / "x/post/SKILL.md"
+    name_technic(workflow)
+    recovery = f"${{HERMES_SKILL_DIR}}/../../technic/{TECHNIC}/SKILL.md"
+    workflow.write_text(workflow.read_text().replace(recovery, recovery + suffix))
+    found = technic_errors(skills)
+    assert len(found) == 1
+    assert f"must name the technic file {recovery}" in found[0]
+
+
+def test_workflow_naming_a_missing_plugin_skill_is_not_checked(tmp_path, monkeypatch):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    workflow = skills / "x/post/SKILL.md"
+    workflow.write_text(workflow.read_text() + 'Also load skill_view(name="no-such-plugin:skill").\n')
+    assert technic_errors(skills) == []
+
+
+def test_workflow_naming_an_unknown_skill_is_refused(tmp_path, monkeypatch):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    workflow = skills / "x/post/SKILL.md"
+    workflow.write_text(workflow.read_text() + 'Also load skill_view(name="no-such-skill").\n')
+    assert technic_errors(skills) == [f"writer workflow x-post names an unknown skill: no-such-skill: {workflow}"]
+
+
+def test_workflow_may_name_the_kernel_a_leaf_and_a_plugin_skill(tmp_path, monkeypatch):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    workflow = skills / "x/post/SKILL.md"
+    workflow.write_text(workflow.read_text() + (
+        'Load skill_view(name="writer-pipeline"), skill_view(name="write-post"), '
+        'skill_view(name="consult-writer"), skill_view(name="x-post") '
+        'and skill_view(name="writing-tools:japanese-writing").\n'
+    ))
+    assert technic_errors(skills) == []
+
+
+@pytest.mark.parametrize("overrides", [{"description": "  "}, {"description": None}])
+def test_technic_must_carry_a_description(tmp_path, monkeypatch, overrides):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch)
+    technic = write_technic(skills, **overrides)
+    name_technic(skills / "x/post/SKILL.md")
+    assert technic_errors(skills) == [f"writer technic must carry a description: {technic}"]
+
+
+def test_two_workflows_may_name_the_same_technic(tmp_path, monkeypatch):
+    skills, *_ = workflow_tree(tmp_path, monkeypatch, TWO_DESTINATIONS)
+    write_technic(skills)
+    other = write_workflow(skills, "github/issue", "github-issue")
+    name_technic(skills / "x/post/SKILL.md")
+    name_technic(other)
+    assert technic_errors(skills) == []
+
+
 def test_hermes_discovers_writer_and_serves_its_references(tmp_path, monkeypatch):
     # Stub ambient configuration, not Hermes' actual discovery/file serving.
     home = tmp_path / ".hermes"
