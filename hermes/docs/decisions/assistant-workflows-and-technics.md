@@ -73,6 +73,11 @@ rule:
 - A destination's formats share facts about the destination itself. Stated in
   each Writer workflow they drift apart; as a technic they have one text,
   which holds only what those workflows would state alike.
+- A convention two runtimes need has a home in each, since a Hermes profile
+  and an OpenCode run read only their own skills: Writer's pull request
+  workflow restates the pull request convention of the OpenCode `pullrequest`
+  skill, and a test holds their structure equal
+  ([Writer document family](../profiles/writer.md#writer-document-family)).
 
 ## Do not
 
