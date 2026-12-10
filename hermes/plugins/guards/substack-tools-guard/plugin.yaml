@@ -1,0 +1,10 @@
+name: substack-tools-guard
+version: 1.0.0
+description: >-
+  Guard for the third-party substack-tools plugin. Blocks its writes (drafts,
+  releases, Notes, grants) where no person can answer an approval card and for
+  inbound A2A requests, lets an inbound A2A request read only through the
+  Marketer, and blocks the terminal and file tools from reaching Substack around
+  its tools (Substack's API, the account's cookies and state, the Keychain item
+  that holds the cookies, the package's CLI and install).
+kind: standalone
