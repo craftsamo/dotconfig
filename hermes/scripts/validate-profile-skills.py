@@ -73,6 +73,7 @@ WRITER_WORKFLOW_DIRS: dict[str, str] = {
     "x-post": "x/post",
     "x-article": "x/article",
     "note-article": "note/article",
+    "zenn-article": "zenn/article",
     "github-issue": "github/issue",
     "github-pull-request": "github/pull-request",
 }
@@ -125,6 +126,7 @@ ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "note-article": "writing/note/article",
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
+    "zenn-article": "writing/zenn/article",
 }
 # An Assistant workflow's path has three parts: its domain, destination and format.
 ASSISTANT_WORKFLOW_PATH_PARTS = 3

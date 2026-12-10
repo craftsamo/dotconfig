@@ -55,19 +55,19 @@ form, Procedure, QA and Report.
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
   deliverable (both have `x-post`, `x-article`, `note-article`,
-  `github-issue` and `github-pull-request`). The two line up one to one: the
+  `zenn-article`, `github-issue` and `github-pull-request`). The two line up one to one: the
   Assistant commissions the leaf form and the platform or format, and Writer
   selects its own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
   (`workflows: {x: x-post}` on the post leaves' `platform` field,
-  `workflows: {x-article: x-article, note: note-article}` on the article
-  leaves',
+  `workflows: {x-article: x-article, note: note-article, zenn: zenn-article}`
+  on the article leaves',
   `workflows: {issue: github-issue, pull-request: github-pull-request}` on the
   document leaves' `format` field); that option has no local
   `references/<option>.md`. The leaf's step loads the workflow with
   `skill_view` where it would read that option's reference: an article
-  analysis reads `x-article` or `note-article` only when it assesses platform
-  fit, and a
+  analysis reads `x-article`, `note-article` or `zenn-article` only when it
+  assesses platform fit, and a
   document analysis reads a GitHub workflow only for a format-specific
   judgment.
 - **Technics:** a workflow may name a technic at
@@ -92,6 +92,7 @@ form, Procedure, QA and Report.
 | `x-post`              | X posts and threads                   | the post leaves' `x` option                |
 | `x-article`           | X Articles                            | the article leaves' `x-article` option     |
 | `note-article`        | note articles                         | the article leaves' `note` option          |
+| `zenn-article`        | Zenn articles                         | the article leaves' `zenn` option          |
 | `github-issue`        | GitHub issue titles and bodies        | the document leaves' `issue` option        |
 | `github-pull-request` | GitHub pull request titles and bodies | the document leaves' `pull-request` option |
 
@@ -112,8 +113,9 @@ the user publishes. Analyze never publishes or silently rewrites its target.
 ## Writer article family
 
 Article leaves live under `profiles/writer/skills/pipeline/article/<write|edit|analyze>/`.
-X Article's rules live in the `x-article` workflow and note's in the
-`note-article` workflow; Zenn and blog stay article leaf references.
+X Article's rules live in the `x-article` workflow, note's in the
+`note-article` workflow and Zenn's in the `zenn-article` workflow; blog stays
+an article leaf reference.
 Together they distinguish source drafts from
 destination rendering (Zenn Markdown, X Article rich text, unspecified blog
 engines). A note
@@ -135,7 +137,7 @@ contract, not legacy lint or the four-pass receipt.
 
 Article is the Writer Client-guide pilot: the Assistant's
 `article-commissioning` technic, which its article workflows (`x-article`,
-`note-article`) load, and otherwise the section "When no workflow covers the
+`note-article`, `zenn-article`) load, and otherwise the section "When no workflow covers the
 deliverable" of its `writer-commissioning` technic, hold outcome questions,
 optional reference comparison and acceptance, not a second form catalog;
 Writer owns craft.

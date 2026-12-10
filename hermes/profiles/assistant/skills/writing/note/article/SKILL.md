@@ -52,9 +52,9 @@ core by operation.
 note articles include explainers, tutorials, experience pieces, essays and
 comparisons for the user's note account. Brief them with `platform: note`:
 Writer then applies its note rules and checks the source with its `note`
-tool. X Articles are the `x-article` workflow; a Zenn or blog article follows
-the section "When no workflow covers the deliverable" of
-`writer-commissioning`.
+tool. X Articles are the `x-article` workflow and Zenn articles the
+`zenn-article` workflow; a blog article follows the section "When no workflow
+covers the deliverable" of `writer-commissioning`.
 
 ## Client decisions
 

@@ -12,8 +12,10 @@ WRITER_SKILLS = HERMES / "profiles/writer/skills"
 PIPELINE = WRITER_SKILLS / "pipeline"
 X_ARTICLE = WRITER_SKILLS / "x/article/SKILL.md"
 NOTE_ARTICLE = WRITER_SKILLS / "note/article/SKILL.md"
+ZENN_ARTICLE = WRITER_SKILLS / "zenn/article/SKILL.md"
 SHARED_HEADING = "## X Articles"
 NOTE_SHARED_HEADING = "## note articles"
+ZENN_SHARED_HEADING = "## Zenn articles"
 OPERATION_HEADINGS = {
     "write": "## Write (`write-article`)",
     "edit": "## Edit (`edit-article`)",
@@ -24,6 +26,7 @@ NOTE_OFFICIAL_REFERENCES = (
     "https://www.help-note.com/hc/ja/articles/360012426133",
     "https://www.help-note.com/hc/ja/articles/4410617032217",
 )
+ZENN_OFFICIAL_REFERENCE = "https://zenn.dev/zenn/articles/markdown-guide"
 NATURAL_JAPANESE = "https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/"
 # Clauses that only some of the original X Article references stated, or stated with
 # another force: none of them may be lifted into the section every operation reads.
@@ -36,38 +39,38 @@ OPERATION_ONLY = (
 # either workflow, and what follows the recovery clause for the other destinations.
 LOAD_X_ARTICLE = 'load the `x-article` workflow with `skill_view(name="x-article")`'
 LOAD_NOTE_ARTICLE = 'load the `note-article` workflow with `skill_view(name="note-article")`'
+LOAD_ZENN_ARTICLE = 'load the `zenn-article` workflow with `skill_view(name="zenn-article")`'
 LEAF_STEPS = {
     "write": (
-        f"2. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}.",
-        "For `platform: zenn` or `platform: blog`, read only the selected destination: "
-        "[Zenn](references/zenn.md) or "
-        "[blog](references/blog.md). For an unspecified/custom "
+        f"2. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}; "
+        f"for `platform: zenn`, {LOAD_ZENN_ARTICLE}.",
+        "For `platform: blog`, read only [blog](references/blog.md). For an unspecified/custom "
         "destination, retain its stated constraints and use a portable source draft for the rest; "
         "do not silently coerce it into a known platform or promise rendering.",
     ),
     "edit": (
-        f"3. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}.",
-        "For `platform: zenn` or `platform: blog`, read the matching destination guidance only: "
-        "[Zenn](references/zenn.md) or "
-        "[blog](references/blog.md). An unknown/custom destination "
+        f"3. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}; "
+        f"for `platform: zenn`, {LOAD_ZENN_ARTICLE}.",
+        "For `platform: blog`, read only [blog](references/blog.md). An unknown/custom destination "
         "retains the supplied constraints; do not guess its markup support or silently convert "
         "the article to a post.",
     ),
     "analyze": (
         f"For platform-specific assessment of `platform: x-article`, {LOAD_X_ARTICLE}; for "
-        f"platform-specific assessment of `platform: note`, {LOAD_NOTE_ARTICLE}.",
-        "For platform-specific assessment of another platform, read only [Zenn](references/zenn.md) "
-        "or [blog](references/blog.md). Unknown/custom destination behavior is not inferred from "
-        "a familiar platform.",
+        f"platform-specific assessment of `platform: note`, {LOAD_NOTE_ARTICLE}; for "
+        f"platform-specific assessment of `platform: zenn`, {LOAD_ZENN_ARTICLE}.",
+        "For platform-specific assessment of `platform: blog`, read only [blog](references/blog.md). "
+        "Unknown/custom destination behavior is not inferred from a familiar platform.",
     ),
 }
 X_RECOVERY = "${HERMES_SKILL_DIR}/../../../x/article/SKILL.md"
 NOTE_RECOVERY = "${HERMES_SKILL_DIR}/../../../note/article/SKILL.md"
+ZENN_RECOVERY = "${HERMES_SKILL_DIR}/../../../zenn/article/SKILL.md"
 RECOVERY_STEP = (
     "Apply the workflow's shared section and this operation's section only. If `skill_view` "
     "returns unchanged without the earlier body, recover the X Article workflow with `read_file` "
-    f"on `{X_RECOVERY}`, or the note workflow with `read_file` on `{NOTE_RECOVERY}`, "
-    "following `next_offset`."
+    f"on `{X_RECOVERY}`, the note workflow with `read_file` on `{NOTE_RECOVERY}`, "
+    f"or the Zenn workflow with `read_file` on `{ZENN_RECOVERY}`, following `next_offset`."
 )
 
 
@@ -81,6 +84,10 @@ def x_article_sections():
 
 def note_article_sections():
     return workflow_sections(NOTE_ARTICLE, NOTE_SHARED_HEADING)
+
+
+def zenn_article_sections():
+    return workflow_sections(ZENN_ARTICLE, ZENN_SHARED_HEADING)
 
 
 def workflow_sections(path, shared_heading):
@@ -110,7 +117,7 @@ def test_article_form_and_platform_references(verb):
     assert platform["options"] == ["x-article", "note", "zenn", "blog"]
     assert platform["other"] is True
     assert platform["references"] == "references/*.md"
-    assert platform["workflows"] == {"x-article": "x-article", "note": "note-article"}
+    assert platform["workflows"] == {"x-article": "x-article", "note": "note-article", "zenn": "zenn-article"}
     assert form["humanizer"]["options"] == ["yes", "no"]
     for option in platform["options"]:
         # An option a workflow serves has no local reference of its own.
@@ -128,8 +135,8 @@ def test_article_leaf_loads_the_article_workflows_and_keeps_the_rest_local(verb)
     loading, tail = LEAF_STEPS[verb]
     assert f"{loading} {RECOVERY_STEP} {tail}" in flat
     assert "](references/x-article.md)" not in text and "[X Article]" not in text
-    assert "](references/note.md)" not in text
-    for recovery, workflow in ((X_RECOVERY, X_ARTICLE), (NOTE_RECOVERY, NOTE_ARTICLE)):
+    assert "](references/note.md)" not in text and "](references/zenn.md)" not in text
+    for recovery, workflow in ((X_RECOVERY, X_ARTICLE), (NOTE_RECOVERY, NOTE_ARTICLE), (ZENN_RECOVERY, ZENN_ARTICLE)):
         assert text.count(recovery) == 1
         assert (leaf_dir / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == workflow.resolve()
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
@@ -170,8 +177,8 @@ def test_production_record_contract_agrees_across_operations(verb):
 
 def test_platform_input_models_are_not_conflated():
     refs = PIPELINE / "article/write/references"
-    zenn = (refs / "zenn.md").read_text()
-    assert not (refs / "x-article.md").exists() and not (refs / "note.md").exists()
+    zenn = zenn_article_sections()[2]["write"]
+    assert not any((refs / f"{name}.md").exists() for name in ("x-article", "note", "zenn"))
     note = flat_text(note_article_sections()[2]["write"])
     _, _, sections = x_article_sections()
     x = flat_text(sections["write"])
@@ -254,16 +261,13 @@ ARTICLE_CRAFT_CASES = [
     ("write", "approach/experience", ("participant's interpretation", "need not be conclusion-first")),
     ("write", "approach/comparison", ("same axes for every option", "On the same 100-file workload")),
     ("write", "blog", ("audience and house notation", "preserve supplied usage")),
-    ("write", "zenn", ("which expression supports which claim", "valid supplied Markdown")),
     ("write", "production/assets", ("supplied file only", "caption", "alt text", "State: needs-assets")),
     ("edit", "blog", ("house notation", "proofread", "verified no-op", "Protected quotations")),
-    ("edit", "zenn", ("code/claim relationship", "valid supplied Markdown", "no-op")),
     ("edit", "production/assets", ("State: needs-assets", "caption", "alt text", "no-op")),
     ("analyze", "blog", ("house notation", "Reader impact", "no replacement article")),
-    ("analyze", "zenn", ("code/claim relationship", "Reader impact", "without editing code")),
     ("analyze", "production/assets", ("Source: not supplied", "alt text", "no replacement article")),
 ]
-# The former X Article and note references are the operation sections of their workflows.
+# The former X Article, note and Zenn references are the operation sections of their workflows.
 ARTICLE_WORKFLOW_CRAFT_CASES = [
     ("x-article", "write", ("compact standalone context", "promotional hook is not")),
     ("x-article", "edit", ("standalone section context", "title promise", "no-op")),
@@ -271,8 +275,15 @@ ARTICLE_WORKFLOW_CRAFT_CASES = [
     ("note-article", "write", ("epistemic strength", "source draft", "section pacing")),
     ("note-article", "edit", ("epistemic strength", "story pacing", "byte-identical no-op")),
     ("note-article", "analyze", ("epistemic strength", "section pacing", "no replacement article")),
+    ("zenn-article", "write", ("which expression supports which claim", "valid supplied Markdown")),
+    ("zenn-article", "edit", ("code/claim relationship", "valid supplied Markdown", "no-op")),
+    ("zenn-article", "analyze", ("code/claim relationship", "Reader impact", "without editing code")),
 ]
-ARTICLE_WORKFLOW_SECTIONS = {"x-article": x_article_sections, "note-article": note_article_sections}
+ARTICLE_WORKFLOW_SECTIONS = {
+    "x-article": x_article_sections,
+    "note-article": note_article_sections,
+    "zenn-article": zenn_article_sections,
+}
 
 
 def test_article_craft_cases_cover_every_reference_and_the_workflow():
@@ -285,9 +296,9 @@ def test_article_craft_cases_cover_every_reference_and_the_workflow():
         for verb in ("write", "edit", "analyze")
         for path in (PIPELINE / "article" / verb / "references").rglob("*.md")
     }
-    assert len(expected) == len(ARTICLE_CRAFT_CASES) == 13
+    assert len(expected) == len(ARTICLE_CRAFT_CASES) == 10
     assert actual == expected
-    assert not any(reference in ("x-article", "note") for _, reference, _ in ARTICLE_CRAFT_CASES)
+    assert not any(reference in ("x-article", "note", "zenn") for _, reference, _ in ARTICLE_CRAFT_CASES)
     for workflow in ARTICLE_WORKFLOW_SECTIONS:
         assert [verb for name, verb, _ in ARTICLE_WORKFLOW_CRAFT_CASES if name == workflow] == list(OPERATION_HEADINGS)
     assert len(ARTICLE_CRAFT_CASES) + len(ARTICLE_WORKFLOW_CRAFT_CASES) == 19
@@ -699,3 +710,150 @@ def test_note_article_analyze_section_keeps_analyze_wording_and_force():
            "page/editor evidence is unavailable instead of inferring rendered pacing." in flat
     assert "Before:" not in section and "no-op" not in flat and "note-block" not in flat
     assert "Run `check`" not in flat and "the requester saves it" not in flat
+
+
+def test_zenn_article_workflow_is_listed_and_names_the_article_leaves():
+    validator = load_validator()
+    assert validator.WRITER_WORKFLOW_DIRS["zenn-article"] == "zenn/article"
+    assert ZENN_ARTICLE == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["zenn-article"] / "SKILL.md"
+    text, _, _ = zenn_article_sections()
+    data = yaml.safe_load(text.split("---", 2)[1])
+    assert data["name"] == "zenn-article"
+    assert data["description"].startswith("Zenn article:")
+    assert "Not X Articles, note or blog articles" in flat_text(data["description"])
+    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert data["metadata"]["hermes"]["category"] == "writing"
+    assert data["metadata"]["hermes"]["tags"] == ["writing", "zenn", "article"]
+    for verb in OPERATION_HEADINGS:
+        assert f"`{verb}-article`" in text
+    intro = flat_text(text.split("# Zenn article", 1)[1].split(ZENN_SHARED_HEADING, 1)[0])
+    assert 'Apply "Zenn articles" and the section for the current operation only.' in intro
+    assert "holds loading and recovery rules, not Zenn article craft" in intro
+    block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
+    assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
+    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert text.count(ZENN_OFFICIAL_REFERENCE) == 1
+
+
+# Clauses that only some Zenn operations stated; the shared section holds only the official reference.
+ZENN_OPERATION_ONLY = (
+    "2026-09-08", "no-op", "reader impact", "retain", "qa evidence", "local adaptation", "locally authored",
+    "example", "frontmatter", "preview", "table", "snippet",
+)
+
+
+def test_zenn_article_shared_section_holds_only_the_official_reference():
+    _, shared, _ = zenn_article_sections()
+    flat = flat_text(shared)
+    allowed = [ZENN_SHARED_HEADING, "Official reference:", f"- {ZENN_OFFICIAL_REFERENCE}"]
+    assert flat == flat_text("\n".join(allowed))
+    for phrase in ZENN_OPERATION_ONLY:
+        assert phrase not in flat.lower(), phrase
+
+
+ZENN_OPERATION_ONLY_CLAUSES = (
+    ("Input is Markdown source. Documentary check: 2026-09-08", {"write"}),
+    ("editor-bound article", {"write"}),
+    ("Do not invent successful command output or require Zenn CLI frontmatter", {"write"}),
+    ("Connect Code to the Claim", {"write"}),
+    ("Preserve existing fenced code, link destinations", {"edit"}),
+    ("Moving a heading can invalidate internal links", {"edit"}),
+    ("repository-managed", {"edit"}),
+    ("Clarify the Code's Meaning", {"edit"}),
+    ("A no-op preserves source bytes and layout", {"edit"}),
+    ("The official guide documents Markdown and Zenn extensions", {"analyze"}),
+    ("Do not run code merely because it appears in the article", {"analyze"}),
+    ("Test the Explanation Against Its Snippet", {"analyze"}),
+    ("Reader impact", {"analyze"}),
+    ("without editing code", {"analyze"}),
+    ("unperformed Zenn preview", {"analyze"}),
+    ("checked 2026-09-08", {"edit", "analyze"}),
+)
+
+
+@pytest.mark.parametrize("clause,verbs", ZENN_OPERATION_ONLY_CLAUSES)
+def test_zenn_article_operation_clauses_stay_in_their_own_sections(clause, verbs):
+    _, shared, sections = zenn_article_sections()
+    assert clause not in flat_text(shared)
+    assert {verb for verb, section in sections.items() if clause in flat_text(section)} == verbs
+
+
+def test_zenn_article_operation_sections_keep_the_example_structure():
+    _, _, sections = zenn_article_sections()
+    subsections = {
+        "write": "### Connect Code to the Claim",
+        "edit": "### Clarify the Code's Meaning",
+        "analyze": "### Test the Explanation Against Its Snippet",
+    }
+    pointers = {
+        "write": 'Source: the official reference in "Zenn articles".',
+        "edit": 'Documentary source (checked 2026-09-08; no preview test): the official reference in "Zenn articles".',
+        "analyze": 'Documentary source (checked 2026-09-08): the official reference in "Zenn articles".',
+    }
+    local_notes = {
+        "write": "Zenn decisions and the example are local, not upstream platform advice.",
+        "edit": "Zenn preservation rules and the example are local adaptations.",
+        "analyze": "Zenn analysis choices and the example are local adaptations.",
+    }
+    sources = {
+        "write": ("readability-principles", "genre-notes"),
+        "edit": ("readability-principles", "revision-guide"),
+        "analyze": ("readability-principles", "genre-notes"),
+    }
+    for verb, section in sections.items():
+        flat = flat_text(section)
+        assert [line for line in section.splitlines() if line.startswith("### ")] == [subsections[verb]], verb
+        assert flat.count("Locally authored example") == 1 and "Retain:" in flat and "QA evidence:" in flat
+        assert "Reason:" in flat or "Finding:" in flat
+        assert pointers[verb] in flat and local_notes[verb] in flat
+        for source in sources[verb]:
+            assert f"]({NATURAL_JAPANESE}{source}.md)" in section, (verb, source)
+        assert "Official reference" not in section and ZENN_OFFICIAL_REFERENCE not in section
+
+
+def test_zenn_article_leaves_no_longer_carry_zenn_references():
+    for verb in OPERATION_HEADINGS:
+        assert not (PIPELINE / "article" / verb / "references/zenn.md").exists(), verb
+        assert (PIPELINE / "article" / verb / "references/blog.md").is_file(), verb
+
+
+def test_zenn_article_write_section_keeps_write_wording_and_force():
+    _, _, sections = zenn_article_sections()
+    section = sections["write"]
+    flat = flat_text(section)
+    assert "Input is Markdown source. Documentary check: 2026-09-08, against the official guide below; " \
+           "no editor preview or publishing test was performed." in flat
+    assert "| Arbitrary HTML | Not assumed supported; use documented syntax or another representation |" in flat
+    assert section.count("\n| ") == 11
+    assert "Do not invent successful command output or require Zenn CLI frontmatter when the delivery is " \
+           "an editor-bound article." in flat
+    assert "no memorized character or image cap is a platform guarantee." in flat
+    assert "Source-level checks do not certify execution or a rendered Zenn page." in flat
+    assert "Before:" not in section and "no-op" not in flat and "Reader impact" not in flat
+
+
+def test_zenn_article_edit_section_keeps_edit_wording_and_force():
+    _, _, sections = zenn_article_sections()
+    section = sections["edit"]
+    flat = flat_text(section)
+    assert "A prose edit does not authorize changing code behavior or adding fabricated execution output." in flat
+    assert "Zenn accepts Markdown, including tables and documented extensions." in flat
+    assert "If the source is repository-managed, preserve its supplied frontmatter and file conventions." in flat
+    assert "Unresolved image/table/embed IDs remain production dependencies." in flat
+    assert 'Before: "This counts them."' in flat
+    assert "A no-op preserves source bytes and layout." in flat
+    assert "Clearer prose cannot supply missing evidence." in flat
+    assert "Reader impact" not in flat and "Input is Markdown source" not in flat
+
+
+def test_zenn_article_analyze_section_keeps_analyze_wording_and_force():
+    _, _, sections = zenn_article_sections()
+    section = sections["analyze"]
+    flat = flat_text(section)
+    assert "Separate technical reasoning from Markdown syntax and verified execution." in flat
+    assert "a syntactically plausible source is not an observed preview." in flat
+    assert "Arbitrary HTML is not assumed; a documented syntax feature is not an executed preview." in flat
+    assert "Finding: the expression counts list entries rather than characters within each entry." in flat
+    assert "report the mismatch without editing code or providing a replacement article." in flat
+    assert "Leave source and production notes unchanged;" in flat
+    assert "Before:" not in section and "no-op" not in flat and "Input is Markdown source" not in flat

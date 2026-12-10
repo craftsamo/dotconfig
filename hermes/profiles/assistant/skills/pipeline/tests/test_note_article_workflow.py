@@ -46,9 +46,9 @@ class NoteArticleWorkflowTest(unittest.TestCase):
     def test_use_briefs_note_and_hands_other_platforms_on(self):
         use = section(note_article(), "Use", "Client decisions")
         self.assertIn("Brief them with `platform: note`", use)
-        self.assertIn("X Articles are the `x-article` workflow", use)
-        self.assertIn('a Zenn or blog article follows the section "When no workflow covers the deliverable"',
+        self.assertIn("X Articles are the `x-article` workflow and Zenn articles the `zenn-article` workflow",
                       use)
+        self.assertIn('a blog article follows the section "When no workflow covers the deliverable"', use)
 
     def test_client_decisions_add_the_four_note_decisions(self):
         decisions = section(note_article(), "Client decisions", "Acceptance")
