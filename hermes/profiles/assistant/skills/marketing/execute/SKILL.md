@@ -50,7 +50,8 @@ step.
 2. **Parts.** Release each Writer unit through
    the workflow for that part's own destination and format where the index
    lists one (`x-post` for an X post or thread, `x-article` for an X
-   Article, `note-article` for a note article), else the section "When no
+   Article, `note-article` for a note article, `zenn-article` for a Zenn
+   article), else the section "When no
    workflow covers the deliverable" of
    `writer-commissioning` (`skill_view(name="writer-commissioning")`):
    write-post / edit-post / analyze-post, write-copy / edit-copy /

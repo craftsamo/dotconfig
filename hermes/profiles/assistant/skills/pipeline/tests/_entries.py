@@ -45,6 +45,7 @@ WORKFLOW_DIRS = {
     "note-article": "writing/note/article",
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
+    "zenn-article": "writing/zenn/article",
 }
 # What named the Plan, Execute and QA entries of the writing domain, which no longer exist: no document may point at them.
 RETIRED_WRITING_POINTERS = tuple(

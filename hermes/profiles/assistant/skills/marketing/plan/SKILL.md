@@ -51,7 +51,8 @@ Turn the agreed direction into released units:
 
 - each text part through the workflow for its own destination and format
   where the index lists one (`x-post` for an X post or thread, `x-article`
-  for an X Article, `note-article` for a note article), else the technic's
+  for an X Article, `note-article` for a note article, `zenn-article` for a
+  Zenn article), else the technic's
   "When no workflow covers the deliverable"
   (`skill_view(name="writer-commissioning")`; post, copy,
   article); media through [creative Plan](../../creative/plan/SKILL.md);
