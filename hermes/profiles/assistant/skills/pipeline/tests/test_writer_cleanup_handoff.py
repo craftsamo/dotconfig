@@ -8,7 +8,8 @@ from _entries import technic, workflow
 from _pair import private_config
 from _public_writer_acceptance import public_acceptance_dir, public_text
 
-WRITING_WORKFLOWS = ("x-post", "x-article", "note-article", "zenn-article", "github-issue", "github-pull-request")
+WRITING_WORKFLOWS = ("x-post", "x-article", "note-article", "zenn-article", "substack-article", "github-issue",
+                     "github-pull-request")
 
 
 def text(path):
