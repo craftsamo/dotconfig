@@ -24,7 +24,7 @@ Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 | Saving a draft: the card, the whole-body update, results                                                                                    | the `note-access:draft` plugin skill (`.../skills/draft/`); registered for the Assistant only | Assistant                     |
 | What the Assistant adds around a call                                                                                                       | the Assistant's technic `account-operations`                                                  | Assistant                     |
 | How Marketer reads and measures on note                                                                                                     | `profiles/marketer/skills/pipeline/references/platforms/note.md`                              | Marketer                      |
-| How Writer writes and checks a note source draft                                                                                            | `profiles/writer/skills/pipeline/article/<write\|edit\|analyze>/references/note.md`           | Writer                        |
+| How Writer writes and checks a note source draft                                                                                            | the `note-article` workflow (`profiles/writer/skills/note/article/`)                          | Writer                        |
 
 note has no public API. The tool calls the internal endpoints that note's own
 web app and editor use. They can change without notice. note's terms let it
