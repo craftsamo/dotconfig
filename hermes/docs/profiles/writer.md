@@ -54,9 +54,10 @@ form, Procedure, QA and Report.
 - **Callers never read it.** The Assistant reads only Writer's `pipeline/`
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
-  deliverable (both have `x-post`, `x-article` and `github-issue`). The two
-  line up one to one: the Assistant commissions the leaf form and the platform
-  or format, and Writer selects its own workflow.
+  deliverable (both have `x-post`, `x-article`, `github-issue` and
+  `github-pull-request`). The two line up one to one: the Assistant
+  commissions the leaf form and the platform or format, and Writer selects its
+  own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
   (`workflows: {x: x-post}` on the post leaves' `platform` field,
   `workflows: {x-article: x-article}` on the article leaves',
