@@ -1,6 +1,7 @@
 """Article contract checks; source syntax is not a rendered-platform test."""
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -13,9 +14,11 @@ PIPELINE = WRITER_SKILLS / "pipeline"
 X_ARTICLE = WRITER_SKILLS / "x/article/SKILL.md"
 NOTE_ARTICLE = WRITER_SKILLS / "note/article/SKILL.md"
 ZENN_ARTICLE = WRITER_SKILLS / "zenn/article/SKILL.md"
+SUBSTACK_ARTICLE = WRITER_SKILLS / "substack/article/SKILL.md"
 SHARED_HEADING = "## X Articles"
 NOTE_SHARED_HEADING = "## note articles"
 ZENN_SHARED_HEADING = "## Zenn articles"
+SUBSTACK_SHARED_HEADING = "## Substack posts"
 OPERATION_HEADINGS = {
     "write": "## Write (`write-article`)",
     "edit": "## Edit (`edit-article`)",
@@ -40,17 +43,18 @@ OPERATION_ONLY = (
 LOAD_X_ARTICLE = 'load the `x-article` workflow with `skill_view(name="x-article")`'
 LOAD_NOTE_ARTICLE = 'load the `note-article` workflow with `skill_view(name="note-article")`'
 LOAD_ZENN_ARTICLE = 'load the `zenn-article` workflow with `skill_view(name="zenn-article")`'
+LOAD_SUBSTACK_ARTICLE = 'load the `substack-article` workflow with `skill_view(name="substack-article")`'
 LEAF_STEPS = {
     "write": (
         f"2. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}; "
-        f"for `platform: zenn`, {LOAD_ZENN_ARTICLE}.",
+        f"for `platform: zenn`, {LOAD_ZENN_ARTICLE}; for `platform: substack`, {LOAD_SUBSTACK_ARTICLE}.",
         "For `platform: blog`, read only [blog](references/blog.md). For an unspecified/custom "
         "destination, retain its stated constraints and use a portable source draft for the rest; "
         "do not silently coerce it into a known platform or promise rendering.",
     ),
     "edit": (
         f"3. For `platform: x-article`, {LOAD_X_ARTICLE}; for `platform: note`, {LOAD_NOTE_ARTICLE}; "
-        f"for `platform: zenn`, {LOAD_ZENN_ARTICLE}.",
+        f"for `platform: zenn`, {LOAD_ZENN_ARTICLE}; for `platform: substack`, {LOAD_SUBSTACK_ARTICLE}.",
         "For `platform: blog`, read only [blog](references/blog.md). An unknown/custom destination "
         "retains the supplied constraints; do not guess its markup support or silently convert "
         "the article to a post.",
@@ -58,7 +62,8 @@ LEAF_STEPS = {
     "analyze": (
         f"For platform-specific assessment of `platform: x-article`, {LOAD_X_ARTICLE}; for "
         f"platform-specific assessment of `platform: note`, {LOAD_NOTE_ARTICLE}; for "
-        f"platform-specific assessment of `platform: zenn`, {LOAD_ZENN_ARTICLE}.",
+        f"platform-specific assessment of `platform: zenn`, {LOAD_ZENN_ARTICLE}; for "
+        f"platform-specific assessment of `platform: substack`, {LOAD_SUBSTACK_ARTICLE}.",
         "For platform-specific assessment of `platform: blog`, read only [blog](references/blog.md). "
         "Unknown/custom destination behavior is not inferred from a familiar platform.",
     ),
@@ -66,11 +71,13 @@ LEAF_STEPS = {
 X_RECOVERY = "${HERMES_SKILL_DIR}/../../../x/article/SKILL.md"
 NOTE_RECOVERY = "${HERMES_SKILL_DIR}/../../../note/article/SKILL.md"
 ZENN_RECOVERY = "${HERMES_SKILL_DIR}/../../../zenn/article/SKILL.md"
+SUBSTACK_RECOVERY = "${HERMES_SKILL_DIR}/../../../substack/article/SKILL.md"
 RECOVERY_STEP = (
     "Apply the workflow's shared section and this operation's section only. If `skill_view` "
     "returns unchanged without the earlier body, recover the X Article workflow with `read_file` "
     f"on `{X_RECOVERY}`, the note workflow with `read_file` on `{NOTE_RECOVERY}`, "
-    f"or the Zenn workflow with `read_file` on `{ZENN_RECOVERY}`, following `next_offset`."
+    f"the Zenn workflow with `read_file` on `{ZENN_RECOVERY}`, "
+    f"or the Substack workflow with `read_file` on `{SUBSTACK_RECOVERY}`, following `next_offset`."
 )
 
 
@@ -88,6 +95,10 @@ def note_article_sections():
 
 def zenn_article_sections():
     return workflow_sections(ZENN_ARTICLE, ZENN_SHARED_HEADING)
+
+
+def substack_article_sections():
+    return workflow_sections(SUBSTACK_ARTICLE, SUBSTACK_SHARED_HEADING)
 
 
 def workflow_sections(path, shared_heading):
@@ -114,10 +125,12 @@ def test_article_form_and_platform_references(verb):
     assert meta["output"]
     form = meta["form"]
     platform = form["platform"]
-    assert platform["options"] == ["x-article", "note", "zenn", "blog"]
+    assert platform["options"] == ["x-article", "note", "zenn", "substack", "blog"]
     assert platform["other"] is True
     assert platform["references"] == "references/*.md"
-    assert platform["workflows"] == {"x-article": "x-article", "note": "note-article", "zenn": "zenn-article"}
+    assert platform["workflows"] == {
+        "x-article": "x-article", "note": "note-article", "zenn": "zenn-article", "substack": "substack-article",
+    }
     assert form["humanizer"]["options"] == ["yes", "no"]
     for option in platform["options"]:
         # An option a workflow serves has no local reference of its own.
@@ -136,7 +149,11 @@ def test_article_leaf_loads_the_article_workflows_and_keeps_the_rest_local(verb)
     assert f"{loading} {RECOVERY_STEP} {tail}" in flat
     assert "](references/x-article.md)" not in text and "[X Article]" not in text
     assert "](references/note.md)" not in text and "](references/zenn.md)" not in text
-    for recovery, workflow in ((X_RECOVERY, X_ARTICLE), (NOTE_RECOVERY, NOTE_ARTICLE), (ZENN_RECOVERY, ZENN_ARTICLE)):
+    assert "](references/substack.md)" not in text
+    for recovery, workflow in (
+        (X_RECOVERY, X_ARTICLE), (NOTE_RECOVERY, NOTE_ARTICLE), (ZENN_RECOVERY, ZENN_ARTICLE),
+        (SUBSTACK_RECOVERY, SUBSTACK_ARTICLE),
+    ):
         assert text.count(recovery) == 1
         assert (leaf_dir / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == workflow.resolve()
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
@@ -178,7 +195,7 @@ def test_production_record_contract_agrees_across_operations(verb):
 def test_platform_input_models_are_not_conflated():
     refs = PIPELINE / "article/write/references"
     zenn = zenn_article_sections()[2]["write"]
-    assert not any((refs / f"{name}.md").exists() for name in ("x-article", "note", "zenn"))
+    assert not any((refs / f"{name}.md").exists() for name in ("x-article", "note", "zenn", "substack"))
     note = flat_text(note_article_sections()[2]["write"])
     _, _, sections = x_article_sections()
     x = flat_text(sections["write"])
@@ -298,7 +315,7 @@ def test_article_craft_cases_cover_every_reference_and_the_workflow():
     }
     assert len(expected) == len(ARTICLE_CRAFT_CASES) == 10
     assert actual == expected
-    assert not any(reference in ("x-article", "note", "zenn") for _, reference, _ in ARTICLE_CRAFT_CASES)
+    assert not any(reference in ("x-article", "note", "zenn", "substack") for _, reference, _ in ARTICLE_CRAFT_CASES)
     for workflow in ARTICLE_WORKFLOW_SECTIONS:
         assert [verb for name, verb, _ in ARTICLE_WORKFLOW_CRAFT_CASES if name == workflow] == list(OPERATION_HEADINGS)
     assert len(ARTICLE_CRAFT_CASES) + len(ARTICLE_WORKFLOW_CRAFT_CASES) == 19
@@ -347,7 +364,7 @@ def test_x_article_workflow_is_listed_and_names_the_article_leaves():
     data = yaml.safe_load(text.split("---", 2)[1])
     assert data["name"] == "x-article"
     assert data["description"].startswith("X Article:")
-    assert "Not X posts or threads, note, Zenn or blog articles" in flat_text(data["description"])
+    assert "Not X posts or threads, note, Zenn, Substack or blog articles" in flat_text(data["description"])
     assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
     assert data["metadata"]["hermes"]["category"] == "writing"
     assert data["metadata"]["hermes"]["tags"] == ["writing", "x", "article"]
@@ -539,7 +556,7 @@ def test_note_article_workflow_is_listed_and_names_the_article_leaves():
     data = yaml.safe_load(text.split("---", 2)[1])
     assert data["name"] == "note-article"
     assert data["description"].startswith("note article:")
-    assert "Not X Articles, Zenn or blog articles" in flat_text(data["description"])
+    assert "Not X Articles, Zenn, Substack or blog articles" in flat_text(data["description"])
     assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
     assert data["metadata"]["hermes"]["category"] == "writing"
     assert data["metadata"]["hermes"]["tags"] == ["writing", "note", "article"]
@@ -720,7 +737,7 @@ def test_zenn_article_workflow_is_listed_and_names_the_article_leaves():
     data = yaml.safe_load(text.split("---", 2)[1])
     assert data["name"] == "zenn-article"
     assert data["description"].startswith("Zenn article:")
-    assert "Not X Articles, note or blog articles" in flat_text(data["description"])
+    assert "Not X Articles, note, Substack or blog articles" in flat_text(data["description"])
     assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
     assert data["metadata"]["hermes"]["category"] == "writing"
     assert data["metadata"]["hermes"]["tags"] == ["writing", "zenn", "article"]
@@ -857,3 +874,119 @@ def test_zenn_article_analyze_section_keeps_analyze_wording_and_force():
     assert "report the mismatch without editing code or providing a replacement article." in flat
     assert "Leave source and production notes unchanged;" in flat
     assert "Before:" not in section and "no-op" not in flat and "Input is Markdown source" not in flat
+
+
+def test_substack_article_workflow_is_listed_and_names_the_article_leaves():
+    validator = load_validator()
+    assert validator.WRITER_WORKFLOW_DIRS["substack-article"] == "substack/article"
+    assert SUBSTACK_ARTICLE == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["substack-article"] / "SKILL.md"
+    text, _, _ = substack_article_sections()
+    data = yaml.safe_load(text.split("---", 2)[1])
+    assert data["name"] == "substack-article"
+    assert data["description"].startswith("Substack article:")
+    assert "Not Notes, X Articles, note, Zenn or blog articles" in flat_text(data["description"])
+    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert data["metadata"]["hermes"]["category"] == "writing"
+    assert data["metadata"]["hermes"]["tags"] == ["writing", "substack", "article"]
+    for verb in OPERATION_HEADINGS:
+        assert f"`{verb}-article`" in text
+    intro = flat_text(text.split("# Substack article", 1)[1].split(SUBSTACK_SHARED_HEADING, 1)[0])
+    assert 'Apply "Substack posts" and the section for the current operation only.' in intro
+    assert "holds loading and recovery rules, not Substack article craft" in intro
+    block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
+    assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
+    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert "Substack article rules" in block
+
+
+# The shared section's rules, one bullet each, by the distinctions each must keep from the pinned
+# `substack-tools` documentation.
+SUBSTACK_RULES = (
+    ("The source is Markdown the requester saves as a draft through its own tools",
+     "Writer has no Substack tool and cannot run the save's conversion"),
+    ("The title and the subtitle are fields of their own, not lines of the body",
+     "A new draft needs a title (spaces around it dropped, not blank, at most 280 characters)",
+     "a body (not blank, at most 200,000 characters)",
+     "the subtitle is optional, at most 400, and a blank one leaves none, or clears it on an update"),
+    ("Write ordinary Markdown.", "A backslash at the end of a line is a line break inside a paragraph."),
+    ("Where Markdown's own emphasis marks cannot stand (beside Japanese brackets or punctuation)",
+     "may be written as `<strong>`, `<em>`, `<s>`, `<code>`, `<sub>` or `<sup>`; they mean the same"),
+    ("refuses the whole save before anything is sent",
+     "HTML that is neither a marker comment nor one of those six tags", "an image inside a line of text",
+     "an image whose source is neither an `https://` address nor a local path", "a link with a title",
+     "a footnote that nothing refers to", "The refusal names them with their lines, at most 20."),
+    ("An image stands alone in its paragraph.", "an `https://` address, which is left as it is",
+     "in a folder the requester's save may read",
+     "at most 15 MiB, at most 20 files in one save, a file named twice uploaded once"),
+    ("`<!-- substack-node:v1 … -->` stands where something Markdown has no word for is",
+     "`<!-- substack-attrs:v1 … -->`, on the line after a block",
+     "keep them exactly as read and where they are, never write, decode, edit or move one, never invent one, "
+     "and drop one only where the brief says the person approved removing that whole block"),
+    ("`substack-tools 0.2.0` has no table rule: a pipe table is read as paragraph text, not as a table.",),
+)
+# The release the rules were checked against: a re-pin, even to another commit of the same version,
+# means checking them again against that release's skills, docs and parser.
+SUBSTACK_TOOLS_PIN = ("0.2.0", "40eee7d70a03ef3b9785aed53a36a4907c6446b6")
+# Writing advice and the shapes of the moved-text workflows: the Substack workflow holds format rules only.
+SUBSTACK_NO_ADVICE = (
+    "example", "tone", "newsletter", "subscriber", "email", "structure", "retain", "qa evidence",
+    "locally authored", "local adaptation", "natural-japanese", "reader impact", "no-op",
+)
+
+
+def test_substack_article_shared_section_holds_the_format_rules_and_their_sources():
+    text, shared, sections = substack_article_sections()
+    flat = flat_text(shared)
+    for rule in SUBSTACK_RULES:
+        for phrase in rule:
+            assert phrase in flat, phrase
+            assert not any(phrase in flat_text(section) for section in sections.values()), phrase
+    assert shared.count("\n- ") == len(SUBSTACK_RULES)
+    pin = json.loads((HERMES / "scripts/external-plugins.json").read_text())["substack-tools"]
+    assert (pin["version"], pin["commit"]) == SUBSTACK_TOOLS_PIN
+    version = pin["version"]
+    sources = flat.split("Sources:", 1)[1]
+    assert f"`substack-tools {version}`" in sources
+    for source in ("`substack-publishing`", "`substack-drafts`", "`docs/conventions.md` \"Drafts and Markdown\"",
+                   "`src/core/document/parser.ts`"):
+        assert source in sources, source
+    body = text.split("# Substack article", 1)[1].lower()
+    for phrase in SUBSTACK_NO_ADVICE:
+        assert phrase not in body, phrase
+    assert not any(line.startswith("### ") for line in text.splitlines())
+
+
+SUBSTACK_OPERATION_ONLY_CLAUSES = (
+    ('Write the body to "Substack posts" and deliver the title and the subtitle apart from it.', {"write"}),
+    ("Nothing in Writer's run converts the source as the save does", {"write"}),
+    ("the report says the source was checked against that section by reading", {"write"}),
+    ("the requester's save is the first conversion, and its refusal names refused constructs with their "
+     "lines", {"write"}),
+    ("An edit of a saved draft starts from its whole Markdown as the requester read it from Substack, "
+     "never from a read whose body was clipped", {"edit"}),
+    ("a body over 40,000 characters is cut at the end of a block, and the rest of the draft would be lost",
+     {"edit"}),
+    ("A changed body replaces the whole old one, so the delivered body is complete and keeps every marker "
+     "line exactly as read and where it was", {"edit"}),
+    ("apart from a block the brief says the person approved removing", {"edit"}),
+    ("the save refuses any other loss, change or addition of a block carried whole in a `substack-node` "
+     "marker", {"edit"}),
+    ("A title or a subtitle is delivered only when the edit changes it.", {"edit"}),
+    ("Where the question covers format, name each construct the save would refuse, with its line, "
+     "and each marker line as one to keep.", {"analyze"}),
+)
+
+
+@pytest.mark.parametrize("clause,verbs", SUBSTACK_OPERATION_ONLY_CLAUSES)
+def test_substack_article_operation_clauses_stay_in_their_own_sections(clause, verbs):
+    _, shared, sections = substack_article_sections()
+    assert clause not in flat_text(shared)
+    assert {verb for verb, section in sections.items() if clause in flat_text(section)} == verbs
+
+
+def test_substack_article_leaves_serve_substack_through_the_workflow_only():
+    for verb in OPERATION_HEADINGS:
+        assert not (PIPELINE / "article" / verb / "references/substack.md").exists(), verb
+        assert (PIPELINE / "article" / verb / "references/blog.md").is_file(), verb
+    description = yaml.safe_load((PIPELINE / "article/write/SKILL.md").read_text().split("---", 2)[1])["description"]
+    assert "for Zenn, note, X Articles, Substack or a blog" in flat_text(description)

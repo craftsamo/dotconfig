@@ -20,10 +20,10 @@ metadata:
       focus: {required: false, type: text, label: "One or more aspects: proofreading, reasoning, evidence, structure, voice, audience fit or markup"}
       platform:
         required: false
-        options: [x-article,note,zenn,blog]
+        options: [x-article,note,zenn,substack,blog]
         other: true
         references: references/*.md
-        workflows: {x-article: x-article, note: note-article, zenn: zenn-article}
+        workflows: {x-article: x-article, note: note-article, zenn: zenn-article, substack: substack-article}
         label: "Source or intended destination; required only when assessing platform fit"
       criteria: {required: false, label: "Known purpose, reader, constraints and acceptance criteria"}
       compare_with: {required: false, type: text, label: "Comparison text/path/URL; required for compare"}
@@ -66,13 +66,17 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    `platform: note`, load the `note-article` workflow with
    `skill_view(name="note-article")`; for platform-specific assessment of
    `platform: zenn`, load the `zenn-article` workflow with
-   `skill_view(name="zenn-article")`. Apply the workflow's shared section and
+   `skill_view(name="zenn-article")`; for platform-specific assessment of
+   `platform: substack`, load the `substack-article` workflow with
+   `skill_view(name="substack-article")`. Apply the workflow's shared section and
    this operation's section only. If `skill_view` returns unchanged without
    the earlier body, recover the X Article workflow with `read_file` on
    `${HERMES_SKILL_DIR}/../../../x/article/SKILL.md`, the note workflow with
-   `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`, or the
+   `read_file` on `${HERMES_SKILL_DIR}/../../../note/article/SKILL.md`, the
    Zenn workflow with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../zenn/article/SKILL.md`, following
+   `${HERMES_SKILL_DIR}/../../../zenn/article/SKILL.md`, or the Substack
+   workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../substack/article/SKILL.md`, following
    `next_offset`. For platform-specific assessment of `platform: blog`, read
    only [blog](references/blog.md). Unknown/custom destination behavior is not
    inferred from a familiar platform. For an

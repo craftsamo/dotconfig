@@ -2,8 +2,8 @@
 name: note-article
 description: >-
   note article: holds note's rules for writing, editing or analyzing one, read
-  with the article leaf for the operation. Not X Articles, Zenn or blog
-  articles.
+  with the article leaf for the operation. Not X Articles, Zenn, Substack or
+  blog articles.
 version: 1.0.0
 author: CraftSamo
 license: MIT
