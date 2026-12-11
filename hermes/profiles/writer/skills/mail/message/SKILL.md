@@ -1,10 +1,10 @@
 ---
 name: mail-message
 description: >-
-  Email, a new mail or a reply: holds the rules for writing, editing or
-  analyzing one, read with the message leaf for the operation. Not chat
+  Email, a new mail or a reply: holds the inputs and rules for writing, editing
+  or analyzing one, with the kernel's procedure for the operation. Not chat
   messages or promotional mail.
-version: 1.0.0
+version: 2.0.0
 author: CraftSamo
 license: MIT
 metadata:
@@ -15,11 +15,10 @@ metadata:
 
 <ReadBeforeWork>
 
-When executing a message leaf's mail rules as Writer, require the full
-`writer-pipeline` kernel, this workflow and the leaf for the operation in the
-current context. Load a missing kernel with
+When executing this workflow as Writer, require the full `writer-pipeline`
+kernel and this workflow in the current context. Load a missing kernel with
 `skill_view(name="writer-pipeline")`; a past load or summary is not its body.
-Re-evaluate the operation, subject and selected workflow on each turn and
+Re-evaluate the operation and the selected workflow on each turn and
 before a scope-changing action. Reuse bodies still present; reading does not
 restart a released unit, expand a grant or replace protected text.
 If `skill_view` returns unchanged without the earlier body, use `read_file` on
@@ -28,28 +27,83 @@ canonical document under this workflow for its own instructions. Follow
 `next_offset` to complete a truncated read; never evade dedup with alternate
 paths or artificial ranges. If a required body remains unavailable, stop the
 affected action and report it.
-A Client reading a form, reference or workflow for briefing does not execute
-this procedure or inherit Writer's role.
+A Client reading this workflow for briefing does not execute this procedure or
+inherit Writer's role.
 
 </ReadBeforeWork>
 
 # Email
 
 Writer's workflow for one deliverable: an email, a new mail or a reply. It
-holds the mail rules for every operation. The leaf owns the form, Procedure,
-QA and Report: `write-message` to draft, `edit-message` to revise,
-`analyze-message` to evaluate. This workflow adds the mail rules and does not
-repeat the leaf.
+holds the mail rules for every operation. The kernel's Write, Edit and Analyze
+procedures apply; this workflow holds the email's inputs and rules for each
+operation.
 Apply "Emails" and the section for the current operation only.
 The `<ReadBeforeWork>` block above holds loading and recovery rules, not mail
 craft.
+
+## Inputs
+
+What a message adds to the kernel's common inputs, per operation. The channel
+is this workflow, so it is not an input. Required inputs are marked.
+
+**Write**
+
+- `recipient` (required): who receives or reads the message; a role or
+  relationship can be enough.
+- `purpose` (required): what to communicate or request, without inventing the
+  sender's decision.
+- `context`: the relevant received text or prior exchange; needed when the
+  reply depends on it.
+- `stance`: the intended accept, decline, defer or other position; clarify when
+  it changes the reply.
+- `action`: the requested recipient action and its actual deadline or
+  destination, if any.
+- `state`, `available_actions`: only where the message states an outcome or a
+  next step. `state` is the known state of that outcome and what remains
+  unknown, required for a state-dependent claim; `available_actions` are the
+  known controls, safe recovery paths or contacts, never an action invented to
+  fill the message.
+- Kernel inputs, as they apply here: `sources` are supplied facts, not
+  authority to inspect private registries; `style_reference` is not the
+  sender's facts, feelings or promises; `must_keep` covers protected intent,
+  qualifiers, identifiers, placeholders and quoted text; `tone` is a voice, not
+  a change of stance.
+
+**Edit**
+
+- `recipient`: the recipient role or relationship, where needed; do not look up
+  personal records.
+- `context`: the relevant prior exchange supplied by the requester.
+- `stance`: an explicitly requested new position; otherwise the original
+  intent is kept.
+- `action`: authorized changes to the requested action, destination or
+  deadline.
+- `state`, `available_actions`: only where the message states an outcome or a
+  next step. `state` is an evidence-backed correction to the stated outcome,
+  never an inferred one; `available_actions` are the known controls or
+  recovery steps relevant to this edit.
+- Kernel inputs, as they apply here: `must_keep` covers protected intent,
+  qualifications, the subject and body fields, identifiers and placeholders;
+  `tone` keeps the original voice unless a change is requested and does not
+  authorize a new commitment; `sources` are the evidence for a factual
+  correction or addition.
+
+**Analyze**
+
+- `context`: the relevant exchange; unavailable context limits conclusions.
+- Kernel inputs, as they apply here: `focus` is one or more of stated intent,
+  tone, ambiguity, commitments, state claims or action guidance; `criteria` are
+  the known recipient, purpose, stance and constraints when evaluating fit;
+  `sources` are supplied evidence for a state check, not permission to inspect
+  registries or systems.
 
 ## Emails
 
 Write the body as plain text. Do not assume Markdown or HTML will render:
 emphasis, lists and links stay plain text, and a link is written as its full URL.
 
-## Write (`write-message`)
+## Write
 
 Use the actual recipient relationship, purpose and relevant thread context.
 A reply must express the sender's chosen stance, not infer acceptance from
@@ -63,7 +117,8 @@ greetings, or add promises, apologies and excuses to soften a refusal.
 
 For example, with an explicit decision to decline an invitation and no reason
 or future commitment supplied, a concise refusal is sufficient. Do not add
-"next time" as a promise. Promotional mail belongs to Copy, not this channel.
+"next time" as a promise. Promotional mail is not this workflow's; Writer has
+no workflow for it.
 
 ### Craft decisions
 
@@ -103,7 +158,37 @@ QA: subject/body are extractable without review notes; the decision, dates and
 recipient are faithful to the brief. The file is a draft, not a sent email,
 delivery confirmation or evidence that attachments reached the recipient.
 
-## Edit (`edit-message`)
+### Message rules
+
+- Recipient and context: a role or relationship is enough to identify the
+  recipient; do not require unnecessary personal details, resolve contacts or
+  query private registries. Use only the provided relevant context.
+- Stance: if a reply's accept, decline or commitment is undecided, ask rather
+  than choosing it from the requested tone.
+- Outcome and next step: confirm state and available actions only where the
+  actual text needs them. If an outcome is unknown, retain that uncertainty. A
+  timeout does not prove failure or non-delivery, and an available retry control
+  does not prove repeating the action is safe. Do not invent a recovery path.
+- Meaning: politeness or warmth must not add an apology, admission, agreement,
+  deadline or promise on the sender's behalf. Preserve placeholders exactly
+  when required. Do not insert a name, signature or personal experience merely
+  to make the text complete.
+- Private context: keep sensitive details and unnecessary private context out
+  of both the text and the report.
+- Fields: separate the actual subject and body from instructions and review
+  notes, so a consumer cannot send them as message text. Do not hide review
+  notes in HTML comments.
+- Check: recipient, requested action and stance match the brief, with no
+  unauthorized apology, agreement, promise or changed decision. Unknown
+  completion or delivery stays unknown, with no unsupported retry-safety or
+  recovery guarantee; a source description is not independent runtime
+  verification. Placeholders and identifiers are preserved. Only necessary,
+  authorized recipient context is included. The subject and body are
+  distinguishable from production and QA notes.
+- Report: the channel. Drafting never sends or edits a live message; the
+  message was not sent.
+
+## Edit
 
 Preserve the reply's actual accept/decline/defer stance, conditions, dates and
 commitments unless a change is explicitly requested. Do not turn a refusal
@@ -151,7 +236,36 @@ QA: each change matches the requested fields/scope; protected intent remains
 the same. Review notes are not part of the sendable body. A revised draft is
 not an edit to a previously sent email and needs renewed approval if changed.
 
-## Analyze (`analyze-message`)
+### Message rules
+
+- Fields and stance: identify the editable fields and the protected stance. Do
+  not change a refusal to a delay, a possibility to a promise, or uncertainty to
+  a definite state for tone.
+- Meaning: wording and tone edits do not reopen commitments, responsibility or
+  decisions; a requested new stance is kept distinct from a style preference.
+  Ask when a correction changes a consequential fact without evidence. Source
+  quotations, variables, names and IDs stay exact unless their change is
+  explicitly supported and requested. Do not import a style example's feelings,
+  experiences, excuses or admissions.
+- Outcome and next step: when the message states one, preserve the known and
+  unknown parts. Shortening must not turn "result unknown" into "not sent" or
+  add a retry that could duplicate an action. Do not verify a real transaction
+  to resolve the uncertainty.
+- Fields: compare the revision with the original, including untouched fields,
+  and keep the body separate from field labels and review notes. Check
+  source-backed wording, placeholders, links and qualifications. Use private
+  context only as needed.
+- Live message: do not send, recall or edit a live or already sent message.
+- Check: a politeness edit does not introduce an apology, agreement or promise.
+  Intent, negation, conditions, responsibility and uncertain results survive.
+  New facts need evidence; an existing control does not establish retry safety.
+  Identifiers, placeholders and the subject and body boundaries remain usable
+  without sending metadata or notes. Known link text is not proof of a working
+  endpoint. A text-only revision does not prove delivery or recipient reaction.
+- Report: the channel and the changed fields. Do not imply that any message was
+  sent or recalled.
+
+## Analyze
 
 Identify what the text explicitly asks, accepts, declines, promises or leaves
 open. Use the supplied thread context and quote the passages supporting a
@@ -200,3 +314,26 @@ These are shared principles, not upstream email manuals; examples are local.
 QA: the report answers the question without diagnosing people or fabricating
 a hidden motive. It needs no new email subject, greeting, apology or reply
 body. Do not rewrite or send the email while explaining it.
+
+### Message rules
+
+- Context: missing context is not proof of intent, blame or a relationship. Do
+  not query contacts or private registries.
+- Expressed and inferred: separate explicitly expressed requests, commitments
+  and uncertainty from possible implications or reader reactions. Do not claim
+  to know how the recipient feels, diagnose the sender, or assign unstated
+  motives.
+- Outcome and next step: when the message states one, distinguish what it
+  asserts from what supplied evidence establishes. A timeout does not prove
+  non-delivery or retry safety. Do not test an action or inspect a real system.
+- Quotation: do not quote private details beyond what the analysis needs or
+  leak secrets into the report.
+- Reply: do not compose an unsolicited reply, change a system or send anything.
+- Check: a message's assertion is not independently verified state. Actual
+  delivery, retry safety and recipient reactions remain unverified without
+  corresponding evidence. The report needs no new greeting, apology, requested
+  action or replacement reply; the original and supplied context remain
+  unchanged, and the analysis grants no sending authority.
+- Report: the channel. Do not deliver a replacement message or claim the
+  recipient's actual reaction, successful delivery, a system diagnosis or a
+  sent reply.

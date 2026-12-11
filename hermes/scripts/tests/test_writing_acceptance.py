@@ -25,7 +25,7 @@ def test_skill_links_to_acceptance_but_does_not_self_qa():
     kernel = (PIPELINE / "SKILL.md").read_text()
     assert "[references/acceptance/index.md](references/acceptance/index.md)" in kernel
     assert "never runs it as self-QA" in kernel
-    assert "This is self-review, not the" in kernel
+    assert "This is self-review, never independent acceptance or approval to publish or send." in " ".join(kernel.split())
     # The kernel links to it; it does not duplicate the rubric table.
     assert "| Naturalness |" not in kernel
     assert "at most two corrective returns" not in kernel

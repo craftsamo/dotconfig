@@ -63,12 +63,14 @@ HANDS_COSTS = ("free", "metered")
 HANDS_FIELD_TYPES = ("text", "image", "file", "path", "int")
 HANDS_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITER_VERBS = ("write", "edit", "analyze")
-# Writer's workflows: each holds one deliverable's rules for every operation, at
-# `<destination>/<format>` under Writer's skills root, beside `pipeline/` (which
-# callers read) and never inside it, and named `<destination>-<format>`. This maps
-# each name to its location under that root: the one place a Writer workflow's
-# location is written. A leaf serves an option through it with `workflows` in its
-# form field.
+# The `##` headings every Writer workflow carries once, in this order: its inputs,
+# then one section per operation. Other `##` sections may sit between them.
+WRITER_OPERATION_HEADINGS = ("Inputs", *(verb.capitalize() for verb in WRITER_VERBS))
+# Writer's workflows: each holds one deliverable's inputs and rules for every
+# operation, at `<destination>/<format>` under Writer's skills root, beside
+# `pipeline/` (the kernel, which holds no workflow) and never inside it, and named
+# `<destination>-<format>`. This maps each name to its location under that root:
+# the one place a Writer workflow's location is written.
 WRITER_WORKFLOW_DIRS: dict[str, str] = {
     "x-post": "x/post",
     "x-article": "x/article",
@@ -79,6 +81,11 @@ WRITER_WORKFLOW_DIRS: dict[str, str] = {
     "chat-message": "chat/message",
     "github-issue": "github/issue",
     "github-pull-request": "github/pull-request",
+    "script-narration": "script/narration",
+    "script-screenplay": "script/screenplay",
+    "script-storyboard": "script/storyboard",
+    "script-comic": "script/comic",
+    "script-slides": "script/slides",
 }
 # A Writer workflow's path has two parts: its destination and format.
 WRITER_WORKFLOW_PATH_PARTS = 2
@@ -1023,19 +1030,14 @@ def validate_worker(
         allowed.update(("pipeline", mode, "SKILL.md") for mode in CREATOR_ENTRIES)
         for name in creator_entries & (leaves.keys() | learned.keys()):
             errors.append(f"duplicate creator entry name: {name}")
-    writing: dict[str, Path] = {}
+    workflows: dict[str, Path] = {}
     if profile == "writer":
-        workflows_served: dict[str, set[str]] = {}
-        writing = validate_writer_leaves(pipeline_dir, errors, workflows_served)
-        consultation = validate_writer_consultation(pipeline_dir, errors)
-        workflows = validate_writer_workflows(skills, workflows_served, errors)
-        validate_writer_technics(skills, leaves, workflows, writing.keys() | consultation.keys(), errors)
-        for name in workflows.keys() & (writing.keys() | consultation.keys()):
+        validate_writer_kernel_shelf(pipeline_dir, errors)
+        workflows = validate_writer_workflows(skills, errors)
+        validate_writer_technics(skills, leaves, workflows, errors)
+        for name in workflows.keys() & (leaves.keys() | learned.keys()):
             errors.append(f"duplicate writer skill name: {name}")
-        entries = writing | consultation | workflows
-        for name in entries.keys() & (leaves.keys() | learned.keys()):
-            errors.append(f"duplicate writer skill name: {name}")
-        allowed.update(path.relative_to(skills).parts for path in entries.values())
+        allowed.update(path.relative_to(skills).parts for path in workflows.values())
     entries: dict[str, Path] = {}
     if profile == "marketer":
         entries = validate_marketer_references(pipeline_dir, errors)
@@ -1080,7 +1082,7 @@ def validate_worker(
         managed += (skills / destination for destination in writer_workflow_destinations())
     validate_git_boundary(managed, learned_dir, errors)
     validate_profile_configs(profile, profile_root, errors)
-    return len(leaves) + len(writing) + len(entries) + len(creator_entries), len(learned)
+    return len(leaves) + len(workflows) + len(entries) + len(creator_entries), len(learned)
 
 
 STAGES = ("plan", "build")
@@ -1425,27 +1427,19 @@ def validate_marketer_references(pipeline_dir: Path, errors: list[str]) -> dict[
     return entries
 
 
-def validate_writer_read_contract(
-    path: Path,
-    pipeline_dir: Path,
-    errors: list[str],
-    kernel_rel: str | None = None,
-) -> None:
-    """Check ``path``'s ``<ReadBeforeWork>`` block.
+def validate_writer_read_contract(path: Path, kernel_rel: str, errors: list[str]) -> None:
+    """Check a workflow's ``<ReadBeforeWork>`` block.
 
-    The kernel recovery path is, from the skill's directory, ``kernel_rel``
-    (a workflow outside ``pipeline_dir`` passes its own) or else the path up
-    to ``pipeline_dir``'s ``SKILL.md``.
+    ``kernel_rel`` is the kernel's ``SKILL.md`` from the workflow's own directory, the path
+    the block names for recovering the kernel.
     """
     text = path.read_text(encoding="utf-8")
     match = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
     block = " ".join(match.group(1).split()) if match else ""
-    if kernel_rel is None:
-        up = "/".join(".." for _ in path.parent.relative_to(pipeline_dir).parts)
-        kernel_rel = f"{up}/SKILL.md"
     for required in (
         'skill_view(name="writer-pipeline")',
         f"${{HERMES_SKILL_DIR}}/{kernel_rel}",
+        "the full `writer-pipeline` kernel",
         "as Writer", "current context", "past load or summary", "Re-evaluate",
         "Reuse", "unchanged", "read_file", "next_offset", "stop the affected action",
         "Client reading", "inherit Writer's role",
@@ -1454,181 +1448,88 @@ def validate_writer_read_contract(
             errors.append(f"writer ReadBeforeWork missing {required}: {path}")
 
 
-def validate_writer_consultation(pipeline_dir: Path, errors: list[str]) -> dict[str, Path]:
-    """The sole advisory entry is not a form-based production operation."""
-    path = pipeline_dir / "consult-writer" / "SKILL.md"
-    if not path.is_file():
-        errors.append(f"missing Writer advisory entry: {path}")
-        return {}
-    validate_skill(path, "consult-writer", errors, expected_category="writing")
-    data = frontmatter(path)
-    meta = hermes_meta(data)
-    if not isinstance(data.get("description"), str) or not data["description"].startswith(
-        "Writer advice before drafting:"
-    ):
-        errors.append(f"Writer consultation description must frontload pre-draft advice: {path}")
-    if not isinstance(meta.get("output"), str) or not meta["output"].strip():
-        errors.append(f"Writer consultation must describe its advisory output: {path}")
-    if "form" in meta:
-        errors.append(f"Writer consultation is not a production form: {path}")
-    validate_writer_read_contract(path, pipeline_dir, errors)
-    if (pipeline_dir / "references/consultation.md").exists():
-        errors.append("retired Writer consultation reference must not duplicate the entry")
-    return {"consult-writer": path}
-
-
-def validate_writer_field_workflows(
-    path: Path,
-    key: str,
-    field: dict[str, Any],
-    options: list[str] | None,
-    text: str,
-    errors: list[str],
-    skills_root: Path,
-) -> dict[str, str]:
-    """Check one form field's ``workflows`` mapping; return its valid option → workflow pairs.
-
-    A served option's leaf also names the workflow's file, from the leaf's own directory, so a
-    reader whose ``skill_view`` came back unchanged can recover the body with ``read_file``.
-    Both instructions must sit in the leaf's ``<Procedure>`` with HTML comments removed: a
-    comment, the frontmatter or a note is not an instruction. ``skills_root`` is Writer's
-    skills directory, where the workflows sit beside ``pipeline``.
-    """
-    mapping = field["workflows"]
-    if not isinstance(mapping, dict) or not mapping:
-        errors.append(f"writer workflows must be a non-empty mapping of option to workflow: {key}: {path}")
-        return {}
-    block = re.search(r"<Procedure>(.*?)</Procedure>", HTML_COMMENT.sub("", text), re.S)
-    procedure = " ".join(block.group(1).split()) if block else ""
-    up = "/".join(".." for _ in path.parent.relative_to(skills_root).parts)
-    pattern = field.get("references")
-    reference_roots = {path.parent / "references"}
-    if isinstance(pattern, str) and pattern.startswith("references/"):
-        reference_roots.add(path.parent / Path(pattern).parent)
-    served: dict[str, str] = {}
-    for option, workflow in mapping.items():
-        if not isinstance(option, str) or not HANDS_NAME.fullmatch(option) or option not in (options or []):
-            errors.append(f"writer workflow option must be one of the field options: {option}: {key}: {path}")
-            continue
-        if not isinstance(workflow, str) or workflow not in WRITER_WORKFLOW_DIRS:
-            errors.append(f"writer workflow is not listed in WRITER_WORKFLOW_DIRS: {workflow}: {path}")
-            continue
-        if any((root / f"{option}.md").exists() for root in reference_roots):
-            errors.append(f"writer option {option} has both a local reference and a workflow: {path}")
-        if f'skill_view(name="{workflow}")' not in procedure:
-            errors.append(f'writer option {option} must name skill_view(name="{workflow}"): {path}')
-        recovery = f"${{HERMES_SKILL_DIR}}/{up}/{WRITER_WORKFLOW_DIRS[workflow]}/SKILL.md"
-        if recovery not in procedure:
-            errors.append(f"writer option {option} must name the workflow file {recovery}: {path}")
-        elif not re.search(rf"read_file[^.]*{re.escape(recovery)}", procedure):
-            errors.append(f"writer option {option} must recover the workflow file with read_file {recovery}: {path}")
-        served[option] = workflow
-    return served
-
-
-def validate_writer_leaves(
-    pipeline_dir: Path,
-    errors: list[str],
-    workflows_served: dict[str, set[str]] | None = None,
-) -> dict[str, Path]:
-    """Writer adopts form-based leaves without changing Creator's verb set.
-
-    ``workflows_served``, when given, is filled with each leaf name → the
-    workflows its form options map to, for :func:`validate_writer_workflows`.
-    """
-    if workflows_served is None:
-        workflows_served = {}
-    leaves: dict[str, Path] = {}
+def validate_writer_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
+    """``pipeline/`` holds the kernel's ``SKILL.md`` only; any other skill there is a retired entry."""
     for path in sorted(pipeline_dir.rglob("SKILL.md")):
-        rel = path.relative_to(pipeline_dir)
-        if rel.parts in (("SKILL.md",), ("consult-writer", "SKILL.md")):
-            continue
-        if len(rel.parts) != 3 or rel.parts[1] not in WRITER_VERBS:
-            errors.append(f"writer leaf must sit at <subject>/write|edit|analyze/SKILL.md: {path}")
-            continue
-        subject, verb, _ = rel.parts
-        if not HANDS_NAME.fullmatch(subject):
-            errors.append(f"writer subject must be a slug: {path}")
-            continue
-        name = f"{verb}-{subject}"
-        validate_skill(path, name, errors, expected_category="writing")
-        data = frontmatter(path)
-        meta = hermes_meta(data)
-        if not isinstance(data.get("description"), str) or not data["description"].strip():
-            errors.append(f"writer leaf must carry a description: {path}")
-        if not isinstance(meta.get("output"), str) or not meta["output"].strip():
-            errors.append(f"writer leaf must describe metadata.hermes.output: {path}")
-        text = path.read_text(encoding="utf-8")
-        validate_writer_read_contract(path, pipeline_dir, errors)
-        for section in ("Procedure", "QA", "Report"):
-            if f"<{section}>" not in text or f"</{section}>" not in text:
-                errors.append(f"writer leaf must own <{section}>: {path}")
-        form = meta.get("form")
-        if not isinstance(form, dict) or not form:
-            errors.append(f"writer leaf must declare metadata.hermes.form: {path}")
-            continue
-        if "note" not in form:
-            errors.append(f"writer form must carry a note field: {path}")
-        for key, field in form.items():
-            if not isinstance(key, str) or not HANDS_NAME.fullmatch(key.replace("_", "-")):
-                errors.append(f"writer form field name must be a slug: {key}: {path}")
-            if not isinstance(field, dict):
-                errors.append(f"writer field must be a mapping: {key}: {path}")
-                continue
-            if not isinstance(field.get("required"), bool):
-                errors.append(f"writer field must set required: true|false: {key}: {path}")
-            if field.get("type", "text") not in ("text", "file", "path", "int"):
-                errors.append(f"unknown writer field type: {key}: {path}")
-            if not isinstance(field.get("label"), str) or not field["label"].strip():
-                errors.append(f"writer field must carry a label: {key}: {path}")
-            if "other" in field and not isinstance(field["other"], bool):
-                errors.append(f"writer field other must be a boolean: {key}: {path}")
-            options = field.get("options")
-            if options is not None and (
-                not isinstance(options, list) or not options
-                or any(not isinstance(option, str) or not HANDS_NAME.fullmatch(option) for option in options)
-            ):
-                errors.append(f"writer options must be a non-empty list of string slugs: {key}: {path}")
-                continue
-            served: dict[str, str] = {}
-            if "workflows" in field:
-                served = validate_writer_field_workflows(
-                    path, key, field, options, text, errors, pipeline_dir.parent)
-                if served:
-                    workflows_served.setdefault(name, set()).update(served.values())
-            if "references" not in field:
-                continue
-            pattern = field["references"]
-            if (
-                not isinstance(pattern, str) or not pattern.startswith("references/")
-                or Path(pattern).name != "*.md" or pattern.count("*") != 1
-                or ".." in Path(pattern).parts or any(char in pattern for char in "?[]")
-                or not options
-            ):
-                errors.append(f"writer references must name a local references/.../*.md option set: {key}: {path}")
-                continue
-            reference_root = path.parent / Path(pattern).parent
-            for option in options:
-                if option in served:
-                    continue
-                backing = reference_root / f"{option}.md"
-                if not backing.resolve().is_relative_to(path.parent.resolve()) or not backing.is_file():
-                    errors.append(f"writer option {option} has no local reference: {path}")
-                elif f"]({backing.relative_to(path.parent).as_posix()})" not in text:
-                    errors.append(f"writer option {option} needs a direct body link: {path}")
-        leaves[name] = path
-    return leaves
+        if path != pipeline_dir / "SKILL.md":
+            errors.append(f"retired Writer entry under pipeline/ (workflows sit at <destination>/<format>): {path}")
 
 
-def validate_writer_workflows(
-    skills: Path,
-    workflows_served: dict[str, set[str]],
-    errors: list[str],
-) -> dict[str, Path]:
+def uncommented_line(line: str, in_comment: bool) -> tuple[str, bool]:
+    """``line`` without its HTML comment text, and whether a comment is still open at its end."""
+    kept: list[str] = []
+    pos = 0
+    while pos < len(line):
+        if in_comment:
+            end = line.find("-->", pos)
+            if end < 0:
+                break
+            pos, in_comment = end + 3, False
+        else:
+            start = line.find("<!--", pos)
+            if start < 0:
+                kept.append(line[pos:])
+                break
+            kept.append(line[pos:start])
+            pos, in_comment = start + 4, True
+    return "".join(kept), in_comment
+
+
+def writer_section_headings(text: str) -> list[str]:
+    """The ``## `` headings of ``text`` outside fenced code blocks and HTML comments.
+
+    Fences and comments are tracked in one pass, so a ``<!--`` inside a fence opens no comment and
+    a fence marker inside a comment opens no fence. Trailing space is removed.
+    """
+    headings: list[str] = []
+    fence: str | None = None
+    in_comment = False
+    for raw in text.splitlines():
+        if fence is None:
+            line, in_comment = uncommented_line(raw, in_comment)
+        else:
+            line = raw
+        stripped = line.strip()
+        marker = re.match(r"(`{3,}|~{3,})", stripped)
+        if fence is None and marker:
+            fence = marker.group(1)
+        elif fence is not None and marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence) \
+                and stripped == marker.group(1):
+            fence = None
+        elif fence is None and line.startswith("## "):
+            headings.append(line.rstrip())
+    return headings
+
+
+def validate_writer_operation_headings(path: Path, errors: list[str]) -> None:
+    """Check a workflow's ``## Inputs``, ``## Write``, ``## Edit`` and ``## Analyze`` headings.
+
+    Each appears exactly once as a plain heading, in that order; other ``##`` sections may sit
+    between them. Headings inside a fenced code block, HTML comments and the frontmatter are
+    not read.
+    """
+    headings = writer_section_headings(skill_text(path))
+    plain = [f"## {name}" for name in WRITER_OPERATION_HEADINGS]
+    for heading in headings:
+        for name in WRITER_OPERATION_HEADINGS:
+            if re.match(rf"## {name}\s*\(", heading, re.I):
+                errors.append(f"writer workflow heading must be plain ## {name}, not {heading}: {path}")
+    found: list[int] = []
+    for expected in plain:
+        count = headings.count(expected)
+        if count != 1:
+            errors.append(
+                f"writer workflow must have exactly one {expected} heading, found {count}: {path}")
+        else:
+            found.append(headings.index(expected))
+    if found != sorted(found):
+        errors.append(f"writer workflow headings must run {' → '.join(plain)}: {path}")
+
+
+def validate_writer_workflows(skills: Path, errors: list[str]) -> dict[str, Path]:
     """Validate Writer's workflows (``WRITER_WORKFLOW_DIRS``) under the skills root ``skills``.
 
-    ``workflows_served`` is what :func:`validate_writer_leaves` recorded: each
-    leaf name → the workflows its options map to. Returns ``{name: SKILL.md}``.
+    Returns ``{name: SKILL.md}`` of the workflows found.
     """
     workflows: dict[str, Path] = {}
     pipeline_dir = skills / "pipeline"
@@ -1654,21 +1555,8 @@ def validate_writer_workflows(
         if not isinstance(description, str) or not description.strip():
             errors.append(f"writer workflow must carry a description: {path}")
         kernel_rel = "/".join(".." for _ in parts) + f"/{pipeline_dir.name}/SKILL.md"
-        validate_writer_read_contract(path, pipeline_dir, errors, kernel_rel)
-        leaves = sorted(leaf for leaf, served in workflows_served.items() if name in served)
-        if not leaves:
-            errors.append(f"writer workflow is served by no leaf: {name}")
-        text = path.read_text(encoding="utf-8")
-        headings = {line.strip() for line in text.splitlines()}
-        subjects = sorted({leaf.split("-", 1)[1] for leaf in leaves})
-        if len(subjects) > 1:
-            errors.append(f"writer workflow {name} is served by leaves of different subjects: {', '.join(subjects)}: {path}")
-        for leaf in leaves:
-            verb = leaf.split("-", 1)[0]
-            if f"`{leaf}`" not in text:
-                errors.append(f"writer workflow does not name leaf {leaf}: {path}")
-            if f"## {verb.capitalize()} (`{leaf}`)" not in headings:
-                errors.append(f"writer workflow lacks the heading ## {verb.capitalize()} (`{leaf}`): {path}")
+        validate_writer_read_contract(path, kernel_rel, errors)
+        validate_writer_operation_headings(path, errors)
     listed = {Path(directory).as_posix() for directory in WRITER_WORKFLOW_DIRS.values()}
     shelves = [
         shelf
@@ -1688,7 +1576,6 @@ def validate_writer_technics(
     skills: Path,
     technics: dict[str, Path],
     workflows: dict[str, Path],
-    others: set[str],
     errors: list[str],
 ) -> None:
     """Check the Writer technics (``technic/<name>``) against the workflows that name them.
@@ -1696,8 +1583,8 @@ def validate_writer_technics(
     A technic is named by a workflow with ``skill_view(name="<name>")``, and that workflow also
     names the technic's file from its own directory and tells the reader to recover it with
     ``read_file`` when ``skill_view`` came back unchanged; the technic carries a description, its
-    line in Writer's skill list. A workflow names only skills that exist: the kernel, a technic, ``others`` (Writer's
-    leaves and the advisory entry), another workflow, or a plugin skill (``<plugin>:<skill>``).
+    line in Writer's skill list. A workflow names only skills that exist: the kernel, a technic,
+    another workflow, or a plugin skill (``<plugin>:<skill>``).
     A name containing ``:`` is a plugin skill and is not checked for existence.
     Workflow text is read with HTML comments removed: an instruction in a comment is not one.
     ``skills`` is Writer's skills root.
@@ -1706,7 +1593,7 @@ def validate_writer_technics(
         name: HTML_COMMENT.sub("", path.read_text(encoding="utf-8"))
         for name, path in workflows.items()
     }
-    known = {WRITER_KERNEL_NAME, *technics, *others, *workflows}
+    known = {WRITER_KERNEL_NAME, *technics, *workflows}
     for name, path in sorted(technics.items()):
         description = frontmatter(path).get("description")
         if not isinstance(description, str) or not description.strip():
@@ -2237,9 +2124,14 @@ def validate_engineering_alignment(errors: list[str]) -> None:
 # SKILL.md body (not its frontmatter, not an HTML comment). The contract's
 # index must exist: writer-commissioning loads it before any branch.
 
+def skill_text(skill: Path) -> str:
+    """A SKILL.md's text after its frontmatter, comments kept."""
+    return skill.read_text(encoding="utf-8").split("\n---\n", 1)[-1]
+
+
 def skill_body(skill: Path) -> str:
     """A SKILL.md's text after its frontmatter, HTML comments removed."""
-    return HTML_COMMENT.sub("", skill.read_text(encoding="utf-8").split("\n---\n", 1)[-1])
+    return HTML_COMMENT.sub("", skill_text(skill))
 
 
 def validate_writing_alignment(errors: list[str]) -> None:
@@ -2590,9 +2482,17 @@ def validate_shared(errors: list[str]) -> tuple[int, int]:
     return len(managed), len(learned)
 
 
-def writer_workflows_summary(profile: str) -> str:
-    """The workflows count appended to Writer's PASS summary; empty for every other profile."""
-    return f"/{len(WRITER_WORKFLOW_DIRS)} workflows" if profile == "writer" else ""
+# What a worker profile's PASS count covers, when it is more than its technics.
+WORKER_COUNT_KINDS = {
+    "searcher": "mode entries and technics",
+    "researcher": "mode entries and technics",
+    "writer": "workflows and technics",
+}
+
+
+def worker_summary(profile: str, count: int, learned: int) -> str:
+    """A worker profile's PASS summary: ``<profile>=<count> <kind>/<learned> learned``."""
+    return f"{profile}={count} {WORKER_COUNT_KINDS.get(profile, 'technics')}/{learned} learned"
 
 
 def main() -> int:
@@ -2638,8 +2538,7 @@ def main() -> int:
         )
         for profile in WORKER_PROFILES:
             technics, learned = validate_worker(profile, errors)
-            kind = "mode entries and technics" if profile in {"searcher", "researcher"} else "technics"
-            summaries.append(f"{profile}={technics} {kind}/{learned} learned{writer_workflows_summary(profile)}")
+            summaries.append(worker_summary(profile, technics, learned))
         hands_leaves: dict[str, dict[str, Path]] = {}
         for profile in HANDS_PROFILES:
             leaves, learned = validate_hands(profile, errors)
@@ -2671,8 +2570,7 @@ def main() -> int:
         technics, learned = validate_worker(
             args.profile, errors, args.dispatch
         )
-        kind = "mode entries and technics" if args.profile in {"searcher", "researcher"} else "technics"
-        summaries.append(f"{args.profile}={technics} {kind}/{learned} learned{writer_workflows_summary(args.profile)}")
+        summaries.append(worker_summary(args.profile, technics, learned))
 
     for warning in warnings:
         print(f"WARN: {warning}")

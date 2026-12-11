@@ -23,14 +23,16 @@ import pytest
 
 
 ROOT = "writer-pipeline"
-PRODUCTION = {f"{verb}-{subject}": f"{subject}/{verb}/SKILL.md"
-              for verb in ("write", "edit", "analyze")
-              for subject in ("post", "article", "document", "message", "copy", "script")}
-PATHS = {ROOT: "SKILL.md", "consult-writer": "consult-writer/SKILL.md", **PRODUCTION}
-ENTRIES = set(PATHS) - {ROOT}
+# The kernel is the one skill of `pipeline/`: no leaf, no advisory entry.
+KERNEL_DIR = "pipeline"
+KERNEL_PATH = "SKILL.md"
+ACCEPTANCE_BRANCHES = ("index", "prose", "script")
+# The entries Writer retired: the Assistant's config still lists them disabled in this layer.
+RETIRED_ENTRIES = {"consult-writer", *(f"{verb}-{subject}"
+                                       for verb in ("write", "edit", "analyze")
+                                       for subject in ("post", "article", "document", "message", "copy", "script"))}
 # Writer's workflows sit beside the pipeline in the profile's skills dir, where install.sh
 # links every entry of skills/; the path is from that dir.
-KERNEL_DIR = "pipeline"
 WORKFLOWS = {
     "x-post": "x/post/SKILL.md",
     "x-article": "x/article/SKILL.md",
@@ -41,33 +43,55 @@ WORKFLOWS = {
     "chat-message": "chat/message/SKILL.md",
     "github-issue": "github/issue/SKILL.md",
     "github-pull-request": "github/pull-request/SKILL.md",
+    "script-narration": "script/narration/SKILL.md",
+    "script-screenplay": "script/screenplay/SKILL.md",
+    "script-storyboard": "script/storyboard/SKILL.md",
+    "script-comic": "script/comic/SKILL.md",
+    "script-slides": "script/slides/SKILL.md",
 }
 # The destination directories of Writer's skills dir that hold the workflows.
 WORKFLOW_DESTINATIONS = sorted({path.split("/")[0] for path in WORKFLOWS.values()})
-# The production subject whose leaves map an option to each workflow, and how its description opens.
-WORKFLOW_SUBJECTS = {
-    "x-post": "post", "x-article": "article", "note-article": "article", "zenn-article": "article",
-    "substack-article": "article", "mail-message": "message", "chat-message": "message", "github-issue": "document",
-    "github-pull-request": "document",
-}
+# How each workflow's description opens (the line of its skill list).
 WORKFLOW_DESCRIPTIONS = {
     "x-post": "X post or thread:", "x-article": "X Article:", "note-article": "note article:",
     "zenn-article": "Zenn article:", "substack-article": "Substack article:",
     "mail-message": "Email, a new mail or a reply:", "chat-message": "Chat message, usually a reply:",
     "github-issue": "GitHub issue:",
     "github-pull-request": "GitHub pull request:",
+    "script-narration": "Narration script:", "script-screenplay": "Screenplay:",
+    "script-storyboard": "Storyboard text:", "script-comic": "Comic script:",
+    "script-slides": "Slide script:",
 }
 # Writer's technics sit on the `technic` shelf of the same skills dir. Each is named by the workflows
 # listed here, every one of which renders the path that recovers it, and ends on a clause the
-# recovery check looks for.
+# recovery check looks for. The article technics also carry the references their SKILL.md lists.
 TECHNIC_SHELF = "technic"
-TECHNICS = {"github-markdown": f"{TECHNIC_SHELF}/github-markdown/SKILL.md"}
-TECHNIC_WORKFLOWS = {"github-markdown": ("github-issue", "github-pull-request")}
-TECHNIC_MARKERS = {"github-markdown": "never assume either way"}
-# Every shelf of the skills dir that is linked beside the pipeline, and every non-leaf skill on them.
+TECHNICS = {name: f"{TECHNIC_SHELF}/{name}/SKILL.md"
+            for name in ("github-markdown", "article-approach", "article-assets", "script-production")}
+ARTICLE_WORKFLOWS = ("x-article", "note-article", "zenn-article", "substack-article")
+TECHNIC_WORKFLOWS = {
+    "github-markdown": ("github-issue", "github-pull-request"),
+    "article-approach": ARTICLE_WORKFLOWS,
+    "article-assets": ARTICLE_WORKFLOWS,
+    "script-production": tuple(name for name in WORKFLOWS if name.startswith("script-")),
+}
+TECHNIC_MARKERS = {
+    "github-markdown": "never assume either way",
+    "article-approach": 'file_path="references/comparison.md")`',
+    "article-assets": 'file_path="references/analyze.md")`',
+    "script-production": "Do not claim a rewrite, timing update or production approval.",
+}
+TECHNIC_REFERENCES = {
+    "article-approach": ("explanation", "tutorial", "experience", "comparison"),
+    "article-assets": ("write", "edit", "analyze"),
+}
+# Every shelf of the skills dir that is linked beside the pipeline, and every non-kernel skill on them.
 SHELVES = (*WORKFLOW_DESTINATIONS, TECHNIC_SHELF)
 SHELF_SKILLS = {**WORKFLOWS, **TECHNICS}
-INDEXED = len(PATHS) + len(WORKFLOWS) + len(TECHNICS)
+INDEXED = 1 + len(WORKFLOWS) + len(TECHNICS)
+# A source longer than this must come back over several read_file pages at the case's
+# file_read_max_chars (1500); a shorter one may fit a single page.
+PAGINATED_FROM = 3000
 # The Assistant's own workflows beside its kernel, which share the `x-post`, `x-article`,
 # `note-article`, `zenn-article` and `substack-article` names with Writer's: it attaches Writer's
 # pipeline alone, so these are what its names mean.
@@ -108,7 +132,7 @@ def test_writer_entry_runtime(case):
         skills_config = yaml.safe_load(config.read_text(encoding="utf-8"))["skills"]
         disabled = skills_config["disabled"]
         assert isinstance(disabled, list) and all(isinstance(n, str) for n in disabled)
-        assert ENTRIES <= set(disabled) and ROOT not in disabled
+        assert RETIRED_ENTRIES <= set(disabled) and ROOT not in disabled
         assert not set(ASSISTANT_WORKFLOWS) & set(disabled)
         external = skills_config["external_dirs"]
         mounts = [entry for entry in external if entry.endswith(WRITER_MOUNT_TAIL)]
@@ -267,7 +291,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
         prompt = pb.build_skills_system_prompt(
             available_tools={"skills_list", "skill_view", "read_file"}, available_toolsets={"skills", "file"})
         rows = index_rows(prompt)
-        expected = {ROOT} | set(ASSISTANT_WORKFLOWS) if caller else set(PATHS) | set(WORKFLOWS) | set(TECHNICS)
+        expected = {ROOT} | set(ASSISTANT_WORKFLOWS) if caller else {ROOT} | set(WORKFLOWS) | set(TECHNICS)
         assert len(rows) == len(expected) and {n for n, _ in rows} == expected
         found = find_all_skills()
         assert len(found) == len(expected) and {s["name"] for s in found} == expected
@@ -285,11 +309,14 @@ def _child(case, sandbox, candidate, source, disabled, mount):
 
         if case == "discovery":
             files = list(su.iter_skill_index_files(hermes / "skills", "SKILL.md"))
-            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 30
+            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 19
             assert {p.relative_to(skills).as_posix() for p in files} == (
-                {f"{KERNEL_DIR}/{relative}" for relative in PATHS.values()}
-                | set(WORKFLOWS.values()) | set(TECHNICS.values()))
+                {f"{KERNEL_DIR}/{KERNEL_PATH}"} | set(WORKFLOWS.values()) | set(TECHNICS.values()))
             assert len({d for _, d in rows}) == INDEXED
+            # Writer's whole snapshot is the kernel, its workflows and its technics: no production leaf and
+            # no advisory entry survive on any shelf.
+            assert {name for name, _ in rows}.isdisjoint(RETIRED_ENTRIES)
+            assert [p for p in (skills / KERNEL_DIR).rglob("SKILL.md")] == [tree / KERNEL_PATH]
             # Each shelf files its skill under its own directory: the technic under `technic`, a workflow
             # under its destination.
             assert {s["name"]: s["category"] for s in found if s["name"] in {*WORKFLOWS, *TECHNICS}} == {
@@ -297,7 +324,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 **{name: TECHNIC_SHELF for name in TECHNICS},
             }
             for name, desc in rows:
-                path = skills / SHELF_SKILLS[name] if name in SHELF_SKILLS else tree / PATHS[name]
+                path = skills / SHELF_SKILLS[name] if name in SHELF_SKILLS else tree / KERNEL_PATH
                 text = path.read_text(encoding="utf-8")
                 fm, _ = su.parse_frontmatter(text)
                 assert su.parse_frontmatter(text[:4000])[0] == fm
@@ -310,44 +337,45 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 assert loaded["skill_dir"] == str(path.parent)
                 assert loaded["path"] == str(path.relative_to(hermes / "skills"))
                 assert loaded["metadata"] == fm["metadata"]
-                if name in ENTRIES:
-                    assert "<ReadBeforeWork>" in text and "</ReadBeforeWork>" in text
-                    assert "When executing this" in text and "as Writer" in text
-                    assert "next_offset" in text and "stop the affected action and report it" in text
-                if name in PRODUCTION:
-                    version = "1.1.0" if name in {"edit-article", "analyze-article"} else "1.0.0"
-                    assert (fm["version"], fm["author"], fm["license"]) == (version, "CraftSamo", "MIT")
-                    meta = fm["metadata"]["hermes"]
-                    assert meta["category"] == "writing" and isinstance(meta["output"], str) and meta["output"]
-                    assert isinstance(meta["form"], dict) and meta["form"]
-                    assert all(isinstance(f["required"], bool) and f["label"] for f in meta["form"].values())
-                    assert all(f"<{tag}>" in text for tag in ("Procedure", "QA", "Report"))
                 if name in WORKFLOWS:
+                    flat = " ".join(text.split())
                     assert "<ReadBeforeWork>" in text and "</ReadBeforeWork>" in text
                     assert "as Writer" in text and "next_offset" in text
-                    assert "stop the affected action and report it" in " ".join(text.split())
-                    assert (fm["version"], fm["author"], fm["license"]) == ("1.0.0", "CraftSamo", "MIT")
+                    assert "stop the affected action and report it" in flat
+                    assert "A Client reading this workflow for briefing does not execute this procedure" in flat
+                    assert (fm["author"], fm["license"]) == ("CraftSamo", "MIT") and fm["version"]
                     assert fm["metadata"]["hermes"]["category"] == "writing"
+                    assert "form" not in fm["metadata"]["hermes"]
                     assert desc.startswith(WORKFLOW_DESCRIPTIONS[name])
+                    for operation in ("Inputs", "Write", "Edit", "Analyze"):
+                        assert f"\n## {operation}\n" in text
                 if name in TECHNICS:
-                    assert (fm["version"], fm["author"], fm["license"]) == ("1.0.0", "CraftSamo", "MIT")
+                    assert (fm["author"], fm["license"]) == ("CraftSamo", "MIT") and fm["version"]
                     assert fm["metadata"]["hermes"]["category"] == TECHNIC_SHELF
                     assert "<ReadBeforeWork>" not in text
-            assert "advice before drafting" in dict(rows)["consult-writer"].lower()
-            assert "form" not in view("consult-writer", task="advisory-shape")["metadata"]["hermes"]
+            for name in RETIRED_ENTRIES:
+                result = view(name, task="retired-entry")
+                assert result.get("success") is False and "content" not in result, (name, result)
 
         elif caller:
             assert set(su.get_external_skills_dirs()) == {tree}
-            for name in ENTRIES:
+            # Through the mount the Assistant sees no Writer execution entry: the attached tree holds the
+            # kernel's SKILL.md alone, so the retired names its config still disables resolve to nothing.
+            for name in sorted(RETIRED_ENTRIES):
                 result = view(name)
                 assert result.get("success") is False and "content" not in result, result
-                assert "disabled" in result["error"] or "not found" in result["error"].lower()
-                if name == "consult-writer":
-                    assert "disabled" in result["error"]
-            for branch in ("index", "prose", "script"):
+                assert "not found" in result["error"].lower(), result
+            assert list(tree.rglob("SKILL.md")) == [tree / KERNEL_PATH]
+            assert Path(discovered[ROOT]) == tree
+            assert set(discovered) - set(ASSISTANT_WORKFLOWS) == {ROOT}
+            for name in TECHNICS:
+                result = view(name)
+                assert result.get("success") is False and "content" not in result, (name, result)
+            # What it reads from the kernel is the acceptance references it commissions against.
+            for branch in ACCEPTANCE_BRANCHES:
                 relative = f"references/acceptance/{branch}.md"
                 body(view(ROOT, relative), tree / relative)
-            body(view(ROOT), tree / "SKILL.md")
+            body(view(ROOT), tree / KERNEL_PATH)
             # `x-post`, `x-article`, `note-article`, `zenn-article` and `substack-article` mean the
             # caller's own workflows, never Writer's, whose files sit in the same install but outside
             # the attached pipeline.
@@ -372,38 +400,29 @@ def _child(case, sandbox, candidate, source, disabled, mount):
             assert "never accept on resemblance" in (tree / "references/acceptance/index.md").read_text()
 
         elif case == "owner_reads":
-            body(view("consult-writer"), tree / PATHS["consult-writer"])
-            body(view(ROOT), tree / PATHS[ROOT])
-            # A leaf is read once, whatever number of workflows it serves: a second read of its body
-            # comes back unchanged. Recovery paths are keyed by (workflow, leaf) for the same reason.
-            leaf_views = {"write-document": view("write-document")}
-            body(leaf_views["write-document"], tree / PATHS["write-document"])
-            unchanged(view("write-document"))
-            workflow_paths = {}
+            body(view(ROOT), tree / KERNEL_PATH)
+            unchanged(view(ROOT))
+            kernel_paths = {}
             technic_paths = {}
             for workflow_name, workflow_path in WORKFLOWS.items():
                 workflow = view(workflow_name)
                 body(workflow, skills / workflow_path)
                 unchanged(view(workflow_name))
+                flat = " ".join(workflow["content"].split())
                 # The workflow's kernel recovery path, rendered, lands on the kernel beside it.
-                kernel_path = re.search(r"([^\s`]+/pipeline/SKILL\.md)", " ".join(workflow["content"].split()))
-                assert kernel_path and Path(kernel_path.group(1)).resolve() == (tree / "SKILL.md").resolve()
-                # A technic the workflow names renders the path that recovers it, beside the workflow's own.
+                kernel_recovery = re.findall(rf"`([^`\s]+/{KERNEL_DIR}/{re.escape(KERNEL_PATH)})`", flat)
+                assert kernel_recovery
+                assert {Path(path).resolve() for path in kernel_recovery} == {(tree / KERNEL_PATH).resolve()}
+                kernel_paths[workflow_name] = kernel_recovery[0]
+                # A technic the workflow names renders the path that recovers it, beside the workflow's own
+                # (a script workflow also names its technic in its read contract).
                 for technic, technic_path in TECHNICS.items():
+                    named = re.findall(rf"`([^`\s]+/{re.escape(technic_path)})`", flat)
                     if workflow_name not in TECHNIC_WORKFLOWS[technic]:
+                        assert named == [], (workflow_name, technic)
                         continue
-                    named = re.findall(rf"`([^`\s]+/{re.escape(technic_path)})`", " ".join(workflow["content"].split()))
-                    assert len(named) == 1 and Path(named[0]).resolve() == (skills / technic_path).resolve()
+                    assert named and {Path(path).resolve() for path in named} == {(skills / technic_path).resolve()}
                     technic_paths[technic, workflow_name] = named[0]
-                # Each leaf of its subject renders the path that recovers the workflow when its view comes back unchanged.
-                for verb in ("write", "edit", "analyze"):
-                    leaf = f"{verb}-{WORKFLOW_SUBJECTS[workflow_name]}"
-                    if leaf not in leaf_views:
-                        leaf_views[leaf] = view(leaf)
-                        body(leaf_views[leaf], tree / PATHS[leaf])
-                    found = re.findall(rf"`([^`\s]+/{re.escape(workflow_path)})`", leaf_views[leaf]["content"])
-                    assert len(found) == 1 and Path(found[0]).resolve() == (skills / workflow_path).resolve()
-                    workflow_paths[workflow_name, leaf] = found[0]
             assert set(technic_paths) == {
                 (technic, workflow_name) for technic, names in TECHNIC_WORKFLOWS.items() for workflow_name in names}
             assert set(TECHNICS) == set(TECHNIC_WORKFLOWS)
@@ -412,22 +431,23 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 body(loaded_technic, skills / technic_path)
                 assert loaded_technic["path"] == technic_path
                 unchanged(view(technic))
-            for name, relative in (("write-document", "references/readme.md"),
-                                   ("write-script", None), ("write-script", "references/narration.md"),
-                                   ("write-document", "references/guide.md")):
-                path = tree / PATHS[name]
-                body(view(name, relative), path.parent / relative if relative else path)
-                unchanged(view(name, relative))
-            # A briefing-only form read cannot recursively load/execute the kernel.
+            # A technic's reference is read through its own name and file_path; a second read comes back unchanged.
+            assert set(TECHNIC_REFERENCES) <= set(TECHNICS)
+            for technic, references in TECHNIC_REFERENCES.items():
+                for reference in references:
+                    relative = f"references/{reference}.md"
+                    body(view(technic, relative), (skills / TECHNICS[technic]).parent / relative)
+                    unchanged(view(technic, relative))
+            # A briefing-only workflow read cannot recursively load/execute the kernel.
             before = len(writes)
             with patch.object(st, "skill_view", wraps=st.skill_view) as calls:
-                form = view("write-document", task="readonly-advice")
-                body(form, tree / PATHS["write-document"])
+                briefing = view("x-article", task="readonly-advice")
+                body(briefing, skills / WORKFLOWS["x-article"])
                 assert calls.call_count == 1 and len(writes) == before
-            clause = " ".join(form["content"].split())
-            assert "When executing this leaf as Writer" in clause
-            assert "A Client reading a form or reference for briefing does not execute this procedure" in clause
-            body(view(ROOT, task="readonly-advice"), tree / PATHS[ROOT])
+            clause = " ".join(briefing["content"].split())
+            assert "When executing this workflow as Writer" in clause
+            assert "A Client reading this workflow for briefing does not execute this procedure" in clause
+            body(view(ROOT, task="readonly-advice"), tree / KERNEL_PATH)
 
             from agent.conversation_compression import _reset_read_dedup_caches
             from tools import file_tools as ft, file_tools_paths as fp, skill_manager_guards
@@ -449,12 +469,12 @@ def _child(case, sandbox, candidate, source, disabled, mount):
             unchanged(view(ROOT))
             for skill_name in (*WORKFLOWS, *TECHNICS):
                 unchanged(view(skill_name))
-            # The kernel by its own path; each workflow by the path its write leaf renders; each technic
-            # by the path each workflow that names it renders.
+            # The kernel and each technic by the path each workflow that names them renders; each workflow
+            # by its own file, the canonical document its read contract points to.
             for target, source_file, marker in (
-                (tree / "SKILL.md", tree / "SKILL.md", "stop and report the missing body"),
-                *((Path(workflow_paths[name, f"write-{WORKFLOW_SUBJECTS[name]}"]), skills / path, "stop the affected action")
-                  for name, path in WORKFLOWS.items()),
+                *((Path(recovery), tree / KERNEL_PATH, "stop and report the missing body")
+                  for recovery in kernel_paths.values()),
+                *((skills / path, skills / path, "stop the affected action") for path in WORKFLOWS.values()),
                 *((Path(recovery), skills / TECHNICS[technic], TECHNIC_MARKERS[technic])
                   for (technic, _), recovery in technic_paths.items()),
             ):
@@ -474,7 +494,8 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                             break
                         assert page["next_offset"] > offset
                         offset = page["next_offset"]
-                    assert offset > 1, "Exercise real char-budget truncation, not artificial ranges"
+                    if len(source_text) > PAGINATED_FROM:
+                        assert offset > 1, "Exercise real char-budget truncation, not artificial ranges"
                     # The final page may carry a trailing EOF marker line (one past the
                     # real source, empty, no further offset) that is not real content.
                     if numbered and numbered[-1] == (len(source_lines) + 1, "") and not page.get("truncated"):
@@ -487,10 +508,9 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                     assert "BLOCKED" in blocked["error"] and "content" not in blocked
                     assert marker in " ".join(source_text.split())
                     _reset_read_dedup_caches("writer-owner")
-                    body(view(ROOT), tree / "SKILL.md")
+                    body(view(ROOT), tree / KERNEL_PATH)
                     for skill_name, skill_path in SHELF_SKILLS.items():
                         body(view(skill_name), skills / skill_path)
-                    body(view("write-document"), tree / PATHS["write-document"])
         assert not violations, violations
         assert not (hermes / ".env").exists()
 

@@ -23,7 +23,7 @@ class WriterCleanupHandoffTest(unittest.TestCase):
             yaml.safe_load(path.read_text().split("---", 2)[1])["name"]
             for path in writer.rglob("SKILL.md") if path != writer / "SKILL.md"
         }
-        self.assertIn("consult-writer", entries)
+        self.assertNotIn("consult-writer", entries)
         config = private_config()
         self.assertFalse(config.is_symlink(), "Inspect this private checkout's config")
         disabled = set(yaml.safe_load(config.read_text())["skills"]["disabled"])
