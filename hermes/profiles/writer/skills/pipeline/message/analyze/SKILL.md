@@ -22,6 +22,7 @@ metadata:
         options: [email, chat, notification, ui, error]
         other: true
         references: references/*.md
+        workflows: {email: mail-message}
         label: "Infer from the target; needed only for channel-specific assessment"
       context: {required: false, type: text, label: "Relevant exchange or screen context; unavailable context limits conclusions"}
       criteria: {required: false, label: "Known recipient, purpose, stance and constraints when evaluating fit"}
@@ -46,8 +47,8 @@ If `skill_view` returns unchanged without the earlier body, use `read_file` on
 under this leaf for its own instructions. Follow `next_offset` to complete a
 truncated read; never evade dedup with alternate paths or artificial ranges.
 If a required body remains unavailable, stop the affected action and report it.
-A Client reading a form or reference for briefing does not execute this procedure
-or inherit Writer's role. Read only the detail references selected below.
+A Client reading a form, reference or workflow for briefing does not execute this procedure
+or inherit Writer's role. Read only the detail references or workflow selected below.
 
 </ReadBeforeWork>
 
@@ -59,8 +60,13 @@ or inherit Writer's role. Read only the detail references selected below.
    requester; pre-draft advice is consultation, not fabricated analysis.
 2. Choose describe/review/compare from the question. Read both inputs for a
    comparison and compare like aspects. Do not require a full writing brief
-   for a bounded tone question. If channel criteria matter, read only
-   [email](references/email.md), [chat](references/chat.md),
+   for a bounded tone question. If channel criteria matter, for
+   `channel: email` load the `mail-message` workflow with
+   `skill_view(name="mail-message")` and apply its shared section and this
+   operation's section only. If `skill_view` returns unchanged without the
+   earlier body, recover it with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, following
+   `next_offset`. For another channel, read only [chat](references/chat.md),
    [notification](references/notification.md), [UI](references/ui.md) or
    [error](references/error.md). Custom channels retain supplied constraints.
 3. Quote the words supporting a reading of the message. Separate explicitly

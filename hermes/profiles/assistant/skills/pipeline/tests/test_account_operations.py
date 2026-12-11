@@ -11,7 +11,7 @@ from _entries import KERNEL
 HERMES = KERNEL.parents[3]
 TECHNIC = HERMES / "profiles/assistant/skills/technic/account-operations/SKILL.md"
 # The technics inline work is done by, which name plugin skills too.
-PROCEDURES = tuple(TECHNIC.parents[1] / name / "SKILL.md" for name in ("cron-jobs", "message-reply"))
+PROCEDURES = tuple(TECHNIC.parents[1] / name / "SKILL.md" for name in ("cron-jobs", "message-reply", "gmail-draft"))
 PINNED = json.loads((HERMES / "scripts/external-plugins.json").read_text())
 
 # A plugin skill is found through the skill index. The technic names one only

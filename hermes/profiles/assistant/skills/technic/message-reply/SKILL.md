@@ -1,6 +1,6 @@
 ---
 name: message-reply
-description: "Use when the user brings a message they received (Telegram, DM, email, chat) to interpret or answer: resolve the sender in the workspace registry, scope the context, and draft copy-ready replies in the user's voice. It never sends on its own."
+description: "Use when the user brings a message they received (Telegram, DM, email, chat) to interpret, or a chat message to answer: resolve the sender in the workspace registry, scope the context, and draft copy-ready replies in the user's voice. A mail to write or answer is the mail-message workflow, which uses this skill's preparation. It never sends on its own."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -13,16 +13,18 @@ metadata:
 # Message reply
 
 Interpret a message the user received (Telegram, DM, email, chat) and draft
-replies in the user's voice. Explain what it means, propose replies, never
-send on your own (a WhatsApp, Signal, Discord or Telegram reply the user
-tells you to send goes through that account's tools, under
-`skill_view(name="account-operations")`). Not for a brand-new outbound
-message with no sender or topic context; a reply that grows into a crafted
-piece goes to the workflow for its destination where the index lists one,
-else to the section "When no workflow covers the deliverable" of
-`writer-commissioning` (`skill_view(name="writer-commissioning")`).
+replies to chat messages in the user's voice. A mail to write or answer goes
+to the `mail-message` workflow, which uses the Prepare section below. Explain
+what it means, propose replies, never send on your own (a WhatsApp, Signal,
+Discord or Telegram reply the user tells you to send goes through that
+account's tools, under `skill_view(name="account-operations")`). Not for a
+brand-new outbound message with no sender or topic context; a reply that
+grows into a crafted piece goes to the workflow for its destination where
+the index lists one, else to the section "When no workflow covers the
+deliverable" of `writer-commissioning`
+(`skill_view(name="writer-commissioning")`).
 
-## Steps
+## Prepare
 
 **0. Parse the request.** Separate the sender (a handle or name), the content
 (the message itself) and the user's ask: interpret, draft a reply, or both.
@@ -82,6 +84,8 @@ anything that looks like a scam or an unusual payment or transfer request.
 negotiate, ask for information, defer or acknowledge; tone and length; what to
 include or avoid. Never infer a decision from "make it friendly".
 
+## Draft
+
 **7. Draft 1–3 variants** (e.g. concise / warm / firm) in the user's voice,
 reflecting the interpretation. When the user asks "does this work?" about
 their own draft, answer that first and give one revised version.
@@ -97,7 +101,6 @@ cleanly with one tap:
   below the block.
 - Keep the message's own line breaks, emoji and punctuation; no Markdown
   inside the block (it would be pasted literally).
-- An email gets a separate `text` block for the subject, then the body.
 - If the text itself contains three backticks, fence it with four.
 - Put the interpretation first, the variants after it, and nothing between a
   label and its block.

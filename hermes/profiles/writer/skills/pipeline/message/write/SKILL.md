@@ -21,6 +21,7 @@ metadata:
         options: [email, chat, notification, ui, error]
         other: true
         references: references/*.md
+        workflows: {email: mail-message}
         label: "Infer the stated channel; a described custom channel is equally valid"
       context: {required: false, type: text, label: "Relevant received text, prior exchange or screen context; needed when the reply depends on it"}
       stance: {required: false, label: "Intended accept, decline, defer or other position; clarify when it changes the reply"}
@@ -52,8 +53,8 @@ If `skill_view` returns unchanged without the earlier body, use `read_file` on
 under this leaf for its own instructions. Follow `next_offset` to complete a
 truncated read; never evade dedup with alternate paths or artificial ranges.
 If a required body remains unavailable, stop the affected action and report it.
-A Client reading a form or reference for briefing does not execute this procedure
-or inherit Writer's role. Read only the detail references selected below.
+A Client reading a form, reference or workflow for briefing does not execute this procedure
+or inherit Writer's role. Read only the detail references or workflow selected below.
 
 </ReadBeforeWork>
 
@@ -64,7 +65,12 @@ or inherit Writer's role. Read only the detail references selected below.
    personal details. If a reply's accept/decline/commitment is undecided, ask
    rather than choosing it from the requested tone. Use only the provided
    relevant context; do not resolve contacts or query private registries.
-2. Read only the selected channel: [email](references/email.md),
+2. For `channel: email`, load the `mail-message` workflow with
+   `skill_view(name="mail-message")` and apply its shared section and this
+   operation's section only. If `skill_view` returns unchanged without the
+   earlier body, recover it with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, following
+   `next_offset`. For another listed channel, read only
    [chat](references/chat.md), [notification](references/notification.md),
    [UI](references/ui.md) or [error](references/error.md). For a custom channel,
    use its stated constraints without coercing it into a listed one or

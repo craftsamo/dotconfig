@@ -37,6 +37,7 @@ WORKFLOWS = {
     "note-article": "note/article/SKILL.md",
     "zenn-article": "zenn/article/SKILL.md",
     "substack-article": "substack/article/SKILL.md",
+    "mail-message": "mail/message/SKILL.md",
     "github-issue": "github/issue/SKILL.md",
     "github-pull-request": "github/pull-request/SKILL.md",
 }
@@ -45,11 +46,13 @@ WORKFLOW_DESTINATIONS = sorted({path.split("/")[0] for path in WORKFLOWS.values(
 # The production subject whose leaves map an option to each workflow, and how its description opens.
 WORKFLOW_SUBJECTS = {
     "x-post": "post", "x-article": "article", "note-article": "article", "zenn-article": "article",
-    "substack-article": "article", "github-issue": "document", "github-pull-request": "document",
+    "substack-article": "article", "mail-message": "message", "github-issue": "document",
+    "github-pull-request": "document",
 }
 WORKFLOW_DESCRIPTIONS = {
     "x-post": "X post or thread:", "x-article": "X Article:", "note-article": "note article:",
-    "zenn-article": "Zenn article:", "substack-article": "Substack article:", "github-issue": "GitHub issue:",
+    "zenn-article": "Zenn article:", "substack-article": "Substack article:",
+    "mail-message": "Email, a new mail or a reply:", "github-issue": "GitHub issue:",
     "github-pull-request": "GitHub pull request:",
 }
 # Writer's technics sit on the `technic` shelf of the same skills dir. Each is named by the workflows
@@ -69,6 +72,7 @@ INDEXED = len(PATHS) + len(WORKFLOWS) + len(TECHNICS)
 ASSISTANT_WORKFLOWS = {
     "github-issue": "writing/github/issue/SKILL.md",
     "github-pull-request": "writing/github/pull-request/SKILL.md",
+    "mail-message": "writing/mail/message/SKILL.md",
     "note-article": "writing/note/article/SKILL.md",
     "substack-article": "writing/substack/article/SKILL.md",
     "x-article": "writing/x/article/SKILL.md",
@@ -278,7 +282,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
 
         if case == "discovery":
             files = list(su.iter_skill_index_files(hermes / "skills", "SKILL.md"))
-            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 28
+            assert len(files) == len({p.resolve() for p in files}) == INDEXED == 29
             assert {p.relative_to(skills).as_posix() for p in files} == (
                 {f"{KERNEL_DIR}/{relative}" for relative in PATHS.values()}
                 | set(WORKFLOWS.values()) | set(TECHNICS.values()))
