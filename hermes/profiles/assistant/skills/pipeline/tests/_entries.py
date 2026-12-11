@@ -43,6 +43,7 @@ WORKFLOW_DIRS = {
     "github-issue": "writing/github/issue",
     "github-pull-request": "writing/github/pull-request",
     "note-article": "writing/note/article",
+    "substack-article": "writing/substack/article",
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
     "zenn-article": "writing/zenn/article",

@@ -2,8 +2,8 @@
 name: x-article
 description: >-
   X Article: holds X's rules for writing, editing or analyzing one, read with
-  the article leaf for the operation. Not X posts or threads, note, Zenn or
-  blog articles.
+  the article leaf for the operation. Not X posts or threads, note, Zenn,
+  Substack or blog articles.
 version: 1.0.0
 author: CraftSamo
 license: MIT

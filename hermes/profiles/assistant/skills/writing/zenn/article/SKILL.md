@@ -54,9 +54,10 @@ explainers, tutorials and comparisons. Brief them with `platform: zenn`:
 Writer then applies its Zenn rules; it has no Zenn tool, so no check of the
 platform is claimed. An analysis of a published Zenn article reads it as a
 public page through the web tools, as `zenn-dev` says, and needs none of the
-decisions below. X Articles are the `x-article` workflow and note articles
-the `note-article` workflow; a blog article follows the section "When no
-workflow covers the deliverable" of `writer-commissioning`.
+decisions below. X Articles are the `x-article` workflow, note articles
+the `note-article` workflow and Substack posts the `substack-article`
+workflow; a blog article follows the section "When no workflow covers the
+deliverable" of `writer-commissioning`.
 
 ## Client decisions
 

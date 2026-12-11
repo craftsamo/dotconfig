@@ -33,6 +33,8 @@ accepted that risk for low-volume use of their own account
 | How the tools are used                                           | the package's skills, `substack-tools:<toolset>`                                                                   | each profile                  |
 | What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                     |
 | When Marketer and Searcher read with it                          | `profiles/<profile>/skills/pipeline/references/platforms/substack.md`                                              | Marketer, Searcher            |
+| A post from the brief to the save                                | the Assistant's `substack-article` workflow (`profiles/assistant/skills/writing/substack/article/`)                | Assistant                     |
+| How Writer writes a post's Markdown source                       | the `substack-article` workflow (`profiles/writer/skills/substack/article/`)                                       | Writer                        |
 | OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                      |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the

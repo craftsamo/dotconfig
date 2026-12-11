@@ -350,7 +350,8 @@ class EngineeringClientTests(unittest.TestCase):
     def test_inspection_refers_text_to_its_owning_workflow_first(self):
         text = " ".join((entry("qa-engineering") / "references/inspection.md").read_text().split())
         self.assertIn("Refer to the workflow that owns the text where one does (`x-post`, `x-article`, "
-                      "`note-article`, `zenn-article`, `github-issue`, `github-pull-request`), else the "
+                      "`note-article`, `zenn-article`, `substack-article`, `github-issue`, "
+                      "`github-pull-request`), else the "
                       "\"When no workflow covers the deliverable\" section of `writer-commissioning` "
                       "(`skill_view(name=\"writer-commissioning\")`)", text)
         for pointer in RETIRED_WRITING_POINTERS:

@@ -2,8 +2,8 @@
 name: zenn-article
 description: >-
   Zenn article: holds Zenn's rules for writing, editing or analyzing one, read
-  with the article leaf for the operation. Not X Articles, note or blog
-  articles.
+  with the article leaf for the operation. Not X Articles, note, Substack or
+  blog articles.
 version: 1.0.0
 author: CraftSamo
 license: MIT

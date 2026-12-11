@@ -49,8 +49,8 @@ class ZennArticleWorkflowTest(unittest.TestCase):
         use = section(zenn_article(), "Use", "Client decisions")
         self.assertIn("Brief them with `platform: zenn`", use)
         self.assertIn("it has no Zenn tool, so no check of the platform is claimed", use)
-        self.assertIn("X Articles are the `x-article` workflow and note articles the `note-article` workflow",
-                      use)
+        self.assertIn("X Articles are the `x-article` workflow, note articles the `note-article` workflow and "
+                      "Substack posts the `substack-article` workflow", use)
         self.assertIn('a blog article follows the section "When no workflow covers the deliverable"', use)
 
     def test_an_analysis_of_a_published_article_reads_it_and_decides_nothing(self):
@@ -127,7 +127,7 @@ class ZennArticleWorkflowTest(unittest.TestCase):
 
     def test_marketing_plan_and_execute_release_a_zenn_article_through_it(self):
         dispatch = ("(`x-post` for an X post or thread, `x-article` for an X Article, `note-article` for a "
-                    "note article, `zenn-article` for a Zenn article)")
+                    "note article, `zenn-article` for a Zenn article, `substack-article` for a Substack post)")
         for name in ("plan-marketing", "execute-marketing"):
             self.assertIn(dispatch, text(entry(name) / "SKILL.md"), name)
 
