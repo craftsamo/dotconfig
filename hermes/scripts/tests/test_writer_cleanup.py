@@ -32,12 +32,8 @@ def entry_names():
     }
 
 
-def test_pipeline_holds_only_the_kernel_and_the_shared_acceptance_rubric():
-    assert sorted(path.name for path in PIPELINE.iterdir()) == ["SKILL.md", "references"]
-    assert sorted(path.name for path in (PIPELINE / "references").iterdir()) == ["acceptance"]
-    assert sorted(path.name for path in (PIPELINE / "references/acceptance").glob("*.md")) == [
-        "index.md", "prose.md", "script.md"
-    ]
+def test_pipeline_holds_only_the_kernel():
+    assert sorted(path.name for path in PIPELINE.iterdir()) == ["SKILL.md"]
     assert [path for path in PIPELINE.rglob("SKILL.md")] == [PIPELINE / "SKILL.md"]
     kernel = (PIPELINE / "SKILL.md").read_text()
     for name in RETIRED:

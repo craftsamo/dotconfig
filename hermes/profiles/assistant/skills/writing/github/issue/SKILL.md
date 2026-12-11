@@ -38,8 +38,8 @@ Every GitHub issue job also requires the `writer-commissioning` technic: load
 `skill_view(name="writer-commissioning")` unless its full body is in the
 current context (its file is
 `${HERMES_SKILL_DIR}/../../../technic/writer-commissioning/SKILL.md`). It
-holds what every writing job shares; this workflow is the type leaf for a
-GitHub issue body and holds what it adds, in Plan and in Execute.
+holds what every writing job shares; this workflow holds what a GitHub issue
+body adds, in Plan and in Execute.
 
 ## What it covers and who drafts
 
@@ -53,22 +53,22 @@ issue and never drafts, proofreads or writes it. What a body may carry, and how
 its wording is agreed on a tier that is not the user's own, are the
 `github-tracking` technic's.
 
-Writer's leaf, with format `issue`:
+Writer's `github-issue` workflow, with the operation:
 
-- Edit (`edit-document`): the one pass on the Assistant's draft (below), or an
+- Edit: the one pass on the Assistant's draft (below), or an
   existing body with named changes and protected content. Wording is the
   default; structure changes or a new purpose need explicit release. Do not
   overwrite the source without authorization.
-- Write (`write-document`): only when the user asks for Writer to write the
+- Write: only when the user asks for Writer to write the
   body from supplied facts and evidence, for a defined reader and purpose (a
   small whole job needs no ceremony). That draft is the one pass; it is not
   proofread again. Its sections are yours to supply: the `github-tracking`
   shape for the issue's kind, or the repository's own template or form, goes
   into the brief as the template, since Writer holds no house form.
-- Analyze (`analyze-document`): findings only, on the existing body and the
-  question asked; supplied criteria only to the extent needed. An analysis is
-  never a body to file. Advice before any text exists remains a consultation,
-  not an invented analysis.
+- Analyze: findings only, on the existing body and the question asked;
+  supplied criteria only to the extent needed. An analysis is never a body to
+  file. Advice before any text exists is not an analysis of an invented body:
+  settle it with the user.
 
 ## Settle before release
 
@@ -86,14 +86,14 @@ Writer's leaf, with format `issue`:
 - Edit: the original file, the requested changes and the protected content:
   every address, link, number, date, identifier and code word.
 - `humanizer` only when explicitly requested; default off. Never request the
-  old lint score or a four-pass receipt from these served leaves.
+  old lint score or a four-pass receipt from Writer's `github-issue` workflow.
 
 ## The unit loop
 
 Writer reads the body once. Before an issue body (a parent, a unit at Draft,
 a unit rewritten to Fixed) goes to the user or GitHub, one `specialist_call`
-to `writer` (`kind: "work"`, an `edit-document` of the body's file: proofread
-with the minimal correction, every address, link, number, date, identifier
+to `writer` (`kind: "work"`, an edit through Writer's `github-issue` workflow
+of the body's file: proofread with the minimal correction, every address, link, number, date, identifier
 and code word untouched) that also asks for what it finds unclear as a
 spec: a requirement that reads two ways, an acceptance line nobody could
 verify, a claim stronger than its evidence. Take a technical gap back to the
@@ -105,9 +105,9 @@ writes.
 
 ## Receive, accept and hand off
 
-Writer returns the corrected file at the released destination. Its receipt
-identifies the leaf, format, scope, released unit, sources and applicable
-checks as checked / unmet / unverified. An edit also names the original and the
+Writer returns the corrected file at the released destination. Its report
+identifies the scope, released unit, sources and applicable checks as
+checked / unmet / unverified. An edit also names the original and the
 authorized changes; an analysis is a report, not a replacement body. Required
 unverified checks remain open. Read the actual file under the writing QA gate,
 not only Writer's report.
@@ -128,5 +128,6 @@ decision input, never a body to file.
 - Repository and GitHub actions stay engineering's, on their own cards:
   Writer never writes to either.
 - This workflow covers an issue body only. A pull request's title and body are
-  the `github-pull-request` workflow's; other documents follow the section
-  "When no workflow covers the deliverable" of `writer-commissioning`.
+  the `github-pull-request` workflow's; other documents have no Writer
+  workflow, so the Assistant writes them itself, following the section "When
+  no Writer workflow serves the deliverable" of `writer-commissioning`.

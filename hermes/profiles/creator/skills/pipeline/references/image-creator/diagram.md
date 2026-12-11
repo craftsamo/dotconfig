@@ -18,7 +18,7 @@ Read the [kernel](../../SKILL.md) first. The leaf's form is authoritative; this 
 
 ## Boundaries
 
-- Missing labels are not invented: they come from the user or from Writer first.
+- Missing labels are not invented: they come from the user, or the client writes them itself, first.
 - A wide image carrying a message: [card](card.md). A small mark: [icon](icon.md).
 
 ## Examples

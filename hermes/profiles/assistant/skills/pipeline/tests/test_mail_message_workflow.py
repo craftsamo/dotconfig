@@ -56,17 +56,16 @@ class MailMessageWorkflowTest(unittest.TestCase):
         call = 'skill_view(name="writer-commissioning")'
         self.assertEqual(body.count(call), 1)
         self.assertIn(f"(its file is `{TECHNIC_ROOT}/writer-commissioning/SKILL.md`)", body)
-        self.assertIn("this workflow is the type leaf for an email and holds what it adds, in Plan and in "
-                      "Execute.", body)
+        self.assertIn("this workflow holds what an email adds, in Plan and in Execute.", body)
         self.assertNotIn("article-commissioning", body)
 
     def test_use_briefs_the_email_channel_and_covers_edit_and_analysis(self):
         use = section(mail_message(), "Use", "Client decisions")
         self.assertIn("a new mail, or a reply to one they received", use)
-        self.assertIn("revising or assessing a mail the user wrote is this workflow too, with Writer's edit or "
-                      "analysis", use)
-        self.assertIn("Brief them with `channel: email`: Writer then applies its mail rules, which keep the "
-                      "body plain text.", use)
+        self.assertIn("revising or assessing a mail the user wrote is this workflow too, with an edit or an "
+                      "analysis through Writer's `mail-message` workflow", use)
+        self.assertIn("Commission Writer's `mail-message` workflow (write, edit or analyze) with "
+                      "`channel: email`: Writer then applies its mail rules, which keep the body plain text.", use)
 
     def test_use_prepares_a_reply_with_the_message_reply_technic_only(self):
         use = section(mail_message(), "Use", "Client decisions")
@@ -85,7 +84,9 @@ class MailMessageWorkflowTest(unittest.TestCase):
     def test_use_leaves_interpretation_chat_and_promotion_elsewhere(self):
         use = section(mail_message(), "Use", "Client decisions")
         self.assertIn("Interpreting a received mail with no reply to write stays with that technic in Chat.", use)
-        self.assertIn("Chat messages are the `chat-message` workflow, and promotional mail is the copy family's.", use)
+        self.assertIn("Chat messages are the `chat-message` workflow. Promotional mail has no Writer workflow: "
+                      "the Assistant writes it itself, following the section \"When no Writer workflow serves "
+                      "the deliverable\" of `writer-commissioning`.", use)
 
     def test_client_decisions_add_the_six_mail_decisions_in_order(self):
         decisions = section(mail_message(), "Client decisions", "Acceptance")

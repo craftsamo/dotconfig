@@ -1,6 +1,6 @@
 ---
 name: article-commissioning
-description: "Use only when an article workflow loads it: the leaf, decisions for new or existing text and edit scopes, reference examples, acceptance of the actual article and the handoff of a source draft, whatever the destination. The destination's own decisions and its save or editor step stay with that workflow."
+description: "Use only when an article workflow loads it: the operation, decisions for new or existing text and edit scopes, reference examples, acceptance of the actual article and the handoff of a source draft, whatever the destination. The destination's own decisions and its save or editor step stay with that workflow."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -13,26 +13,25 @@ metadata:
 # Commissioning an article
 
 What every article workflow shares, whatever the destination: choosing the
-leaf, the decisions to settle, reference examples, acceptance of the actual
+operation, the decisions to settle, reference examples, acceptance of the actual
 text, the unit loop and the handoff of a source draft. `writer-commissioning`
-holds what every writing job shares; the workflow that loaded this technic is
-the type leaf for its destination's articles and holds what that destination
-adds, in Plan and in Execute. This technic interprets `writer-commissioning`'s
+holds what every writing job shares; the workflow that loaded this technic
+holds what its destination's articles add, in Plan and in Execute. This technic interprets `writer-commissioning`'s
 decision core by operation.
 
-## Leaves
+## Operation
 
-Select `write-article`, `edit-article` or `analyze-article` from the requested
-outcome. Writer interprets its form and owns the craft within the decided
-purpose, not new claims or strategy. Advice before a draft exists uses Writer's
-consultation; an explicitly released outline is a write unit, not advice.
+Select write, edit or analyze for the destination's Writer workflow from the
+requested outcome. Writer owns the craft within the decided purpose, not new
+claims or strategy. Writer gives no advice before a draft exists: settle that
+with the user. An explicitly released outline is a write unit, not advice.
 
 ## Client decisions
 
 For new writing, settle the reader's question, purpose, intended destination,
 scope, factual basis, language and any tone or length requirements. A purpose
-need not be a one-sentence sales claim. Ask Writer for structure or voice advice
-when useful; distinguish its proposals from user decisions and open choices.
+need not be a one-sentence sales claim. Settle structure and voice with the
+user; distinguish proposals from user decisions and open choices.
 Keep editorial decisions here, not a second set of writing mechanics or form
 defaults. A short article can be a whole job; new long-form work or sets use
 an outline before dependent pieces. Do not expand a chapter into a book.
@@ -43,11 +42,11 @@ analysis needs only information relevant to that operation: no new outline,
 tone samples, reader research or destination choice merely because it is long.
 
 - Proofreading or typo-only correction releases minimal correction through
-  `edit-article` with `scope: proofread`. Preserve voice, structure and intentional
+  an edit with `scope: proofread`. Preserve voice, structure and intentional
   variation; a different stylistic preference is not an error.
 - Making wording easier to read releases `scope: wording`, not just typo repair.
   Structural changes or a rewrite need their respective authorized scope.
-- Findings only, with the original unchanged, uses `analyze-article` with a
+- Findings only, with the original unchanged, is an analysis with a
   proofreading focus when requested. Suggestions are not a replacement article.
 - An explicit scope that conflicts with the request needs clarification; an
   ordinary proofreading or polishing request does not need an extra taste vote.
@@ -75,8 +74,8 @@ text, not just search snippets. Carry source/location, observed traits, what
 to borrow or avoid, and limits of inspection. Unread examples stay uninspected.
 Reference prose is inspiration, not permission to copy its exact text or claims.
 Keep observed evidence, suggested direction, user decisions and open choices
-separate in the brief. Writer can advise when examples are unavailable; research
-is not mandatory and one accepted style does not become a standing template.
+separate in the brief. Research is not mandatory and one accepted style does
+not become a standing template.
 
 ## Acceptance
 
@@ -98,8 +97,8 @@ is mandatory. All text changes return to Writer; no consumer-side rewrite.
 
 ## The unit loop
 
-Served articles select `write-article`, `edit-article` or
-`analyze-article` under the workflow that loaded this technic. Their evidence names
+Served articles are commissioned as Writer's article workflow (write, edit or
+analyze) for the destination that loaded this technic. Their evidence names
 the released unit, selected destination and any same-stem production notes.
 Text acceptance is separate from asset/editor finishing or publication fit.
 For articles, carry the requested edit scope unchanged: proofreading is minimal

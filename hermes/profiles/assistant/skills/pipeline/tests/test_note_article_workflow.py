@@ -40,15 +40,15 @@ class NoteArticleWorkflowTest(unittest.TestCase):
         self.assertEqual(body.count(first), 1)
         self.assertEqual(body.count(second), 1)
         self.assertLess(body.index(first), body.index(second))
-        self.assertIn("this workflow is the type leaf for a note article and holds what it adds, in Plan "
-                      "and in Execute.", body)
+        self.assertIn("this workflow holds what a note article adds, in Plan and in Execute.", body)
 
     def test_use_briefs_note_and_hands_other_platforms_on(self):
         use = section(note_article(), "Use", "Client decisions")
         self.assertIn("Brief them with `platform: note`", use)
         self.assertIn("X Articles are the `x-article` workflow, Zenn articles the `zenn-article` workflow and "
                       "Substack posts the `substack-article` workflow", use)
-        self.assertIn('a blog article follows the section "When no workflow covers the deliverable"', use)
+        self.assertIn('a blog article has no Writer workflow, so the Assistant writes it itself, following the '
+                      'section "When no Writer workflow serves the deliverable" of `writer-commissioning`', use)
 
     def test_client_decisions_add_the_four_note_decisions(self):
         decisions = section(note_article(), "Client decisions", "Acceptance")

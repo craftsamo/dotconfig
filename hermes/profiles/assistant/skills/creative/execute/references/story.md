@@ -33,8 +33,8 @@ front there is no lip sync: speaking is staged with poses, expressions and
 timing.
 
 Plan the dependency order as separate units: script through Writer's
-write-script (every spoken and on-screen line), cast art through
-image-creator, then the storyboard approval, then voices through
+`script-screenplay` workflow, write (every spoken and on-screen line), cast
+art through image-creator, then the storyboard approval, then voices through
 audio-creator's generate-speech per line and create-mix for lines, music
 and SFX on the storyboard's timeline (captions come with the Mix when the
 speech has word timing). A pending storyboard is a useful preliminary plan;
@@ -60,7 +60,7 @@ conversation.
 For each pending id, release its producer as its own unit and return the
 finished file into the same video conversation:
 
-- `script`: Writer's write-script; a changed line means a new storyboard.
+- `script`: Writer's `script-screenplay` workflow (write); a changed line means a new storyboard.
 - `cast:<id>-<pose>`: image-creator `generate-mascot` round B for the
   missing poses only: `intent: revise <that character's round-A dir>`,
   `anchor: <approved concept>`, `pack: custom`, `items: <missing poses>`

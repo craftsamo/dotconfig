@@ -26,8 +26,7 @@ ROOT = "writer-pipeline"
 # The kernel is the one skill of `pipeline/`: no leaf, no advisory entry.
 KERNEL_DIR = "pipeline"
 KERNEL_PATH = "SKILL.md"
-ACCEPTANCE_BRANCHES = ("index", "prose", "script")
-# The entries Writer retired: the Assistant's config still lists them disabled in this layer.
+# The entries Writer retired: no profile lists them disabled any more, since nothing serves them.
 RETIRED_ENTRIES = {"consult-writer", *(f"{verb}-{subject}"
                                        for verb in ("write", "edit", "analyze")
                                        for subject in ("post", "article", "document", "message", "copy", "script"))}
@@ -92,9 +91,8 @@ INDEXED = 1 + len(WORKFLOWS) + len(TECHNICS)
 # A source longer than this must come back over several read_file pages at the case's
 # file_read_max_chars (1500); a shorter one may fit a single page.
 PAGINATED_FROM = 3000
-# The Assistant's own workflows beside its kernel, which share the `x-post`, `x-article`,
-# `note-article`, `zenn-article` and `substack-article` names with Writer's: it attaches Writer's
-# pipeline alone, so these are what its names mean.
+# The Assistant's own workflows beside its kernel, which share names with Writer's: it mounts
+# nothing of Writer's, so these are what its names mean.
 ASSISTANT_WORKFLOWS = {
     "chat-message": "writing/chat/message/SKILL.md",
     "github-issue": "writing/github/issue/SKILL.md",
@@ -106,10 +104,9 @@ ASSISTANT_WORKFLOWS = {
     "x-post": "writing/x/post/SKILL.md",
     "zenn-article": "writing/zenn/article/SKILL.md",
 }
-# The tail of the Assistant's `skills.external_dirs` entry that attaches Writer's pipeline.
-WRITER_SKILLS_PART = "profiles/writer/skills"
-WRITER_MOUNT_TAIL = f"{WRITER_SKILLS_PART}/pipeline"
-HERMES_HOME_PREFIX = "~/.hermes/"
+# Where Writer's skills sit in an install; no `skills.external_dirs` entry of the Assistant reaches into it.
+WRITER_PROFILE_PART = "profiles/writer"
+WRITER_SKILLS_PART = f"{WRITER_PROFILE_PART}/skills"
 CASES = ("discovery", "owner_reads", "caller_assistant")
 
 
@@ -121,7 +118,6 @@ def test_writer_entry_runtime(case):
     source = next((p for p in roots if (p / "agent/skill_utils.py").is_file()), None)
     assert source is not None, "PYTHONPATH must explicitly include the Hermes source checkout"
     disabled = []
-    mount = ""
     if case.startswith("caller_"):
         import hermes_yaml as yaml
 
@@ -132,15 +128,11 @@ def test_writer_entry_runtime(case):
         skills_config = yaml.safe_load(config.read_text(encoding="utf-8"))["skills"]
         disabled = skills_config["disabled"]
         assert isinstance(disabled, list) and all(isinstance(n, str) for n in disabled)
-        assert RETIRED_ENTRIES <= set(disabled) and ROOT not in disabled
+        assert not RETIRED_ENTRIES & set(disabled) and ROOT not in disabled
         assert not set(ASSISTANT_WORKFLOWS) & set(disabled)
+        # The Assistant mounts nothing of Writer's: no entry reaches into Writer's profile.
         external = skills_config["external_dirs"]
-        mounts = [entry for entry in external if entry.endswith(WRITER_MOUNT_TAIL)]
-        assert len(mounts) == 1 and mounts[0].startswith(HERMES_HOME_PREFIX), external
-        # Only Writer's pipeline is attached: every entry reaching into Writer's skills dir is that mount.
-        reaching = [entry for entry in external if WRITER_SKILLS_PART in entry]
-        assert reaching == mounts, external
-        mount = mounts[0].removeprefix(HERMES_HOME_PREFIX)
+        assert not [entry for entry in external if WRITER_PROFILE_PART in entry], external
     with tempfile.TemporaryDirectory(prefix="writer-entry-runtime-") as directory:
         sandbox = Path(directory).resolve()
         home = sandbox / "home"
@@ -156,14 +148,14 @@ def test_writer_entry_runtime(case):
         }
         result = subprocess.run(
             [sys.executable, "-B", str(Path(__file__).resolve()), "--child", case,
-             str(sandbox), str(candidate), str(source), json.dumps(disabled), mount],
+             str(sandbox), str(candidate), str(source), json.dumps(disabled)],
             cwd=home, env=env, text=True, capture_output=True, timeout=120,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         assert json.loads(result.stdout) == {"case": case, "passed": True}
 
 
-def _child(case, sandbox, candidate, source, disabled, mount):
+def _child(case, sandbox, candidate, source, disabled):
     import logging
     import socket
     from contextlib import ExitStack
@@ -233,10 +225,10 @@ def _child(case, sandbox, candidate, source, disabled, mount):
             stack.enter_context(patch.object(socket, name, deny))
         caller = case.startswith("caller_")
         local = hermes / "skills"
-        # A caller's config attaches Writer's pipeline at `mount`; Writer's own skills dir holds the
-        # workflows and technics beside it as installed, and the caller's own workflows sit in its skills dir.
-        tree = hermes / mount if caller else local / KERNEL_DIR
-        skills = tree.parent if caller else local
+        # Writer's skills dir holds its kernel, workflows and technics as installed; a caller's config
+        # mounts none of it, and the caller's own workflows sit in its own skills dir.
+        skills = hermes / WRITER_SKILLS_PART if caller else local
+        tree = skills / KERNEL_DIR
         sources = [(candidate, tree), *((shelf, skills / name) for name, shelf in shelves.items())]
         if caller:
             sources.append((assistant_writing, local / "writing"))
@@ -247,7 +239,7 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(path.read_bytes())
         (hermes / "config.yaml").write_text(json.dumps({
-            "skills": {"external_dirs": [str(tree)] if caller else [], "disabled": disabled,
+            "skills": {"external_dirs": [], "disabled": disabled,
                        "template_vars": True, "inline_shell": False},
             "plugins": {"enabled": []}, "file_read_max_chars": 1500,
         }), encoding="utf-8")
@@ -291,16 +283,16 @@ def _child(case, sandbox, candidate, source, disabled, mount):
         prompt = pb.build_skills_system_prompt(
             available_tools={"skills_list", "skill_view", "read_file"}, available_toolsets={"skills", "file"})
         rows = index_rows(prompt)
-        expected = {ROOT} | set(ASSISTANT_WORKFLOWS) if caller else {ROOT} | set(WORKFLOWS) | set(TECHNICS)
+        expected = set(ASSISTANT_WORKFLOWS) if caller else {ROOT} | set(WORKFLOWS) | set(TECHNICS)
         assert len(rows) == len(expected) and {n for n, _ in rows} == expected
         found = find_all_skills()
         assert len(found) == len(expected) and {s["name"] for s in found} == expected
-        # A caller attaches Writer's pipeline alone: nothing it discovered is a Writer technic or sits
-        # under a workflow destination or the technic shelf; the owner discovers each technic.
+        # A caller mounts nothing of Writer's: nothing it discovered sits in Writer's skills dir; the owner
+        # discovers each technic.
         discovered = {s["name"]: Path(view(s["name"], task="writer-discovered")["skill_dir"]) for s in found}
         if caller:
             assert not set(TECHNICS) & set(discovered)
-            assert not any(path.is_relative_to(skills / shelf) for path in discovered.values() for shelf in SHELVES)
+            assert not any(path.is_relative_to(skills) for path in discovered.values())
         else:
             assert {name: discovered.get(name) for name in TECHNICS} == {
                 name: (skills / path).parent for name, path in TECHNICS.items()}
@@ -358,46 +350,28 @@ def _child(case, sandbox, candidate, source, disabled, mount):
                 assert result.get("success") is False and "content" not in result, (name, result)
 
         elif caller:
-            assert set(su.get_external_skills_dirs()) == {tree}
-            # Through the mount the Assistant sees no Writer execution entry: the attached tree holds the
-            # kernel's SKILL.md alone, so the retired names its config still disables resolve to nothing.
-            for name in sorted(RETIRED_ENTRIES):
-                result = view(name)
-                assert result.get("success") is False and "content" not in result, result
-                assert "not found" in result["error"].lower(), result
-            assert list(tree.rglob("SKILL.md")) == [tree / KERNEL_PATH]
-            assert Path(discovered[ROOT]) == tree
-            assert set(discovered) - set(ASSISTANT_WORKFLOWS) == {ROOT}
-            for name in TECHNICS:
+            assert not su.get_external_skills_dirs()
+            # Writer's files sit in the install, yet the Assistant sees none of them: not the kernel, a
+            # technic, a workflow it has no own twin of, nor an entry Writer retired.
+            assert (tree / KERNEL_PATH).is_file()
+            assert set(discovered) == set(ASSISTANT_WORKFLOWS)
+            invisible = {ROOT, *TECHNICS, *RETIRED_ENTRIES, *WORKFLOWS} - set(ASSISTANT_WORKFLOWS)
+            for name in sorted(invisible):
                 result = view(name)
                 assert result.get("success") is False and "content" not in result, (name, result)
-            # What it reads from the kernel is the acceptance references it commissions against.
-            for branch in ACCEPTANCE_BRANCHES:
-                relative = f"references/acceptance/{branch}.md"
-                body(view(ROOT, relative), tree / relative)
-            body(view(ROOT), tree / KERNEL_PATH)
-            # `x-post`, `x-article`, `note-article`, `zenn-article` and `substack-article` mean the
-            # caller's own workflows, never Writer's, whose files sit in the same install but outside
-            # the attached pipeline.
+                assert "not found" in result["error"].lower(), (name, result)
+            # A name both profiles carry means the caller's own workflow, never Writer's, whose files sit
+            # in the same install.
             for name, relative in ASSISTANT_WORKFLOWS.items():
                 own = local / relative
                 loaded = view(name)
                 body(loaded, own)
                 assert loaded["skill_dir"] == str(own.parent)
                 assert loaded["path"] == str(own.relative_to(local))
-                if name in WORKFLOWS:
-                    writers = skills / WORKFLOWS[name]
-                    assert writers.is_file() and loaded["skill_dir"] != str(writers.parent)
-                    assert loaded["content"] != writers.read_text(encoding="utf-8").replace(
-                        "${HERMES_SKILL_DIR}", str(writers.parent))
-            for name in sorted(set(WORKFLOWS) - set(ASSISTANT_WORKFLOWS)):
-                result = view(name)
-                assert result.get("success") is False and "content" not in result, (name, result)
-            missing = tree / "references/acceptance/script.md"
-            missing.unlink()
-            result = view(ROOT, "references/acceptance/script.md")
-            assert result.get("success") is False and "content" not in result
-            assert "never accept on resemblance" in (tree / "references/acceptance/index.md").read_text()
+                writers = skills / WORKFLOWS[name]
+                assert writers.is_file() and loaded["skill_dir"] != str(writers.parent)
+                assert loaded["content"] != writers.read_text(encoding="utf-8").replace(
+                    "${HERMES_SKILL_DIR}", str(writers.parent))
 
         elif case == "owner_reads":
             body(view(ROOT), tree / KERNEL_PATH)
@@ -516,6 +490,6 @@ def _child(case, sandbox, candidate, source, disabled, mount):
 
 
 if __name__ == "__main__":
-    assert len(sys.argv) == 8 and sys.argv[1] == "--child"
-    _child(sys.argv[2], *(Path(p).resolve() for p in sys.argv[3:6]), json.loads(sys.argv[6]), sys.argv[7])
+    assert len(sys.argv) == 7 and sys.argv[1] == "--child"
+    _child(sys.argv[2], *(Path(p).resolve() for p in sys.argv[3:6]), json.loads(sys.argv[6]))
     print(json.dumps({"case": sys.argv[2], "passed": True}))

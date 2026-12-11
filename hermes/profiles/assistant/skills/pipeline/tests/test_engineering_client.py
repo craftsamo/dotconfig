@@ -352,7 +352,7 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("Refer to the workflow that owns the text where one does (`x-post`, `x-article`, "
                       "`note-article`, `zenn-article`, `substack-article`, `mail-message`, "
                       "`chat-message`, `github-issue`, `github-pull-request`), else the "
-                      "\"When no workflow covers the deliverable\" section of `writer-commissioning` "
+                      "\"When no Writer workflow serves the deliverable\" section of `writer-commissioning` "
                       "(`skill_view(name=\"writer-commissioning\")`)", text)
         for pointer in RETIRED_WRITING_POINTERS:
             self.assertNotIn(pointer, text)

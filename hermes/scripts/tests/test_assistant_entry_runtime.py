@@ -4,8 +4,9 @@ Run with the Hermes venv and source PYTHONPATH. The tree under test is this
 checkout's own; nothing falls back to ~/.config or a live Hermes profile.
 
 Only assistant-pipeline Markdown is copied, never config/persona/runtime state.
-Writer acceptance is an explicit synthetic external fixture: its absence is a
-load failure, not permission to waive acceptance. Portable topology validation
+The Writer acceptance contract is the writer-commissioning technic's own
+reference, copied with it: its absence is a load failure, not permission to
+waive acceptance. Portable topology validation
 owns configured external-root/ownership exceptions separately; these tests do
 not disable or replace the real scanner, index, lookup, or read-dedup paths.
 
@@ -49,6 +50,10 @@ WORKFLOWS = {"x-post", "x-article", "note-article", "zenn-article", "substack-ar
 ARTICLE_WORKFLOWS = {"x-article", "note-article", "zenn-article", "substack-article"}
 EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
+# The technics the writing workflows load, and the contract files the first of them holds.
+TECHNICS = {"writer-commissioning", "article-commissioning"}
+ACCEPTANCE_FILES = ("index", "prose", "script")
+ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in ACCEPTANCE_FILES}
 
 
 def entry_dir(name):
@@ -146,8 +151,7 @@ def _child(case, sandbox, candidate_skills, source):
              for directory in assistant_paths.owned_dirs()]
     # Only the writer_* cases read them: the technics the writing workflows load, which those cases place
     # in the sandbox.
-    commissioning = tuple(candidate_skills / f"technic/{name}"
-                          for name in ("writer-commissioning", "article-commissioning"))
+    commissioning = tuple(candidate_skills / f"technic/{name}" for name in sorted(TECHNICS))
     logging.disable(logging.CRITICAL)
     home = sandbox / "home"
     assert Path.home().resolve() == home
@@ -351,14 +355,18 @@ def _child(case, sandbox, candidate_skills, source):
                     assert result.get("success") is False and "content" not in result
 
             elif case.startswith("writer_"):
-                # The technics in their installed shape: copied into the checkout, linked into the skills root.
+                # The technics in their installed shape: copied into the checkout, linked into the skills
+                # root, except where the case leaves the commissioning technic out.
                 for technic_dir in commissioning:
                     for path in technic_dir.rglob("*.md"):
                         assert not path.is_symlink() and path.resolve().is_relative_to(candidate_skills)
                         target = checkout / path.relative_to(candidate_skills)
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_bytes(path.read_bytes())
-                (skills / "technic").symlink_to(checkout / "technic")
+                if case != "writer_missing_skill":
+                    (skills / "technic").symlink_to(checkout / "technic")
+                if case == "writer_missing_file":
+                    (checkout / "technic/writer-commissioning/references/acceptance/script.md").unlink()
                 st._SKILLS_CACHE.clear()
                 pb.clear_skills_system_prompt_cache(clear_snapshot=True)
                 for workflow in sorted(WORKFLOWS):
@@ -367,41 +375,47 @@ def _child(case, sandbox, candidate_skills, source):
                     assert 'skill_view(name="writer-commissioning")' in loaded["content"]
                     if workflow in ARTICLE_WORKFLOWS:
                         assert 'skill_view(name="article-commissioning")' in loaded["content"]
-                commissioning_body = view("writer-commissioning")
-                body_matches(commissioning_body, skills / "technic/writer-commissioning/SKILL.md", rendered=True)
-                article_body = view("article-commissioning")
-                body_matches(article_body, skills / "technic/article-commissioning/SKILL.md", rendered=True)
-                calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)',
-                                   commissioning_body["content"])
-                writer_calls = [(name, path) for name, path in calls if name == "writer-pipeline"]
-                assert writer_calls, "The commissioning technic must declare a Writer acceptance dependency"
-                writer = sandbox / "external/writer-pipeline"
-                if case != "writer_missing_skill":
-                    writer.mkdir(parents=True)
-                    (writer / "SKILL.md").write_text(
-                        "---\nname: writer-pipeline\ndescription: Synthetic shared acceptance fixture.\n---\n"
-                        "# Synthetic Writer reference root\n", encoding="utf-8",
-                    )
-                    external.append(writer)
-                if case == "writer_present":
-                    paths = {p for _, p in writer_calls} | {
-                        "references/acceptance/prose.md", "references/acceptance/script.md",
-                    }
-                    for relative in paths:
-                        target = writer / relative
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_text(f"# Synthetic acceptance\nFixture branch: {relative}\n", encoding="utf-8")
-                        body_matches(view("writer-pipeline", relative), target)
-                    assert set(rows(index())) == EXPECTED | {
-                        "writer-pipeline", "writer-commissioning", "article-commissioning",
-                    }
-                else:
-                    for name, relative in writer_calls:
-                        result = view(name, relative)
+                    assert "stop the affected action and report it" in " ".join(loaded["content"].split())
+                if case == "writer_missing_skill":
+                    # The technic is not installed: neither it nor its contract files resolve, and the
+                    # workflows' own stop policy, not a pass, is what remains.
+                    assert set(rows(index())) == EXPECTED
+                    for name in TECHNICS:
+                        result = view(name)
                         assert result.get("success") is False and "content" not in result
-                    assert "BLOCKED" in commissioning_body["content"]
-                    # This proves unresolved tool loads + the documented stop policy,
-                    # not that an LLM obeyed the policy or performed acceptance.
+                    for relative in sorted(ACCEPTANCE_PATHS):
+                        result = view("writer-commissioning", relative)
+                        assert result.get("success") is False and "content" not in result
+                else:
+                    commissioning_body = view("writer-commissioning")
+                    body_matches(commissioning_body, skills / "technic/writer-commissioning/SKILL.md", rendered=True)
+                    article_body = view("article-commissioning")
+                    body_matches(article_body, skills / "technic/article-commissioning/SKILL.md", rendered=True)
+                    assert set(rows(index())) == EXPECTED | TECHNICS
+                    # The contract is the technic's own: it names each file through its own name, and no
+                    # file through Writer's skill, which the Assistant does not mount.
+                    calls = re.findall(r'skill_view\(name="([^"]+)", file_path="([^"]+)"\)',
+                                       commissioning_body["content"])
+                    assert {path for name, path in calls if name == "writer-commissioning"} == ACCEPTANCE_PATHS
+                    assert not [name for name, _ in calls if name != "writer-commissioning"]
+                    assert 'name="writer-pipeline"' not in commissioning_body["content"]
+                    assert view("writer-pipeline").get("success") is False
+                    if case == "writer_present":
+                        for relative in sorted(ACCEPTANCE_PATHS):
+                            target = skills / "technic/writer-commissioning" / relative
+                            body_matches(view("writer-commissioning", relative), target)
+                    else:
+                        missing = view("writer-commissioning", "references/acceptance/script.md")
+                        assert missing.get("success") is False and "content" not in missing
+                        for stem in ("index", "prose"):
+                            relative = f"references/acceptance/{stem}.md"
+                            target = skills / "technic/writer-commissioning" / relative
+                            body_matches(view("writer-commissioning", relative), target)
+                        flat = " ".join(commissioning_body["content"].split())
+                        assert "BLOCKED" in flat
+                        assert "return the unit unresolved rather than deliver a guessed pass" in flat
+                # This proves unresolved tool loads + the documented stop policy,
+                # not that an LLM obeyed the policy or performed acceptance.
 
             elif case in {"dedup_reset", "proactive_prune"}:
                 from agent.conversation_compression import _reset_read_dedup_caches

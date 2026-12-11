@@ -57,16 +57,16 @@ class ChatMessageWorkflowTest(unittest.TestCase):
         call = 'skill_view(name="writer-commissioning")'
         self.assertEqual(body.count(call), 1)
         self.assertIn(f"(its file is `{TECHNIC_ROOT}/writer-commissioning/SKILL.md`)", body)
-        self.assertIn("this workflow is the type leaf for a chat message and holds what it adds, in Plan and in "
-                      "Execute.", body)
+        self.assertIn("this workflow holds what a chat message adds, in Plan and in Execute.", body)
         self.assertNotIn("article-commissioning", body)
 
     def test_use_briefs_the_chat_channel_and_covers_edit_and_analysis(self):
         use = section(chat_message(), "Use", "Client decisions")
         self.assertIn("a reply to one they received, or a new one", use)
-        self.assertIn("revising or assessing a chat message the user wrote is this workflow too, with Writer's "
-                      "edit or analysis", use)
-        self.assertIn("Brief them with `channel: chat`: Writer then applies its chat rules.", use)
+        self.assertIn("revising or assessing a chat message the user wrote is this workflow too, with an edit or "
+                      "an analysis through Writer's `chat-message` workflow", use)
+        self.assertIn("Commission it (write, edit or analyze) with `channel: chat`: Writer then applies its chat "
+                      "rules.", use)
 
     def test_use_prepares_a_reply_with_the_message_reply_technic_only(self):
         use = section(chat_message(), "Use", "Client decisions")
@@ -85,7 +85,9 @@ class ChatMessageWorkflowTest(unittest.TestCase):
     def test_use_leaves_interpretation_mail_and_posts_elsewhere(self):
         use = section(chat_message(), "Use", "Client decisions")
         self.assertIn("Interpreting a received message with no reply to write stays with that technic in Chat.", use)
-        self.assertIn("A mail is the `mail-message` workflow, and a social post is the post family's.", use)
+        self.assertIn("A mail is the `mail-message` workflow and an X post the `x-post` workflow; any other social "
+                      "post has no Writer workflow, so the Assistant writes it itself, following the section "
+                      "\"When no Writer workflow serves the deliverable\" of `writer-commissioning`.", use)
 
     def test_client_decisions_add_the_four_chat_decisions_in_order(self):
         decisions = section(chat_message(), "Client decisions", "Acceptance")

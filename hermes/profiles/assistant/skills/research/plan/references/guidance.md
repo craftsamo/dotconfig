@@ -47,8 +47,8 @@ Build gates; retain same-role unit boundaries.
 ## Red flags
 
 - The brief wants the artifact too ("guidelines, and draft the
-  first script") — split: guidance here, the draft is a writer
-  unit consuming it.
+  first script") — split: guidance here, the draft is a separately
+  commissioned unit through Writer's script workflow, consuming it.
 - Decision points undecided: specialist Plan proposes them from consumer and
   purpose. Releasing Build while they remain open is a spec-gap finding.
 - The evidence base is "whatever you find": heavy breadth is a Searcher

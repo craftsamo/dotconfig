@@ -17,17 +17,18 @@ from _pair import private_config
 CHAT_ROUTING = ("select the mode. Chat has no entry: the `assistant-pipeline` kernel's `<Chat>` "
                 "section is all of it.",
                 "the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`")
-# What the operating contract says of a workflow that serves a deliverable, and of writing no
-# workflow covers.
+# What the operating contract says of a workflow that serves a deliverable, of writing no
+# workflow covers (the Assistant writes it itself) and of where a Writer job's acceptance lives.
 WORKFLOW_ROUTING = ("Where the index lists a workflow for the deliverable's destination and format",
                     "an entry or workflow names its own canonical fallback",
                     "the workflow that owns the deliverable",
-                    "Writing has no entries: a writing deliverable no workflow covers follows the "
-                    "`writer-commissioning` technic.",
+                    "Writing has no entries: a writing deliverable no workflow covers is yours to write in your "
+                    "own turn, per the `writer-commissioning` technic.",
                     "the `writer-commissioning` technic "
                     "`~/.hermes/profiles/assistant/skills/technic/writer-commissioning/SKILL.md`, and an entry or "
                     "workflow names its own canonical fallback",
-                    "for writing no workflow covers, the `writer-commissioning` technic's")
+                    "for a Writer job's prose or script, the `writer-commissioning` technic's acceptance "
+                    "references")
 # The entry's or the workflow's own words in its ReadBeforeWork block.
 RE_EVALUATE = {"entry": "Re-evaluate the entry when the request, mode or domain changes, including within a turn.",
                "workflow": "Re-evaluate the workflow when the request, mode or deliverable changes, "
@@ -125,9 +126,11 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 self.assertEqual(os.path.normpath(workflow(name) / relative[1]), str(technic_skill))
         commissioning = " ".join(technic_skill.read_text(encoding="utf-8").split())
         self.assertIn("stay with the workflow that loads it.", commissioning)
-        self.assertIn("The workflow that loaded this technic is the type leaf, which adds the type's "
-                      "decisions, receipt and handoff; for writing no workflow covers, the type leaf is the "
-                      "section \"When no workflow covers the deliverable\" below.", commissioning)
+        self.assertIn("The workflow that loaded this technic is the type's workflow, which adds the type's "
+                      "decisions, receipt and handoff; for a deliverable no Writer workflow serves, the "
+                      "procedure is the section \"When no Writer workflow serves the deliverable\" below.",
+                      commissioning)
+        self.assertNotIn("type leaf", commissioning)
         self.assertNotIn("entry or workflow", commissioning)
 
     def test_article_workflows_load_the_article_technic_from_its_own_path(self):
@@ -167,8 +170,10 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         text = (technic("writer-commissioning") / "SKILL.md").read_text(encoding="utf-8")
         metadata = yaml.safe_load(text.split("---\n", 2)[1])
         prefix = metadata["description"][:57].lower()
-        for writer_type in ("article", "copy", "document", "message", "post", "script", "storyboard"):
+        for writer_type in ("article", "document", "message", "post", "script"):
             self.assertIn(writer_type, prefix)
+        # Copy has no Writer workflow: the index must not promise it before the body is read.
+        self.assertNotIn("copy", prefix)
 
     def test_reuse_requires_current_full_body_not_a_summary(self):
         for name, kind in SKILLS_WITH_KIND:

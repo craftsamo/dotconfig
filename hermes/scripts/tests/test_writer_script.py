@@ -257,8 +257,8 @@ def test_narration_does_not_treat_estimated_timing_as_performance():
 def test_assistant_commissions_raw_approved_words_not_the_analysis():
     path = entry("execute-creative") / "references/speech.md"
     text = content(path)
-    assert "`write-script` or `edit-script`" in text
-    assert "an `analyze-script` report is not a speech part" in text
+    assert "a write or an edit through Writer's `script-narration` workflow (or the script workflow for the kind)" in text
+    assert "an analysis report is not a speech part" in text
     assert "approved raw spoken-text file, not a structured master" in text
     assert "go back to Writer, not local rewriting" in text
     assert "A request for sectioning is not an automatic take grant" in text

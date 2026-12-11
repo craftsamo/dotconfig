@@ -5,7 +5,7 @@ description: >-
   colleague or client, the user's own uploads) for defects in the picture,
   the captions, the voice, the content and the thumbnail: drawing errors,
   garbled text, typos, misreadings, wrong figures. Orchestrates the hands,
-  Searcher, Researcher and Writer into a findings ledger, an inspection
+  Searcher and Researcher into a findings ledger, an inspection
   spreadsheet the user answers in (every row linked to its moment in the
   video) and, on request, a written report. A genre reference (explainer
   videos today) names what to look for and which leaf looks; a series' own
@@ -32,7 +32,7 @@ else's downloaded video stays for the user's own inspection.
 
 You orchestrate; you produce nothing a specialist owns. Work in Execute
 (`execute-creative`, and for the report `writer-commissioning`'s section
-"When no workflow covers the deliverable"); this technic adds the
+"When no Writer workflow serves the deliverable"); this technic adds the
 inspection's sequence and its ledger, not a second commissioning contract.
 
 ## Three layers
@@ -70,7 +70,7 @@ reference exists and which items you therefore could not name.
 | Thumbnail legibility at use size | image-creator `analyze-card` | one thumbnail per `kind="inquiry"`, a fresh work directory each |
 | Factual claims, tier A | Searcher `lookup` with `technic: primary-fact-pack` | you judge each claim against the returned first-party facts |
 | Factual claims, tier B | Researcher `fact-check` with `technic: claim-check`, through Creator | verdicts and safe wording come back from Researcher |
-| Written report for the requester | Writer `write-document`, format `report` | one resident session; revisions are `edit-document` there |
+| Written report for the requester | you | written in your own turn from the ledger, checked with `inspection.py check`; no Writer workflow serves it |
 | Answers (seen, heard, checked), likeness, the final send | the user | the spreadsheet asks a claim per finding; a finding they cannot answer comes back to you |
 
 The spreadsheet is the channel between you and the user, nobody else: the
@@ -337,26 +337,25 @@ conversation (`plan-research`).
    video description), put each portrait frame beside its photo in one local
    sheet, say which pairs are weak matches, and leave the verdict to the user.
    If they waive it, use their wording.
-9. **Report, only when the user asks for one.** Release a Writer
-   `write-document` unit through the section "When no workflow covers the
-   deliverable" of `writer-commissioning`
-   (`skill_view(name="writer-commissioning")`):
-   format `report`; reader the requester; purpose what the requester must
-   decide or fix; sources the ledger path; `must_keep` every kept finding's
-   time, quotes, figures and certainty, and the counts; `avoid` adding,
-   dropping, merging away or strengthening any finding; `note` that each
-   episode's findings sit under a line that begins with its label (the
-   check finds sections that way). Put a requester's format in `template`
-   only when the user told you to use it. Accept with
+9. **Report, only when the user asks for one.** No Writer workflow serves
+   it: write the report yourself, in your own turn, as a file, following the
+   section "When no Writer workflow serves the deliverable" of
+   `writer-commissioning` (`skill_view(name="writer-commissioning")`) and,
+   for Japanese text, `writing-tools:japanese-writing`. Format `report`;
+   reader the requester; purpose what the requester must decide or fix;
+   sources the ledger path; carry every kept finding's time, quotes, figures
+   and certainty, and the counts; never add, drop, merge away or strengthen
+   a finding; put each episode's findings under a line that begins with its
+   label (the check finds sections that way). Use a requester's format only
+   when the user told you to use it. Check it with
 
    ```sh
    python3 ${HERMES_SKILL_DIR}/scripts/inspection.py check ledger.json <report path>
    ```
 
-   plus the writing acceptance gate. Every mismatch it lists goes back to
-   Writer in the same session as feedback; never patch the report yourself.
+   Every mismatch it lists is fixed in the report and the check rerun.
    A finding changed after the report exists changes the ledger first, then
-   goes to Writer as an `edit-document`.
+   the report.
 10. **Deliver** the report, when made, as a file. Nothing goes to the
     requester without the user's explicit OK, and the user often sends it
     themselves; the spreadsheet stays between you and the user.

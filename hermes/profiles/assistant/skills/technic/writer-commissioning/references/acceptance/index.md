@@ -1,9 +1,9 @@
 # Writer acceptance — the requester's gate
 
 Read the actual file, whole — never judge from the reply summary.
-All six writing families use their own leaf QA and the gates below, on top
-of the common floor immediately below. Your acceptance always checks actual
-evidence, not a claimed pass count.
+All five writing families use their own workflow's QA and the gates below,
+on top of the common floor immediately below. Your acceptance always checks
+actual evidence, not a claimed pass count.
 
 ## Common floor (every acceptance)
 
@@ -40,22 +40,19 @@ evidence, not a claimed pass count.
   result per check. A check left unverified by a `not_run` entry, `cut`
   findings, a refusal or a tool error is an open dependency, not a pass.
 
-Planning-only consultation is decision input, not an artifact release or a
-writing-QA pass. Read its full reply and resolve open decisions before releasing
-writing. It needs no manuscript path and must not be forwarded as approved text.
-An explicitly released outline is an artifact and still uses the outline gate.
+An explicitly released outline is an artifact and uses the outline gate.
 
 ## Served post gate
 
-Select from the released request, not solely the Writer's reported name:
-`write-post` and `edit-post` use the post-draft branch of `prose.md`;
-`analyze-post` uses its analysis-report branch. An analysis is not a post
-and must not be rejected for missing publishable bodies or attachments.
+Select from the released request, not solely the Writer's reported name: a
+write or edit of `x-post` uses the post-draft branch of `prose.md`; an
+analysis of `x-post` uses its analysis-report branch. An analysis is not a
+post and must not be rejected for missing publishable bodies or attachments.
 Read a permitted short analysis in full in the reply; it does not exempt
 actual draft units from durable file delivery.
 
-Require the selected leaf, actual output, source/brief, and applicable
-criterion evidence as checked / unmet / unverified. For an edit also read
+Require the selected workflow and operation, actual output, source/brief, and
+applicable criterion evidence as checked / unmet / unverified. For an edit also read
 the original; for an analysis read its target and comparison source when
 applicable. Inspect the actual text, claims, protected wording and media
 mapping. Defects return to the same Writer session, and unavailable evidence
@@ -68,8 +65,9 @@ No separate legacy writing gate follows these checks.
 
 ## Served article gate
 
-From the released request, select `write-article` / `edit-article` for an
-article draft or `analyze-article` for an analysis report. Use the matching
+From the released request, select a write or edit of an article workflow
+(`x-article`, `note-article`, `zenn-article`, `substack-article`) for an
+article draft or an analysis of one for an analysis report. Use the matching
 article branch in `prose.md`; do not require four legacy passes, legacy
 lint or automatic humanizer. Analysis is judged as a report, not a new
 article needing media. Read a permitted short report in full in the reply.
@@ -96,18 +94,19 @@ trace for claims; the narrow-correction exception does not apply to them.
 
 ## Served document gate
 
-Select from the released request, not only the receipt: `write-document` and
-`edit-document` use the document-draft branch in `prose.md`; `analyze-document`
-uses its document-analysis branch. Read a permitted short analysis in full
-in the reply. Analysis is a report, not a new document needing its target's
-template, owners, deadlines or operational results.
+Select from the released request, not only the receipt: a write or edit of
+`github-issue` or `github-pull-request` uses the document-draft branch in
+`prose.md`; an analysis of either uses its document-analysis branch. Read a
+permitted short analysis in full in the reply. Analysis is a report, not a new
+issue or pull request text needing its target's template, owners, deadlines or
+operational results.
 
 For a draft/outline, inspect the complete released artifact, format, scope,
 brief and supplied sources. For edits also compare the original and named
 changes; for comparisons read both sources. Check only relevant format
 requirements and protected content. Missing from the record is not an explicit
-decision; a plausible command is not a verified run, and a slide outline is
-not a rendered deck. Unavailable required evidence remains NOT verified.
+decision; a plausible command is not a verified run. Unavailable required
+evidence remains NOT verified.
 
 Use checked / unmet / unverified criterion evidence and independent reading,
 not legacy lint, four-pass counts or automatic humanizer. Humanizer is
@@ -116,17 +115,17 @@ Defects return to the same Writer session; the consumer does not rewrite.
 
 ## Served message gate
 
-Select from the released request: `write-message` / `edit-message` use the
-message-draft branch of `prose.md`; `analyze-message` uses its message-analysis
-branch. Read the actual artifact and necessary source/context, not only the
-receipt. A permitted short analysis can be read in full in the reply, but
-draft units still require their complete text file.
+Select from the released request: a write or edit of `mail-message` or
+`chat-message` uses the message-draft branch of `prose.md`; an analysis of
+either uses its message-analysis branch. Read the actual artifact and
+necessary source/context, not only the receipt. A permitted short analysis
+can be read in full in the reply, but draft units still require their
+complete text file.
 
 Check recipient, expressed stance, known state, placeholders and the scope
 of any edit. An apology/agreement/promise cannot be added merely to sound
-warmer. Unknown results cannot become confirmed failure, and a retry control
-does not establish safety. Sending and rendered/implemented interface behavior
-need separate authority and evidence, not a Writer self-review claim.
+warmer. Unknown results cannot become confirmed failure. Sending needs
+separate authority and evidence, not a Writer self-review claim.
 
 Use checked / unmet / unverified criterion evidence, never legacy lint or
 four-pass counts. Humanizer is explicit-request only and never a QA rewrite.
@@ -134,32 +133,14 @@ Unmet criteria go back to Writer; unavailable required evidence stays NOT
 verified. Reports use only necessary quotations and do not expose secrets.
 Analysis is a report, not a new message needing a greeting, apology or action.
 
-## Served copy gate
-
-Select from the released request: `write-copy` / `edit-copy` use the copy-draft
-branch of `prose.md`; `analyze-copy` uses its copy-analysis branch. Read the
-actual output and supplied sources; for edits also read the original and named
-changes, and for comparisons read both inputs. A permitted short report is read
-in full in the reply; actual draft units still need a complete durable file.
-
-Check the approved message, offer and qualifications across headline, body and
-action. No invented proof, urgency or altered conditions; a style preference
-does not authorize a stronger claim. An action is required only when the purpose
-calls for one. Body fields must be separable from production and QA notes.
-
-Use checked / unmet / unverified evidence, not legacy lint or four-pass counts.
-Humanizer is explicit-request only and never permission to repair during QA.
-Unmet criteria return to the same Writer session; unavailable required evidence
-is NOT verified. Analysis is a report, not a new sales page requiring a CTA,
-offer or proof slot. Writing acceptance does not certify conversion performance,
-legal clearance, a working flow, email delivery or publication approval.
-
 ## Served script gate
 
-Select from the released operation, not solely the Writer's receipt:
-`write-script` / `edit-script` use the draft branch in `script.md`;
-`analyze-script` uses its analysis-report branch. A permitted short analysis
-is read in full in the reply; actual script drafts still require complete files.
+Select from the released operation, not solely the Writer's receipt: a write
+or edit of a script workflow (`script-narration`, `script-screenplay`,
+`script-storyboard`, `script-comic`, `script-slides`) uses the draft branch in
+`script.md`; an analysis of one uses its analysis-report branch. A permitted
+short analysis is read in full in the reply; actual script drafts still
+require complete files.
 Never require the analysis report to contain a new script, raw speech input or
 production fields merely because its target is a script.
 
@@ -180,10 +161,9 @@ may need rechecking. Defects return to Writer, not a local rewrite or media call
 
 The cheap moment to catch the expensive defect:
 
-- The structure serves the plan leaf's decisions: the claim is the
-  spine (article), reader tasks map to sections (docs), units/beats
-  cover the story with stable IDs and explicit order (script), the set's
-  decomposition matches the plan.
+- The structure serves the workflow's decisions in the brief: the claim is
+  the spine (article), units/beats cover the story with stable IDs and
+  explicit order (script), the set's decomposition matches the plan.
 - The tone samples land the decided register — pick one WITH the
   user when taste is theirs to judge; the choice binds the piece
   units that follow.
@@ -215,9 +195,9 @@ The cheap moment to catch the expensive defect:
 
 ## Evidence-anchored scoring
 
-Apply this rubric within the existing gate for all six served families:
-Post, Article, Document, Message, Copy and Script, across write/edit/analyze.
-It includes released outlines and analysis reports, not planning consultation.
+Apply this rubric within the existing gate for all five served families:
+Post, Article, Document, Message and Script, across write/edit/analyze.
+It includes released outlines and analysis reports.
 Select the family, format and operation from the released request, not the
 output name. The score summarizes the operation-specific checks; it does not
 add a second production review or replace the common evidence floor.
@@ -317,11 +297,12 @@ upstream's mandatory personal warmth is not adopted.
 
 | Deliverable family | Contract |
 | --- | --- |
-| Prose (copy, article, document, message, post; including analysis reports) | `prose.md` |
+| Prose (article, document, message, post; including analysis reports) | `prose.md` |
 | Script drafts and script-analysis reports (operation-specific branches) | `script.md` |
 
-Japanese language knowledge and workflow belong to `writing-tools:japanese-writing`; the
-selected leaf adds its form-specific checks. Inspect the actual output against the brief,
+Japanese language knowledge and workflow belong to
+`writing-tools:japanese-writing`; the selected workflow adds its
+deliverable-specific checks. Inspect the actual output against the brief,
 sources and applicable conventions, not a retired lint score or pass receipt.
 An unknown family/operation returns for a contract decision, never a generic
 acceptance pass. Humanizer remains explicit-request only and never permits
@@ -330,17 +311,17 @@ repairing a candidate during independent QA.
 ## Handoff note
 
 A part fails its CONSUMER's needs (a script the producer cannot
-render, copy whose claim the requester's inspection strikes) → the
+render, an article whose claim the requester's inspection strikes) → the
 defect returns to the writer session as a normal feedback turn; the
 consumer never edits the part.
 
 ## Who reads this
 
-Any requester that calls Writer directly — assistant or creator —
-owns its own acceptance of the returned candidate using this
-contract. It needs no other file from this or any other profile: the brief,
-fact ledger or evidence record and revision budget it applies above are the
-caller's own, tracked in whatever form its own workflow already uses. Writer
-does not run this contract as self-QA; its own self-review (checked / unmet /
-unverified, plus the skill's thorough review) stays separate, per
-[writer-pipeline](../../SKILL.md).
+The Assistant, as Writer's requester: the broker lets only the Assistant
+commission Writer, and it owns its own acceptance of the returned candidate
+using this contract. It needs no other file from this or any other profile: the
+brief, fact ledger or evidence record and revision budget it applies above are
+the Assistant's own, tracked in whatever form its own workflow already uses.
+Writer does not run this contract as self-QA; its own self-review (checked /
+unmet / unverified, plus the `writer-pipeline` kernel's thorough review) stays
+separate.

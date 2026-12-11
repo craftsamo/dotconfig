@@ -5,9 +5,11 @@ brand constraints, references and target devices. A missing sitemap or visual
 direction is something an OpenCode plan run may help propose, not a reason to demand a
 complete design before the session. Stateful data/auth needs also use webapp.md.
 
-Identify supplied copy/assets and missing production dependencies. Writer owns
-substantial prose and Creator owns media; do not let missing approved content
-become fabricated claims or placeholder images presented as final. The look
+Identify supplied copy/assets and missing production dependencies. Missing
+copy is supplied by the user or written by you yourself (the section "When no
+Writer workflow serves the deliverable" of `writer-commissioning`), and
+Creator owns media; do not let missing approved content become fabricated
+claims or placeholder images presented as final. The look
 is agreed per [web-ui.md](web-ui.md); OpenCode implements it, not Creator's media.
 
 Name SEO/metadata, multilingual, analytics or contact-form requirements when

@@ -76,7 +76,7 @@ only once its input exists.
 An item-by-item defect inspection of existing videos (picture, captions,
 voice, content, thumbnail), whoever made them and whatever their release
 state, is such a composite of analyze units plus fact-checks and an optional
-Writer report: load `skill_view(name="video-inspection")` and follow it; its
+written report, which you write yourself: load `skill_view(name="video-inspection")` and follow it; its
 genre reference names the picture leaf. "Requested inspection" below tells it
 from a check of this job's result against its brief.
 

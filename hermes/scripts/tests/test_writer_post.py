@@ -105,7 +105,8 @@ def test_marketer_advises_on_copy_without_writing_or_accepting_it():
     assert "references/acceptance/index.md" not in prompt
     assert "writer/skills/pipeline" not in str(config["skills"]["external_dirs"])
     kernel = flat_text((marketer / "skills/pipeline/SKILL.md").read_text())
-    assert "Writer authors post/article/copy/script text and Creator makes media" in kernel
+    assert "Writer authors X post, article and script text through its workflows and Creator makes media" in kernel
+    assert "both commissioned and accepted by the client; the client writes copy itself" in kernel
     assert "never a substitute public manuscript" in kernel
     assert "legacy copy craft" not in kernel
 

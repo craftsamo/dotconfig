@@ -146,8 +146,8 @@ or inspect private records to fill a creative brief.
 
 For missing script, grounding, character or audio inputs, note what exists and
 what is still needed; Execute releases each as its own unit (a script through
-Writer, audio through audio-creator) and never opens a duplicate job for the
-same unit.
+Writer's script workflow for its kind, audio through audio-creator) and never
+opens a duplicate job for the same unit.
 An independently commissioned Writer result keeps its writing acceptance
 gate and is passed unchanged. Keep service-side drafts with marketing Execute
 and its remote-save consent; finished media is not authorization to upload or publish.

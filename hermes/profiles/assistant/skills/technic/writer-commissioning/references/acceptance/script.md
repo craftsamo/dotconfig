@@ -4,7 +4,7 @@ Inspect the actual artifact from the released request, not just the receipt.
 Choose the draft or analysis branch by operation. The format does not make an
 analysis report a new script requiring its own dialogue or production fields.
 
-## Script draft (write-script / edit-script)
+## Script draft (a script workflow's write or edit)
 
 Read the complete released outline/piece/script, the brief, relevant evidence
 and any required production notes/raw exports. For an edit also compare the
@@ -57,7 +57,7 @@ Reading a script supports a textual speakability judgment, never a claim of
 measured duration, actual pronunciation, acting or synchronization. No audio
 generation or extra performance test is added by the score itself.
 
-## Script analysis (analyze-script)
+## Script analysis (a script workflow's analysis)
 
 Read the actual report, target and comparison material when applicable. A
 permitted short report is read in full in the reply. Check that observations

@@ -42,8 +42,7 @@ class ZennArticleWorkflowTest(unittest.TestCase):
         self.assertEqual(body.count(first), 1)
         self.assertEqual(body.count(second), 1)
         self.assertLess(body.index(first), body.index(second))
-        self.assertIn("this workflow is the type leaf for a Zenn article and holds what it adds, in Plan "
-                      "and in Execute.", body)
+        self.assertIn("this workflow holds what a Zenn article adds, in Plan and in Execute.", body)
 
     def test_use_briefs_zenn_and_hands_other_platforms_on(self):
         use = section(zenn_article(), "Use", "Client decisions")
@@ -51,7 +50,8 @@ class ZennArticleWorkflowTest(unittest.TestCase):
         self.assertIn("it has no Zenn tool, so no check of the platform is claimed", use)
         self.assertIn("X Articles are the `x-article` workflow, note articles the `note-article` workflow and "
                       "Substack posts the `substack-article` workflow", use)
-        self.assertIn('a blog article follows the section "When no workflow covers the deliverable"', use)
+        self.assertIn('a blog article has no Writer workflow, so the Assistant writes it itself, following the '
+                      'section "When no Writer workflow serves the deliverable" of `writer-commissioning`', use)
 
     def test_an_analysis_of_a_published_article_reads_it_and_decides_nothing(self):
         use = section(zenn_article(), "Use", "Client decisions")

@@ -59,7 +59,9 @@ class VideoInspectionRouting(unittest.TestCase):
                       "inspection.py import", "`analyze-speech`", '`kind="work"`, at most five videos per conversation',
                       "`analyze-card`", "`destination: youtube-thumb` for a YouTube thumbnail",
                       "`technic: primary-fact-pack`", "`technic: claim-check`, through Creator",
-                      "`write-document`, format `report`", "`prosody: yes` when voice is in scope",
+                      "| Written report for the requester | you | written in your own turn from the ledger, "
+                      "checked with `inspection.py check`; no Writer workflow serves it |",
+                      "`prosody: yes` when voice is in scope",
                       "`captions` (the fetched `[m:ss]` transcript) when the language is Japanese",
                       "passes a line that names its item",
                       "never import a speech report as it is", "inspection.py triage-speech",
@@ -67,6 +69,8 @@ class VideoInspectionRouting(unittest.TestCase):
             self.assertIn(owner, text)
         self.assertNotIn('analyze-speech` with `kind="inquiry"', text)
         self.assertNotIn("analyze-explainer-video", text, "the picture leaf is the genre reference's, not the procedure's")
+        for retired in ("write-document", "edit-document"):
+            self.assertNotIn(retired, text, "the report is not a Writer commission")
 
     def test_the_explainer_reference_names_its_leaf_items_and_series(self):
         text = flat(TECHNIC / "references/explainer.md")
@@ -101,13 +105,23 @@ class VideoInspectionRouting(unittest.TestCase):
     def test_requester_format_only_on_user_instruction(self):
         text = flat(TECHNIC / "SKILL.md")
         self.assertIn("recorded, not applied", text)
-        self.assertIn("in `template` only when the user told you to use it", text)
-        self.assertIn("never patch the report yourself", text)
+        self.assertIn("Use a requester's format only when the user told you to use it", text)
 
-    def test_report_is_released_through_the_writer_commissioning_section(self):
+    def test_report_is_the_assistants_own_checked_against_the_ledger(self):
         text = flat(TECHNIC / "SKILL.md")
-        self.assertIn("`writer-commissioning`'s section \"When no workflow covers the deliverable\"", text)
-        self.assertIn("through the section \"When no workflow covers the deliverable\" of `writer-commissioning`", text)
+        self.assertIn("`writer-commissioning`'s section \"When no Writer workflow serves the deliverable\"", text)
+        step = text.split("**Report, only when the user asks for one.**", 1)[1].split("10. **Deliver**", 1)[0]
+        self.assertIn("No Writer workflow serves it: write the report yourself, in your own turn, as a file, "
+                      "following the section \"When no Writer workflow serves the deliverable\" of "
+                      "`writer-commissioning`", step)
+        # The ledger, not Writer's report, is what the report is held to.
+        self.assertIn("sources the ledger path", step)
+        self.assertIn("never add, drop, merge away or strengthen a finding", step)
+        self.assertIn("inspection.py check ledger.json <report path>", step)
+        self.assertIn("Every mismatch it lists is fixed in the report and the check rerun.", step)
+        self.assertIn("A finding changed after the report exists changes the ledger first, then the report.", step)
+        for commission in ("specialist_call", "Writer workflow (", "same session", "edit-document", "write-document"):
+            self.assertNotIn(commission, step)
         for pointer in RETIRED_WRITING_POINTERS:
             self.assertNotIn(pointer, text)
 

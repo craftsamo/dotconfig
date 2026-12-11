@@ -1,15 +1,14 @@
 """Editorial scores supplement evidence; they never replace scope or approval.
 
-The rubric itself moved to the public writer-pipeline (see
-`_public_writer_acceptance.py`); this file also guards that the
-writer-commissioning technic stays thin instead of re-accumulating a second
-copy, and that writing has no entries of its own to hold one.
+The rubric itself lives with the requester that applies it, in the writer-commissioning technic's
+`references/acceptance/` (see `_writer_acceptance.py`); this file also guards that the technic stays thin
+instead of re-accumulating a second copy, and that writing has no entries of its own to hold one.
 """
 
 import unittest
 
 from _entries import ENTRIES, ENTRY_ROOT, technic
-from _public_writer_acceptance import public_raw, public_text
+from _writer_acceptance import ACCEPTANCE_REL, ACCEPTANCE_STEMS, acceptance_raw, acceptance_text
 
 
 def text(path):
@@ -22,7 +21,7 @@ class WriterScoringTest(unittest.TestCase):
             self.assertNotIn(f"{mode}-writing", ENTRIES)
             self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
         self.assertTrue((technic("writer-commissioning") / "SKILL.md").is_file())
-        rubric = public_text("index.md")
+        rubric = acceptance_text("index.md")
         for axis in ("Naturalness", "Density and concision", "Function and navigation",
                      "Logical clarity", "Integrity", "Demonstration"):
             self.assertIn(f"| {axis} |", rubric)
@@ -35,7 +34,7 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("v1.5.0", rubric)
 
     def test_scores_cannot_hide_missing_evidence_or_invent_scope(self):
-        rubric = public_text("index.md")
+        rubric = acceptance_text("index.md")
         self.assertIn("unverified with no numeric score", rubric)
         self.assertIn("not applicable with a reason", rubric)
         self.assertIn("A valid unchanged edit can score 95 or above", rubric)
@@ -45,21 +44,17 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("do not assume Writer's profile-local references are loaded", rubric)
 
     def test_scoring_uses_released_scope_and_format_anchors(self):
-        rubric = public_text("index.md")
+        rubric = acceptance_text("index.md")
         self.assertIn("from the released request, not the output name", rubric)
-        prose = public_text("prose.md")
-        self.assertIn("30 satisfied respondents", prose)
-        self.assertIn("not the target report's quality", prose)
-        self.assertIn("An accurate existing sentence may pass unchanged", prose)
-        for name in ("README", "Guide", "Reference", "Minutes", "Proposal",
-                     "Slides", "Release notes", "Issue", "Explanation",
-                     "Tutorial", "Experience", "Comparison", "Destination",
-                     "Assets and notes"):
+        prose = acceptance_text("prose.md")
+        self.assertIn("not the target document's quality", prose)
+        for name in ("Issue", "Pull request", "Explanation", "Tutorial", "Experience", "Comparison",
+                     "Destination", "Assets and notes"):
             self.assertIn(f"| {name} |", prose)
 
     def test_revision_budget_and_latest_candidate_are_explicit(self):
         commissioning = text(technic("writer-commissioning") / "SKILL.md")
-        rubric = public_text("index.md")
+        rubric = acceptance_text("index.md")
         self.assertIn("at most two corrective returns per released unit", rubric)
         self.assertIn("does not reset the budget", rubric)
         self.assertIn("Re-read the complete latest candidate", commissioning)
@@ -67,7 +62,7 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("Escalation is not acceptance", rubric)
         self.assertIn("Before releasing the unit, communicate", commissioning)
         self.assertIn("Optional improvements on a passing score of 90-94", commissioning)
-        headings = {line.lstrip("#").strip() for line in public_raw("index.md").splitlines()
+        headings = {line.lstrip("#").strip() for line in acceptance_raw("index.md").splitlines()
                     if line.startswith("#")}
         for heading in ("Evidence-anchored scoring", "Correction ceiling"):
             self.assertNotIn("../qa/SKILL.md#" + heading.lower().replace(" ", "-"), commissioning)
@@ -78,31 +73,31 @@ class WriterScoringTest(unittest.TestCase):
         self.assertIn("do not re-score the settled structure or tone", rubric)
 
     def test_all_families_are_scored_without_extending_production_authority(self):
-        rubric = public_text("index.md")
-        self.assertIn("Post, Article, Document, Message, Copy and Script", rubric)
+        rubric = acceptance_text("index.md")
+        self.assertIn("Post, Article, Document, Message and Script", rubric)
+        self.assertNotIn("Copy and Script", rubric)
         self.assertIn("across write/edit/analyze", rubric)
-        self.assertIn("not planning consultation", rubric)
-        prose = public_text("prose.md")
-        script = public_text("script.md")
-        for family in ("Post", "Article", "Document", "Message", "Copy"):
+        prose = acceptance_text("prose.md")
+        script = acceptance_text("script.md")
+        for family in ("Post", "Article", "Document", "Message"):
             self.assertIn(f"### {family} scoring anchors", prose)
-        for name in ("X", "Instagram", "Email", "Chat", "Notification", "UI",
-                     "Error", "Landing page", "Promotional email", "Announcement"):
+        for name in ("X", "Email", "Chat"):
             self.assertIn(f"| {name} |", prose)
         for name in ("Narration", "Comic", "Storyboard", "Screenplay", "Slide-script"):
             self.assertIn(f"| {name} |", script)
         self.assertIn("never a claim of measured duration", script)
         self.assertIn("not a defect in the analysis itself", script)
 
-    def test_commissioning_points_at_public_source_and_blocks_on_failure(self):
+    def test_commissioning_points_at_its_own_references_and_blocks_on_failure(self):
         skill = text(technic("writer-commissioning") / "SKILL.md")
-        for name in ("index.md", "prose.md", "script.md"):
+        for stem in ACCEPTANCE_STEMS:
             self.assertIn(
-                'skill_view(name="writer-pipeline", '
-                f'file_path="references/acceptance/{name}")', skill)
+                'skill_view(name="writer-commissioning", '
+                f'file_path="{ACCEPTANCE_REL}/{stem}.md")', skill)
+        self.assertNotIn("writer-pipeline", skill)
         self.assertIn("BLOCKED", skill)
         self.assertIn("do not copy", skill.lower())
-        # None of the moved rubric text is duplicated locally anymore.
+        # None of the rubric text is duplicated in the technic's own body.
         self.assertNotIn("| Naturalness |", skill)
         self.assertNotIn("at most two corrective returns", skill)
         self.assertNotIn("30 satisfied respondents", skill)

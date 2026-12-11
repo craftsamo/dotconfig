@@ -146,9 +146,9 @@ ASSISTANT_WORKFLOW_PATH_PARTS = 3
 # Shelves beside the kernel that are not skill domains: no entry or workflow
 # may start its path there.
 ASSISTANT_RESERVED_DIRS = ("technic", "learned")
-# Where the writer-commissioning technic lives under ASSISTANT_SKILLS: it
-# serves the writing types no workflow covers, so its body claims their
-# Writer acceptance contracts beside the workflows'.
+# Where the writer-commissioning technic lives under ASSISTANT_SKILLS: it holds
+# the Writer acceptance contracts (references/acceptance/), and its body may
+# claim a contract beside the workflows'.
 ASSISTANT_WRITER_COMMISSIONING_DIR = "technic/writer-commissioning"
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
@@ -2115,14 +2115,14 @@ def validate_engineering_alignment(errors: list[str]) -> None:
 # ── Writing plan-QA alignment ───────────────────────────────────────────
 #
 # Every claimed QA contract is declared via a "QA `<contract>`" mapping line
-# and must resolve to one of Writer's public acceptance branches (the
-# profile's references/acceptance/, index excluded), and every such branch
-# must be claimed by at least one claimer — a new text type can never ship
-# with an ungated contract mapping. The claimers: each workflow under
-# writing/ and the writer-commissioning technic (which serves the types no
-# workflow covers); a workflow or the technic declares its contract in its
-# SKILL.md body (not its frontmatter, not an HTML comment). The contract's
-# index must exist: writer-commissioning loads it before any branch.
+# and must resolve to one of the acceptance branches the writer-commissioning
+# technic holds (its references/acceptance/, index excluded), and every such
+# branch must be claimed by at least one claimer — a new text type can never
+# ship with an ungated contract mapping. The claimers: each workflow under
+# writing/ and the writer-commissioning technic itself; a workflow or the
+# technic declares its contract in its SKILL.md body (not its frontmatter, not
+# an HTML comment). The contract's index must exist: writer-commissioning
+# loads it before any branch.
 
 def skill_text(skill: Path) -> str:
     """A SKILL.md's text after its frontmatter, comments kept."""
@@ -2139,14 +2139,11 @@ def validate_writing_alignment(errors: list[str]) -> None:
         name for name in ASSISTANT_WORKFLOW_DIRS if assistant_workflow_rel(name).parts[0] == "writing"
     )
     acceptance_dir = (
-        HERMES_ROOT / "profiles" / "writer" / "skills" / "pipeline"
-        / "references" / "acceptance"
+        ASSISTANT_SKILLS / ASSISTANT_WRITER_COMMISSIONING_DIR / "references" / "acceptance"
     )
     index = acceptance_dir / "index.md"
     if not index.is_file():
-        errors.append(
-            f"writing acceptance contract missing: {index.relative_to(HERMES_ROOT).as_posix()}"
-        )
+        errors.append(f"writing acceptance contract missing: {rel_skills(index)}")
         return
 
     contracts = {

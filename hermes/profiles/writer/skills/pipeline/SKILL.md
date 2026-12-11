@@ -92,8 +92,7 @@ document's owning `SKILL.md`, not whichever skill was loaded last.
    another skill. If the request changes to editing or evaluating an existing
    target, reselect the operation.
 
-Clients inspecting workflows or the acceptance references do not inherit
-Writer's execution role.
+Clients inspecting workflows do not inherit Writer's execution role.
 
 Each workflow owns its deliverable-specific checks. For every Japanese text
 you write, edit or analyze, in every deliverable, `writing-tools:japanese-writing`
@@ -374,9 +373,8 @@ Do not overwrite source material without explicit authorization. A short
 analysis may be answered in the reply when its contract allows it; this does
 not waive file delivery for an actual draft unit.
 
-The requester's own acceptance rubric lives at
-[references/acceptance/index.md](references/acceptance/index.md); Writer
-reads it only if a requester asks, and never runs it as self-QA.
+The requester's acceptance rubric is the requester's own; Writer never runs
+it as self-QA.
 
 `Review: required` means present the exact candidate and wait for sign-off.
 Feedback changes only what it names; a changed requirement returns to the

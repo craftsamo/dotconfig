@@ -3,7 +3,7 @@
 import unittest
 
 from _entries import ENTRY_ROOT, entry, workflow
-from _public_writer_acceptance import public_acceptance_dir
+from _writer_acceptance import acceptance_dir
 
 
 def text(path):
@@ -18,18 +18,18 @@ class GithubIssueWorkflowTest(unittest.TestCase):
     def test_workflow_declares_its_qa_contract_and_loads_commissioning(self):
         body = issue()
         self.assertIn("Writer type `document` (format `issue`) · QA `prose`", body)
-        self.assertTrue((public_acceptance_dir() / "prose.md").is_file())
+        self.assertTrue((acceptance_dir() / "prose.md").is_file())
         self.assertEqual(body.count('skill_view(name="writer-commissioning")'), 1)
-        self.assertIn("this workflow is the type leaf for a GitHub issue body and holds what it adds, in Plan "
-                      "and in Execute.", body)
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-document`", body)
+        self.assertIn("this workflow holds what a GitHub issue body adds, in Plan and in Execute.", body)
+        self.assertIn("Writer's `github-issue` workflow, with the operation:", body)
+        for operation in ("- Write:", "- Edit:", "- Analyze:"):
+            self.assertIn(operation, body)
 
     def test_workflow_carries_the_writer_pass(self):
         body = issue()
-        self.assertIn("one `specialist_call` to `writer` (`kind: \"work\"`, an `edit-document` of the body's "
-                      "file: proofread with the minimal correction, every address, link, number, date, "
-                      "identifier and code word untouched)", body)
+        self.assertIn("one `specialist_call` to `writer` (`kind: \"work\"`, an edit through Writer's "
+                      "`github-issue` workflow of the body's file: proofread with the minimal correction, "
+                      "every address, link, number, date, identifier and code word untouched)", body)
         self.assertIn("a requirement that reads two ways, an acceptance line nobody could verify, a claim "
                       "stronger than its evidence", body)
         self.assertIn("Take a technical gap back to the plan session as its own call (with no plan session, to "
@@ -58,7 +58,8 @@ class GithubIssueWorkflowTest(unittest.TestCase):
         self.assertIn("never executes commands, reproduces, investigates or inspects a production system", body)
         self.assertIn("is a spec-gap, not permission to fill a plausible answer", body)
         self.assertIn("Conflicting sources go back for clarification, not silent reconciliation.", body)
-        self.assertIn("Advice before any text exists remains a consultation", body)
+        self.assertIn("Advice before any text exists is not an analysis of an invented body: settle it with "
+                      "the user.", body)
         self.assertIn("A text-only acceptance does not certify runtime behavior", body)
         self.assertIn("Repository and GitHub actions stay engineering's", body)
 
@@ -81,7 +82,8 @@ class GithubIssueWorkflowTest(unittest.TestCase):
                       "workflow (`skill_view(name=\"github-issue\")`)", ops)
         self.assertIn("through the `github-issue` workflow (`skill_view(name=\"github-issue\")`), agreed with", ops)
         self.assertNotIn("Writer's round done", ops)
-        for spelled_out in ("edit-document", "an acceptance line nobody could verify", "one round, not a second"):
+        for spelled_out in ("an edit through Writer's", "an acceptance line nobody could verify",
+                            "one round, not a second"):
             self.assertNotIn(spelled_out, ops)
         for name in ("plan-engineering", "execute-engineering"):
             self.assertIn("`github-issue`", text(entry(name) / "SKILL.md"))
@@ -89,8 +91,9 @@ class GithubIssueWorkflowTest(unittest.TestCase):
     def test_engineering_plan_sends_issue_bodies_to_the_workflow(self):
         plan = text(entry("plan-engineering") / "SKILL.md")
         self.assertIn("writing goes to its workflow (an issue body is the `github-issue` workflow, and a pull "
-                      "request text the user asks for is the `github-pull-request` workflow), or to "
-                      "`writer-commissioning` where no workflow covers it;", plan)
+                      "request text the user asks for is the `github-pull-request` workflow), or, where no "
+                      "Writer workflow serves it, yours to write per `writer-commissioning`'s \"When no Writer "
+                      "workflow serves the deliverable\";", plan)
         self.assertNotIn("writing (an issue body is the `github-issue` workflow), creative work", plan)
 
 
