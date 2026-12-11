@@ -40,9 +40,9 @@ the `learned/` Hermes writes); every other skill lives under its profile's
   ([`../profiles/writer.md`](../profiles/writer.md) "Writer workflows").
 - **Writer's workflows** sit at `profiles/writer/skills/<destination>/<format>/`,
   named `<destination>-<format>`: each destination is a directory of Writer's
-  skills root, beside `pipeline/` and not inside it. Callers read only
-  `pipeline/` through `skills.external_dirs`, so they never see a Writer
-  workflow. `install.sh` links each destination like any other entry (design,
+  skills root, beside `pipeline/` and not inside it. No caller mounts any of
+  Writer's skills through `skills.external_dirs`: the Assistant commissions a
+  workflow by name and Writer loads it. `install.sh` links each destination like any other entry (design,
   and what a new destination needs:
   [`../profiles/writer.md`](../profiles/writer.md) "Writer workflows").
 - **A plugin ships the skill for its own tool** under

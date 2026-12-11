@@ -6,9 +6,9 @@ Assistant's technic shelf (`profiles/assistant/skills/technic/`)
 
 ## Decision
 
-The Assistant's skills are of four kinds; a specialist's are leaves, and
-Writer's also workflows and technics. Each kind has one home and one naming
-rule:
+The Assistant's skills are of four kinds; the hands' are leaves, and
+Writer's are workflows, its kernel and its technics. Each kind has one home
+and one naming rule:
 
 | Kind     | Holds                                                                                                                                                            | Lives at                                                                                                      | Named                                                 |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -16,32 +16,36 @@ rule:
 | Entry    | one domain in one mode                                                                                                                                           | the Assistant's `<domain>/<mode>/`                                                                            | `<mode>-<domain>` (`plan-`, `execute-`, `qa-`)        |
 | Workflow | one deliverable from planning to handoff: its steps, who does each, and which technic each step uses; Writer's holds one deliverable's rules for every operation | the Assistant's `<domain>/<destination>/<format>/`; Writer's `<destination>/<format>/` beside its `pipeline/` | `<destination>-<format>`                              |
 | Technic  | how to do one step well, for every workflow or entry that has the step                                                                                           | the Assistant's `technic/<name>/`, or its private shelf; Writer's `technic/<name>/`                           | what it does (`writer-commissioning`, `x-draft-post`) |
-| Leaf     | one form of a specialist's work                                                                                                                                  | the specialist's `pipeline/<subject>/<verb>/`                                                                 | `<verb>-<subject>`                                    |
+| Leaf     | one form of a hands specialist's work                                                                                                                            | the specialist's `pipeline/<subject>/<verb>/`                                                                 | `<verb>-<subject>`                                    |
 
 - In the Assistant, a domain cut by deliverable has workflows: its kernel
   selects the workflow the index lists for the deliverable's destination and
   format, and the domain's entries serve what no workflow covers. Writing is cut entirely by
-  deliverable and has no entries: the section of `writer-commissioning` for
-  a deliverable no workflow covers serves it. The other domains keep their
-  entries, which still serve what no workflow covers.
+  deliverable and has no entries. A deliverable no Writer workflow serves is
+  written by the Assistant itself, in its own turn, under the section of
+  `writer-commissioning` for it; no Writer commission applies. The other
+  domains keep their entries, which still serve what no workflow covers.
 - A workflow names its technics by skill name and never copies them: finding
   a topic is a step of a workflow; knowing where one account's topics come
   from is a technic.
 - What concerns a private account, business or person is a technic on the
   private shelf; the workflow stays public and names it only.
-- Commissioning Writer (the brief, units, the resident session, acceptance
-  against Writer's contract and the revision budget) is the Assistant's
-  technic `writer-commissioning`, the same for every writing workflow; it also
-  holds the procedure for writing no workflow covers.
-- What an article needs whatever its destination (choosing the leaf, the
-  decisions for new or existing text, reference examples, acceptance of the
-  actual text, the unit loop and the handoff of a source draft) is the
-  technic `article-commissioning`, which each article workflow loads beside
-  `writer-commissioning`; the workflow holds what its destination adds.
-- The specialists keep their leaves in `pipeline/`, the one
-  `skills.external_dirs` root their callers read. Writer adds workflows beside
-  it, which callers never read; a Writer leaf loads its workflow where it
-  would read that option's reference
+- Commissioning Writer (the brief, units, the resident session, the
+  requester's acceptance contract in its `references/acceptance/` and the
+  revision budget) is the Assistant's technic `writer-commissioning`, the same
+  for every writing workflow; it also holds the procedure for a deliverable
+  no Writer workflow serves, which the Assistant writes itself.
+- What an article needs whatever its destination (choosing the Writer
+  workflow and operation, the decisions for new or existing text, reference
+  examples, acceptance of the actual text, the unit loop and the handoff of a
+  source draft) is the technic `article-commissioning`, which each article
+  workflow loads beside `writer-commissioning`; the workflow holds what its
+  destination adds.
+- The hands specialists keep their leaves in `pipeline/`, the one
+  `skills.external_dirs` root their callers read. Writer has no `pipeline/`
+  leaves and no caller mounts it: a Writer job is commissioned as Writer's
+  `<destination>-<format>` workflow with the operation write, edit or analyze,
+  and Writer's kernel loads that workflow
   ([Writer workflows](../profiles/writer.md#writer-workflows)).
 - A Writer workflow names a technic for what its destination's formats share:
   how GitHub renders a reference is one fact for an issue and for a pull
@@ -63,16 +67,18 @@ rule:
   decisions and handoff.
 - Destination before format puts a destination's formats together in the
   skill index (`writing/x:`), where the Assistant chooses.
-- Writer's own leaf forms and public acceptance contract already hold the
-  per-type rules of writing, so a per-type guide on the Assistant's side
-  duplicated them; a skill per deliverable plus one procedure for the rest
-  keeps each rule in one place.
-- Per-operation copies of a destination's rules restate the same facts in
-  three files per format. One Writer workflow per deliverable keeps them in
-  one place, states once only what every operation says alike, and lines up
-  with the Assistant's workflow for that deliverable.
-- Moving a specialist's leaves out of its `pipeline/` would change the root
-  its callers read, and hands subjects stay unique only across that one list
+- Writer's workflows hold the per-deliverable rules of writing, so a per-type
+  guide on the Assistant's side duplicated them; a skill per deliverable plus
+  one procedure for the rest keeps each rule in one place.
+- One Writer workflow per deliverable, applied with the kernel's procedure
+  for the operation, keeps a deliverable's rules in one file rather than one
+  per operation, and lines up with the Assistant's workflow for that
+  deliverable.
+- The requester's acceptance contract belongs to the requester: it lives with
+  the Assistant's `writer-commissioning`, which judges the result, and Writer
+  needs no mount from its caller to be commissioned.
+- Moving the hands' leaves out of their `pipeline/` would change the root
+  their callers read, and hands subjects stay unique only across that one list
   of roots.
 - Writer has one domain, so a domain level above the destination told nothing
   apart: its workflows sit at `<destination>/<format>/`, and its skill index
@@ -95,8 +101,8 @@ rule:
 - Put account-, business- or person-specific knowledge into a public skill.
 - Add a workflow before its destination and format have decisions of their
   own; until then the domain's entry serves them, or for writing the
-  technic's section.
+  Assistant's own writing under the technic's section.
 - Copy a technic's or the kernel's text into a workflow.
-- Copy a leaf's form, Procedure, QA or Report into a Writer workflow.
+- Commission Writer for a deliverable none of its workflows serves.
 - Put one deliverable's rule into a Writer technic, or a rule its workflows
   state with different force.

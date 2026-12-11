@@ -42,15 +42,15 @@ short request.
 - **Location and name:**
   `profiles/writer/skills/<destination>/<format>/SKILL.md`, named
   `<destination>-<format>`. A destination is a directory of Writer's skills
-  root, beside `pipeline/` (the kernel and the acceptance references) and
+  root, beside `pipeline/` (the kernel) and
   `technic/`, never inside them: Writer has one domain, so no domain level
   sits above the destination. `install.sh` links each destination into
   Writer's profile home like every other entry of `skills/`, so a new
   destination needs it run before the next session.
-- **Callers never read it.** The Assistant reads only Writer's `pipeline/`
-  through `skills.external_dirs`, so a Writer workflow never shows in its skill
-  index. The requester commissions the deliverable and its platform or format;
-  Writer selects its own workflow.
+- **Callers never read it.** No caller mounts any of Writer's skills through
+  `skills.external_dirs`, so a Writer workflow never shows in the Assistant's
+  skill index. The requester commissions the deliverable and its platform or
+  format; Writer selects its own workflow.
 - **Technics:** a workflow may name a technic at
   `profiles/writer/skills/technic/<name>/SKILL.md`: how to do one step well,
   for every workflow that has the step. A technic holds no deliverable's
@@ -216,14 +216,13 @@ suspends acceptance and returns to the same Writer under an explicit corrective
 release, never a silent reset of an unresolved finding. User, production and
 Publish approvals remain separate.
 
-The canonical requester contract is public at
-`profiles/writer/skills/pipeline/references/acceptance/{index,prose,script}.md`
-and is not copied elsewhere. The Assistant's `writer-commissioning` technic
-loads it and holds no copy; caller external skill roots must expose Writer's
-pipeline for name-based reads. Workflows and technics sit outside `pipeline/`,
-so reading the acceptance contract does not import an execution menu. Reading
-an acceptance contract as a Client does not execute Writer's procedure; an
-unavailable contract blocks acceptance.
+The canonical requester contract belongs to the requester: it is the
+Assistant's `writer-commissioning` technic's
+`references/acceptance/{index,prose,script}.md` (read with
+`skill_view(name="writer-commissioning", file_path="references/acceptance/<stem>.md")`)
+and is not copied elsewhere. Writer's skills are not mounted for it, and
+reading an acceptance contract as a Client does not execute Writer's
+procedure; an unavailable contract blocks acceptance.
 
 ## Japanese inspector
 

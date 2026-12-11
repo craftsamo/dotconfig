@@ -265,7 +265,7 @@ character because a file is missing; an unspecified character is not "no
 character". Resolved roots and private asset names never enter a public
 proposal, form or report. A missing pose becomes a missing-only request through
 image-creator's mascot leaf, preserving the approved identity. Script text goes
-through Writer's `write-script` family, never composed by the Assistant or
+through Writer's script workflows (`script-narration` for narration), never composed by the Assistant or
 Creator; grounding through researcher; narration through audio-creator.
 VideoCreator returns a dependency request, released as its own approved unit.
 

@@ -12,10 +12,12 @@ deliverable (a resident session reply) is a candidate until the assistant has
 verified the actual artifact per its acceptance contract under
 `profiles/assistant/skills/` (the workflow that owns the deliverable, else the
 domain's `qa-` entry, or its Execute entry where acceptance is part of
-execution) and the floor in the kernel's `<QualityAssurance>` section. Writing acceptance uses Writer's public
-contract ([writer.md](./writer.md) "Writer craft and independent editorial
-QA"), which the `writer-commissioning` technic loads and no Assistant skill
-copies.
+execution) and the floor in the kernel's `<QualityAssurance>` section. Writing
+acceptance is the requester's contract: the `writer-commissioning` technic's
+`references/acceptance/{index,prose,script}.md`, which it loads for a Writer
+job and no other Assistant skill copies. Writer's own editorial QA is a
+separate pass ([writer.md](./writer.md) "Writer craft and independent
+editorial QA").
 
 - Defects go back to the same resident session as itemized feedback; the
   session is closed on acceptance.
@@ -72,8 +74,8 @@ serves both Researcher and Searcher. The `qa-` entry is optional: a domain
 keeps one where acceptance is a stage of its own, which only engineering
 does. Marketing and research accept in their Execute entries; creative's
 Execute entry delivers directly and holds the explicitly requested
-inspection. Writing accepts in its workflows, or, for a deliverable no
-workflow covers, in the technic `writer-commissioning`'s section.
+inspection. Writing accepts in its workflows, against the technic
+`writer-commissioning`'s acceptance references.
 A domain cut by deliverable also has workflows, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
 (writing's `x-post`, `x-article`, `note-article`, `zenn-article`,
@@ -82,8 +84,11 @@ format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
 The kernel selects a
 workflow over the domain's entries in every mode of its job, the workflow
 accepts within itself, and the entries serve what no workflow covers; writing
-has no entries, so the section "When no workflow covers the deliverable" of
-`writer-commissioning` serves what no writing workflow covers. The validator
+has no entries, so the Assistant writes a deliverable no Writer workflow
+serves itself, in its own turn and under the section "When no Writer workflow
+serves the deliverable" of `writer-commissioning`; no Writer commission or
+Writer acceptance applies. A Writer job is commissioned as Writer's
+`<workflow>` workflow with the operation write, edit or analyze. The validator
 lists workflows in a table of their own beside the entries'
 ([decision](../decisions/assistant-workflows-and-technics.md)).
 A domain directory only groups its entries and workflows (a destination

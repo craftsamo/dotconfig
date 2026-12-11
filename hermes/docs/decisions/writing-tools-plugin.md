@@ -30,9 +30,10 @@ from npm.
   none: the request, the target's conventions, the package settings and the
   document's own consistency decide. Only spaced Latin words and spaced units
   are set (`latin_spacing`, `unit_spacing`).
-- **Writer's acceptance rubric stays its own.** The requester acceptance
-  thresholds (90 per applicable axis, 92 mean,
-  [profiles/writer.md](../profiles/writer.md)) are independent of the skill's
+- **The acceptance rubric stays its own.** The requester acceptance
+  thresholds (90 per applicable axis, 92 mean), held by the Assistant's
+  `writer-commissioning` technic
+  ([profiles/writer.md](../profiles/writer.md)), are independent of the skill's
   qualitative diagnosis and of its thorough review's viewpoint scores, which
   are judgement, not computed and not an acceptance gate.
 
