@@ -1,255 +1,194 @@
 # Writer
 
-Writer leaves and routing, the six families, craft and editorial QA, and the Japanese inspector. Read it before changing a Writer leaf, its QA contract or the inspector tool. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
+Writer's kernel and workflows, the technics, per-deliverable notes, craft and editorial QA, and the Japanese inspector. Read it before changing a Writer workflow, its QA contract or the inspector tool. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
 
-## Writer leaves
+## Kernel and operations
 
-Writer's production surface is 18 leaves at
-`profiles/writer/skills/pipeline/<subject>/<write|edit|analyze>/SKILL.md`, category `writing`,
-across six families: post, article, document, message, copy and script. Each
-leaf has a named output and owns its form, Procedure, QA and Report
-(`validate_writer_leaves` checks the shape without changing Creator hands'
-verbs or media cost contract). The three operations stay distinct: write
-constructs a usable artifact, edit changes only the authorized scope, and
-analyze supports findings without replacing its target. A request to edit or
-evaluate a target selects that target's leaf. Unsupported combinations return to
-the requester, never a generic fallback or restored review pipeline. Keep new families in separate layers rather than bundling them.
+Writer has one shared contract, the kernel `writer-pipeline` at
+`profiles/writer/skills/pipeline/SKILL.md`, category `writing`. Its
+`<Operations>` block holds what every deliverable shares: the common inputs, one
+procedure for each of the three operations, the QA floor and the report shape.
+The operations stay distinct: write constructs a usable artifact, edit changes
+only the authorized scope, and analyze supports findings without replacing its
+target. A request to edit or evaluate a target selects the operation for that
+target. A request no installed workflow serves returns to the requester, never
+to a generic fallback or a restored review pipeline.
 
 - A text in a named person's or character's own name takes its voice from the
-  `characters` package in every family (kernel `<Voice>`): Writer reads the
-  guide and medium examples itself, the requester names only the slug, and
+  `characters` package for every deliverable (kernel `<Voice>`): Writer reads
+  the guide and medium examples itself, the requester names only the slug, and
   requester acceptance checks the text against that guide.
-- Japanese text in every leaf follows the `writing-tools:japanese-writing`
+- Japanese text in every deliverable follows the `writing-tools:japanese-writing`
   skill's workflow, which the kernel maps onto write / edit / analyze (package:
-  [writing-tools.md](../writing-tools.md)); the leaf adds its form-specific
-  checks.
-- Humanizer is explicit-request only for every leaf, and no legacy
-  four-pass/lint inspection runs in addition to a leaf's checks.
-
-Pre-draft advice uses `profiles/writer/skills/pipeline/consult-writer/SKILL.md`, one independent
-non-production direct child — not a fourth production verb or form. It produces
-or approves no draft, may propose bounds but not present them as actual
-producer requirements or measured evidence, and executes no writing workflow.
-An explicit outline release still uses a write leaf. Every Writer execution entry, including consultation,
-follows the shared [entry loading contract](../topology.md#entry-loading-contract).
+  [writing-tools.md](../writing-tools.md)); the workflow adds its
+  deliverable-specific checks.
+- Humanizer is explicit-request only, and no legacy four-pass/lint inspection
+  runs in addition to a workflow's checks.
+- Writer does no pre-draft consultation. A released outline is a write unit;
+  other advice about a text that does not exist returns to the requester as
+  unsupported. Every Writer execution entry follows the shared
+  [entry loading contract](../topology.md#entry-loading-contract).
 
 ## Writer workflows
 
-A Writer workflow holds one deliverable's rules for every operation (write,
-edit, analyze) in one place: what all three operations state alike in a shared
-section, everything else in a section per operation, in that operation's own
-wording. Writer applies the shared section and the current operation's section
-only. The workflow names the leaf for each operation, and the leaf keeps its
-form, Procedure, QA and Report.
+A Writer workflow holds one deliverable's inputs and rules: its `## Inputs`, and
+its rules for `## Write`, `## Edit` and `## Analyze`, applied with the kernel's
+procedure for the operation. Writer selects the workflow from the deliverable's
+destination and format, not its length; for a script, from the kind. It
+applies the kernel, the workflow's section for the current operation and any
+technic the workflow names, and reads a workflow with `skill_view` even for a
+short request.
 
 - **Location and name:**
   `profiles/writer/skills/<destination>/<format>/SKILL.md`, named
   `<destination>-<format>`. A destination is a directory of Writer's skills
-  root, beside `pipeline/` (kernel `writer-pipeline`, `consult-writer`, the
-  leaves, the acceptance references) and `technic/`, never inside them:
-  Writer has one domain, so no domain level sits above the destination.
-  `install.sh` links each destination into Writer's profile home like every
-  other entry of `skills/`, so a new destination needs it run before the next
-  session.
+  root, beside `pipeline/` (the kernel and the acceptance references) and
+  `technic/`, never inside them: Writer has one domain, so no domain level
+  sits above the destination. `install.sh` links each destination into
+  Writer's profile home like every other entry of `skills/`, so a new
+  destination needs it run before the next session.
 - **Callers never read it.** The Assistant reads only Writer's `pipeline/`
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
-  index and may share its name with the Assistant's workflow for the same
-  deliverable (both have `x-post`, `x-article`, `note-article`,
-  `zenn-article`, `substack-article`, `mail-message`, `chat-message`,
-  `github-issue` and `github-pull-request`). The two line up one to one: the
-  Assistant commissions the leaf form and the platform or format, and Writer
-  selects its own workflow.
-- **Selection:** a leaf's form field can map an option to a workflow
-  (`workflows: {x: x-post}` on the post leaves' `platform` field,
-  `workflows: {x-article: x-article, note: note-article, zenn: zenn-article,
-substack: substack-article}` on the article leaves',
-  `workflows: {email: mail-message, chat: chat-message}` on the message
-  leaves' `channel` field,
-  `workflows: {issue: github-issue, pull-request: github-pull-request}` on the
-  document leaves' `format` field); that option has no local
-  `references/<option>.md`. The leaf's step loads the workflow with
-  `skill_view` where it would read that option's reference: an article
-  analysis reads `x-article`, `note-article`, `zenn-article` or
-  `substack-article` only when it assesses platform fit, a message analysis
-  reads `mail-message` or `chat-message` only when channel criteria matter,
-  and a document analysis reads a GitHub workflow only for a format-specific
-  judgment.
+  index. The requester commissions the deliverable and its platform or format;
+  Writer selects its own workflow.
 - **Technics:** a workflow may name a technic at
   `profiles/writer/skills/technic/<name>/SKILL.md`: how to do one step well,
-  for every workflow that has the step. `github-markdown` holds the forms
-  GitHub renders and how to use, keep and read them, for a workflow whose text
-  is bound for GitHub.
-  A technic holds no deliverable's rules, and only what its workflows would
-  state alike; Writer loads it with the workflow that names it and never
-  selects it on its own.
-- **Validation:** the validator lists every Writer workflow in
-  `WRITER_WORKFLOW_DIRS` (`scripts/validate-profile-skills.py`) and checks its
-  path and name, the read contract, that a leaf maps to the workflow and that
-  the workflow names that leaf. A path may not start on a shelf (`pipeline`,
+  for every workflow that has the step. A technic holds no deliverable's
+  rules, and only what its workflows would state alike; Writer loads it with
+  the workflow that names it and never selects it on its own. Where a
+  workflow's rule differs from a technic's generic default, the workflow wins.
+- **Validation:** the validator lists every Writer workflow and checks its path
+  and name and the read contract. A path may not start on a shelf (`pipeline`,
   `technic`, `learned`), and the Git checks cover every listed destination.
   Every technic must be named by a workflow, with its file for recovery, and a
   workflow may load only Writer skills that exist (a plugin skill, named
   `<plugin>:<skill>`, is not checked).
 
-| Workflow              | Deliverable                           | Leaf option                                |
-| --------------------- | ------------------------------------- | ------------------------------------------ |
-| `x-post`              | X posts and threads                   | the post leaves' `x` option                |
-| `x-article`           | X Articles                            | the article leaves' `x-article` option     |
-| `note-article`        | note articles                         | the article leaves' `note` option          |
-| `zenn-article`        | Zenn articles                         | the article leaves' `zenn` option          |
-| `substack-article`    | Substack posts                        | the article leaves' `substack` option      |
-| `mail-message`        | Emails, new mails and replies         | the message leaves' `email` option         |
-| `chat-message`        | Chat messages, usually replies        | the message leaves' `chat` option          |
-| `github-issue`        | GitHub issue titles and bodies        | the document leaves' `issue` option        |
-| `github-pull-request` | GitHub pull request titles and bodies | the document leaves' `pull-request` option |
+| Workflow              | Serves                                            | Technics                             |
+| --------------------- | ------------------------------------------------- | ------------------------------------ |
+| `x-post`              | X posts and threads                               | none                                 |
+| `x-article`           | X Articles                                        | `article-approach`, `article-assets` |
+| `note-article`        | note articles                                     | `article-approach`, `article-assets` |
+| `zenn-article`        | Zenn articles                                     | `article-approach`, `article-assets` |
+| `substack-article`    | Substack posts                                    | `article-approach`, `article-assets` |
+| `mail-message`        | Emails, new mails and replies                     | none                                 |
+| `chat-message`        | Chat messages, usually replies                    | none                                 |
+| `github-issue`        | GitHub issue titles and bodies                    | `github-markdown`                    |
+| `github-pull-request` | GitHub pull request titles and bodies             | `github-markdown`                    |
+| `script-narration`    | Narration scripts read aloud                      | `script-production`                  |
+| `script-screenplay`   | Screenplays                                       | `script-production`                  |
+| `script-storyboard`   | Storyboard text for a video producer              | `script-production`                  |
+| `script-comic`        | Comic scripts (pages, panels, lettering)          | `script-production`                  |
+| `script-slides`       | Slide scripts (on-screen words, narration, notes) | `script-production`                  |
 
-## Writer post family
+Writer serves no other deliverable: the requester writes copy, Instagram
+captions, blog posts, notifications, UI text, error wording and every document
+format except GitHub issues and pull requests itself.
 
-Post text is a Writer artifact, not a requester-side paraphrase of a brief.
-The post leaves serve X/Instagram: X's rules live in the `x-post` workflow,
-Instagram's in the post leaves' reference. Source text and style examples are distinct from claim evidence. X Articles are
-not posts; Instagram captions are not image text. Metadata and unresolved
-markers never enter published bodies.
+The technics:
 
-The requester (for marketing, the Assistant) accepts the actual draft, checks
-platform fit, claims and legal conditions and requires exact remote-save
-consent; Marketer may review it as advice. Text defects go back to Writer. A
-changed draft needs new approval. Service-draft support is verified separately;
-the user publishes. Analyze never publishes or silently rewrites its target.
+- **`github-markdown`:** the forms GitHub renders (references, permalinks, task
+  lists, alerts, collapsed sections, mentions), and how to use, keep and read
+  them in text bound for GitHub. Named by both GitHub workflows.
+- **`article-approach`:** the explanation, tutorial, experience and comparison
+  guides, read at the write step for the approach the brief selects. Named by
+  the four article workflows.
+- **`article-assets`:** the production notes for an article's images, embeds,
+  tables and editor-only work, one guide each for write, edit and analyze,
+  read when such requirements are in scope. Named by the four article
+  workflows.
+- **`script-production`:** what every script kind shares: the producer
+  contract, stable IDs and speakers, spoken words kept apart from directions
+  and exports, and the limits of counts and timing. Named by the five script
+  workflows.
 
-## Writer article family
+## Per-deliverable notes
 
-Article leaves live under `profiles/writer/skills/pipeline/article/<write|edit|analyze>/`.
-X Article's rules live in the `x-article` workflow, note's in the
-`note-article` workflow, Zenn's in the `zenn-article` workflow and
-Substack's in the `substack-article` workflow; blog stays an article leaf
-reference.
-Together they distinguish source drafts from
-destination rendering (Zenn Markdown, X Article rich text, unspecified blog
-engines). A note
-source is written in the `note` tool's Markdown dialect, which the requester
-saves; Writer's `note` tool offers only the offline `check` action, on CLI and
-A2A ([note-access.md](../note-access.md)). A Substack source is Markdown the
-requester saves as a draft with its own Substack tools; Writer has none, so
-the source first meets Substack's conversion at that save, which refuses what
-it cannot convert ([substack-tools.md](../substack-tools.md)). Documented platform support is not a
-live preview test: do not promise X Article Markdown import, unknown HTML
-support or untested embeds, and assume no universal platform cap or HTML-comment
-hiding.
+**Posts.** Post text is a Writer artifact, not a requester-side paraphrase of a
+brief. X's rules live in `x-post`; X Articles are not posts. Source text and
+style examples are distinct from claim evidence. Metadata and unresolved
+markers never enter published bodies. The requester accepts the actual draft,
+checks platform fit, claims and legal conditions and requires exact
+remote-save consent; the user publishes. A changed draft needs new approval.
+Analyze never publishes or silently rewrites its target.
+
+**Articles.** Each platform's rules live in its workflow (`x-article`,
+`note-article`, `zenn-article`, `substack-article`); together they distinguish
+source drafts from destination rendering (Zenn Markdown, X Article rich text).
+A note source is written in the `note` tool's Markdown dialect, which the
+requester saves; Writer's `note` tool offers only the offline `check` action,
+on CLI and A2A ([note-access.md](../note-access.md)). A Substack source is
+Markdown the requester saves as a draft with its own Substack tools; Writer
+has none, so the source first meets Substack's conversion at that save, which
+refuses what it cannot convert ([substack-tools.md](../substack-tools.md)).
+Documented platform support is not a live preview test: do not promise X
+Article Markdown import, unknown HTML support or untested embeds, and assume
+no universal platform cap or HTML-comment hiding.
 
 `[[image:id]]`, `[[embed:id]]` and `[[table:id]]` are internal insertion
 requirements, bound to stable IDs and same-stem `.production.md` notes. They are
 not publishable markup, media-generation authority or evidence that assets
 exist. Missing sources and editor operations remain needs-assets/needs-editor;
 they are never removed to manufacture a publication-ready result, and text
-acceptance does not certify assembly or publication. Editing preserves protected
-claims and marker bindings. The requester's independent QA uses the served leaf
-contract, not legacy lint or the four-pass receipt.
+acceptance does not certify assembly or publication. Editing preserves
+protected claims and marker bindings.
 
-Article is the Writer Client-guide pilot: the Assistant's
-`article-commissioning` technic, which its article workflows (`x-article`,
-`note-article`, `zenn-article`, `substack-article`) load, and otherwise the section "When no workflow covers the
-deliverable" of its `writer-commissioning` technic, hold outcome questions,
-optional reference comparison and acceptance, not a second form catalog;
-Writer owns craft.
+Edit scope is `proofread` (minimal correction), `wording` (polishing, still the
+default), `structure` or `rewrite`. Findings-only proofreading is an analysis.
+Uncertain names and numbers are findings, not inferred replacements. No
+qualifying errors is a valid unchanged result: the delivered file is a
+verified byte-identical copy of the source, layout included. Bounded
+correction and analysis are exempt from new-writing outline, tone and
+research requirements, but explicitly requested factual checks are never
+waived by proofreading scope.
 
-`edit-article` distinguishes `proofread` (minimal correction) from `wording`
-(polishing, still the default), `structure` and `rewrite`. Findings-only
-proofreading uses `analyze-article` — never a fourth verb or shared proofreading
-pipeline. Uncertain names/numbers are findings, not inferred replacements; no
-qualifying errors is a valid unchanged result. Bounded correction and analysis
-are exempt from new-writing outline/tone/research requirements, but explicitly
-requested factual checks are never waived by proofreading scope.
+**Messages.** Email's rules live in `mail-message`, which keeps the body plain
+text, and chat's in `chat-message`; both are for wording, not sending.
+Promotional mail is not a message. Writer uses supplied recipient and context
+only; it looks up no contacts or private records. Preserve the sender's intent:
+warming a message cannot create an apology, agreement or commitment, and
+editing preserves protected fields and placeholders. Unknown send or
+transaction results remain unknown, and a retry button is not evidence of
+safe repetition. Analysis distinguishes possible readings from actual
+recipient reactions and drafts no unsolicited reply. Text QA does not prove
+delivery; sending needs its own authorized owner.
 
-## Writer document family
-
-Document leaves live under `profiles/writer/skills/pipeline/document/<write|edit|analyze>/`,
-including briefs named documentation or business-document. Formats are form
-options, not new profiles: each has a local reference, except `issue` and
-`pull-request`, which are the `github-issue` and `github-pull-request`
-workflows (an issue for another tracker, or a change request for another host,
-is a custom format). Factual release notes are documents; promotional
-announcements remain copy.
+**GitHub issues and pull requests.** Both workflows load `github-markdown`.
+They preserve facts, recorded decisions, identifiers, conditions and
+uncertainty, and keep absent records distinct from explicit decisions: never
+infer owners, deadlines, release status or runtime success. Analysis returns a
+report, not a replacement text. No source-only result claims executed
+commands, reproduced research or repository changes; OpenCode (driven by the
+Assistant) still owns repository integration, and delivering the text opens
+or changes no issue or pull request.
 
 The pull request workflow's default sections and keep-out list restate the
 convention that build runs read from the OpenCode `pullrequest` skill
 (`opencode/skills/git/pullrequest/SKILL.md`). Each runtime reads only its own
-skills, so the convention has two homes; `test_writer_document.py` compares
-their section names and order, their keep-out categories and the title bound,
-and fails when these stop agreeing. It cannot compare the wording of a rule:
-a change to one home is read against the other by whoever makes it.
+skills, so the convention has two homes; a test compares their section names
+and order, their keep-out categories and the title bound, and fails when these
+stop agreeing. It cannot compare the wording of a rule: a change to one home
+is read against the other by whoever makes it.
 
-The leaves preserve facts, recorded decisions, identifiers, conditions and
-uncertainty. Keep absent records distinct from explicit decisions: never infer
-owners, deadlines, release status or runtime success. Analysis returns a report,
-not a replacement document. No source-only result claims executed commands,
-reproduced research, rendered slides or repository changes. The requester
-accepts actual evidence under the document gate; OpenCode (driven by the
-Assistant) still owns repository integration. Business-format guidance sets no
-constitution or fixed-count rules.
+**Scripts.** The five kinds are narration, screenplay, storyboard, comic and
+slides, each its own workflow, with `script-production` for what they share.
+The actual producer contract decides units, fields and limits — never impose
+genre-wide counts or timing. An outline remains an outline; plain narration
+has no forced scene table. Written slide structure alone is a document, not a
+slide script, and is the requester's.
 
-## Writer message family
-
-Message leaves live under `profiles/writer/skills/pipeline/message/<write|edit|analyze>/`, for
-email, chat, notification, UI and error wording — not sending or system
-diagnosis. Email's rules live in the `mail-message` workflow, which keeps the
-body plain text, and chat's in the `chat-message` workflow; the other
-channels' rules stay in the message leaves' references. A custom channel
-follows its supplied constraints. Social posts and promotional mail retain
-their separate subjects.
-
-Writer uses supplied recipient/context only; it looks up no contacts or
-private records. Preserve the sender's intent;
-warming a message cannot create an apology, agreement or commitment, and editing
-preserves protected fields and placeholders. Unknown send/transaction results
-remain unknown, and a retry button is not evidence of safe repetition. Analysis
-distinguishes possible readings from actual recipient reactions and drafts no
-unsolicited reply.
-
-Text QA does not prove delivery, interface fit or implemented behavior;
-sending and integration need their own authorized owner.
-
-## Writer copy family
-
-Copy lives under `profiles/writer/skills/pipeline/copy/<write|edit|analyze>/` for landing pages,
-promotional mail and announcements; existing marketing-copy briefs select these
-leaves. Ordinary correspondence, X/Instagram posts and factual release notes
-retain their own families.
-
-The requester fixes the message, audience, offer and evidence. Writer expresses
-them without new positioning, scarcity, testimonials or unqualified guarantees.
-Approved claims, price, eligibility, dates and disclosures stay associated with
-the claims they limit; evidence conflicts are never solved by inventing proof or
-silently weakening a protected promise. A CTA is required only when the released
-purpose calls for action. Analysis claims no conversion performance or legal
-clearance.
-
-The requester independently accepts the actual draft/report, consumes accepted
-copy fields unchanged and requires exact-candidate remote-save consent; it saves
-drafts only and the user publishes. Text defects go back to Writer, not through
-local shortening or a humanizer rewrite.
-
-## Writer script family
-
-Script leaves live at `profiles/writer/skills/pipeline/script/<write|edit|analyze>/`, covering
-narration, comic, storyboard, screenplay and slide scripts; custom contracts are
-accepted as supplied. The actual producer contract decides units, fields and
-limits — never impose genre-wide counts or timing. An outline remains an
-outline; plain narration has no forced scene table. Written slide structure
-alone remains a Document job.
-
-Separate exact spoken/displayed text from instructions. Plain spoken files
-contain only the intended words — no labels, fences or notes; a whole-file speech
-consumer receives that words-only input, not the structural master or
-`.production.md`. Keep `.production.md` and any raw unit exports consistent with
-the master. Edits preserve existing unit IDs and untouched fields, record
-retired units without speaking their markers and never recycle retired IDs;
-re-identification needs explicit requester/consumer agreement.
-
-Intended timing does not prove playback, acting, pronunciation, synchronization
-or rendered lettering. Changed words invalidate dependent media/timing evidence
-until rechecked. The requester checks actual script evidence and renewed
-approval before releasing production; consumers do not rewrite approved words.
+Exact spoken or displayed text is kept apart from instructions. Plain spoken
+files contain only the intended words — no labels, fences or notes; a
+whole-file speech consumer receives that words-only input, not the structural
+master or `.production.md`. `.production.md` and any raw unit exports stay
+consistent with the master. Edits preserve existing unit IDs and untouched
+fields, record retired units without speaking their markers and never recycle
+retired IDs; re-identification needs explicit requester and consumer
+agreement. Intended timing does not prove playback, acting, pronunciation,
+synchronization or rendered lettering, and changed words invalidate dependent
+media and timing evidence until rechecked. The requester checks actual script
+evidence and renewed approval before releasing production; consumers do not
+rewrite approved words.
 
 ## Writer craft and independent editorial QA
 
@@ -281,18 +220,17 @@ The canonical requester contract is public at
 `profiles/writer/skills/pipeline/references/acceptance/{index,prose,script}.md`
 and is not copied elsewhere. The Assistant's `writer-commissioning` technic
 loads it and holds no copy; caller external skill roots must expose Writer's
-pipeline for name-based reads. All 19 Writer non-kernel names stay disabled on
-the Assistant (18 production leaves plus `consult-writer`) so reference access
-does not import an execution menu. Reading a form or acceptance contract as a
-Client does not execute Writer's procedure; an unavailable contract blocks
-acceptance.
+pipeline for name-based reads. Workflows and technics sit outside `pipeline/`,
+so reading the acceptance contract does not import an execution menu. Reading
+an acceptance contract as a Client does not execute Writer's procedure; an
+unavailable contract blocks acceptance.
 
 ## Japanese inspector
 
 The read-only `writing_text_read` tool (toolset `writing-tools-text`) of the
 third-party writing-tools plugin is the inspection step of the
 `writing-tools:japanese-writing` workflow; Writer reaches the inspector only
-through it. Findings are candidates the leaf judges (fix, keep with a reason, or
+through it. Findings are candidates the workflow judges (fix, keep with a reason, or
 insufficient information); the tool never edits or decides acceptance.
 
 - Methods: `inspect` over one text, `compare` of a revision against its

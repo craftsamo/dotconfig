@@ -275,7 +275,7 @@ skills.
   workflows sit at `profiles/writer/skills/<destination>/<format>/`, and
   `../install.sh` links each destination into Writer's home. After adding a
   destination, run it on the merged checkout before the next Hermes session,
-  or a leaf's `skill_view` for that workflow finds nothing at read time. Never
+  or Writer's `skill_view` for that workflow finds nothing at read time. Never
   name a destination after a shelf (`pipeline`, `technic`, `learned`; the
   validator refuses it) or after a skill category Hermes seeds into profile
   homes: its `DESCRIPTION.md` would be written through the link into this tree
