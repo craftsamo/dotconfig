@@ -82,7 +82,7 @@ is `.` (launch / task workspace) except the assistant's `~/Workspaces`.
 | **default**       | CLI front door — neutral baseline for chat and inline work, no specialists; hosts the multiplex gateway                                  | CLI                  | host                  |
 | **assistant**     | primary: messaging front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode-tools.md](./opencode-tools.md)) | Telegram + Discord   | served                |
 | **researcher**    | depth modes investigate / compare / verify / advise; serves assistant/creator/marketer, cards refused                                    | — (A2A receive-only) | served (a2a :9906)    |
-| **searcher**      | retrieval modes lookup / sweep / hunt; resident sessions only, cards refused                                                             | — (specialist)       | served (no platforms) |
+| **searcher**      | retrieval kinds lookup / sweep / hunt; resident sessions only, cards refused                                                             | — (specialist)       | served (no platforms) |
 | **creator**       | the Assistant's creative advisor: directions and located revisions; never produces or commissions ([creator.md](./profiles/creator.md))  | — (Assistant only)   | served (a2a :9903)    |
 | **image-creator** | still-image hands: runs one `<subject>/<verb>` leaf from a filled form; answers only the Assistant                                       | — (A2A receive-only) | served (a2a :9907)    |
 | **video-creator** | video hands: runs video leaves from approved forms; answers only the Assistant                                                           | — (A2A receive-only) | served (a2a :9908)    |
@@ -230,8 +230,9 @@ Three per-profile layers, kept separate:
   - creator has no technics. It reads the hands pipelines read-only for forms
     and option references, plus curated `media-craft-*` and HyperFrames
     knowledge skills for vocabulary; no production engines.
-  - researcher's and searcher's technics only layer a recurring purpose on one
-    of their modes ([research.md](./profiles/research.md) "Technics").
+  - researcher's technics only layer a recurring purpose on one of its modes;
+    searcher's are platform retrieval technics a workflow loads
+    ([research.md](./profiles/research.md) "Technics").
   - writer → its language skill comes from the writing-tools plugin
     (`writing-tools:japanese-writing`, [writing-tools.md](./writing-tools.md));
     its one external skill is upstream `creative/humanizer`
@@ -254,10 +255,11 @@ Three per-profile layers, kept separate:
 ## Entry loading contract
 
 Assistant, Creator, Researcher, Searcher, Writer and Marketer expose
-their modes/phases as independent child skills of an invariant root kernel:
-the Assistant's sit beside its kernel, the others' below theirs. The
-Assistant's workflows, one per deliverable, are child skills under the same
-contract. Profile docs list only their deltas to this shared contract:
+their modes, phases or workflows as independent child skills of an invariant
+root kernel: Creator's, Researcher's and Marketer's entries sit below their
+kernels; the Assistant's entries, and the workflows of the Assistant, Writer
+and Searcher (one per deliverable), sit beside theirs. Profile docs list only
+their deltas to this shared contract:
 
 - **Selection.** Re-select the applicable entry on each user/caller, judge/resume
   and completion turn, and BEFORE a midturn action changing mode, phase, domain,

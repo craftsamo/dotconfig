@@ -26,9 +26,10 @@ the `learned/` Hermes writes); every other skill lives under its profile's
 - **One root pipeline skill per worker**, `<profile>-pipeline` in `pipeline/` (lifecycle +
   capability router, auto-loaded by its operating contract). Entry and leaf
   shapes per profile are in the per-profile docs ([`../profiles/`](../profiles/)).
-  Researcher and Searcher share `references/{plan,build}.md` stages across
-  their entries; their technics are purpose recipes layered on one mode,
-  routed by each kernel's `references/capabilities.md`
+  Researcher's technics are purpose recipes layered on one mode, routed by
+  its kernel's `references/capabilities.md`. Searcher's kernel carries its
+  stages; its workflows sit at `<method>/<deliverable>/` beside `pipeline/`
+  and load platform technics (`technic/<platform>-retrieval`)
   ([`../profiles/research.md`](../profiles/research.md) "Technics").
 - **Directly selectable leaf technics** sit exactly one directory below
   `skills/technic/` (flat canonical leaves) and are pinned by name. A technic's

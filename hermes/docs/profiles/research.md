@@ -1,6 +1,6 @@
 # Researcher and Searcher
 
-Research and search dialogue, mode entries and shared stages. Read it before changing Researcher or Searcher entries, tools or planning rules. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
+Research and search dialogue, Researcher's mode entries, Searcher's workflows and shared stages. Read it before changing Researcher or Searcher entries, tools or planning rules. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
 
 ## Research and search dialogue
 
@@ -77,7 +77,7 @@ Plan and Execute entries serve both Researcher and Searcher; its Plan guides and
 the Execute entry's acceptance contracts keep the seven deliverable names (`evidence-pack`,
 `tradeoff-matrix`, `fact-check`, `guidance`; `lookup`, `sweep`, `hunt`), which
 map to the investigate, compare, verify and advise modes and to Searcher's
-modes of the same name; the validator enforces that caller-side mapping.
+workflows of the same kinds; the validator enforces that caller-side mapping.
 
 Breadth is not Researcher's to grind. Creator and Marketer reach Searcher
 directly (resident only, as the Assistant does): when Researcher reports that a
@@ -86,15 +86,29 @@ the accepted findings into the Researcher brief.
 
 ### Searcher
 
-Searcher's `searcher-pipeline` kernel (retrieval, release and the
-resident runtime) routes three modes, lookup, sweep and hunt, each with a
-Plan and a Build entry at `pipeline/<mode>/<stage>/SKILL.md` named
-`<stage>-<mode>`, over the kernel's own `<Plan>` and `<Build>`
-sections. Its clients are the Assistant and the advisors (Creator,
-Marketer, and any the private overlay adds), each over a resident
-conversation it owns. Retrieval and link integrity remain its
-limits: no trust verdicts, synthesis, rankings or production. Beyond web
-search and `x_search`,
+Searcher's `searcher-pipeline` kernel (retrieval scope, floors, the resident
+runtime, release, workflow selection and the common Plan and Build
+mechanics) selects a workflow by what the client should receive. The
+caller-visible kinds stay lookup, sweep and hunt; the workflows sit at
+`<method>/<deliverable>/SKILL.md`, beside `pipeline/` in Searcher's skills
+root, and are named `<method>-<deliverable>`:
+
+| Workflow           | The client receives                                          |
+| ------------------ | ------------------------------------------------------------ |
+| `lookup-answer`    | a sourced answer to a bounded question or batch              |
+| `lookup-fact-pack` | first-party facts or verbatim quotes for a settled item list |
+| `sweep-list`       | a deduped population list or observation, with coverage      |
+| `hunt-source-map`  | a primary-source map with a hop ledger and frontier          |
+
+Each workflow holds its deliverable's `## Inputs`, `## Plan` and `## Build`
+and is applied with the kernel's own `<Plan>` and `<Build>`, so a turn loads
+the kernel and one workflow. A request that needs two deliverables is two
+ordered units, one workflow each; a resumed long sweep stays `sweep-list`.
+Selecting a workflow is never the caller's release. Its clients are the
+Assistant and the advisors (Creator, Marketer, and any the private overlay
+adds), each over a resident conversation it owns. Retrieval and link
+integrity remain its limits: no trust verdicts, synthesis, rankings or
+production. Beyond web search and `x_search`,
 it reads public X posts and named accounts' profiles through `x_post_read`,
 `x_user_read` and `x_account_read` (`read_only`, with lower caps on the
 shared count; [x-tools.md](../x-tools.md)), YouTube through
@@ -102,37 +116,41 @@ shared count; [x-tools.md](../x-tools.md)), YouTube through
 and its transcripts through `youtube`, Substack through `substack_post_read`
 and `substack_account_read` (`read_only`; [substack-tools.md](../substack-tools.md))
 and note through the `note` tool (limited to a public-only action list),
-and reads chains through `evm` and `solana`. When to use each service and what
-to record, kept to facts, is one reference per service in its
-`references/platforms/` (`x`, `youtube`, `note`, `substack`, `evm`, `solana`;
-Researcher keeps only the two chains); `x_post_read` (`search`) is only the
-fallback for when `x_search` is unavailable, within those lower caps on the
-shared X reads. It never gets the messaging tools, the user's own drafts,
+and reads chains through `evm` and `solana` and Hyperliquid's venue facts
+through its read tool. When to use each service and what to record, kept to
+facts, is one platform technic per service, `technic/<platform>-retrieval`
+(`x`, `youtube`, `note`, `substack`, `evm`, `solana`, `hyperliquid`), which a
+workflow loads in Build when the agreed sources include that service;
+Researcher keeps only the chains' references. `x_post_read` (`search`) is only
+the fallback for when `x_search` is unavailable, within those lower caps on
+the shared X reads. It never gets the messaging tools, the user's own drafts,
 statistics or channels, or any write.
 
 ### Technics
 
-Some research and retrieval purposes recur with the same sources, fields and
-checks every time. Those are **technics** of Researcher and Searcher — flat
-`technic/<name>/` leaves, each naming one of its profile's modes in
-`metadata.hermes.mode` and routed by that kernel's `references/capabilities.md`.
-A technic is loaded beside its mode entry and adds the purpose's brief fields,
-source route, per-item record and extra checks; it never replaces the mode's
-procedure, the shared stages, the floors or release, and choosing one is not
-release. The mode stays the shape every caller mirrors (the Assistant's units
-and QA contracts are unchanged), so a technic needs no caller-side unit or QA
-contract of its own. The callers name each technic with its unit and the brief
-fields it needs — both specialists' in the Assistant's research Plan entry (a
-table each) and Researcher's also in Marketer's and Creator's pipelines —
-and tests keep those tables equal to `technic/`. `validate_mode_technics`
-checks each leaf's mode, its loading and recovery contract and that its
-capability row routes it to the same mode.
+Some research purposes recur with the same sources, fields and checks every
+time. Those are **technics** of Researcher: flat `technic/<name>/` leaves,
+each naming one of its modes in `metadata.hermes.mode` and routed by the
+kernel's `references/capabilities.md`. A technic is loaded beside its mode
+entry and adds the purpose's brief fields, source route, per-item record and
+extra checks; it never replaces the mode's procedure, the shared stages, the
+floors or release, and choosing one is not release. The mode stays the shape
+every caller mirrors (the Assistant's units and QA contracts are unchanged), so
+a technic needs no caller-side unit or QA contract of its own. The Assistant's
+research Plan entry and Marketer's and Creator's pipelines name each technic
+with its unit and the brief fields it needs, and tests keep those tables equal
+to `technic/`. `validate_mode_technics` checks each leaf's mode, its loading
+and recovery contract and that its capability row routes it to the same mode.
 
-Both kernels carry the "People are not unmasked" floor for every unit, with or
-without a technic: an account-footprint purpose may record weak leads apart
-from its map, but never ties a pseudonymous account to a legal identity or
-collects private life. The leaves own their own fields and floors; the
-inventory is each profile's `capabilities.md`.
+Searcher's technics are different: each holds how to retrieve from one service
+(the platform technics above), no deliverable's inputs or rules, and is never
+selected on its own. A workflow names the ones it uses; a technic never
+replaces the workflow's procedure, the stages, the floors or release, and
+loading one is not the caller's release. The Assistant names a Searcher unit
+by its kind and workflow, never by a technic.
+
+Both kernels carry the "People are not unmasked" floor for every unit: no unit
+ties a pseudonymous account to a legal identity or collects private life.
 
 A long or multi-hop retrieval is one resident conversation the caller
 continues; there is no `goal_mode`. A hunt keeps running hops until saturation,
@@ -143,8 +161,8 @@ authorized settled one goes directly to Build.
 ### Entries and status
 
 Neither tree keeps an alias for `plan-`, `build-` or `qa-` entries or per-stage
-unit references, and neither adds a second common-mode index. All fourteen
-stage entries follow the shared
+unit references, and neither adds a second common-mode index. Researcher's
+eight stage entries and Searcher's four workflows follow the shared
 [entry loading contract](../topology.md#entry-loading-contract), each with
 the kernel that owns its stage. Selection/resume never resets
 coverage/frontier or consumed/remaining budget. Parent references are Hermes-specific dependencies:
