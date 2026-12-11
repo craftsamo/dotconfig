@@ -9,7 +9,7 @@ from _pair import private_config
 from _public_writer_acceptance import public_acceptance_dir, public_text
 
 WRITING_WORKFLOWS = ("x-post", "x-article", "note-article", "zenn-article", "substack-article", "mail-message",
-                     "github-issue", "github-pull-request")
+                     "chat-message", "github-issue", "github-pull-request")
 
 
 def text(path):

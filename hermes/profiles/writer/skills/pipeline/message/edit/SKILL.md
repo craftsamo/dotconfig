@@ -21,7 +21,7 @@ metadata:
         options: [email, chat, notification, ui, error]
         other: true
         references: references/*.md
-        workflows: {email: mail-message}
+        workflows: {email: mail-message, chat: chat-message}
         label: "Infer from the original; preserve unless a channel change is requested"
       recipient: {required: false, label: "Recipient role/relationship where needed; do not look up personal records"}
       context: {required: false, type: text, label: "Relevant prior exchange or screen context supplied by the requester"}
@@ -66,13 +66,16 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    editable fields and protected intent; do not change a refusal to a delay,
    a possibility to a promise, or uncertainty to a definite state for tone.
 2. For `channel: email`, load the `mail-message` workflow with
-   `skill_view(name="mail-message")` and apply its shared section and this
-   operation's section only. If `skill_view` returns unchanged without the
-   earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, following
-   `next_offset`. For another channel, read only the matching edit reference:
-   [chat](references/chat.md), [notification](references/notification.md),
-   [UI](references/ui.md) or [error](references/error.md). An inferred or custom
+   `skill_view(name="mail-message")`; for `channel: chat`, load the
+   `chat-message` workflow with `skill_view(name="chat-message")`. Apply the
+   workflow's shared section, where it has one, and this operation's section
+   only. If `skill_view` returns unchanged without the earlier body, recover
+   the mail workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, or the chat workflow
+   with `read_file` on `${HERMES_SKILL_DIR}/../../../chat/message/SKILL.md`,
+   following `next_offset`. For another channel, read only the matching edit
+   reference: [notification](references/notification.md), [UI](references/ui.md)
+   or [error](references/error.md). An inferred or custom
    channel follows actual supplied constraints, not guessed native formatting.
    Public social posts and promotional copy keep their separate owners.
 3. Apply the authorized changes. Wording edits do not reopen commitments,

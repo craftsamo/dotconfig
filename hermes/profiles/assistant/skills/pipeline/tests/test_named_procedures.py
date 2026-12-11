@@ -11,7 +11,8 @@ TECHNIC = SKILLS / "technic"
 # Technic name -> the pipeline documents that call it.
 CALLERS = {
     "cron-jobs": (KERNEL / "SKILL.md",),
-    "message-reply": (KERNEL / "SKILL.md", technic("writer-commissioning") / "SKILL.md"),
+    "message-reply": (KERNEL / "SKILL.md", technic("writer-commissioning") / "SKILL.md",
+                      workflow("chat-message") / "SKILL.md", workflow("mail-message") / "SKILL.md"),
     "gmail-draft": (workflow("mail-message") / "SKILL.md",),
 }
 
