@@ -164,15 +164,17 @@ def test_breadth_goes_from_the_client_to_searcher(profile):
     assert "coverage statement" in pipeline and "no inquiry endpoint" in pipeline
 
 
-def test_searcher_technic_names_stay_in_sync_where_copied():
-    names = {p.parent.name for p in (HERMES / "profiles/searcher/skills/technic").glob("*/SKILL.md")}
+def test_searcher_workflow_names_stay_in_sync_where_copied():
+    names = set(VALIDATOR.SEARCHER_WORKFLOW_DIRS)
     gather = flat(TREE / "references/gather.md")
-    listed = re.search(r"Searcher's technic \(([^)]*)\)", gather).group(1)
-    assert set(re.findall(r"`([a-z0-9-]+)`", listed)) == names
+    listed = re.search(r"Searcher's workflow \(([^)]*)\)", gather).group(1)
+    copied = set(re.findall(r"`([a-z0-9-]+)`", listed))
+    assert copied and copied <= names
     marketer = (HERMES / "profiles/marketer/skills/pipeline/SKILL.md").read_text()
     searcher_bullet = " ".join(marketer.split("- Searcher:", 1)[1].split("\n- ", 1)[0].split())
-    for name in names:
-        assert f"`{name}`" in searcher_bullet, name
+    assert {name for name in names if f"`{name}`" in searcher_bullet} == copied
+    # The default lookup needs no naming: a caller names a workflow only when its purpose fixes one.
+    assert names - copied == {"lookup-answer"}
 
 
 def test_worker_integration(tmp_path, monkeypatch):

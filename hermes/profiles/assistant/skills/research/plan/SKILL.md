@@ -166,14 +166,13 @@ findings.
 Each leaf names its QA contract; the validator enforces the
 mapping.
 
-## Technics — recurring purposes
+## Technics and workflows — recurring purposes
 
-Each specialist keeps a recipe for some recurring purposes. Name it in the brief
-you send, directly or for Researcher through creator/marketer
-(`technic: <name>`); the specialist loads it on top of the unit's mode, so the
-brief adds only the table's fields to the unit's core above. The unit, its QA
-contract and release stay those of the mode. A purpose no row fits is an
-ordinary unit.
+Researcher keeps a recipe for some recurring purposes. Name it in the brief
+you send, directly or through creator/marketer (`technic: <name>`); Researcher
+loads it on top of the unit's mode, so the brief adds only the table's fields
+to the unit's core above. The unit, its QA contract and release stay those of
+the mode. A purpose no row fits is an ordinary unit.
 
 **Researcher technics**
 
@@ -185,21 +184,23 @@ ordinary unit.
 What a screened item is used for, and which line a writer finally keeps, stay
 decisions of the consuming primary and the user.
 
-**Searcher technics**
+**Searcher workflows**
 
-| Technic | Unit | Add to the unit's core |
+Searcher serves its unit kinds through workflows: `lookup-answer` (a sourced
+answer to a bounded question or batch), `lookup-fact-pack`, `sweep-list` (a
+deduped population list or observation, with coverage) and `hunt-source-map` (a
+primary-source map with a hop ledger and frontier). Name the workflow in the
+brief when the purpose fixes one:
+
+| Workflow | Unit | Add to the unit's core |
 | --- | --- | --- |
-| `public-footprint` — one person's, brand's or organization's public accounts, activity, self-made claims and published addresses, from a starting account | hunt | the start account or URL and its service; subject kind (public figure, business, private individual); services in scope; window; cap |
-| `primary-fact-pack` — first-party facts or verbatim quotes on a settled item list | lookup (itemized) | the item list; fields beyond the defaults; what counts as primary; language; cap |
-| `release-digest` — changes at named vendors inside a date window, minus what was already covered | sweep | the vendors; the window as dates; audience and inclusion rule; the exclusion-list path; count floor and cap |
+| `lookup-fact-pack` — first-party facts or verbatim quotes on a settled item list | lookup (itemized) | the item list; fields beyond the defaults; what counts as primary; language; cap |
 
-A Searcher technic brings the purpose's sources, per-item fields and checks (a
-hunt still needs done criteria and exclusions). A footprint hunt maps what the
-subject shows of itself, graded by the links that tie each piece to it; it never
-names who is behind a pseudonymous account or gathers private life. Whether the
-subject or its claims can be trusted is a Researcher question on top of it. A
-digest returns its candidates ready to append; you add them to the exclusion
-list after acceptance.
+A workflow brings the purpose's sources, per-item fields and checks (a hunt
+still needs done criteria and exclusions). Retrieval about a person or an
+account follows Searcher's people floor: it never names who is behind a
+pseudonymous account or gathers private life. Whether a subject or its claims
+can be trusted is a Researcher question on top of it.
 
 ## Boundaries
 

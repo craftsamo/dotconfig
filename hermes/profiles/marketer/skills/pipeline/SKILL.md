@@ -118,12 +118,12 @@ navigation or waive the browser lease.
   its Plan proposes the retrieval (question, coverage, per-item fields, done
   conditions). Release it within your existing grant: its searches and X
   reads spend shared budget, so new scope or spend goes to your client first,
-  never self-approved. Name its technic when the purpose recurs:
-  `public-footprint` (an account's public footprint), `primary-fact-pack`
-  (first-party facts on a settled list) or `release-digest` (vendor changes in
-  a dated window). Open the load-bearing links and read the coverage
-  statement before relying on the findings; its self-check is not your
-  acceptance. When Researcher reports that a question needs breadth, release
+  never self-approved. Name its workflow when the purpose fixes one:
+  `lookup-fact-pack` (first-party facts on a settled list), `sweep-list` (a
+  population list, or vendor changes in a dated window) or `hunt-source-map` (a
+  source map, or an account's public footprint). Open the load-bearing links and
+  read the coverage statement before relying on the findings; its self-check is
+  not your acceptance. When Researcher reports that a question needs breadth, release
   that retrieval to Searcher and paste the accepted findings into the
   Researcher brief rather than asking Researcher to grind it; relay
   Searcher's coverage statement and consumed budget with the research

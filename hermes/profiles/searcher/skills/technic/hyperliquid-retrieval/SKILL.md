@@ -1,3 +1,19 @@
+---
+name: hyperliquid-retrieval
+description: >-
+  How to retrieve from Hyperliquid: the read-only hyperliquid tool, the fields
+  to record per market or account, and the coverage limits. A Searcher workflow
+  loads it in Build when the agreed sources include Hyperliquid; never selected
+  alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [search, retrieval, hyperliquid, onchain]
+---
+
 # Hyperliquid
 
 Hyperliquid's perp and spot venue, mainnet and testnet, read through the

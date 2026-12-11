@@ -1,13 +1,13 @@
 """Opt-in, offline integration with the real Hermes source and the public
-Searcher candidate docs (kernel + a Plan and a Build entry for each of 3 modes
-+ capability and 7 service references), no private checkout.
+Searcher candidate docs (kernel + 4 workflows + 7 service technics), no private
+checkout.
 
 Empty PYTHONPATH skips (offline default); an explicit PYTHONPATH lacking a
 real Hermes source checkout fails. The candidate tree resolves relative to
 this file in the public repo, never an absolute /Users path or live HOME.
 Missing or unexpected candidate instructions fail rather than skip.
 
-Only searcher-pipeline Markdown is copied, never config/persona/runtime
+Only Searcher's skills Markdown is copied, never config/persona/runtime
 state; no synthetic SKILL.md fixtures land in the tracked tree - everything
 lives under a temporary directory for the run.
 
@@ -31,18 +31,19 @@ import tempfile
 import pytest
 
 
-MODES = ("lookup", "sweep", "hunt")
-STAGES = ("plan", "build")
-# Declared stage-entry name -> its path under the pipeline: <mode>/<stage>/SKILL.md.
-ENTRY_PATH = {f"{stage}-{mode}": f"{mode}/{stage}/SKILL.md" for mode in MODES for stage in STAGES}
-CHILDREN = tuple(ENTRY_PATH)
+# Workflow name -> its directory under the skills root: <method>/<deliverable>.
+WORKFLOW_DIR = {"lookup-answer": "lookup/answer", "lookup-fact-pack": "lookup/fact-pack",
+                "sweep-list": "sweep/list", "hunt-source-map": "hunt/source-map"}
+WORKFLOWS = tuple(WORKFLOW_DIR)
 SERVICES = ("x", "youtube", "note", "substack", "evm", "solana", "hyperliquid")
-TECHNICS = ("public-footprint", "primary-fact-pack", "release-digest")
-EXPECTED = {"searcher-pipeline"} | set(CHILDREN) | set(TECHNICS)
+TECHNICS = tuple(f"{service}-retrieval" for service in SERVICES)
+KERNEL = "searcher-pipeline"
+EXPECTED = {KERNEL} | set(WORKFLOWS) | set(TECHNICS)
+DOCUMENTS = {"pipeline/SKILL.md", *(f"{directory}/SKILL.md" for directory in WORKFLOW_DIR.values()),
+             *(f"technic/{name}/SKILL.md" for name in TECHNICS)}
 ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = ("discovery", "reads_and_reuse", "recovery", "relocation")
-TREE = Path("hermes/profiles/searcher/skills/pipeline")
-TECHNIC_TREE = Path("hermes/profiles/searcher/skills/technic")
+TREE = Path("hermes/profiles/searcher/skills")
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -57,18 +58,10 @@ def test_searcher_entry_runtime(case):
 
     repo_root = Path(__file__).resolve().parents[3]
     candidate_tree = (repo_root / TREE).resolve()
-    assert (candidate_tree / "SKILL.md").is_file() and all(
-        (candidate_tree / relative).is_file() for relative in ENTRY_PATH.values()
-    ), "Searcher must have the kernel and a Plan and Build entry for each of its three modes"
     docs = sorted(candidate_tree.rglob("*.md"))
-    assert {p.relative_to(candidate_tree).as_posix() for p in docs} == {
-        "SKILL.md", *ENTRY_PATH.values(), "references/capabilities.md",
-        *(f"references/platforms/{p}.md" for p in SERVICES),
-    }, "Searcher must have exactly its kernel, stage entries, capabilities and service references"
-    technic_tree = (repo_root / TECHNIC_TREE).resolve()
-    assert {p.relative_to(technic_tree).as_posix() for p in technic_tree.rglob("*.md")} == {
-        f"{name}/SKILL.md" for name in TECHNICS
-    }, "Searcher technics must be exactly the routed leaves"
+    assert {p.relative_to(candidate_tree).as_posix() for p in docs} == DOCUMENTS, (
+        "Searcher must have exactly its kernel, four workflows and seven service technics"
+    )
 
     with tempfile.TemporaryDirectory(prefix="searcher-entry-runtime-") as directory:
         sandbox = Path(directory).resolve()
@@ -88,7 +81,7 @@ def test_searcher_entry_runtime(case):
         }
         result = subprocess.run(
             [sys.executable, "-B", str(Path(__file__).resolve()), "--child",
-             case, str(sandbox), str(candidate_tree), str(technic_tree), str(source)],
+             case, str(sandbox), str(candidate_tree), str(source)],
             cwd=home, env=env, text=True, capture_output=True, timeout=120,
         )
         # Child emits only public case/name/count diagnostics, never file bodies.
@@ -97,7 +90,7 @@ def test_searcher_entry_runtime(case):
         assert report == {"case": case, "searcher_names": sorted(EXPECTED), "count": len(EXPECTED)}
 
 
-def _child(case, sandbox, candidate_tree, technic_tree, source):
+def _child(case, sandbox, candidate_tree, source):
     import logging
     import socket
     from contextlib import ExitStack
@@ -135,7 +128,7 @@ def _child(case, sandbox, candidate_tree, technic_tree, source):
                 return
             if write:
                 raise AssertionError("Write outside isolated temporary HOME forbidden")
-            if (path.is_relative_to(candidate_tree) or path.is_relative_to(technic_tree)) and path.suffix == ".md":
+            if path.is_relative_to(candidate_tree) and path.suffix == ".md":
                 return
             if path.name in {".env", "auth.json", "config.yaml", "SOUL.md"}:
                 raise AssertionError("Non-fixture configuration/credentials forbidden")
@@ -157,28 +150,23 @@ def _child(case, sandbox, candidate_tree, technic_tree, source):
             stack.enter_context(patch.object(target, name, deny_network))
 
         skills = home / ".hermes/skills"
-        tree = skills / "pipeline"
         docs = sorted(candidate_tree.rglob("*.md"))
-        assert len(docs) == 15, "Candidate tree must hold kernel + stage entries + capability and service references"
+        assert len(docs) == len(DOCUMENTS), "Candidate tree must hold the kernel, workflows and technics"
         for path in docs:
             assert not path.is_symlink() and path.resolve().is_relative_to(candidate_tree)
-            target = tree / path.relative_to(candidate_tree)
+            target = skills / path.relative_to(candidate_tree)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(path.read_bytes())
-        assert (tree / "SKILL.md").is_file()
-        for child in CHILDREN:
-            assert (tree / ENTRY_PATH[child]).is_file()
-        technics = skills / "technic"
-        for name in TECHNICS:
-            source_leaf = technic_tree / name / "SKILL.md"
-            assert not source_leaf.is_symlink() and source_leaf.resolve().is_relative_to(technic_tree)
-            (technics / name).mkdir(parents=True)
-            (technics / name / "SKILL.md").write_bytes(source_leaf.read_bytes())
+        root_path = skills / "pipeline/SKILL.md"
+        workflow_path = {name: skills / directory / "SKILL.md" for name, directory in WORKFLOW_DIR.items()}
+        technic_path = {name: skills / "technic" / name / "SKILL.md" for name in TECHNICS}
+        assert root_path.is_file() and all(p.is_file() for p in (*workflow_path.values(), *technic_path.values()))
 
         def skill_path(name):
-            if name == "searcher-pipeline":
-                return tree / "SKILL.md"
-            return technics / name / "SKILL.md" if name in TECHNICS else tree / ENTRY_PATH[name]
+            if name == KERNEL:
+                return root_path
+            return workflow_path[name] if name in workflow_path else technic_path[name]
+
         # Synthetic, not copied from any private config.
         (home / ".hermes/config.yaml").write_text(
             "skills:\n  external_dirs: []\n  disabled: []\n  template_vars: true\n"
@@ -249,7 +237,7 @@ def _child(case, sandbox, candidate_tree, technic_tree, source):
                 fm, _ = su.parse_frontmatter(path.read_text(encoding="utf-8"))
                 assert su.parse_frontmatter(path.read_text(encoding="utf-8")[:4000])[0] == fm
                 assert desc == su.extract_skill_description(fm)
-                if name in CHILDREN:
+                if name in WORKFLOWS:
                     assert name.split("-", 1)[0].lower() in desc.lower()
             listing = json.loads(st.skills_list())
             assert listing["count"] == count and {s["name"] for s in listing["skills"]} == EXPECTED
@@ -260,38 +248,37 @@ def _child(case, sandbox, candidate_tree, technic_tree, source):
                 check_discovery()
 
             elif case == "reads_and_reuse":
-                # Direct child loads render their own ${HERMES_SKILL_DIR}, not the kernel's.
-                for name in CHILDREN:
-                    path = tree / ENTRY_PATH[name]
+                # Direct workflow loads render their own ${HERMES_SKILL_DIR}, not the kernel's.
+                for name in WORKFLOWS:
+                    path = workflow_path[name]
                     payload = json.loads(st.skill_view(name))
                     body_matches(payload, path, rendered=True)
                     assert payload["skill_dir"] == str(path.parent)
                     assert "${HERMES_SKILL_DIR}" not in payload["content"]
 
-                task = "mode-switch"
-                root_path = tree / "SKILL.md"
-                body_matches(view("searcher-pipeline", task=task), root_path, rendered=True)
-                repeat_root = view("searcher-pipeline", task=task)
+                task = "workflow-switch"
+                body_matches(view(KERNEL, task=task), root_path, rendered=True)
+                repeat_root = view(KERNEL, task=task)
                 assert repeat_root["status"] == "unchanged" and repeat_root["content_returned"] is False
 
-                # Scripted mode and stage switching proves read mechanics, not
+                # Scripted workflow switching and technic loading proves read mechanics, not
                 # model routing or agreement compliance.
-                for name in CHILDREN:
-                    body_matches(view(name, task=task), tree / ENTRY_PATH[name], rendered=True)
+                for name in WORKFLOWS:
+                    body_matches(view(name, task=task), workflow_path[name], rendered=True)
                 contents = []
-                for relative in ("references/capabilities.md", "references/platforms/x.md"):
-                    result = view("searcher-pipeline", relative, task=task)
-                    body_matches(result, tree / relative)
+                for name in ("x-retrieval", "evm-retrieval"):
+                    result = view(name, task=task)
+                    body_matches(result, technic_path[name], rendered=True)
                     contents.append(result["content"])
-                    repeat = view("searcher-pipeline", relative, task=task)
+                    repeat = view(name, task=task)
                     assert repeat["status"] == "unchanged" and repeat["content_returned"] is False
                 assert len(set(contents)) == 2
 
-                root_again = view("searcher-pipeline", task=task)
+                root_again = view(KERNEL, task=task)
                 assert root_again["status"] == "unchanged" and root_again["content_returned"] is False
 
-                mode_again = view("build-hunt", task=task)
-                assert mode_again["status"] == "unchanged" and mode_again["content_returned"] is False
+                workflow_again = view("hunt-source-map", task=task)
+                assert workflow_again["status"] == "unchanged" and workflow_again["content_returned"] is False
 
             elif case == "recovery":
                 from agent.conversation_compression import _reset_read_dedup_caches
@@ -323,42 +310,37 @@ def _child(case, sandbox, candidate_tree, technic_tree, source):
                     content = strip_lines(payload["content"])
                     assert content.rstrip("\n") == path.read_text(encoding="utf-8").rstrip("\n")
 
-                root_path = tree / "SKILL.md"
                 # Real tools can exhaust recovery. This is not model-compliance evidence.
-                documents = [("searcher-pipeline", None, tree / "SKILL.md")]
-                for name in CHILDREN:
-                    documents.append((name, None, tree / ENTRY_PATH[name]))
-                documents.extend(("searcher-pipeline", relative, tree / relative)
-                                 for relative in ("references/capabilities.md", "references/platforms/x.md"))
-                documents.extend((name, None, technics / name / "SKILL.md") for name in TECHNICS)
+                documents = [(name, skill_path(name)) for name in (KERNEL, *WORKFLOWS, *TECHNICS)]
 
-                # Both recovery paths render to real documents: a technic's to the kernel, the
-                # kernel's to every technic.
-                kernel_text = view("searcher-pipeline", task="recovery-paths")["content"]
-                for name in TECHNICS:
-                    rendered = re.search(r"`([^`]*/technic/<technic>/SKILL\.md)`", kernel_text).group(1)
-                    assert Path(rendered.replace("<technic>", name)).resolve() == (technics / name / "SKILL.md")
-                    leaf = view(name, task="recovery-paths")["content"]
-                    back = re.search(r"`([^`]*/pipeline/SKILL\.md)`", leaf).group(1)
-                    assert Path(back).resolve() == root_path.resolve()
+                # Every recovery path a workflow names renders to a real document: its own
+                # SKILL.md, the kernel and, with the technic's name filled in, every technic.
+                for name in WORKFLOWS:
+                    content = view(name, task="recovery-paths")["content"]
+                    assert f"`{workflow_path[name]}`" in content
+                    kernel_rendered = re.search(r"`([^`]*/pipeline/SKILL\.md)`", content).group(1)
+                    assert Path(kernel_rendered).resolve() == root_path.resolve()
+                    technic_rendered = re.search(r"`([^`]*/technic/<name>/SKILL\.md)`", content).group(1)
+                    for technic in TECHNICS:
+                        assert Path(technic_rendered.replace("<name>", technic)).resolve() == technic_path[technic]
                 st.reset_skill_view_dedup()
-                for name, relative, path in documents:
-                    task = f"recovery-{name}-{relative}"
-                    body_matches(view(name, relative, task=task), path, rendered=relative is None)
-                    repeat = view(name, relative, task=task)
+                for name, path in documents:
+                    task = f"recovery-{name}"
+                    body_matches(view(name, task=task), path, rendered=True)
+                    repeat = view(name, task=task)
                     assert repeat["status"] == "unchanged" and repeat["content_returned"] is False
 
                     assert_file_body(read(path, task), path)
-                    assert view(name, relative, task=task)["status"] == "unchanged"
+                    assert view(name, task=task)["status"] == "unchanged"
                     reread = read(path, task)
                     assert reread["status"] == "unchanged" and reread["content_returned"] is False
                     assert "BLOCKED" in read(path, task)["error"]
                     _reset_read_dedup_caches(task)
-                    body_matches(view(name, relative, task=task), path, rendered=relative is None)
+                    body_matches(view(name, task=task), path, rendered=True)
                     assert_file_body(read(path, task), path)
                     _reset_read_dedup_caches(task)
 
-                missing = json.loads(st.skill_view("searcher-pipeline", "missing/kernel/doc.md"))
+                missing = json.loads(st.skill_view(KERNEL, "missing/kernel/doc.md"))
                 assert missing.get("success") is False and "content" not in missing
 
                 # A chosen line limit uses a textual offset hint; structured
@@ -366,8 +348,8 @@ def _child(case, sandbox, candidate_tree, technic_tree, source):
                 config = home / ".hermes/config.yaml"
                 config.write_text(config.read_text() + "file_read_max_chars: 1200\n", encoding="utf-8")
                 assert ft._get_max_read_chars() == 1200
-                for path in (root_path, tree / ENTRY_PATH["build-hunt"],
-                             tree / ENTRY_PATH["plan-lookup"]):
+                for path in (root_path, workflow_path["hunt-source-map"], workflow_path["lookup-answer"],
+                             technic_path["x-retrieval"]):
                     page_task = f"recovery-pagination-{path}"
                     lines, offset, pages = [], 1, 0
                     while True:
@@ -397,15 +379,14 @@ def _child(case, sandbox, candidate_tree, technic_tree, source):
                 try:
                     assert set(rows(index())) == EXPECTED
                     assert {s["name"] for s in find_all_skills()} == EXPECTED
-                    for name in CHILDREN:
-                        target = moved_home / "skills/pipeline" / ENTRY_PATH[name]
+                    moved = moved_home / "skills"
+                    for name in (*WORKFLOWS, *TECHNICS):
+                        target = moved / skill_path(name).relative_to(skills)
                         result = view(name, task="moved-namespace-only")
                         body_matches(result, target, rendered=True)
                         assert result["skill_dir"] == str(target.parent)
-                        assert str(tree) not in result["content"]
-                    for relative in ("references/capabilities.md", "references/platforms/x.md"):
-                        body_matches(view("searcher-pipeline", relative, task="moved-namespace-only"),
-                                     moved_home / "skills/pipeline" / relative)
+                        assert str(skills) not in result["content"]
+                    body_matches(view(KERNEL, task="moved-namespace-only"), moved / "pipeline/SKILL.md", rendered=True)
                 finally:
                     pb.clear_skills_system_prompt_cache(clear_snapshot=True)
                     reset_hermes_home_override(token)
@@ -422,7 +403,7 @@ if __name__ == "__main__":
     import traceback
 
     try:
-        assert len(sys.argv) == 7 and sys.argv[1] == "--child"
+        assert len(sys.argv) == 6 and sys.argv[1] == "--child"
         _child(sys.argv[2], *(Path(p).resolve() for p in sys.argv[3:]))
         print(json.dumps({"case": sys.argv[2], "searcher_names": sorted(EXPECTED), "count": len(EXPECTED)}))
     except BaseException as error:
