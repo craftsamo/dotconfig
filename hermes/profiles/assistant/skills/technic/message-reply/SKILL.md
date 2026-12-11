@@ -22,7 +22,7 @@ piece goes to the workflow for its destination where the index lists one,
 else to the section "When no workflow covers the deliverable" of
 `writer-commissioning` (`skill_view(name="writer-commissioning")`).
 
-## Steps
+## Prepare
 
 **0. Parse the request.** Separate the sender (a handle or name), the content
 (the message itself) and the user's ask: interpret, draft a reply, or both.
@@ -81,6 +81,8 @@ anything that looks like a scam or an unusual payment or transfer request.
 **6. Clarify the user's intent** when it changes the reply: accept, decline,
 negotiate, ask for information, defer or acknowledge; tone and length; what to
 include or avoid. Never infer a decision from "make it friendly".
+
+## Draft
 
 **7. Draft 1–3 variants** (e.g. concise / warm / firm) in the user's voice,
 reflecting the interpretation. When the user asks "does this work?" about
