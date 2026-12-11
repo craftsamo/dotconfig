@@ -1,13 +1,37 @@
 """Message text contracts preserve intent without implying sending or UI work."""
 
+import importlib.util
 from pathlib import Path
 
 import pytest
 import hermes_yaml as yaml
 
 
-PIPELINE = Path(__file__).resolve().parents[2] / "profiles/writer/skills/pipeline"
+HERMES = Path(__file__).resolve().parents[2]
+PIPELINE = HERMES / "profiles/writer/skills/pipeline"
+MAIL_MESSAGE = HERMES / "profiles/writer/skills/mail/message/SKILL.md"
 CHANNELS = ["email", "chat", "notification", "ui", "error"]
+# The channel the mail-message workflow serves; every other channel keeps a local reference.
+WORKFLOW_CHANNEL = "email"
+LOCAL_CHANNELS = [channel for channel in CHANNELS if channel != WORKFLOW_CHANNEL]
+MAIL_SHARED_HEADING = "## Emails"
+MAIL_PLAIN_TEXT_RULE = (
+    "Write the body as plain text. Do not assume Markdown or HTML will render: "
+    "emphasis, lists and links stay plain text, and a link is written as its full URL."
+)
+OPERATION_HEADINGS = {
+    "write": "## Write (`write-message`)",
+    "edit": "## Edit (`edit-message`)",
+    "analyze": "## Analyze (`analyze-message`)",
+}
+MAIL_RECOVERY = "${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md"
+LOAD_MAIL_MESSAGE = (
+    "load the `mail-message` workflow with "
+    '`skill_view(name="mail-message")` and apply its shared section and this '
+    "operation's section only. If `skill_view` returns unchanged without the "
+    "earlier body, recover it with `read_file` on "
+    f"`{MAIL_RECOVERY}`, following `next_offset`."
+)
 CRAFT = {
     "email": ("subject", "sender stance", "requested reply", "refusal"),
     "chat": ("contextual unit", "referents", "greeting"),
@@ -22,6 +46,29 @@ CRAFT = {
 
 def content(path):
     return " ".join(path.read_text().split())
+
+
+def load_validator():
+    spec = importlib.util.spec_from_file_location(
+        "message_validator", HERMES / "scripts/validate-profile-skills.py")
+    validator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(validator)
+    return validator
+
+
+def mail_sections():
+    """The workflow text, its shared section and one section body per operation, split at the `## ` headings."""
+    text = MAIL_MESSAGE.read_text()
+    headings = [MAIL_SHARED_HEADING, *OPERATION_HEADINGS.values()]
+    starts = [text.index(f"\n{heading}\n") + 1 for heading in headings]
+    assert starts == sorted(starts)
+    assert [line for line in text.splitlines() if line.startswith("## ")] == headings
+    ends = [*starts[1:], len(text)]
+    parts = {
+        heading: text[start:end].split("\n", 1)[1].strip("\n")
+        for heading, start, end in zip(headings, starts, ends)
+    }
+    return text, parts[MAIL_SHARED_HEADING], {verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()}
 
 
 @pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
@@ -39,6 +86,7 @@ def test_message_form_and_channel_references(verb):
     assert form["channel"]["options"] == CHANNELS
     assert form["channel"]["other"] is True
     assert form["channel"]["references"] == "references/*.md"
+    assert form["channel"]["workflows"] == {"email": "mail-message"}
     assert form["channel"]["required"] is (verb == "write")
     assert form["humanizer"]["options"] == ["yes", "no"]
     assert "explicit" in form["humanizer"]["label"]
@@ -48,7 +96,7 @@ def test_message_form_and_channel_references(verb):
     assert {key for key, field in form.items() if field["required"]} == expected
     assert all(isinstance(field["required"], bool) for field in form.values())
     assert "note" in form
-    for channel in CHANNELS:
+    for channel in LOCAL_CHANNELS:
         reference = root / "references" / f"{channel}.md"
         assert reference.is_file()
         assert f"](references/{channel}.md)" in text
@@ -56,6 +104,26 @@ def test_message_form_and_channel_references(verb):
     for section in ("Procedure", "QA", "Report"):
         assert f"<{section}>" in text and f"</{section}>" in text
     assert "scripts/lint.py" not in text
+
+
+@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
+def test_email_channel_is_served_by_the_mail_message_workflow(verb):
+    root = PIPELINE / "message" / verb
+    text = (root / "SKILL.md").read_text()
+    procedure = " ".join(text.split("<Procedure>", 1)[1].split("</Procedure>", 1)[0].split())
+    assert "`channel: email`" in procedure
+    assert LOAD_MAIL_MESSAGE in procedure
+    # A leaf that loads a workflow lets a Client read it for briefing, as the post and article leaves do.
+    block = " ".join(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0].split())
+    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert "Read only the detail references or workflow selected below." in block
+    assert text.count(MAIL_RECOVERY) == 1
+    assert (root / MAIL_RECOVERY.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == MAIL_MESSAGE.resolve()
+    # An option a workflow serves has no local reference of its own, and no link to one.
+    assert not (root / "references/email.md").exists()
+    assert "](references/email.md)" not in text
+    for channel in LOCAL_CHANNELS:
+        assert f"](references/{channel}.md)" in procedure
 
 
 def test_message_routing_does_not_capture_other_capabilities():
@@ -98,7 +166,7 @@ def test_error_guidance_does_not_invent_recovery_or_safety(verb):
     assert "secret" in text or "sensitive" in text
 
 
-@pytest.mark.parametrize("channel", CHANNELS)
+@pytest.mark.parametrize("channel", LOCAL_CHANNELS)
 def test_channel_references_are_operation_specific(channel):
     texts = {
         (PIPELINE / "message" / verb / f"references/{channel}.md").read_text()
@@ -107,16 +175,31 @@ def test_channel_references_are_operation_specific(channel):
     assert len(texts) == 3
 
 
+def test_email_sections_are_operation_specific():
+    _, _, sections = mail_sections()
+    assert len(set(sections.values())) == 3
+
+
 @pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-@pytest.mark.parametrize("channel", CHANNELS)
+@pytest.mark.parametrize("channel", LOCAL_CHANNELS)
 def test_message_craft_has_grounded_examples_and_operation_boundaries(verb, channel):
     reference = PIPELINE / "message" / verb / f"references/{channel}.md"
-    raw = reference.read_text()
+    assert_message_craft(reference.read_text(), verb, channel, "##")
+
+
+@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
+def test_email_craft_has_grounded_examples_and_operation_boundaries(verb):
+    _, _, sections = mail_sections()
+    assert_message_craft(sections[verb], verb, WORKFLOW_CHANNEL, "###")
+
+
+def assert_message_craft(raw, verb, channel, level):
+    """Check one operation's craft text for a channel; `level` is the heading mark of its subsections."""
     text = " ".join(raw.split()).lower()
     assert 40 <= len(raw.splitlines()) <= 90
     assert raw.count("\nQA:") == 1
     for marker in (
-        "## Craft decisions", "## Worked example", "Fictional material:",
+        f"{level} Craft decisions", f"{level} Worked example", "Fictional material:",
         "Why:", "Retain:", "Counterexample:", "QA evidence:",
     ):
         assert marker in raw
@@ -129,7 +212,7 @@ def test_message_craft_has_grounded_examples_and_operation_boundaries(verb, chan
         ) in text
     assert "local adaptation" in text and "examples" in text
     assert "not upstream" in text or "no upstream" in text
-    example = raw.split("## Worked example", 1)[1].split("Retain:", 1)[0]
+    example = raw.split(f"{level} Worked example", 1)[1].split("Retain:", 1)[0]
     output = {"write": "Draft", "edit": "Revision", "analyze": "Finding:"}[verb]
     assert example.index("Fictional material:") < example.index(output)
     if verb == "edit":
@@ -140,3 +223,32 @@ def test_message_craft_has_grounded_examples_and_operation_boundaries(verb, chan
             assert protection in text
         assert "Revision:" not in example and "Draft:" not in example
     assert "eval-rubric.md" not in text and "scripts/lint.py" not in text
+
+
+def test_mail_shared_section_holds_only_the_plain_text_rule():
+    _, shared, _ = mail_sections()
+    assert " ".join(shared.split()) == MAIL_PLAIN_TEXT_RULE
+
+
+def test_mail_message_workflow_is_listed_and_names_the_message_leaves():
+    validator = load_validator()
+    assert validator.WRITER_WORKFLOW_DIRS["mail-message"] == "mail/message"
+    assert MAIL_MESSAGE == (
+        HERMES / "profiles/writer/skills" / validator.WRITER_WORKFLOW_DIRS["mail-message"] / "SKILL.md")
+    text, _, _ = mail_sections()
+    data = yaml.safe_load(text.split("---", 2)[1])
+    assert data["name"] == "mail-message"
+    assert data["description"].startswith("Email, a new mail or a reply:")
+    assert "Not chat messages or promotional mail" in " ".join(data["description"].split())
+    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert data["metadata"]["hermes"]["category"] == "writing"
+    assert data["metadata"]["hermes"]["tags"] == ["writing", "mail", "message"]
+    for verb in OPERATION_HEADINGS:
+        assert f"`{verb}-message`" in text
+    intro = " ".join(text.split("# Email", 1)[1].split(MAIL_SHARED_HEADING, 1)[0].split())
+    assert 'Apply "Emails" and the section for the current operation only.' in intro
+    assert "holds loading and recovery rules, not mail craft" in intro
+    block = " ".join(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0].split())
+    assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
+    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert "mail rules" in block

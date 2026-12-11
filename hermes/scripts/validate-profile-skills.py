@@ -75,6 +75,7 @@ WRITER_WORKFLOW_DIRS: dict[str, str] = {
     "note-article": "note/article",
     "zenn-article": "zenn/article",
     "substack-article": "substack/article",
+    "mail-message": "mail/message",
     "github-issue": "github/issue",
     "github-pull-request": "github/pull-request",
 }

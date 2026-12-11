@@ -21,6 +21,7 @@ metadata:
         options: [email, chat, notification, ui, error]
         other: true
         references: references/*.md
+        workflows: {email: mail-message}
         label: "Infer from the original; preserve unless a channel change is requested"
       recipient: {required: false, label: "Recipient role/relationship where needed; do not look up personal records"}
       context: {required: false, type: text, label: "Relevant prior exchange or screen context supplied by the requester"}
@@ -53,8 +54,8 @@ If `skill_view` returns unchanged without the earlier body, use `read_file` on
 under this leaf for its own instructions. Follow `next_offset` to complete a
 truncated read; never evade dedup with alternate paths or artificial ranges.
 If a required body remains unavailable, stop the affected action and report it.
-A Client reading a form or reference for briefing does not execute this procedure
-or inherit Writer's role. Read only the detail references selected below.
+A Client reading a form, reference or workflow for briefing does not execute this procedure
+or inherit Writer's role. Read only the detail references or workflow selected below.
 
 </ReadBeforeWork>
 
@@ -64,7 +65,12 @@ or inherit Writer's role. Read only the detail references selected below.
    target is a question, not permission to invent an original. Identify the
    editable fields and protected intent; do not change a refusal to a delay,
    a possibility to a promise, or uncertainty to a definite state for tone.
-2. Read only the matching edit reference: [email](references/email.md),
+2. For `channel: email`, load the `mail-message` workflow with
+   `skill_view(name="mail-message")` and apply its shared section and this
+   operation's section only. If `skill_view` returns unchanged without the
+   earlier body, recover it with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, following
+   `next_offset`. For another channel, read only the matching edit reference:
    [chat](references/chat.md), [notification](references/notification.md),
    [UI](references/ui.md) or [error](references/error.md). An inferred or custom
    channel follows actual supplied constraints, not guessed native formatting.
