@@ -21,7 +21,7 @@ metadata:
         options: [email, chat, notification, ui, error]
         other: true
         references: references/*.md
-        workflows: {email: mail-message}
+        workflows: {email: mail-message, chat: chat-message}
         label: "Infer the stated channel; a described custom channel is equally valid"
       context: {required: false, type: text, label: "Relevant received text, prior exchange or screen context; needed when the reply depends on it"}
       stance: {required: false, label: "Intended accept, decline, defer or other position; clarify when it changes the reply"}
@@ -66,13 +66,16 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    rather than choosing it from the requested tone. Use only the provided
    relevant context; do not resolve contacts or query private registries.
 2. For `channel: email`, load the `mail-message` workflow with
-   `skill_view(name="mail-message")` and apply its shared section and this
-   operation's section only. If `skill_view` returns unchanged without the
-   earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, following
-   `next_offset`. For another listed channel, read only
-   [chat](references/chat.md), [notification](references/notification.md),
-   [UI](references/ui.md) or [error](references/error.md). For a custom channel,
+   `skill_view(name="mail-message")`; for `channel: chat`, load the
+   `chat-message` workflow with `skill_view(name="chat-message")`. Apply the
+   workflow's shared section, where it has one, and this operation's section
+   only. If `skill_view` returns unchanged without the earlier body, recover
+   the mail workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, or the chat workflow
+   with `read_file` on `${HERMES_SKILL_DIR}/../../../chat/message/SKILL.md`,
+   following `next_offset`. For another listed channel, read only
+   [notification](references/notification.md), [UI](references/ui.md) or
+   [error](references/error.md). For a custom channel,
    use its stated constraints without coercing it into a listed one or
    inventing formatting support. Social posts and promotional copy are other
    families, even when short or delivered by email.

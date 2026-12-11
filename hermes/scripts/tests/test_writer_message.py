@@ -10,10 +10,12 @@ import hermes_yaml as yaml
 HERMES = Path(__file__).resolve().parents[2]
 PIPELINE = HERMES / "profiles/writer/skills/pipeline"
 MAIL_MESSAGE = HERMES / "profiles/writer/skills/mail/message/SKILL.md"
+CHAT_MESSAGE = HERMES / "profiles/writer/skills/chat/message/SKILL.md"
 CHANNELS = ["email", "chat", "notification", "ui", "error"]
-# The channel the mail-message workflow serves; every other channel keeps a local reference.
-WORKFLOW_CHANNEL = "email"
-LOCAL_CHANNELS = [channel for channel in CHANNELS if channel != WORKFLOW_CHANNEL]
+# The channels a workflow serves and the workflow for each; every other channel keeps a local reference.
+CHANNEL_WORKFLOWS = {"email": "mail-message", "chat": "chat-message"}
+WORKFLOW_FILES = {"email": MAIL_MESSAGE, "chat": CHAT_MESSAGE}
+LOCAL_CHANNELS = [channel for channel in CHANNELS if channel not in CHANNEL_WORKFLOWS]
 MAIL_SHARED_HEADING = "## Emails"
 MAIL_PLAIN_TEXT_RULE = (
     "Write the body as plain text. Do not assume Markdown or HTML will render: "
@@ -24,13 +26,20 @@ OPERATION_HEADINGS = {
     "edit": "## Edit (`edit-message`)",
     "analyze": "## Analyze (`analyze-message`)",
 }
-MAIL_RECOVERY = "${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md"
-LOAD_MAIL_MESSAGE = (
-    "load the `mail-message` workflow with "
-    '`skill_view(name="mail-message")` and apply its shared section and this '
+RECOVERY = {
+    "email": "${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md",
+    "chat": "${HERMES_SKILL_DIR}/../../../chat/message/SKILL.md",
+}
+LOAD_CLAUSES = {
+    "email": 'load the `mail-message` workflow with `skill_view(name="mail-message")`',
+    "chat": 'load the `chat-message` workflow with `skill_view(name="chat-message")`',
+}
+APPLY_SECTIONS = (
+    "Apply the workflow's shared section, where it has one, and this "
     "operation's section only. If `skill_view` returns unchanged without the "
-    "earlier body, recover it with `read_file` on "
-    f"`{MAIL_RECOVERY}`, following `next_offset`."
+    "earlier body, recover the mail workflow with `read_file` on "
+    f"`{RECOVERY['email']}`, or the chat workflow with `read_file` on "
+    f"`{RECOVERY['chat']}`, following `next_offset`."
 )
 CRAFT = {
     "email": ("subject", "sender stance", "requested reply", "refusal"),
@@ -56,10 +65,11 @@ def load_validator():
     return validator
 
 
-def mail_sections():
-    """The workflow text, its shared section and one section body per operation, split at the `## ` headings."""
-    text = MAIL_MESSAGE.read_text()
-    headings = [MAIL_SHARED_HEADING, *OPERATION_HEADINGS.values()]
+def workflow_sections(path, shared_heading=None):
+    """The workflow text, its shared section (None without one) and one section body per operation,
+    split at the `## ` headings."""
+    text = path.read_text()
+    headings = [*([shared_heading] if shared_heading else []), *OPERATION_HEADINGS.values()]
     starts = [text.index(f"\n{heading}\n") + 1 for heading in headings]
     assert starts == sorted(starts)
     assert [line for line in text.splitlines() if line.startswith("## ")] == headings
@@ -68,7 +78,19 @@ def mail_sections():
         heading: text[start:end].split("\n", 1)[1].strip("\n")
         for heading, start, end in zip(headings, starts, ends)
     }
-    return text, parts[MAIL_SHARED_HEADING], {verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()}
+    return (
+        text,
+        parts[shared_heading] if shared_heading else None,
+        {verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()},
+    )
+
+
+def mail_sections():
+    return workflow_sections(MAIL_MESSAGE, MAIL_SHARED_HEADING)
+
+
+def chat_sections():
+    return workflow_sections(CHAT_MESSAGE)
 
 
 @pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
@@ -86,7 +108,7 @@ def test_message_form_and_channel_references(verb):
     assert form["channel"]["options"] == CHANNELS
     assert form["channel"]["other"] is True
     assert form["channel"]["references"] == "references/*.md"
-    assert form["channel"]["workflows"] == {"email": "mail-message"}
+    assert form["channel"]["workflows"] == CHANNEL_WORKFLOWS
     assert form["channel"]["required"] is (verb == "write")
     assert form["humanizer"]["options"] == ["yes", "no"]
     assert "explicit" in form["humanizer"]["label"]
@@ -107,21 +129,24 @@ def test_message_form_and_channel_references(verb):
 
 
 @pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-def test_email_channel_is_served_by_the_mail_message_workflow(verb):
+def test_workflow_channels_are_served_by_their_message_workflows(verb):
     root = PIPELINE / "message" / verb
     text = (root / "SKILL.md").read_text()
     procedure = " ".join(text.split("<Procedure>", 1)[1].split("</Procedure>", 1)[0].split())
-    assert "`channel: email`" in procedure
-    assert LOAD_MAIL_MESSAGE in procedure
+    for channel in CHANNEL_WORKFLOWS:
+        assert f"`channel: {channel}`" in procedure
+        assert LOAD_CLAUSES[channel] in procedure
+    assert APPLY_SECTIONS in procedure
     # A leaf that loads a workflow lets a Client read it for briefing, as the post and article leaves do.
     block = " ".join(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0].split())
     assert "A Client reading a form, reference or workflow for briefing" in block
     assert "Read only the detail references or workflow selected below." in block
-    assert text.count(MAIL_RECOVERY) == 1
-    assert (root / MAIL_RECOVERY.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == MAIL_MESSAGE.resolve()
-    # An option a workflow serves has no local reference of its own, and no link to one.
-    assert not (root / "references/email.md").exists()
-    assert "](references/email.md)" not in text
+    for channel, recovery in RECOVERY.items():
+        assert text.count(recovery) == 1
+        assert (root / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == WORKFLOW_FILES[channel].resolve()
+        # An option a workflow serves has no local reference of its own, and no link to one.
+        assert not (root / f"references/{channel}.md").exists()
+        assert f"](references/{channel}.md)" not in text
     for channel in LOCAL_CHANNELS:
         assert f"](references/{channel}.md)" in procedure
 
@@ -175,8 +200,9 @@ def test_channel_references_are_operation_specific(channel):
     assert len(texts) == 3
 
 
-def test_email_sections_are_operation_specific():
-    _, _, sections = mail_sections()
+@pytest.mark.parametrize("sections_of", [mail_sections, chat_sections], ids=["email", "chat"])
+def test_workflow_sections_are_operation_specific(sections_of):
+    _, _, sections = sections_of()
     assert len(set(sections.values())) == 3
 
 
@@ -190,7 +216,13 @@ def test_message_craft_has_grounded_examples_and_operation_boundaries(verb, chan
 @pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
 def test_email_craft_has_grounded_examples_and_operation_boundaries(verb):
     _, _, sections = mail_sections()
-    assert_message_craft(sections[verb], verb, WORKFLOW_CHANNEL, "###")
+    assert_message_craft(sections[verb], verb, "email", "###")
+
+
+@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
+def test_chat_craft_has_grounded_examples_and_operation_boundaries(verb):
+    _, _, sections = chat_sections()
+    assert_message_craft(sections[verb], verb, "chat", "###")
 
 
 def assert_message_craft(raw, verb, channel, level):
@@ -252,3 +284,28 @@ def test_mail_message_workflow_is_listed_and_names_the_message_leaves():
     assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
     assert "A Client reading a form, reference or workflow for briefing" in block
     assert "mail rules" in block
+
+
+def test_chat_message_workflow_is_listed_and_names_the_message_leaves():
+    validator = load_validator()
+    assert validator.WRITER_WORKFLOW_DIRS["chat-message"] == "chat/message"
+    assert CHAT_MESSAGE == (
+        HERMES / "profiles/writer/skills" / validator.WRITER_WORKFLOW_DIRS["chat-message"] / "SKILL.md")
+    text, shared, _ = chat_sections()
+    assert shared is None
+    data = yaml.safe_load(text.split("---", 2)[1])
+    assert data["name"] == "chat-message"
+    assert data["description"].startswith("Chat message, usually a reply:")
+    assert "Not email or social posts" in " ".join(data["description"].split())
+    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert data["metadata"]["hermes"]["category"] == "writing"
+    assert data["metadata"]["hermes"]["tags"] == ["writing", "chat", "message"]
+    for verb in OPERATION_HEADINGS:
+        assert f"`{verb}-message`" in text
+    intro = " ".join(text.split("# Chat", 1)[1].split(OPERATION_HEADINGS["write"], 1)[0].split())
+    assert "Apply the section for the current operation only." in intro
+    assert "holds loading and recovery rules, not chat craft" in intro
+    block = " ".join(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0].split())
+    assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
+    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert "chat rules" in block

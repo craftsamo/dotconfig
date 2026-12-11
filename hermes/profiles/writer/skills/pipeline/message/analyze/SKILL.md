@@ -22,7 +22,7 @@ metadata:
         options: [email, chat, notification, ui, error]
         other: true
         references: references/*.md
-        workflows: {email: mail-message}
+        workflows: {email: mail-message, chat: chat-message}
         label: "Infer from the target; needed only for channel-specific assessment"
       context: {required: false, type: text, label: "Relevant exchange or screen context; unavailable context limits conclusions"}
       criteria: {required: false, label: "Known recipient, purpose, stance and constraints when evaluating fit"}
@@ -62,11 +62,14 @@ or inherit Writer's role. Read only the detail references or workflow selected b
    comparison and compare like aspects. Do not require a full writing brief
    for a bounded tone question. If channel criteria matter, for
    `channel: email` load the `mail-message` workflow with
-   `skill_view(name="mail-message")` and apply its shared section and this
-   operation's section only. If `skill_view` returns unchanged without the
-   earlier body, recover it with `read_file` on
-   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, following
-   `next_offset`. For another channel, read only [chat](references/chat.md),
+   `skill_view(name="mail-message")`; for `channel: chat`, load the
+   `chat-message` workflow with `skill_view(name="chat-message")`. Apply the
+   workflow's shared section, where it has one, and this operation's section
+   only. If `skill_view` returns unchanged without the earlier body, recover
+   the mail workflow with `read_file` on
+   `${HERMES_SKILL_DIR}/../../../mail/message/SKILL.md`, or the chat workflow
+   with `read_file` on `${HERMES_SKILL_DIR}/../../../chat/message/SKILL.md`,
+   following `next_offset`. For another channel, read only
    [notification](references/notification.md), [UI](references/ui.md) or
    [error](references/error.md). Custom channels retain supplied constraints.
 3. Quote the words supporting a reading of the message. Separate explicitly
