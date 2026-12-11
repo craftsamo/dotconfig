@@ -62,15 +62,16 @@ form, Procedure, QA and Report.
   (`workflows: {x: x-post}` on the post leaves' `platform` field,
   `workflows: {x-article: x-article, note: note-article, zenn: zenn-article,
 substack: substack-article}` on the article leaves',
-  `workflows: {email: mail-message}` on the message leaves' `channel` field,
+  `workflows: {email: mail-message, chat: chat-message}` on the message
+  leaves' `channel` field,
   `workflows: {issue: github-issue, pull-request: github-pull-request}` on the
   document leaves' `format` field); that option has no local
   `references/<option>.md`. The leaf's step loads the workflow with
   `skill_view` where it would read that option's reference: an article
   analysis reads `x-article`, `note-article`, `zenn-article` or
   `substack-article` only when it assesses platform fit, a message analysis
-  reads `mail-message` only when channel criteria matter, and a
-  document analysis reads a GitHub workflow only for a format-specific
+  reads `mail-message` or `chat-message` only when channel criteria matter,
+  and a document analysis reads a GitHub workflow only for a format-specific
   judgment.
 - **Technics:** a workflow may name a technic at
   `profiles/writer/skills/technic/<name>/SKILL.md`: how to do one step well,
@@ -97,6 +98,7 @@ substack: substack-article}` on the article leaves',
 | `zenn-article`        | Zenn articles                         | the article leaves' `zenn` option          |
 | `substack-article`    | Substack posts                        | the article leaves' `substack` option      |
 | `mail-message`        | Emails, new mails and replies         | the message leaves' `email` option         |
+| `chat-message`        | Chat messages, usually replies        | the message leaves' `chat` option          |
 | `github-issue`        | GitHub issue titles and bodies        | the document leaves' `issue` option        |
 | `github-pull-request` | GitHub pull request titles and bodies | the document leaves' `pull-request` option |
 
@@ -190,9 +192,10 @@ constitution or fixed-count rules.
 Message leaves live under `profiles/writer/skills/pipeline/message/<write|edit|analyze>/`, for
 email, chat, notification, UI and error wording — not sending or system
 diagnosis. Email's rules live in the `mail-message` workflow, which keeps the
-body plain text; the other channels' rules stay in the message leaves'
-references. A custom channel follows its supplied constraints. Social posts and
-promotional mail retain their separate subjects.
+body plain text, and chat's in the `chat-message` workflow; the other
+channels' rules stay in the message leaves' references. A custom channel
+follows its supplied constraints. Social posts and promotional mail retain
+their separate subjects.
 
 Writer uses supplied recipient/context only; it looks up no contacts or
 private records. Preserve the sender's intent;
