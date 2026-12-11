@@ -77,7 +77,7 @@ workflow covers, in the technic `writer-commissioning`'s section.
 A domain cut by deliverable also has workflows, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
 (writing's `x-post`, `x-article`, `note-article`, `zenn-article`,
-`substack-article`, `github-issue` and `github-pull-request`).
+`substack-article`, `mail-message`, `github-issue` and `github-pull-request`).
 The kernel selects a
 workflow over the domain's entries in every mode of its job, the workflow
 accepts within itself, and the entries serve what no workflow covers; writing
@@ -135,8 +135,8 @@ here and not in the kernel):
 - **Chat sorts; the work it routes to is described elsewhere.** The
   kernel's `<Chat>` says what is answered inline and which technic or Plan
   the rest goes to. How a piece of that inline work is done (registering a
-  job, answering a received message, running a project's script) is a
-  technic, never a reference of Chat's own. The one procedure the section
+  job, reading a received message or answering a chat one, running a
+  project's script) is a technic, never a reference of Chat's own. The one procedure the section
   keeps is reading the previous session: a few lines, needed before any
   skill can be chosen.
 

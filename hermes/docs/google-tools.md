@@ -23,6 +23,9 @@ for it: [decision](decisions/google-tools-plugin.md). Common rules:
 | How the tools are used                                                                  | the package's skills, `google-tools:<toolset>`                                                                     | Assistant |
 | What the Assistant adds around a call                                                   | the Assistant's technic `account-operations`                                                                       | Assistant |
 | Apps Script in the browser                                                              | the Assistant's technic `sheets-apps-script`                                                                       | Assistant |
+| A mail from the brief to its text or a Gmail draft                                      | the Assistant's `mail-message` workflow (`profiles/assistant/skills/writing/mail/message/`)                        | Assistant |
+| Saving an accepted mail as a Gmail draft and proving it                                 | the Assistant's technic `gmail-draft`                                                                              | Assistant |
+| How Writer writes a mail                                                                | the `mail-message` workflow (`profiles/writer/skills/mail/message/`)                                               | Writer    |
 | OpenCode                                                                                | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode  |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the

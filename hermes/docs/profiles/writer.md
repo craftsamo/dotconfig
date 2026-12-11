@@ -55,7 +55,7 @@ form, Procedure, QA and Report.
   through `skills.external_dirs`, so a Writer workflow never shows in its skill
   index and may share its name with the Assistant's workflow for the same
   deliverable (both have `x-post`, `x-article`, `note-article`,
-  `zenn-article`, `substack-article`, `github-issue` and `github-pull-request`). The two line up one to one: the
+  `zenn-article`, `substack-article`, `mail-message`, `github-issue` and `github-pull-request`). The two line up one to one: the
   Assistant commissions the leaf form and the platform or format, and Writer
   selects its own workflow.
 - **Selection:** a leaf's form field can map an option to a workflow
