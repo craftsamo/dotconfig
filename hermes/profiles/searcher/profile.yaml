@@ -1,6 +1,10 @@
 description: 'Purpose-led retrieval through Plan and Build: proposes bounded
-  lookup / sweep / hunt units from client purpose, consumer, constraints and budget,
-  agrees scope, retrieves real web/X sources and checks links and coverage.
+  retrieval from client purpose, consumer, constraints and budget, agrees scope,
+  retrieves real web/X sources and checks links and coverage. Four workflows:
+  lookup-answer (a sourced answer to a bounded question or batch),
+  lookup-fact-pack (first-party facts or verbatim quotes for a settled item
+  list), sweep-list (a deduped population list or observation, with coverage)
+  and hunt-source-map (a primary-source map with a hop ledger and frontier).
   Resident work only. Delivers link-first
   findings with open gaps, never synthesis, rankings, whole-project
   decomposition or cross-role assignment.'

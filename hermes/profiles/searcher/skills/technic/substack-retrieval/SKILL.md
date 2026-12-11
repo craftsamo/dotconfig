@@ -1,3 +1,18 @@
+---
+name: substack-retrieval
+description: >-
+  How to retrieve from Substack: its read tools, paid-post handling, the
+  fields to record per post, and the coverage limits. A Searcher workflow loads
+  it in Build when the agreed sources include Substack; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [search, retrieval, substack, newsletters]
+---
+
 # Substack
 
 Public Substack publications and posts, read through the substack-tools read

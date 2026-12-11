@@ -1,3 +1,19 @@
+---
+name: evm-retrieval
+description: >-
+  How to retrieve from EVM chains: the read-only evm tool, the fields to record
+  per transaction or address, and the coverage limits. A Searcher workflow
+  loads it in Build when the agreed sources include an EVM chain; never
+  selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [search, retrieval, evm, onchain]
+---
+
 # EVM chains
 
 Ethereum, Base, Arbitrum, OP Mainnet, Polygon, BNB Chain, Avalanche, Linea,

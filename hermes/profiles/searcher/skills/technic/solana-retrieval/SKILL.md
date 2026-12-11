@@ -1,3 +1,19 @@
+---
+name: solana-retrieval
+description: >-
+  How to retrieve from Solana: the read-only solana tool, the fields to record
+  per transaction or address, and the coverage limits. A Searcher workflow
+  loads it in Build when the agreed sources include Solana; never selected
+  alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [search, retrieval, solana, onchain]
+---
+
 # Solana
 
 Solana mainnet-beta and devnet, read through the `solana` tool. Reading is

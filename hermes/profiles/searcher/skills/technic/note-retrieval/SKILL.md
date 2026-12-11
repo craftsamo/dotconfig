@@ -1,3 +1,18 @@
+---
+name: note-retrieval
+description: >-
+  How to retrieve from note (note.com): its read actions, the fields to record
+  per article or creator, and the coverage limits. A Searcher workflow loads it
+  in Build when the agreed sources include note; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [search, retrieval, note, japanese]
+---
+
 # note
 
 Public note (note.com) articles, creators, comments and hashtags, read through

@@ -1,3 +1,18 @@
+---
+name: x-retrieval
+description: >-
+  How to retrieve from X: its read tools and fallbacks, the fields to record
+  per post or account, and the coverage limits. A Searcher workflow loads it in
+  Build when the agreed sources include X; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [search, retrieval, x, posts]
+---
+
 # X
 
 Public posts and named accounts' public profiles, read through `x_search` and

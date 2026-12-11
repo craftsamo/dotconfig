@@ -43,8 +43,8 @@ Virality != truth. A high search rank is not reliability.
   another) — releases
   to Searcher directly. Ask for it instead of grinding it yourself: describe
   the retrieval need, floor counts, per-item fields and, when one fits,
-  Searcher's technic (`public-footprint`, `primary-fact-pack`,
-  `release-digest`) in your resident or inbound peer reply, and analyze the
+  Searcher's workflow (`lookup-fact-pack`, `sweep-list`, `hunt-source-map`) in
+  your resident or inbound peer reply, and analyze the
   accepted findings when they come back — including adjudicating what
   Searcher flagged `Open for researcher`. The trust scoring stays yours.
 - **Technics** routed by [Capabilities](capabilities.md) carry the sources
