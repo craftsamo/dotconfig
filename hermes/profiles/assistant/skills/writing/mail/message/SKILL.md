@@ -50,14 +50,13 @@ applies its mail rules, which keep the body plain text.
 Before a reply, settle who wrote, the scope, the context, what the mail asks
 and the user's stance with the "Prepare" section of the `message-reply`
 technic (`skill_view(name="message-reply")`; its file is
-`${HERMES_SKILL_DIR}/../../../technic/message-reply/SKILL.md`); its drafting
-is not this workflow's. The technic's Safety rules hold for the brief too:
-Writer gets only the context the reply needs, summarized, never raw registry
-records.
+`${HERMES_SKILL_DIR}/../../../technic/message-reply/SKILL.md`). The
+technic's Safety rules hold for the brief too: Writer gets only the context
+the reply needs, summarized, never raw registry records.
 
 Interpreting a received mail with no reply to write stays with that technic
-in Chat. Chat messages are not this workflow, and promotional mail is the
-copy family's.
+in Chat. Chat messages are the `chat-message` workflow, and promotional mail
+is the copy family's.
 
 ## Client decisions
 

@@ -72,6 +72,7 @@ INDEXED = len(PATHS) + len(WORKFLOWS) + len(TECHNICS)
 # `note-article`, `zenn-article` and `substack-article` names with Writer's: it attaches Writer's
 # pipeline alone, so these are what its names mean.
 ASSISTANT_WORKFLOWS = {
+    "chat-message": "writing/chat/message/SKILL.md",
     "github-issue": "writing/github/issue/SKILL.md",
     "github-pull-request": "writing/github/pull-request/SKILL.md",
     "mail-message": "writing/mail/message/SKILL.md",

@@ -106,13 +106,13 @@ index covers follows this procedure.
   example lends style or structure, never its wording or claims, and one
   accepted style choice does not become a standing template.
 - **Replies and messages** — the `message-reply` technic
-  (`skill_view(name="message-reply")`) may supply scoped context and reply
-  help under its own People/Project permission rules, which commissioning
-  Writer does not replace; it is not loaded merely because the output is a
-  message. Writer receives only the sanitized context it needs, never raw
-  registry records. The accepted text goes to the requester or the separately
-  authorized sender or implementation owner, never treated as sent to the
-  presumed recipient.
+  (`skill_view(name="message-reply")`) may supply scoped context from its
+  Prepare section, under its own People/Project permission rules, which
+  commissioning Writer does not replace; it is not loaded merely because the
+  output is a message. Writer receives only the sanitized context it needs,
+  never raw registry records. The accepted text goes to the requester or the
+  separately authorized sender or implementation owner, never treated as sent
+  to the presumed recipient.
 - **Marketing work** — the claims, evidence, voice and a sequence's boundaries
   and cadence come from Marketing's own records (the project's fact ledger,
   positioning record and campaign plan), and the accepted text goes back to

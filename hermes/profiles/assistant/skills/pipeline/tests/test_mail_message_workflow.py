@@ -5,19 +5,10 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import KERNEL, technic, workflow
+from _entries import technic, workflow
 
 # The sentence `message-reply` held before the workflow took it over.
 SUBJECT_BLOCK = "An email gets a separate `text` block for the subject, then the body."
-CHAT_BULLET = ('- **A received message** to interpret, or a chat message to answer ("what does this mean?", '
-               'help replying, "does this work?") — `skill_view(name="message-reply")`. A mail to write or '
-               'answer is the `mail-message` workflow.')
-REPLY_DESCRIPTION = (
-    "Use when the user brings a message they received (Telegram, DM, email, chat) to interpret, or a chat "
-    "message to answer: resolve the sender in the workspace registry, scope the context, and draft "
-    "copy-ready replies in the user's voice. A mail to write or answer is the mail-message workflow, which "
-    "uses this skill's preparation. It never sends on its own."
-)
 TECHNIC_ROOT = "${HERMES_SKILL_DIR}/../../../technic"
 
 
@@ -80,21 +71,21 @@ class MailMessageWorkflowTest(unittest.TestCase):
     def test_use_prepares_a_reply_with_the_message_reply_technic_only(self):
         use = section(mail_message(), "Use", "Client decisions")
         self.assertIn('the "Prepare" section of the `message-reply` technic '
-                      f'(`skill_view(name="message-reply")`; its file is `{TECHNIC_ROOT}/message-reply/SKILL.md`)',
+                      f'(`skill_view(name="message-reply")`; its file is `{TECHNIC_ROOT}/message-reply/SKILL.md`).',
                       use)
-        self.assertIn("its drafting is not this workflow's.", use)
+        self.assertNotIn("drafting", use)
 
     def test_only_sanitized_context_reaches_writer(self):
         use = section(mail_message(), "Use", "Client decisions")
         self.assertIn("The technic's Safety rules hold for the brief too: Writer gets only the context the "
                       "reply needs, summarized, never raw registry records.", use)
-        self.assertLess(use.index("its drafting is not this workflow's"), use.index("The technic's Safety rules"))
+        self.assertLess(use.index("message-reply/SKILL.md"), use.index("The technic's Safety rules"))
         self.assertLess(use.index("The technic's Safety rules"), use.index("Interpreting a received mail"))
 
     def test_use_leaves_interpretation_chat_and_promotion_elsewhere(self):
         use = section(mail_message(), "Use", "Client decisions")
         self.assertIn("Interpreting a received mail with no reply to write stays with that technic in Chat.", use)
-        self.assertIn("Chat messages are not this workflow, and promotional mail is the copy family's.", use)
+        self.assertIn("Chat messages are the `chat-message` workflow, and promotional mail is the copy family's.", use)
 
     def test_client_decisions_add_the_six_mail_decisions_in_order(self):
         decisions = section(mail_message(), "Client decisions", "Acceptance")
@@ -168,26 +159,6 @@ class MailMessageWorkflowTest(unittest.TestCase):
     def test_the_technics_it_names_exist_under_those_names(self):
         for name in ("message-reply", "gmail-draft", "writer-commissioning"):
             self.assertEqual(frontmatter(technic(name) / "SKILL.md")["name"], name)
-
-
-class MessageReplyRoutingTest(unittest.TestCase):
-    def test_message_reply_answers_chat_and_leaves_a_mail_to_the_workflow(self):
-        path = technic("message-reply") / "SKILL.md"
-        self.assertEqual(frontmatter(path)["description"], REPLY_DESCRIPTION)
-        body = text(path)
-        self.assertIn("draft replies to chat messages in the user's voice. A mail to write or answer goes to "
-                      "the `mail-message` workflow, which uses the Prepare section below.", body)
-        self.assertNotIn(SUBJECT_BLOCK, body)
-        for heading in ("## Prepare", "## Draft", "## Copy-ready output", "## Safety"):
-            self.assertEqual(body.count(heading), 1, heading)
-
-    def test_the_kernel_sends_a_mail_to_the_workflow(self):
-        kernel = text(KERNEL / "SKILL.md")
-        self.assertIn(" ".join(CHAT_BULLET.split()), kernel)
-        self.assertNotIn("A received message** to interpret or answer", kernel)
-        # The tier table names the same inline work as the Chat bullet.
-        self.assertIn("a received message to interpret or a chat message to answer", kernel)
-        self.assertNotIn("a received message to interpret or answer", kernel)
 
 
 if __name__ == "__main__":

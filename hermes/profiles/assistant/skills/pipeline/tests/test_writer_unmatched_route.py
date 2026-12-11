@@ -83,6 +83,7 @@ class WriterUnmatchedRouteTest(unittest.TestCase):
     def test_reply_and_message_rules_live_in_the_technic(self):
         body = section()
         self.assertIn("`message-reply` technic (`skill_view(name=\"message-reply\")`)", body)
+        self.assertIn("may supply scoped context from its Prepare section", body)
         self.assertIn("under its own People/Project permission rules, which commissioning Writer does not "
                       "replace", body)
         self.assertIn("it is not loaded merely because the output is a message", body)
