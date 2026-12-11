@@ -42,6 +42,7 @@ ENTRY_DIRS = {
 WORKFLOW_DIRS = {
     "github-issue": "writing/github/issue",
     "github-pull-request": "writing/github/pull-request",
+    "mail-message": "writing/mail/message",
     "note-article": "writing/note/article",
     "substack-article": "writing/substack/article",
     "x-article": "writing/x/article",

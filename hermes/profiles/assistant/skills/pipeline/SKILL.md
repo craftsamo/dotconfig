@@ -253,7 +253,7 @@ Execution tiers. Pick by **context dependence**, not by size:
 
 | Tier | Use when | Reference |
 | --- | --- | --- |
-| `inline` | conversation, a quick lookup, a received message to interpret or answer, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; medium parallel lookups via `delegate_task` | <Chat> |
+| `inline` | conversation, a quick lookup, a received message to interpret or a chat message to answer, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; medium parallel lookups via `delegate_task` | <Chat> |
 | `resident` | **default for all heavy work** — creation, writing, deep research: anything where you expect to see the result and give feedback | `references/execute/resident-sessions.md` |
 | `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise | `execute-engineering` |
 
@@ -290,8 +290,10 @@ What stays in Chat, and where its procedure is:
 - **Workspace data ops** (the workspace registry, a Group's ledgers)
   through their own skills — the workspace layout reference (<Step2Locate>)
   names them and the rule for sensitive areas.
-- **A received message** to interpret or answer ("what does this mean?", help
-  replying, "does this work?") — `skill_view(name="message-reply")`.
+- **A received message** to interpret, or a chat message to answer ("what
+  does this mean?", help replying, "does this work?") —
+  `skill_view(name="message-reply")`. A mail to write or answer is the
+  `mail-message` workflow.
 - **Recurring request** ("every morning …") — register a cron job —
   `skill_view(name="cron-jobs")`.
 - **Medium parallel lookups** for a waiting user —

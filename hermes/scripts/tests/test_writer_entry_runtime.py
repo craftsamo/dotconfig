@@ -72,6 +72,7 @@ INDEXED = len(PATHS) + len(WORKFLOWS) + len(TECHNICS)
 ASSISTANT_WORKFLOWS = {
     "github-issue": "writing/github/issue/SKILL.md",
     "github-pull-request": "writing/github/pull-request/SKILL.md",
+    "mail-message": "writing/mail/message/SKILL.md",
     "note-article": "writing/note/article/SKILL.md",
     "substack-article": "writing/substack/article/SKILL.md",
     "x-article": "writing/x/article/SKILL.md",

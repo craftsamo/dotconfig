@@ -43,8 +43,8 @@ ENTRIES = {
     "plan-research", "execute-research",
 }
 # The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
-WORKFLOWS = {"x-post", "x-article", "note-article", "zenn-article", "substack-article", "github-issue",
-             "github-pull-request"}
+WORKFLOWS = {"x-post", "x-article", "note-article", "zenn-article", "substack-article", "mail-message",
+             "github-issue", "github-pull-request"}
 # The workflows that also load the article technic.
 ARTICLE_WORKFLOWS = {"x-article", "note-article", "zenn-article", "substack-article"}
 EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}

@@ -4,7 +4,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import KERNEL, SKILLS, technic
+from _entries import KERNEL, SKILLS, technic, workflow
 
 
 TECHNIC = SKILLS / "technic"
@@ -12,6 +12,7 @@ TECHNIC = SKILLS / "technic"
 CALLERS = {
     "cron-jobs": (KERNEL / "SKILL.md",),
     "message-reply": (KERNEL / "SKILL.md", technic("writer-commissioning") / "SKILL.md"),
+    "gmail-draft": (workflow("mail-message") / "SKILL.md",),
 }
 
 
