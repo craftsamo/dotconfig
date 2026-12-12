@@ -1,4 +1,45 @@
-# Guidance — decision surface
+---
+name: advise-guidance
+description: "Advise guidance: evidence-backed MUST/SHOULD directives and open choices a downstream worker can act on, commissioned from Researcher and accepted against the guidance contract. Not the artifact the directives feed."
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: pipeline
+    tags: ["advise", "guidance", "research"]
+---
+
+<ReadBeforeWork>
+
+Re-evaluate the workflow when the request, mode or deliverable changes, including within a turn.
+Reuse full-body instructions only while present in the current context, not a past load or summary.
+When the kernel body is missing, load:
+
+```text
+skill_view(name="assistant-pipeline")
+```
+
+These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../../pipeline/SKILL.md`.
+Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise.
+Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
+If the required instructions remain missing, stop the affected action and report it, never infer a pass.
+
+</ReadBeforeWork>
+
+# Advise: guidance
+
+Evidence-backed direction — MUST/SHOULD directives and open choices a
+downstream worker can act on. Researcher serves it through its
+`advise-guidance` workflow, which the brief names when the purpose fixes it:
+Researcher unit `guidance` · QA `guidance`. Every guidance job also requires
+the `research-commissioning` technic: load
+`skill_view(name="research-commissioning")` unless its full body is in the
+current context (its file is
+`${HERMES_SKILL_DIR}/../../../technic/research-commissioning/SKILL.md`). It
+holds what every research job shares; this workflow holds what guidance adds,
+in Plan and in Execute.
 
 Evidence-backed direction for a downstream worker: design
 principles, constraints, dos/don'ts, selection rules — derived from
@@ -14,8 +55,10 @@ work you are about to release, so it stays in the loop.
 
 These are proposal choices, not required inputs for a purpose-first Plan.
 The caller may author them fully; otherwise Researcher proposes them directly or through
-the consuming primary. Follow the parent entry's agreement and preliminary
-Build gates; retain same-role unit boundaries.
+the consuming primary. Follow the technic's agreement and preliminary Build
+gates (`../../../technic/research-commissioning/SKILL.md` "Proposal and
+agreement core" and "Grounding — the specialist informs, you decide"); retain
+same-role unit boundaries.
 
 - **The consumer** — who acts on this (writer, creator, marketer,
   OpenCode, the user) and what they will produce; an unnamed

@@ -36,7 +36,8 @@ RE_EVALUATE = {"entry": "Re-evaluate the entry when the request, mode or domain 
 RECOVER = {"entry": "Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.",
            "workflow": "Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise."}
 SKILLS_WITH_KIND = (*((name, "entry") for name in ENTRIES), *((name, "workflow") for name in WORKFLOW_DIRS))
-COMMISSIONING_CALL = 'skill_view(name="writer-commissioning")'
+# The technic each domain's workflows load, by the domain their path starts with.
+COMMISSIONING_TECHNICS = {"writing": "writer-commissioning", "research": "research-commissioning"}
 ARTICLE_COMMISSIONING_CALL = 'skill_view(name="article-commissioning")'
 # The workflows that load the article technic beside the writing one.
 ARTICLE_WORKFLOWS = ("x-article", "note-article", "zenn-article", "substack-article")
@@ -114,17 +115,19 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 prefixes.add(description[:60])
 
     def test_every_workflow_loads_the_commissioning_technic_from_its_own_path(self):
-        technic_skill = technic("writer-commissioning") / "SKILL.md"
-        for name in WORKFLOW_DIRS:
+        for name, rel in WORKFLOW_DIRS.items():
             with self.subTest(workflow=name):
+                technic_name = COMMISSIONING_TECHNICS[rel.split("/")[0]]
+                call = f'skill_view(name="{technic_name}")'
                 _, body, contract = self.document(name)
-                self.assertNotIn(COMMISSIONING_CALL, contract)
+                self.assertNotIn(call, contract)
                 flat = " ".join(body.split())
-                self.assertEqual(flat.count(COMMISSIONING_CALL), 1)
+                self.assertEqual(flat.count(call), 1)
                 relative = re.search(r"\(its file is `\$\{HERMES_SKILL_DIR\}/([^`]+)`\)", flat)
                 self.assertIsNotNone(relative, name)
-                self.assertEqual(os.path.normpath(workflow(name) / relative[1]), str(technic_skill))
-        commissioning = " ".join(technic_skill.read_text(encoding="utf-8").split())
+                self.assertEqual(os.path.normpath(workflow(name) / relative[1]),
+                                 str(technic(technic_name) / "SKILL.md"))
+        commissioning = " ".join((technic("writer-commissioning") / "SKILL.md").read_text(encoding="utf-8").split())
         self.assertIn("stay with the workflow that loads it.", commissioning)
         self.assertIn("The workflow that loaded this technic is the type's workflow, which adds the type's "
                       "decisions, receipt and handoff; for a deliverable no Writer workflow serves, the "

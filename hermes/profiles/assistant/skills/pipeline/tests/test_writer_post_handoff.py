@@ -58,7 +58,8 @@ class WriterPostHandoffTest(unittest.TestCase):
         self.assertIn("independent writing QA", execute)
 
     def test_all_writing_qa_mappings_resolve(self):
-        claimers = [workflow(name) / "SKILL.md" for name in WORKFLOW_DIRS]
+        claimers = [workflow(name) / "SKILL.md" for name, rel in WORKFLOW_DIRS.items()
+                    if rel.startswith("writing/")]
         claimers.append(technic("writer-commissioning") / "SKILL.md")
         for claimer in claimers:
             contracts = re.findall(r"QA `([a-z-]+)`", claimer.read_text())

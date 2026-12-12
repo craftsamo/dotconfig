@@ -157,8 +157,6 @@ ASSISTANT_ENTRIES = {
     "qa-engineering": ("quality-assurance", "engineering"),
     "plan-marketing": ("plan", "marketing"),
     "execute-marketing": ("execute", "marketing"),
-    "plan-research": ("plan", "research"),
-    "execute-research": ("execute", "research"),
 }
 # Where each entry lives under ASSISTANT_SKILLS: the one place an entry's
 # location is written.
@@ -170,8 +168,6 @@ ASSISTANT_ENTRY_DIRS: dict[str, str] = {
     "qa-engineering": "engineering/qa",
     "plan-marketing": "marketing/plan",
     "execute-marketing": "marketing/execute",
-    "plan-research": "research/plan",
-    "execute-research": "research/execute",
 }
 # The Assistant's workflows: each owns one deliverable from planning to
 # handoff, at `<domain>/<destination>/<format>` and named
@@ -187,6 +183,16 @@ ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
     "zenn-article": "writing/zenn/article",
+    "investigate-evidence-pack": "research/investigate/evidence-pack",
+    "compare-tradeoff-matrix": "research/compare/tradeoff-matrix",
+    "verify-fact-check": "research/verify/fact-check",
+    "verify-claim-check": "research/verify/claim-check",
+    "verify-evidence-screen": "research/verify/evidence-screen",
+    "advise-guidance": "research/advise/guidance",
+    "lookup-answer": "research/lookup/answer",
+    "lookup-fact-pack": "research/lookup/fact-pack",
+    "sweep-list": "research/sweep/list",
+    "hunt-source-map": "research/hunt/source-map",
 }
 # An Assistant workflow's path has three parts: its domain, destination and format.
 ASSISTANT_WORKFLOW_PATH_PARTS = 3
@@ -197,6 +203,10 @@ ASSISTANT_RESERVED_DIRS = ("technic", "learned")
 # the Writer acceptance contracts (references/acceptance/), and its body may
 # claim a contract beside the workflows'.
 ASSISTANT_WRITER_COMMISSIONING_DIR = "technic/writer-commissioning"
+# Where the research-commissioning technic lives under ASSISTANT_SKILLS: it holds
+# the research acceptance contracts (references/acceptance/), one per unit, each
+# claimed by the research workflows that declare its unit.
+ASSISTANT_RESEARCH_COMMISSIONING_DIR = "technic/research-commissioning"
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
 REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
@@ -205,22 +215,19 @@ KERNEL_MODE_SECTIONS = ("Chat", "Plan", "Execute", "QualityAssurance")
 # The mode indexes the kernel's <Plan>, <Execute> and <QualityAssurance> sections replaced.
 RETIRED_MODE_INDEX = re.compile(r"references/(?:plan|execute|quality-assurance)/index\.md")
 # Verification contracts that must exist (migration-loss guard), per
-# capability: the mode whose entry holds them, then the files under its
-# references/. Extra leaves may grow beside them as long as the entry's
-# SKILL.md routes them.
+# technic: its directory under ASSISTANT_SKILLS, then the files under its
+# references/acceptance/. Extra contracts may grow beside them as long as a
+# workflow claims them.
 REQUIRED_QA_CONTRACTS = {
-    "research": (
-        "execute",
-        {
-            "evidence-pack.md",
-            "tradeoff-matrix.md",
-            "fact-check.md",
-            "guidance.md",
-            "lookup.md",
-            "sweep.md",
-            "hunt.md",
-        },
-    ),
+    ASSISTANT_RESEARCH_COMMISSIONING_DIR: {
+        "evidence-pack.md",
+        "tradeoff-matrix.md",
+        "fact-check.md",
+        "guidance.md",
+        "lookup.md",
+        "sweep.md",
+        "hunt.md",
+    },
 }
 # Files beside the subject references in execute-creative's references/
 # that are not hands subjects.
@@ -348,6 +355,11 @@ def assistant_entry_dir(mode: str, capability: str, skills: Path | None = None) 
     if name not in ASSISTANT_ENTRIES:
         raise ValueError(f"unknown assistant entry: {mode}/{capability}")
     return assistant_entry_path(name, skills)
+
+
+def assistant_acceptance_dir(technic: str) -> Path:
+    """A technic's acceptance contracts against the current root, never an import-time path."""
+    return ASSISTANT_SKILLS / technic / "references" / "acceptance"
 
 
 def validate_assistant_registry(errors: list[str]) -> None:
@@ -555,8 +567,8 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             elif not target.is_file():
                 errors.append(f"assistant reference link is broken: {link} in {rel_skills(doc)}")
 
-    for capability, (mode, required) in REQUIRED_QA_CONTRACTS.items():
-        directory = assistant_entry_dir(mode, capability) / "references"
+    for technic, required in REQUIRED_QA_CONTRACTS.items():
+        directory = assistant_acceptance_dir(technic)
         present = (
             {p.name for p in directory.glob("*.md")} if directory.is_dir() else set()
         )
@@ -2403,38 +2415,45 @@ def validate_writing_alignment(errors: list[str]) -> None:
 
 # ── Research plan-QA alignment ──────────────────────────────────────────
 #
-# Every research plan leaf, depth and retrieval alike, must name the QA
-# contract that gates its unit (the literal `QA `contract`` mapping line),
-# and every research QA contract must be claimed by at least one leaf — a
-# new unit can never ship with an ungated contract mapping. The contracts
-# live in the references of the Execute entry, which accepts research.
+# Every workflow under research/, retrieval and depth alike, must declare
+# the one QA contract that gates its unit (the literal `QA `contract``
+# mapping line, in its SKILL.md body and not in an HTML comment), and every
+# research QA contract must be claimed by at least one workflow — a new unit
+# can never ship with an ungated contract mapping. Several workflows may
+# claim one contract (the variants of a unit). The contracts live in the
+# research-commissioning technic's references/acceptance/, one per unit, and
+# the technic's own SKILL.md must exist: the workflows load it before any contract.
 
 def validate_research_alignment(errors: list[str]) -> None:
-    plan_dir = assistant_entry_dir("plan", "research") / "references"
-    contract_dir = assistant_entry_dir("execute", "research") / "references"
-    if not plan_dir.is_dir():
-        return  # a missing entry is reported by the tree validator
+    workflows = sorted(
+        name for name in ASSISTANT_WORKFLOW_DIRS if assistant_workflow_rel(name).parts[0] == "research"
+    )
+    contract_dir = assistant_acceptance_dir(ASSISTANT_RESEARCH_COMMISSIONING_DIR)
     if not contract_dir.is_dir():
         errors.append(f"research QA contracts missing: {rel_skills(contract_dir)}")
         return
 
-    contracts = {
-        path.stem for path in contract_dir.glob("*.md")
-    }
+    contracts = {path.stem for path in contract_dir.glob("*.md")}
     claimed: set[str] = set()
-    for leaf in sorted(plan_dir.glob("*.md")):
-        match = re.search(r"QA `([a-z-]+)`", leaf.read_text(encoding="utf-8"))
-        if not match:
-            errors.append(f"research plan leaf missing QA mapping line: {leaf.name}")
+    for name in workflows:
+        skill = assistant_workflow_path(name) / "SKILL.md"
+        if not skill.is_file():
+            continue  # a missing workflow skill is reported by the tree validator
+        declared = list(dict.fromkeys(re.findall(r"QA `([a-z-]+)`", skill_body(skill))))
+        if not declared:
+            errors.append(f"research workflow missing QA mapping line: {name}")
             continue
-        contract = match.group(1)
-        if contract not in contracts:
-            errors.append(
-                f"research plan leaf {leaf.name} names missing QA contract: {contract}"
-            )
-        claimed.add(contract)
+        if len(declared) > 1:
+            errors.append(f"research workflow {name} names more than one QA contract: {', '.join(declared)}")
+        for contract in declared:
+            if contract not in contracts:
+                errors.append(f"research workflow {name} names missing QA contract: {contract}")
+            claimed.add(contract)
+    commissioning = ASSISTANT_SKILLS / ASSISTANT_RESEARCH_COMMISSIONING_DIR / "SKILL.md"
+    if not commissioning.is_file():
+        errors.append(f"research commissioning technic missing: {rel_skills(commissioning)}")
     for name in sorted(contracts - claimed):
-        errors.append(f"research QA contract claimed by no plan leaf: {name}")
+        errors.append(f"research QA contract claimed by no research workflow: {name}")
 
 
 def validate_assistant_dm_topics(config: Path, errors: list[str]) -> None:

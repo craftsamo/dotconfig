@@ -80,13 +80,9 @@ def build_assistant_tree(write, validator):
             name for name, (mode, _) in validator.ASSISTANT_ENTRIES.items() if mode == phase
         )
         for name in names:
-            cap = validator.ASSISTANT_ENTRIES[name][1]
-            routes = []
-            contract_mode, contracts = validator.REQUIRED_QA_CONTRACTS.get(cap, (None, set()))
-            if phase == contract_mode:
-                for filename in contracts:
-                    write(entry_rel(validator, name, f"references/{filename}"), "# Contract\n")
-                routes = [f"references/{filename}" for filename in sorted(contracts)]
-            write(entry_rel(validator, name, "SKILL.md"), entry_text(name, validator, routes))
+            write(entry_rel(validator, name, "SKILL.md"), entry_text(name, validator))
     for name in sorted(validator.ASSISTANT_WORKFLOW_DIRS):
         write(workflow_rel(validator, name, "SKILL.md"), workflow_text(name, validator))
+    for technic, contracts in validator.REQUIRED_QA_CONTRACTS.items():
+        for filename in sorted(contracts):
+            write(f"{technic}/references/acceptance/{filename}", "# Contract\n")

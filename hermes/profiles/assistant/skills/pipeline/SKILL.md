@@ -125,11 +125,12 @@ inspection. Other domains' QA is unchanged.
 the mode. Chat has no entry: <Chat> below is all of it, and nothing more is
 loaded to be in Chat. In every other mode, select the relevant entry from
 the available skills: the domain's `plan-`, `execute-` or `qa-` entry, for
-engineering, creative, research and marketing. Where the index lists
-a workflow for the deliverable (one skill per destination and format, named
-`<destination>-<format>` and listed under its domain and destination, as
-`x-post` under `writing/x`), select that workflow instead, in every mode of
-that job; the domain's entries serve what no workflow covers. Writing has no
+engineering, creative and marketing. Where the index lists
+a workflow for the deliverable (one skill per deliverable, named after its two
+directories below the domain and listed under them, as `x-post` under
+`writing/x` and `verify-claim-check` under `research/verify`), select that
+workflow instead, in every mode of that job; the domain's entries serve what no
+workflow covers. Writing has no
 entries: a writing deliverable no Writer workflow serves is written by you,
 following `writer-commissioning`'s "When no Writer workflow serves the
 deliverable" (`skill_view(name="writer-commissioning")`; if it returns

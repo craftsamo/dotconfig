@@ -66,7 +66,7 @@ missing.
   Writer reads the guide itself, so do not paste or restate its rules.
 - **Length / language.**
 - **Sources** — pasted research conclusions, product facts, links
-  (`../../research/plan/SKILL.md`); the writer never invents facts, so a
+  (`../../technic/research-commissioning/SKILL.md`); the writer never invents facts, so a
   brief expecting claims must carry their sources.
 - **Done criteria** — what acceptance looks like, observable.
 
@@ -109,7 +109,7 @@ technic's acceptance contract does not gate it. A Japanese text follows
 - **Reference examples** — compare style or structure examples only when asked
   or to settle an open direction; skip the search for a settled revision or a
   simple proofread. A substantial collection goes through the research route
-  (`../../research/plan/SKILL.md`). Inspect the example's actual text, not a
+  (`../../technic/research-commissioning/SKILL.md`). Inspect the example's actual text, not a
   snippet, and carry where it is, what was observed, what to borrow or avoid
   and what could not be read: an unread example is marked uninspected. An
   example lends style or structure, never its wording or claims, and one

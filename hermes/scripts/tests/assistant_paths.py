@@ -20,6 +20,11 @@ SKILLS: Path = VALIDATOR.ASSISTANT_SKILLS
 KERNEL: Path = VALIDATOR.assistant_kernel()
 ENTRY_NAMES: tuple[str, ...] = tuple(sorted(VALIDATOR.ASSISTANT_ENTRIES))
 WORKFLOW_NAMES: tuple[str, ...] = tuple(sorted(VALIDATOR.ASSISTANT_WORKFLOW_DIRS))
+# The workflows under research/, and the technic that holds what they share.
+RESEARCH_WORKFLOW_NAMES: tuple[str, ...] = tuple(
+    name for name in WORKFLOW_NAMES if VALIDATOR.assistant_workflow_rel(name).parts[0] == "research"
+)
+RESEARCH_COMMISSIONING: Path = SKILLS / VALIDATOR.ASSISTANT_RESEARCH_COMMISSIONING_DIR
 
 
 def entry(name: str) -> Path:

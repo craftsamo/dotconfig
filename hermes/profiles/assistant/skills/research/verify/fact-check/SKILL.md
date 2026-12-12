@@ -1,4 +1,44 @@
-# Fact-check — decision surface
+---
+name: verify-fact-check
+description: "Verify fact-check: verdicts on exact claims with sources, counterevidence and the durable claim ledger, commissioned from Researcher and accepted against the fact-check contract. Not an artifact-quality review."
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: pipeline
+    tags: ["verify", "fact-check", "research"]
+---
+
+<ReadBeforeWork>
+
+Re-evaluate the workflow when the request, mode or deliverable changes, including within a turn.
+Reuse full-body instructions only while present in the current context, not a past load or summary.
+When the kernel body is missing, load:
+
+```text
+skill_view(name="assistant-pipeline")
+```
+
+These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../../pipeline/SKILL.md`.
+Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise.
+Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
+If the required instructions remain missing, stop the affected action and report it, never infer a pass.
+
+</ReadBeforeWork>
+
+# Verify: fact check
+
+Verdicts on exact claims with the durable claim ledger. Researcher serves it
+through its `verify-fact-check` workflow, which the brief names when the
+purpose fixes it: Researcher unit `fact-check` · QA `fact-check`. Every fact
+check job also requires the `research-commissioning` technic: load
+`skill_view(name="research-commissioning")` unless its full body is in the
+current context (its file is
+`${HERMES_SKILL_DIR}/../../../technic/research-commissioning/SKILL.md`). It
+holds what every research job shares; this workflow holds what a fact check
+adds, in Plan and in Execute.
 
 Verification: a fixed list of external claims, cited sources, or
 current specifications, each returned with a verdict (supported /
@@ -10,14 +50,16 @@ agreement against your purpose and supplied material.
 Researcher unit `fact-check` · QA `fact-check` · units: one fixed
 claims list per unit, released directly or inside the consuming primary's brief
 once every decision below is agreed for Build
-(`../../execute/SKILL.md`).
+(`../../../technic/research-commissioning/SKILL.md` "Routing: direct or through peers").
 
 ## Agree before Build
 
 These are proposal choices, not required inputs for a purpose-first Plan.
 The caller may author them fully; otherwise Researcher proposes them directly or through
-the consuming primary. Follow the parent entry's agreement and preliminary
-Build gates; retain same-role unit boundaries.
+the consuming primary. Follow the technic's agreement and preliminary Build
+gates (`../../../technic/research-commissioning/SKILL.md` "Proposal and
+agreement core" and "Grounding — the specialist informs, you decide"); retain
+same-role unit boundaries.
 
 - **The claims list** — fixed and itemized. Each claim verbatim
   when it comes from a text or artifact; "check this article" is

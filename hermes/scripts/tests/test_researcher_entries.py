@@ -1323,25 +1323,39 @@ def test_claim_check_separates_framing_from_fact_and_bounds_wording():
 # ── Cross-file routing ─────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize(("caller", "marker"), (
-    ("plan-research", "**Researcher workflows**"),
-    ("marketer", None),
-))
-def test_callers_name_every_extended_workflow_with_its_unit(caller, marker):
-    from .assistant_paths import entry  # the module also runs as a script child, where a relative import fails
-    from .technic_tables import technic_rows
+VARIANT_SECTION = "## Add to the unit's core"
 
-    caller_dir = HERMES / "profiles/marketer/skills/pipeline" if caller == "marketer" else entry(caller)
-    text = (caller_dir / "SKILL.md").read_text()
-    rows = technic_rows(text, marker)
+
+def test_the_marketer_names_every_extended_workflow_with_its_unit():
+    from .technic_tables import technic_rows  # the module also runs as a script child, where a relative import fails
+
+    text = (HERMES / "profiles/marketer/skills/pipeline/SKILL.md").read_text()
+    rows = technic_rows(text)
     assert set(rows) == set(EXTENDED)
     for name in EXTENDED:
-        assert rows[name].startswith("fact-check"), (caller, name)
-    flat_text = " ".join(text.split())
+        assert rows[name].startswith("fact-check"), name
+    assert not re.search(TECHNIC_BRIEF, " ".join(text.split()))
+
+
+def test_the_commissioning_technic_names_every_researcher_workflow():
+    from .assistant_paths import RESEARCH_COMMISSIONING
+
+    flat_text = flat(RESEARCH_COMMISSIONING / "SKILL.md")
     assert not re.search(TECHNIC_BRIEF, flat_text)
-    if caller == "plan-research":
-        for name in WORKFLOWS:
-            assert f"`{name}`" in flat_text, name
+    for name in WORKFLOWS:
+        assert f"`{name}`" in flat_text, name
+
+
+@pytest.mark.parametrize("name", EXTENDED)
+def test_each_assistant_verify_variant_carries_its_own_row_with_its_unit(name):
+    from .assistant_paths import workflow
+    from .technic_tables import technic_rows
+
+    text = (workflow(name) / "SKILL.md").read_text()
+    rows = technic_rows(text, VARIANT_SECTION)
+    assert set(rows) == {name}
+    assert rows[name].startswith("fact-check"), name
+    assert not re.search(TECHNIC_BRIEF, " ".join(text.split()))
 
 
 def test_creator_names_both_extended_workflows_and_one_work_conversation():

@@ -9,7 +9,7 @@ from unittest.mock import Mock
 import pytest
 import hermes_yaml as yaml
 
-from .assistant_paths import entry
+from .assistant_paths import RESEARCH_COMMISSIONING, RESEARCH_WORKFLOW_NAMES, workflow
 from .technic_tables import table_after, technic_cells, technic_rows
 
 
@@ -1001,21 +1001,28 @@ def test_kernel_keeps_the_people_floor():
 # ── Cross-file routing ─────────────────────────────────────────────────
 
 
-def test_the_assistant_names_every_workflow_and_briefs_the_fact_pack():
-    caller = (entry("plan-research") / "SKILL.md").read_text()
-    rows = technic_rows(caller, "**Searcher workflows**")
-    assert set(rows) == {"lookup-fact-pack"}
-    assert rows["lookup-fact-pack"].startswith("lookup")
-    text = " ".join(caller.split())
+VARIANT_SECTION = "## Add to the unit's core"
+# The variant workflows of the Assistant's research tree: each carries its own one-row table.
+VARIANTS = ("verify-evidence-screen", "verify-claim-check", "lookup-fact-pack")
+
+
+def test_the_commissioning_technic_names_every_workflow_and_the_fact_pack_carries_its_row():
+    text = flat(RESEARCH_COMMISSIONING / "SKILL.md")
     for name in WORKFLOWS:
         assert f"`{name}`" in text, name
+    rows = technic_rows((workflow("lookup-fact-pack") / "SKILL.md").read_text(), VARIANT_SECTION)
+    assert set(rows) == {"lookup-fact-pack"}
+    assert rows["lookup-fact-pack"].startswith("lookup")
 
 
-def test_the_assistant_lists_workflows_and_technics_only_in_its_two_tables():
-    caller = (entry("plan-research") / "SKILL.md").read_text()
-    marked = [name
-              for marker in ("**Researcher workflows**", "**Searcher workflows**")
-              for name, _ in technic_cells(table_after(caller, marker))]
-    assert len(marked) == len(set(marked)), marked
-    assert {"verify-evidence-screen", "verify-claim-check", "lookup-fact-pack"} == set(marked)
-    assert sorted(name for name, _ in technic_cells(caller)) == sorted(marked)
+def test_the_assistant_lists_each_variant_once_in_its_own_workflow_and_no_other_technic_row():
+    paths = {"technic": RESEARCH_COMMISSIONING / "SKILL.md",
+             **{name: workflow(name) / "SKILL.md" for name in RESEARCH_WORKFLOW_NAMES}}
+    texts = {name: path.read_text() for name, path in paths.items()}
+    marked = {name: [row for row, _ in technic_cells(table_after(text, VARIANT_SECTION))]
+              if VARIANT_SECTION in text else []
+              for name, text in texts.items()}
+    assert {name: rows for name, rows in marked.items() if rows} == {name: [name] for name in VARIANTS}
+    # Nothing else in the technic or the workflows is a technic row: a variant's table is the only one.
+    for name, text in texts.items():
+        assert sorted(row for row, _ in technic_cells(text)) == sorted(marked[name]), name
