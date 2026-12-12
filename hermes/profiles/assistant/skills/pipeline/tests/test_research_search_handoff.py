@@ -23,6 +23,13 @@ MODES = {
 }
 STAGES = ("plan", "build")
 RETIRED_SEARCH_CARDS = ("survey-enumeration", "exhaustive-hunt")
+# Searcher serves each unit through workflows at <method>/<deliverable> beside its pipeline/
+# (the kernel), named <method>-<deliverable>; Researcher through a Plan and a Build entry per mode.
+SEARCHER_WORKFLOWS = {
+    "lookup": ("lookup/answer", "lookup/fact-pack"),
+    "sweep": ("sweep/list",),
+    "hunt": ("hunt/source-map",),
+}
 
 
 def public_pipeline(role):
@@ -30,6 +37,23 @@ def public_pipeline(role):
     if not (path / "SKILL.md").is_file():
         raise FileNotFoundError(path)
     return path
+
+
+def serving_skills(role, unit):
+    """``(name, SKILL.md)`` of each skill of the specialist that serves ``unit``."""
+    public = public_pipeline(role)
+    mode = MODES[role][unit]
+    if role == "searcher":
+        return [(directory.replace("/", "-", 1), public.parent / directory / "SKILL.md")
+                for directory in SEARCHER_WORKFLOWS[unit]]
+    return [(f"{stage}-{mode}", public / mode / stage / "SKILL.md") for stage in STAGES]
+
+
+def verification_blocks(role, unit):
+    """Each serving skill's own Verification section, up to its Handoff."""
+    heading, end = ("\n### Verification", "\n### Handoff") if role == "searcher" else ("\n## Verification", "\n## Handoff")
+    return [path.read_text(encoding="utf-8").split(heading, 1)[1].split(end, 1)[0]
+            for name, path in serving_skills(role, unit) if name.startswith("build-") or role == "searcher"]
 
 
 def text(path):
@@ -75,6 +99,17 @@ class ResearchSearchHandoffTest(unittest.TestCase):
                 mode = MODES[role][unit]
                 self.assertFalse((public / f"{mode}-{role}").exists())
                 self.assertFalse((public / mode / "SKILL.md").exists())
+                if role == "searcher":
+                    self.assertFalse((public / mode).exists())
+                    for name, path in serving_skills(role, unit):
+                        raw = path.read_text(encoding="utf-8")
+                        self.assertEqual(yaml.safe_load(raw.split("---\n", 2)[1])["name"], name)
+                        self.assertFalse((path.parent / "references").exists())
+                        self.assertIn(f"(../{path.parent.parent.name}/{path.parent.name}/SKILL.md)",
+                                      text(public / "SKILL.md"))
+                        for heading in ("## Inputs", "## Plan", "## Build"):
+                            self.assertIn(f"\n{heading}\n", raw)
+                    continue
                 for stage, other in (("plan", "build"), ("build", "plan")):
                     name = f"{stage}-{mode}"
                     raw = (public / mode / stage / "SKILL.md").read_text(encoding="utf-8")
@@ -194,10 +229,8 @@ class ResearchSearchHandoffTest(unittest.TestCase):
             self.assertNotIn(public, caller)
             for unit in units:
                 path = CALLER["execute"] / "references" / f"{unit}.md"
-                build_entry = public_pipeline(role) / MODES[role][unit] / "build/SKILL.md"
-                verification = build_entry.read_text(encoding="utf-8")
-                verification = verification.split("\n## Verification", 1)[1].split("\n## Handoff", 1)[0]
-                self.assertNotIn(" ".join(verification.split()), text(path))
+                for verification in verification_blocks(role, unit):
+                    self.assertNotIn(" ".join(verification.split()), text(path))
         research = text(CALLER["execute"] / "SKILL.md")
         self.assertIn("the baseline is the agreed research proposal/scope the primary relayed", research)
         self.assertIn("questions, done criteria, source policy, budget and approved changes", research)
@@ -222,8 +255,8 @@ class ResearchSearchHandoffTest(unittest.TestCase):
 
     def test_assistant_menu_does_not_import_specialist_mode_entries(self):
         phases = {f"{mode}-{role}" for role in UNITS for mode in MODES[role].values()}
-        phases |= {f"{stage}-{mode}" for role in UNITS for mode in MODES[role].values()
-                   for stage in STAGES}
+        phases |= {name for role, units in UNITS.items() for unit in units
+                   for name, _ in serving_skills(role, unit)}
         phases |= {f"{phase}-{role}" for role in UNITS for phase in STAGES}
         entries = [path for path in entry_docs() if path.name == "SKILL.md"]
         self.assertEqual(len(entries), len(ENTRIES))

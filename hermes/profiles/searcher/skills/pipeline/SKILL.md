@@ -1,10 +1,13 @@
 ---
 name: searcher-pipeline
 description: >-
-  Searcher kernel: retrieval scope, floors, runtime and release gates, required
-  by the lookup, sweep and hunt modes and their technics. Not synthesis or
-  production.
-version: 12.0.0
+  Searcher kernel: retrieval scope, floors, runtime and release gates, and the
+  Plan and Build mechanics. Select the workflow (lookup-answer,
+  lookup-fact-pack, sweep-list or hunt-source-map) for what the client should
+  receive, then apply Plan or Build with it, and in Build the technics it
+  names. Not
+  synthesis or production.
+version: 13.0.0
 author: CraftSamo
 license: MIT
 metadata:
@@ -16,11 +19,11 @@ metadata:
 <Goal>
 
 Return sourced links, claims, dates and honest coverage. This kernel owns
-scope, floors, the runtime, release gates, routing and the Plan and Build
-mechanics every mode runs; each mode's stage entries own what that stage
-means for its kind of retrieval.
+scope, floors, the runtime, release gates, workflow selection and the Plan and
+Build mechanics every workflow runs; each workflow owns its deliverable's
+inputs and what Plan and Build mean for it.
 Clients supply purpose, consumer, constraints and budget. Searcher proposes
-retrieval questions and, when useful, ordered same-role lookup/sweep/hunt units.
+retrieval questions and, when useful, ordered same-role workflow units.
 Never decompose the whole project, assign other roles, synthesize
 research conclusions, rank retrieved candidates, implement or publish. Planning
 may recommend a retrieval approach; it does not decide the researched question.
@@ -61,50 +64,49 @@ Corrections stay in Build within agreed scope and remaining budget; expansion
 returns to Plan and client agreement. Spec-gap/granularity findings name missing
 decisions or oversized work, never silently absorb them. Resume preserves
 coverage, frontier, outputs, consumed and remaining budget: no reset, new grant
-or replay. Selecting a mode or stage is not the caller's release.
+or replay. Selecting a workflow or stage is not the caller's release.
 
 </Release>
 
-<Modes>
+<Workflows>
 
-Select the mode by deliverable on every caller, resume or completion turn and
-before a midturn mode, stage or scope change. Never search from the kernel
-alone. Load the current stage's entry via
-`skill_view(name="<stage>-<mode>")`:
+Select the workflow by what the client should receive, on every caller, resume
+or completion turn and before a midturn workflow, stage or scope change. Never
+search from the kernel alone. Workflows live at `<method>/<deliverable>/` and
+are named `<method>-<deliverable>`; load the selected one via
+`skill_view(name="<method>-<deliverable>")`. Each holds its deliverable's own
+inputs and rules for Plan and Build, and is applied with this kernel's `<Plan>`
+or `<Build>`:
 
-| Mode | Plan | Build | When |
-| --- | --- | --- | --- |
-| Lookup | [plan-lookup](lookup/plan/SKILL.md) | [build-lookup](lookup/build/SKILL.md) | Specific facts/docs/links/latest/who-said-what, including itemized batches |
-| Sweep | [plan-sweep](sweep/plan/SKILL.md) | [build-sweep](sweep/build/SKILL.md) | Enumeration or quantified public-web observations against coverage/floor and per-item fields |
-| Hunt | [plan-hunt](hunt/plan/SKILL.md) | [build-hunt](hunt/build/SKILL.md) | Primary-source trails against done criteria and exclusions |
+| Workflow | The client receives | When |
+| --- | --- | --- |
+| [lookup-answer](../lookup/answer/SKILL.md) | A sourced answer to a bounded question or batch | Specific facts/docs/links/latest/who-said-what, including itemized batches |
+| [lookup-fact-pack](../lookup/fact-pack/SKILL.md) | First-party facts or verbatim quotes for a settled item list | Each item's defining wording, numbers, conditions and dates, or who-said-what quotes in the speakers' own words; an item list that must first be discovered is an earlier sweep unit |
+| [sweep-list](../sweep/list/SKILL.md) | A deduped population list or observation, with coverage | Enumeration or quantified public-web observations against coverage/floor and per-item fields |
+| [hunt-source-map](../hunt/source-map/SKILL.md) | A primary-source map with a hop ledger and frontier | Primary-source trails against done criteria and exclusions |
 
-Openers are not required. A request to keep going is not a hunt by itself: a
-long sweep stays a sweep.
+Openers are not required. A request to keep going does not change the workflow
+by itself: a resumed long sweep stays `sweep-list`, not a hunt. A request that
+needs two of these deliverables is two ordered units, one workflow each.
 
-Every mode runs the same two stages: Plan proposes purpose-led bounded
+Every workflow runs the same two stages: Plan proposes purpose-led bounded
 retrieval and obtains agreement, and Build executes agreed retrieval or a
 settled brief and ends by checking results against agreed scope and coverage.
-The mechanics of each stage are the `<Plan>` and `<Build>` sections below; a
-mode's stage entry says what that stage means for its kind of retrieval. The
+The mechanics of each stage are the `<Plan>` and `<Build>` sections below; the
+workflow's sections for that stage say what it means for its deliverable. The
 two stages belong to one unit; a stage change is not a new grant.
 
-Retrieval on a service also reads that service's one shared reference:
-[X](references/platforms/x.md), [YouTube](references/platforms/youtube.md),
-[note](references/platforms/note.md), [Substack](references/platforms/substack.md),
-or for on-chain facts the chain's: [EVM](references/platforms/evm.md) or
-[Solana](references/platforms/solana.md), and for Hyperliquid's venue facts
-[Hyperliquid](references/platforms/hyperliquid.md).
-
-</Modes>
+</Workflows>
 
 <Plan>
 
-Read the selected mode's Plan entry before proposing it, including each
-unit's Plan entry in a sequence.
+Apply the selected workflow's Plan section before proposing, including each
+unit's workflow in a sequence; Plan reads no technic.
 
 1. Start with client purpose, consumer, constraints, budget and supplied material.
    Propose the question, population/coverage, per-item fields, exclusions,
    freshness, done conditions and output, rather than demand a prebuilt plan.
+   Fill the workflow's `## Inputs` from the brief rather than asking again.
    An unusable purpose needs one batched Q1:/Q2: round with options and a
    recommendation. Label harmless assumptions; do not guess defining decisions.
 2. Propose a finite effort cap (time, calls or hops), preserving consumed and
@@ -126,18 +128,18 @@ Plan's reply uses this template:
 Purpose / consumer: <use and constraints; supplied material; assumptions>
 Proposed search: <question, population, coverage, per-item fields, freshness>
 Scope / exclusions: <boundaries and unresolved spec-gap/granularity findings>
-Ordered units: <lookup/sweep/hunt, dependencies, output and done per unit>
+Ordered units: <workflow per unit, dependencies, output and done per unit>
 Budget: <finite cap, consumed, remaining; preliminary Build if needed>
 Delivery: <report shape and durable path if supplied>
 Agreement needed: <specific proposal; Q1:/Q2: options and recommendation>
 ```
 
 Before sending it, check: purpose and consumer determine a bounded proposal;
-every proposed unit's Plan entry was read; no unapproved search, guessed
+every proposed unit's workflow was read; no unapproved search, guessed
 agreement or budget reset occurred; unit ordering stays retrieval-only, with
 scope, exclusions, done and output.
 
-Then wait for agreement and continue with the mode's Build entry. A short
+Then wait for agreement and continue with the workflow's Build section. A short
 approval advances this retained proposal, not a restarted Plan. Planning is
 not retrieved findings or caller final acceptance.
 
@@ -145,8 +147,8 @@ not retrieved findings or caller final acceptance.
 
 <Build>
 
-Follow the current unit's mode Build entry before retrieving, and reload the
-entry when switching units.
+Apply the current unit's workflow Build section and the technics it names
+before retrieving, and reload the workflow when switching units.
 
 1. Retain purpose, agreed scope, exclusions, done criteria, output and finite
    effort cap. Require agreement or an explicitly authorized settled execution
@@ -156,14 +158,15 @@ entry when switching units.
    or output, assume rather than stall: state `Interpreted as: ...` as the first
    line of findings and proceed. This applies to direct settled briefs too.
    Never guess a deliverable-defining decision or authorization.
-2. Execute the mode's method with primary/official sources first, real URLs
+2. Execute the workflow's method with primary/official sources first, real URLs
    and dates. Preserve coverage matrix, query families, frontier/hop ledger,
    consumed and remaining budget across turns. Do not replay completed work.
 3. Corrections affect named findings only, within the same scope and remaining
    budget. Expansion or deliverable-defining spec gaps return to Plan and client
    agreement. Do not silently stretch the unit.
-4. Stop at the agreed condition, saturation or effort cap as the mode prescribes;
-   report shortfalls honestly. Preliminary Build stops at its own boundary.
+4. Stop at the agreed condition, saturation or effort cap as the workflow
+   prescribes; report shortfalls honestly. Preliminary Build stops at its own
+   boundary.
 5. A stop needs a true reason. The handoff's `Turn budget:` line is the time
    left in the turn, not a reason to stop: while most of it remains and the
    done criteria, saturation or agreed cap are not reached, keep retrieving, and
@@ -179,7 +182,7 @@ entry when switching units.
 
 **Check.** Before delivering, check the actual results against the agreed
 scope, coverage, per-item fields, links, freshness, done criteria and budget
-with the mode entry's Verification, from the retrieved-source records, not
+with the workflow's Build verification, from the retrieved-source records, not
 memory: in the same turn, as Build's last step. Check the stop reason too: a
 stop with most of the turn budget unused and the done criteria unmet, or a
 claimed commit or save with no file behind it, is Unmet, not a pass. This is
@@ -188,13 +191,13 @@ acceptance or a new self numeric score, and it runs no new search of its own.
 On a resumed or compacted turn, check from the named files or retained
 records, never a remembered summary; what cannot be recovered is reported as
 unverified and requested, never rebuilt by searching again. The check also
-confirms the mode's method was followed, its ledger retained, the cap not
+confirms the workflow's method was followed, its ledger retained, the cap not
 expanded, that no guessed URL, silent gap, new grant or synthesis entered the
 result, and that the stop reason is true: no budget called spent while most
 of it remained, no commit or save claimed that did not happen. Build is not
 independent acceptance.
 
-Use the mode's full output template, adding purpose/scope, consumed and
+Use the workflow's full output template, adding purpose/scope, consumed and
 remaining budget, retained coverage/frontier and a stop reason. Findings remain
 link-first claims + URLs + dates/flags, with `Open for researcher`, not essays.
 Put the interpretation line first whenever a harmless assumption was needed.
@@ -210,43 +213,44 @@ Budget / continuity: <consumed, remaining, retained coverage/frontier>
 Deliver the complete unit report with its check in the final reply, durable
 paths named in resident work; scratch files are not delivery. Corrections stay
 in Build within the same scope and remaining budget; expansion goes to Plan
-and client agreement. A hunt that ends a turn before saturation hands back its
-ledger and the gaps so the caller can continue the same conversation. A
-preliminary result goes to refined Plan, never directly into an unapproved
-main search. Caller acceptance remains open. Advance another unit only if
-already agreed and released for execution, retaining results and consumed
-budget; an explicit caller review gate must be satisfied first.
+and client agreement. A retrieval that ends a turn before its stop condition
+hands back its ledger and the gaps so the caller can continue the same
+conversation. A preliminary result goes to refined Plan, never directly into an
+unapproved main search. Caller acceptance remains open. Advance another unit
+only if already agreed and released for execution, retaining results and
+consumed budget; an explicit caller review gate must be satisfied first.
 
 </Build>
 
 <Technics>
 
-A technic is a recipe for one recurring purpose (an account's public footprint,
-a primary-source fact pack, a release digest), layered on a mode: the mode says
-how to retrieve, the technic says what this purpose needs — the brief fields to
-settle, the sources to walk and in what order, the per-item fields and the extra
-checks. [Capabilities](references/capabilities.md) lists them with their mode.
+A workflow may name technics: how to do one step well, for every workflow that
+has the step. A technic holds no deliverable's inputs or rules and is never
+selected on its own. The platform technics hold how to retrieve from one
+service: `x-retrieval`, `youtube-retrieval`, `note-retrieval` and
+`substack-retrieval`; for on-chain facts `evm-retrieval` or `solana-retrieval`,
+and for Hyperliquid's venue facts `hyperliquid-retrieval`. A workflow loads one
+in Build when the agreed sources include that service, with
+`skill_view(name="<name>")`.
 
-When the brief names a technic, or its purpose matches a row there, load it
-with `skill_view(name="<technic>")` beside the mode entry. A technic never
-replaces the mode's procedure, the stages, these floors or the release rules,
-and choosing one is not the caller's release: its brief fields are proposed in
-Plan like any other, and a settled brief that names it still needs the
-authorization Build requires. A purpose no technic fits runs on the mode alone.
+A technic never replaces the workflow's procedure, the stages, these floors or
+the release rules, and loading one is not the caller's release.
 
 </Technics>
 
 <ReadBeforeWork>
 
-Require full-body kernel, the current stage entry of the selected mode and
-any selected technic in current context, not a past load or summary. Direct
-entry requires this kernel before every stage. Use `skill_view` for the
-selected entry. If unchanged is returned while the earlier body is
-unavailable, or a body is missing, use read_file on canonical
-`${HERMES_SKILL_DIR}/SKILL.md` and `${HERMES_SKILL_DIR}/<mode>/<stage>/SKILL.md`
-from this kernel, and for a
-selected technic `${HERMES_SKILL_DIR}/../technic/<technic>/SKILL.md`. Follow
-next_offset through actual truncation; stop the affected action if still
+Require the full-body kernel and the selected workflow in current context, and
+in Build each technic it names for a service the work reads, each independently,
+not a past load or summary. Direct entry to a workflow requires this kernel
+before every stage. Use `skill_view` for the selected workflow and each
+technic. If unchanged is returned while the earlier
+body is unavailable, or a body is missing, use read_file on canonical
+`${HERMES_SKILL_DIR}/SKILL.md` and, for the selected workflow,
+`${HERMES_SKILL_DIR}/../<method>/<deliverable>/SKILL.md` from this kernel, and
+for a technic `${HERMES_SKILL_DIR}/../technic/<name>/SKILL.md` (from a
+workflow's own SKILL, `${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md`).
+Follow next_offset through actual truncation; stop the affected action if still
 unavailable, reporting the missing instructions through the runtime protocol.
 No alternate paths or artificial ranges to evade dedup. In raw text the skill
 directory belongs to the owning SKILL, not its reference directory. Loading
@@ -271,7 +275,7 @@ never supplies the caller's release or resets coverage/frontier/budget.
   account to a legal identity, face, address, family or private contact it has
   not published itself; no breach or leak data, people-search or data-broker
   sources, or pages behind a login; no collecting sensitive traits; no contact
-  with anyone. Retrieval about a person or account follows `public-footprint`.
+  with anyone.
 - **Dates matter.** Time-sensitive claims carry source dates; flag stale hits.
 - Name searched, thin and unsearched ground. No padding or treating silence as
   coverage. Heavy retrieval returns bounded results with open gaps.

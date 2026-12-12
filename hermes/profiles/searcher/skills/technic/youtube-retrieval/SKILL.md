@@ -1,3 +1,19 @@
+---
+name: youtube-retrieval
+description: >-
+  How to retrieve from YouTube: its read methods, transcripts and fallbacks,
+  the fields to record per video or channel, and the coverage limits. A
+  Searcher workflow loads it in Build when the agreed sources include YouTube;
+  never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [search, retrieval, youtube, transcripts]
+---
+
 # YouTube
 
 Public videos, channels, playlists and comments are read through

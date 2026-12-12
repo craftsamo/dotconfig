@@ -68,7 +68,7 @@ reference exists and which items you therefore could not name.
 | The picture: on-screen text, caption-versus-picture, overlaps, phone-size text, drawing defects, the claim list | the genre reference's video-creator analyze leaf | one `kind="work"` conversation per video |
 | Speech: un-captioned speech, misread names, numbers and foreign-language terms, prosody jumps (candidates only) | audio-creator `analyze-speech` | `kind="work"`, at most five videos per conversation |
 | Thumbnail legibility at use size | image-creator `analyze-card` | one thumbnail per `kind="inquiry"`, a fresh work directory each |
-| Factual claims, tier A | Searcher `lookup` with `technic: primary-fact-pack` | you judge each claim against the returned first-party facts |
+| Factual claims, tier A | Searcher `lookup`, its `lookup-fact-pack` workflow | you judge each claim against the returned first-party facts |
 | Factual claims, tier B | Researcher `fact-check` with `technic: claim-check`, through Creator | verdicts and safe wording come back from Researcher |
 | Written report for the requester | you | written in your own turn from the ledger, checked with `inspection.py check`; no Writer workflow serves it |
 | Answers (seen, heard, checked), likeness, the final send | the user | the spreadsheet asks a claim per finding; a finding they cannot answer comes back to you |
@@ -205,7 +205,7 @@ conversation (`plan-research`).
      wrong image), and a note asking whether the thumbnail alone tells which
      topic it is at the reduced size.
 5. **Check the claims.** From each video's `claims.md`, send tier A
-   first: one Searcher lookup per batch, `technic: primary-fact-pack`, the
+   first: one Searcher lookup per batch, its `lookup-fact-pack` workflow, the
    claims with figures, dates and ranks as the item list ([research
    plan](../../research/plan/SKILL.md)). Put in
    the request: open the first-party page directly where its address is
