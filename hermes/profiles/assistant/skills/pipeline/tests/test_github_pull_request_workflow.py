@@ -3,7 +3,7 @@
 import unittest
 
 from _entries import ENTRY_ROOT, KERNEL, entry, technic, workflow
-from _public_writer_acceptance import public_acceptance_dir
+from _writer_acceptance import acceptance_dir
 
 
 def text(path):
@@ -18,10 +18,9 @@ class GithubPullRequestWorkflowTest(unittest.TestCase):
     def test_workflow_declares_its_qa_contract_and_loads_commissioning(self):
         body = pull_request()
         self.assertIn("Writer type `document` (format `pull-request`) · QA `prose`", body)
-        self.assertTrue((public_acceptance_dir() / "prose.md").is_file())
+        self.assertTrue((acceptance_dir() / "prose.md").is_file())
         self.assertEqual(body.count('skill_view(name="writer-commissioning")'), 1)
-        self.assertIn("this workflow is the type leaf for a pull request's text and holds what it adds, in Plan "
-                      "and in Execute.", body)
+        self.assertIn("this workflow holds what a pull request's text adds, in Plan and in Execute.", body)
 
     def test_workflow_covers_a_text_the_user_asks_for_on_a_pushed_branch_or_an_existing_pull_request(self):
         body = pull_request()
@@ -40,10 +39,11 @@ class GithubPullRequestWorkflowTest(unittest.TestCase):
         self.assertIn("`references/merge.md`", body)
         self.assertIn("a review**, which is never written for the user, and comments.", body)
 
-    def test_workflow_names_its_three_leaves_and_their_boundaries(self):
+    def test_workflow_names_its_three_operations_and_their_boundaries(self):
         body = pull_request()
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-document`", body)
+        self.assertIn("Writer's `github-pull-request` workflow, with the operation:", body)
+        for operation in ("- Write:", "- Edit:", "- Analyze:"):
+            self.assertIn(operation, body)
         self.assertIn("That draft is the one pass; it is not proofread again.", body)
         self.assertIn("The original stays in the job directory and is never overwritten.", body)
         self.assertIn("Wording is the default; structure changes or a new purpose need explicit release.", body)
@@ -97,7 +97,9 @@ class GithubPullRequestWorkflowTest(unittest.TestCase):
         body = pull_request()
         self.assertIn("This workflow covers a pull request's title and body only.", body)
         self.assertIn("An issue body is the `github-issue` workflow's", body)
-        self.assertIn("\"When no workflow covers the deliverable\" of `writer-commissioning`", body)
+        self.assertIn("other documents have no Writer workflow, so the Assistant writes them itself, following "
+                      "the section \"When no Writer workflow serves the deliverable\" of `writer-commissioning`",
+                      body)
 
     def test_the_github_technic_sends_a_text_to_write_or_rework_to_the_workflow(self):
         technic_text = text(technic("github") / "references/pull-requests.md")

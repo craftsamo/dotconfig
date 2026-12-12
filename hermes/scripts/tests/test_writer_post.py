@@ -1,4 +1,4 @@
-"""Structural safeguards for the post family; behavioral trials remain separate."""
+"""Structural safeguards for the X post workflow; behavioral trials remain separate."""
 
 import importlib.util
 from pathlib import Path
@@ -12,11 +12,12 @@ HERMES = Path(__file__).resolve().parents[2]
 WRITER_SKILLS = HERMES / "profiles/writer/skills"
 PIPELINE = WRITER_SKILLS / "pipeline"
 X_POST = WRITER_SKILLS / "x/post/SKILL.md"
+INPUTS_HEADING = "## Inputs"
 SHARED_HEADING = "## X posts and threads"
 OPERATION_HEADINGS = {
-    "write": "## Write (`write-post`)",
-    "edit": "## Edit (`edit-post`)",
-    "analyze": "## Analyze (`analyze-post`)",
+    "write": "## Write",
+    "edit": "## Edit",
+    "analyze": "## Analyze",
 }
 NATURAL_JAPANESE = "https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/"
 ONS = "https://service-manual.ons.gov.uk/content/content-types/social-media"
@@ -30,67 +31,56 @@ OPERATION_ONLY = (
 )
 
 
-@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-def test_post_form_survives_discovery_window(verb):
-    path = PIPELINE / "post" / verb / "SKILL.md"
-    text = path.read_text()
-    header = text.split("---", 2)[1]
-    assert text.index("---", 3) + 3 < 4000
-    data = yaml.safe_load(header)
-    assert data["name"] == f"{verb}-post"
-    meta = data["metadata"]["hermes"]
-    assert meta["category"] == "writing"
-    assert meta["output"]
-    assert meta["form"]["platform"]["options"] == ["x", "instagram"]
-    assert meta["form"]["humanizer"]["options"] == ["yes", "no"]
-    assert meta["form"]["platform"]["workflows"] == {"x": "x-post"}
-    assert (path.parent / "references/instagram.md").is_file()
-    assert not (path.parent / "references/x.md").exists()
-    assert not re.search(r"\buv run\b|scripts/lint\.py|scripts/outline\.py", text)
-    for section in ("Procedure", "QA", "Report"):
-        assert f"<{section}>" in text and f"</{section}>" in text
+def x_sections():
+    """The workflow text, its inputs, its shared section and one section per operation, split at the `## ` headings."""
+    text = X_POST.read_text()
+    headings = [INPUTS_HEADING, SHARED_HEADING, *OPERATION_HEADINGS.values()]
+    starts = [text.index(f"\n{heading}\n") + 1 for heading in headings]
+    assert starts == sorted(starts)
+    ends = [*starts[1:], len(text)]
+    parts = {heading: text[start:end] for heading, start, end in zip(headings, starts, ends)}
+    assert [line for line in text.splitlines() if line.startswith("## ")] == headings
+    return (
+        text,
+        parts[INPUTS_HEADING],
+        parts[SHARED_HEADING],
+        {verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()},
+    )
 
 
-def leaf_dir(verb):
-    return PIPELINE / "post" / verb
+def split_rules(verb, section):
+    """An operation's craft text and its trailing `Post <verb> rules:` block."""
+    marker = f"\nPost {verb} rules:\n"
+    assert section.count(marker) == 1, verb
+    craft, rules = section.split(marker)
+    return craft, rules
 
 
-@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-def test_post_leaf_loads_x_through_the_workflow_and_keeps_instagram_local(verb):
-    text = (leaf_dir(verb) / "SKILL.md").read_text()
-    flat = flat_text(text)
-    assert "](references/x.md)" not in text
-    recovery = "${HERMES_SKILL_DIR}/../../../x/post/SKILL.md"
-    assert (
-        "For `platform: x`, load the `x-post` workflow with `skill_view(name=\"x-post\")` "
-        "and apply its shared section and this operation's section only. "
-        "If `skill_view` returns unchanged without the earlier body, recover it with "
-        f"`read_file` on `{recovery}`, following `next_offset`. "
-        "For `platform: instagram`, read only [Instagram](references/instagram.md)."
-    ) in flat
-    assert text.count(recovery) == 1
-    assert (leaf_dir(verb) / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == X_POST.resolve()
-    block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
-    assert "A Client reading a form, reference or workflow for briefing" in block
-    assert "Read only the detail references or workflow selected below." in block
+def x_craft():
+    """The operation sections without their rules block: what the former X references held."""
+    return {verb: split_rules(verb, section)[0] for verb, section in x_sections()[3].items()}
 
 
-def test_post_family_is_routed_without_generic_fallback():
-    kernel = (PIPELINE / "SKILL.md").read_text()
-    for verb in ("write", "edit", "analyze"):
-        assert f"](post/{verb}/SKILL.md)" in kernel
-    assert (PIPELINE / "consult-writer/SKILL.md").is_file()
-    assert "If no installed leaf fits, return the unsupported scope" in kernel
+def x_rules():
+    return {verb: split_rules(verb, section)[1] for verb, section in x_sections()[3].items()}
+
+
+def flat_text(text):
+    return " ".join(text.split())
 
 
 def test_post_policy_does_not_expand_tools_or_publish():
     config = yaml.safe_load((HERMES / "profiles/writer/config.example.yaml").read_text())
     assert "terminal" not in config["toolsets"]
     assert "a2a" not in config["toolsets"]
-    source = (PIPELINE / "post/analyze/SKILL.md").read_text()
-    assert "not revised post" in source
-    assert "not as a" in source and "new post" in source
-    assert "Never change the" in source and "source" in source
+    analyze = flat_text(x_sections()[3]["analyze"])
+    assert "Return the analysis, not revised post bodies." in analyze
+    assert "a corrected draft requires a separately requested edit" in analyze
+    assert "Never collect live metrics, run a test post or publish anything." in analyze
+    kernel = flat_text((PIPELINE / "SKILL.md").read_text())
+    assert "The analysis is a report, not a new text" in kernel
+    assert "The source and its companion files stay unchanged." in kernel
+    assert "Never collect live metrics, run tests or publish anything." in kernel
 
 
 def test_marketer_review_never_stands_in_for_writer_acceptance():
@@ -103,92 +93,64 @@ def test_marketer_review_never_stands_in_for_writer_acceptance():
     assert "Do not score prose craft, shorten, strengthen, add urgency or run a humanizer" in content
 
 
-@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-def test_instagram_reference_craft_coverage(verb):
-    path = PIPELINE / "post" / verb / "references/instagram.md"
-    text = path.read_text()
-    flat = " ".join(text.split())
-    assert len(text.splitlines()) <= 90
-    for marker in ("## Craft Decisions", "MATERIAL-COMPLETE", "Rationale:",
-                   "Retain:", "Counterexample:", "QA:", "LOCAL adaptation"):
-        assert marker in text, (path, marker)
-    example = text.split("## Worked Example", 1)[1].split("LOCAL adaptation", 1)[0]
-    assert example.index("Supplied material:") < example.index("Creative-fiction allowance:")
-    assert example.index("Creative-fiction allowance:") < example.index("```text")
-    assert example.count("```text") == 1 and example.count("```") == 2
-    assert "QA:" in example and "unverified" in example
-    assert re.search(r"\bif\b", flat, re.IGNORECASE)
-    for anchor in ("C10", "I10", "Ground floor only", "alt", "fictional inspection record"):
-        assert anchor.lower() in flat.lower(), (path, anchor)
-    for source in ("writing-constitution.md", "genre-notes.md", "revision-guide.md"):
-        assert f"]({NATURAL_JAPANESE}{source})" in text
-    assert ONS in text
-    assert "https://www.w3.org/WAI/tutorials/images/informative/" in text
-    assert "communications.gov.uk" not in text
-    assert "growth promise" in flat and "unseen" in flat
-    if verb == "write":
-        assert "Draft" in example
-    elif verb == "edit":
-        assert "Original" in example and "Revised" in example and "no-op" in text
-        assert "protected" in example and "unchanged" in example
-    else:
-        for marker in ("Finding:", "Evidence:", "Consequence:", "unchanged"):
-            assert marker in example, (path, marker)
-        assert "without replacement" in flat
-        assert "Revised" not in example
+def test_marketer_advises_on_copy_without_writing_or_accepting_it():
+    marketer = HERMES / "profiles/marketer"
+    review = flat_text((marketer / "skills/pipeline/review/references/content.md").read_text())
+    assert "Do not score prose craft, shorten, strengthen, add urgency or run a humanizer" in review
+    assert "let the client return it to the producer" in review
+    assert "PASONA" not in review
+    config = yaml.safe_load((marketer / "config.example.yaml").read_text())
+    prompt = flat_text(config["agent"]["system_prompt"])
+    assert "never a replacement manuscript" in prompt
+    assert "references/acceptance/index.md" not in prompt
+    assert "writer/skills/pipeline" not in str(config["skills"]["external_dirs"])
+    kernel = flat_text((marketer / "skills/pipeline/SKILL.md").read_text())
+    assert "Writer authors X post, article and script text through its workflows and Creator makes media" in kernel
+    assert "both commissioned and accepted by the client; the client writes copy itself" in kernel
+    assert "never a substitute public manuscript" in kernel
+    assert "legacy copy craft" not in kernel
 
 
-def test_instagram_destination_table_and_documentary_check_survive():
-    text = (PIPELINE / "post/write/references/instagram.md").read_text()
-    assert "Documentary check: 2026-09-08. No logged-in composer test was performed." in text
-    assert "| Expression | Draft representation |" in text
-    assert "Markdown" in text
-    assert "Universal clickability is unverified" in text
-    assert "https://www.facebook.com/help/instagram/442418472487929" in text
-
-
-def x_sections():
-    """The workflow text, its shared section and one section per operation, split at the `## ` headings."""
-    text = X_POST.read_text()
-    headings = [SHARED_HEADING, *OPERATION_HEADINGS.values()]
-    starts = [text.index(f"\n{heading}\n") + 1 for heading in headings]
-    assert starts == sorted(starts)
-    ends = [*starts[1:], len(text)]
-    parts = {heading: text[start:end] for heading, start, end in zip(headings, starts, ends)}
-    assert [line for line in text.splitlines() if line.startswith("## ")] == headings
-    return text, parts[SHARED_HEADING], {verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()}
-
-
-def flat_text(text):
-    return " ".join(text.split())
-
-
-def test_x_workflow_is_listed_and_names_the_post_leaves():
+def test_x_workflow_is_listed_and_holds_the_post_operations():
     spec = importlib.util.spec_from_file_location(
         "post_validator", HERMES / "scripts/validate-profile-skills.py")
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
     assert validator.WRITER_WORKFLOW_DIRS["x-post"] == "x/post"
     assert X_POST == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["x-post"] / "SKILL.md"
-    text, _, _ = x_sections()
+    text, _, _, _ = x_sections()
     data = yaml.safe_load(text.split("---", 2)[1])
     assert data["name"] == "x-post"
     assert data["description"].startswith("X post or thread:")
     assert "Not X Articles or Instagram captions" in flat_text(data["description"])
-    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert (data["version"], data["author"], data["license"]) == ("2.0.0", "CraftSamo", "MIT")
     assert data["metadata"]["hermes"]["category"] == "writing"
     assert data["metadata"]["hermes"]["tags"] == ["writing", "x", "post"]
-    for verb in OPERATION_HEADINGS:
-        assert f"`{verb}-post`" in text
-    intro = flat_text(text.split("# X post", 1)[1].split(SHARED_HEADING, 1)[0])
+    intro = flat_text(text.split("# X post", 1)[1].split(INPUTS_HEADING, 1)[0])
+    assert "The kernel's Write, Edit and Analyze procedures apply" in intro
     assert 'Apply "X posts and threads" and the section for the current operation only.' in intro
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
     assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
-    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert "A Client reading this workflow for briefing does not execute this procedure" in block
+
+
+def test_x_inputs_lead_each_operation_and_mark_the_required_fields():
+    _, inputs, _, _ = x_sections()
+    leads = [line for line in inputs.splitlines() if line.startswith("**")]
+    assert leads == ["**Write**", "**Edit**", "**Analyze**"]
+    write, edit, analyze = (part.split("\n", 1)[1] for part in inputs.split("\n**")[1:])
+    for field in ("message", "audience", "format"):
+        assert f"- `{field}` (required)" in write, field
+    assert "(required)" not in edit and "(required)" not in analyze
+    for field in ("post_ids", "media", "mentions", "hashtags"):
+        assert f"- `{field}`" in edit, field
+    for field in ("focus", "context", "format", "media"):
+        assert f"- `{field}`" in analyze, field
+    assert "Instagram" not in inputs and "platform" not in inputs
 
 
 def test_x_shared_section_holds_only_what_all_three_originals_state_alike():
-    _, shared, _ = x_sections()
+    _, _, shared, _ = x_sections()
     flat = flat_text(shared)
     allowed = [
         SHARED_HEADING,
@@ -208,8 +170,7 @@ def test_x_shared_section_holds_only_what_all_three_originals_state_alike():
 
 
 def test_x_operation_sections_keep_the_example_structure():
-    _, _, sections = x_sections()
-    for verb, section in sections.items():
+    for verb, section in x_craft().items():
         flat = flat_text(section)
         assert "### Craft decisions" in section, verb
         example = section.split("### Worked example", 1)[1].split("LOCAL adaptation", 1)[0]
@@ -231,8 +192,7 @@ def test_x_operation_sections_keep_the_example_structure():
 
 
 def test_x_write_section_keeps_write_wording_and_force():
-    _, _, sections = x_sections()
-    section = sections["write"]
+    section = x_craft()["write"]
     flat = flat_text(section)
     assert "Draft" in section.split("### Worked example", 1)[1]
     assert "No logged-in composer test was performed." in flat
@@ -260,8 +220,7 @@ def test_x_write_section_keeps_write_wording_and_force():
 
 
 def test_x_edit_section_keeps_edit_wording_and_force():
-    _, _, sections = x_sections()
-    section = sections["edit"]
+    section = x_craft()["edit"]
     flat = flat_text(section)
     example = section.split("### Worked example", 1)[1]
     assert "Original" in example and "Revised" in example and "no-op" in example
@@ -289,8 +248,7 @@ def test_x_edit_section_keeps_edit_wording_and_force():
 
 
 def test_x_analyze_section_keeps_analyze_wording_and_force():
-    _, _, sections = x_sections()
-    section = sections["analyze"]
+    section = x_craft()["analyze"]
     flat = flat_text(section)
     example = section.split("### Worked example", 1)[1]
     for marker in ("Finding:", "Evidence:", "Consequence:", "unchanged"):
@@ -317,3 +275,61 @@ def test_x_analyze_section_keeps_analyze_wording_and_force():
     for clause in ("composer", "Markdown", "weighted", "caveat", "later post", "color",
                    "Make each unit understandable alone", "mandatory"):
         assert clause not in flat, clause
+
+
+# What the former post leaves held, as each operation's closing rules block.
+POST_RULES_ANCHORS = {
+    "write": (
+        "For a thread, assign stable post IDs and preserve the intended order.",
+        "A thread consists of separate X posts.",
+        "Use supplied handles; propose hashtags only if requested, without padding",
+        "Distinguish inspected media from a supplied description; never claim to have seen unavailable material.",
+        "A missing required asset remains needs-media; do not remove its marker to pretend completion.",
+        "Check: plain-text bodies contain no unintended Markdown formatting or production markers.",
+        "A text draft may be delivered with those gaps explicitly open; it is not an accepted post.",
+        "Report: whether the draft is a single post or a thread;",
+        "obtains exact remote-save consent before service-side draft entry.",
+    ),
+    "edit": (
+        "Identify the changed post IDs and the protected text, claims, IDs, order and media.",
+        "Re-read the whole thread in context, not only the altered sentence.",
+        "report the ID mapping rather than silently renumbering everything.",
+        "Unrequested posts remain unchanged.",
+        "Do not describe unseen material as observed, or imply the media was edited by this text operation.",
+        "Otherwise unverified; no platform-fit claim from an estimated count.",
+        "State that no live post was changed.",
+    ),
+    "analyze": (
+        "Anchor observations in exact wording, post IDs and the visible order.",
+        "Tone does not prove how an audience reacted.",
+        "Return the analysis, not revised post bodies.",
+        "a corrected draft requires a separately requested edit.",
+        "Never collect live metrics, run a test post or publish anything.",
+        "Check: cite the post ID for each substantive finding.",
+        "Report: no corrected post or publication is implied.",
+    ),
+}
+
+
+@pytest.mark.parametrize("verb", OPERATION_HEADINGS)
+def test_x_operation_ends_with_its_rules_block(verb):
+    section = x_sections()[3][verb]
+    _, rules = split_rules(verb, section)
+    assert section.rstrip().endswith(rules.rstrip())
+    items = [line for line in rules.splitlines() if line.startswith("- ")]
+    assert items, verb
+    flat = flat_text(rules)
+    for anchor in POST_RULES_ANCHORS[verb]:
+        assert anchor in flat, (verb, anchor)
+    for other in OPERATION_HEADINGS:
+        if other != verb:
+            assert f"Post {other} rules:" not in section
+
+
+def test_x_rules_blocks_stay_in_their_own_operations():
+    rules = {verb: flat_text(block) for verb, block in x_rules().items()}
+    assert "Report: no corrected post" not in rules["write"] + rules["edit"]
+    assert "assign stable post IDs" not in rules["edit"] + rules["analyze"]
+    assert "Re-read the whole thread" not in rules["write"] + rules["analyze"]
+    for clause in ("Return the analysis", "Anchor observations"):
+        assert clause not in rules["write"] + rules["edit"], clause

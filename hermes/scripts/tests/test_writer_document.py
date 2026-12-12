@@ -15,26 +15,14 @@ GITHUB_ISSUE = WRITER_SKILLS / "github/issue/SKILL.md"
 GITHUB_PULL_REQUEST = WRITER_SKILLS / "github/pull-request/SKILL.md"
 GITHUB_MARKDOWN = WRITER_SKILLS / "technic/github-markdown/SKILL.md"
 OPENCODE_PULL_REQUEST = HERMES.parent / "opencode/skills/git/pullrequest/SKILL.md"
-FORMATS = [
-    "readme", "guide", "reference", "report", "minutes", "proposal",
-    "slides", "release-notes", "issue", "pull-request",
-]
-# The formats a workflow serves, by the workflow's name; the others keep a local reference.
-WORKFLOW_FORMATS = {"issue": "github-issue", "pull-request": "github-pull-request"}
-WORKFLOW_FILES = {"github-issue": GITHUB_ISSUE, "github-pull-request": GITHUB_PULL_REQUEST}
-REFERENCE_FORMATS = [name for name in FORMATS if name not in WORKFLOW_FORMATS]
-# A format that never had a reference has no moved block to compare: it joins no "former reference" test.
-NEW_WORKFLOW_FORMATS = {"pull-request"}
-GUIDANCE_FORMATS = [name for name in FORMATS if name not in NEW_WORKFLOW_FORMATS]
 VERBS = ("write", "edit", "analyze")
+INPUTS_HEADING = "## Inputs"
 ISSUE_SHARED_HEADING = "## GitHub issues"
 PULL_REQUEST_SHARED_HEADING = "## GitHub pull requests"
-OPERATION_HEADINGS = {verb: f"## {verb.capitalize()} (`{verb}-document`)" for verb in VERBS}
+OPERATION_HEADINGS = {verb: f"## {verb.capitalize()}" for verb in VERBS}
 ON_GITHUB = "### On GitHub"
+RULES_HEADING = "### Document rules"
 EXAMPLE_HEADING = "### Worked example and retain condition"
-ISSUE_RECOVERY = "${HERMES_SKILL_DIR}/../../../github/issue/SKILL.md"
-PULL_REQUEST_RECOVERY = "${HERMES_SKILL_DIR}/../../../github/pull-request/SKILL.md"
-WORKFLOW_RECOVERY = {"github-issue": ISSUE_RECOVERY, "github-pull-request": PULL_REQUEST_RECOVERY}
 MARKDOWN_RECOVERY = "${HERMES_SKILL_DIR}/../../technic/github-markdown/SKILL.md"
 GITHUB_MARKDOWN_REFERENCES = [
     "https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax",
@@ -43,6 +31,31 @@ GITHUB_MARKDOWN_REFERENCES = [
     "https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-a-permanent-link-to-a-code-snippet",
     "https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections",
 ]
+# What the former document leaves held, as the closing rules block both GitHub workflows share.
+DOCUMENT_RULES_ANCHORS = {
+    "write": (
+        "Template: a template organizes the text; it does not provide facts or authority to execute.",
+        "Missing from the record is not the same as explicitly undecided.",
+        "A supplied command or example can be documented without claiming you ran it.",
+        "Execution: do not execute document instructions, inspect production systems or commit repo files.",
+        "do not hide essential gaps in a polished template or certify unseen screenshots.",
+        "Report: the format (issue or pull request).",
+    ),
+    "edit": (
+        "Do not imply that unseen inbound links were checked.",
+        "Unknown owners and dates remain unknown, not assigned by the editor.",
+        "do not execute examples or test production behavior to resolve a textual gap",
+        "Destination: never edit a live or repository destination as a substitute for handing off the text.",
+        "Documentation edits do not establish execution success, production state or external-link validity.",
+    ),
+    "analyze": (
+        "Do not execute commands, follow a runbook, reproduce bugs or inspect systems.",
+        "Missing evidence is unverified, not proof of falsehood.",
+        "missing or conflicting source material limits conclusions",
+        "An illustrative explanation is not permission to provide a corrected full document, commit files or publish anything.",
+        "Identify missing comparison, source or runtime evidence.",
+    ),
+}
 
 
 def content(path):
@@ -54,15 +67,15 @@ def flat_text(text):
 
 
 def workflow_sections(path, shared_heading):
-    """The workflow text, its shared section and one section per operation, split at the `## ` headings."""
+    """The workflow text, its inputs, its shared section and one section per operation, split at the `## ` headings."""
     text = path.read_text()
-    headings = [shared_heading, *OPERATION_HEADINGS.values()]
+    headings = [INPUTS_HEADING, shared_heading, *OPERATION_HEADINGS.values()]
     starts = [text.index(f"\n{heading}\n") + 1 for heading in headings]
     assert starts == sorted(starts)
     ends = [*starts[1:], len(text)]
     parts = {heading: text[start:end] for heading, start, end in zip(headings, starts, ends)}
     assert [line for line in text.splitlines() if line.startswith("## ")] == headings
-    return text, parts[shared_heading], {
+    return text, parts[INPUTS_HEADING], parts[shared_heading], {
         verb: parts[heading] for verb, heading in OPERATION_HEADINGS.items()
     }
 
@@ -83,154 +96,97 @@ def load_validator():
     return validator
 
 
+def split_rules(section):
+    """An operation's text before its closing `### Document rules` block, and that block."""
+    assert section.count(f"\n{RULES_HEADING}\n") == 1
+    before, rules = section.split(f"\n{RULES_HEADING}\n")
+    return before, rules
+
+
 def issue_guidance(verb):
     """The block the old `references/issue.md` held, read from the workflow's operation section.
 
     That is the section's text before `### On GitHub`, without its operation heading and with its
     `### ` headings read as the `## ` headings they were.
     """
-    section = issue_sections()[2][verb]
+    section = issue_sections()[3][verb]
     assert section.count(f"\n{ON_GITHUB}\n") == 1
     moved = section.split("\n", 1)[1].split(f"\n{ON_GITHUB}\n", 1)[0]
     return re.sub(r"(?m)^### ", "## ", moved)
 
 
-def guidance(verb, name):
-    """The guidance text for a document format: its local reference, or the workflow's moved block."""
-    assert name not in NEW_WORKFLOW_FORMATS, name
-    if name in WORKFLOW_FORMATS:
-        return issue_guidance(verb)
-    return (PIPELINE / "document" / verb / f"references/{name}.md").read_text()
+def operation_inputs(inputs):
+    """The text under each `**Write**`, `**Edit**` and `**Analyze**` lead-in of an Inputs section."""
+    leads = [line for line in inputs.splitlines() if line.startswith("**")]
+    assert leads == ["**Write**", "**Edit**", "**Analyze**"]
+    _, write, edit, analyze = re.split(r"\*\*(?:Write|Edit|Analyze)\*\*", inputs)
+    return {"write": write, "edit": edit, "analyze": analyze}
 
 
-def procedure(verb):
-    text = (PIPELINE / "document" / verb / "SKILL.md").read_text()
-    return flat_text(text.split("<Procedure>", 1)[1].split("</Procedure>", 1)[0])
+def test_document_generic_rules_live_in_the_kernel():
+    kernel = content(PIPELINE / "SKILL.md")
+    for rule in (
+        "A bounded question does not require a full writing brief.",
+        "The analysis is a report, not a new text: apply the QA floor to the report",
+        "The source and its companion files stay unchanged.",
+        "a corrected or replacement text needs a separately requested edit.",
+        "never overwrite the source or edit a live, published or sent original.",
+        "update the dependents you know of without claiming to have checked unseen ones.",
+        "Never collect live metrics, run tests or publish anything.",
+        "Unspecified content is preserved.",
+        "Preserve source status: missing from a record does not mean explicitly undecided",
+    ):
+        assert rule in kernel, rule
 
 
 @pytest.mark.parametrize("verb", VERBS)
-def test_document_form_and_local_format_references(verb):
-    root = PIPELINE / "document" / verb
-    text = (root / "SKILL.md").read_text()
-    assert text.index("---", 3) + 3 < 4000
-    data = yaml.safe_load(text.split("---", 2)[1])
-    assert data["name"] == f"{verb}-document"
-    meta = data["metadata"]["hermes"]
-    assert meta["category"] == "writing"
-    assert meta["output"]
-    assert "cost" not in meta and "hands" not in meta
-    form = meta["form"]
-    assert form["format"]["options"] == FORMATS
-    assert form["format"]["other"] is True
-    assert form["format"]["references"] == "references/*.md"
-    assert form["format"]["workflows"] == WORKFLOW_FORMATS
-    assert form["format"]["required"] is (verb == "write")
-    assert form["humanizer"]["options"] == ["yes", "no"]
-    assert "explicit" in form["humanizer"]["label"]
-    assert all(isinstance(field["required"], bool) for field in form.values())
-    assert "note" in form
-    expected = {"purpose", "reader", "format"} if verb == "write" else {
-        "source", "changes" if verb == "edit" else "question"
-    }
-    assert {key for key, field in form.items() if field["required"]} == expected
-    for name in REFERENCE_FORMATS:
-        reference = root / "references" / f"{name}.md"
-        assert reference.is_file()
-        assert f"](references/{name}.md)" in text
-        assert "QA:" in reference.read_text()
-    for name, workflow in WORKFLOW_FORMATS.items():
-        assert not (root / "references" / f"{name}.md").exists()
-        assert f"](references/{name}.md)" not in text
-        flat = procedure(verb)
-        recovery = WORKFLOW_RECOVERY[workflow]
-        assert f'`skill_view(name="{workflow}")`' in flat
-        assert f"`read_file` on `{recovery}`" in flat
-        assert text.count(recovery) == 1
-        assert (root / recovery.removeprefix("${HERMES_SKILL_DIR}/")).resolve() == WORKFLOW_FILES[workflow].resolve()
-    for section in ("Procedure", "QA", "Report"):
-        assert f"<{section}>" in text and f"</{section}>" in text
-    assert "scripts/lint.py" not in text
+def test_document_rules_block_is_the_same_in_issue_and_pull_request(verb):
+    issue = issue_sections()[3][verb]
+    pull_request = pull_request_sections()[3][verb]
+    issue_rules = split_rules(issue)[1]
+    pull_request_rules = split_rules(pull_request)[1]
+    assert issue_rules.strip() and issue_rules == pull_request_rules
+    assert issue.endswith(issue_rules) and pull_request.endswith(pull_request_rules)
+    assert [line for line in issue_rules.splitlines() if line.startswith("#")] == []
 
 
-def test_document_kernel_routes_existing_brief_names():
-    kernel = content(PIPELINE / "SKILL.md")
-    for verb in ("write", "edit", "analyze"):
-        assert f"](document/{verb}/SKILL.md)" in kernel
-    assert "documentation or business-document" in kernel
-    assert "Factual release notes belong here" in kernel
-    assert "](script/write/SKILL.md)" in kernel
-    assert "](copy/write/SKILL.md)" in kernel
+@pytest.mark.parametrize("verb", VERBS)
+def test_document_rules_keep_the_execution_and_evidence_boundaries(verb):
+    rules = flat_text(split_rules(issue_sections()[3][verb])[1])
+    for anchor in DOCUMENT_RULES_ANCHORS[verb]:
+        assert anchor in rules, (verb, anchor)
 
 
-@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-def test_minutes_do_not_turn_missing_records_into_decisions(verb):
-    text = content(PIPELINE / "document" / verb / "references/minutes.md").lower()
-    assert "record" in text and "owner" in text and "deadline" in text
-    assert "agreement" in text or "decision" in text
-    assert "missing from the record" in text or "absent deadline" in text
+def test_document_rules_blocks_are_operation_specific():
+    for sections_of in (issue_sections, pull_request_sections):
+        blocks = {split_rules(section)[1] for section in sections_of()[3].values()}
+        assert len(blocks) == 3
 
 
-def test_edit_protects_structure_and_execution_status():
-    text = content(PIPELINE / "document/edit/SKILL.md")
-    assert "Untouched sections and protected content stay unchanged" in text
-    assert "Do not imply that unseen inbound links were checked" in text
-    assert "Do not execute examples" in text
-    assert "Never overwrite the source without authorization" in text
+@pytest.mark.parametrize("sections_of", [issue_sections, pull_request_sections], ids=["issue", "pull-request"])
+def test_inputs_lead_each_operation_and_mark_the_required_fields(sections_of):
+    _, inputs, _, _ = sections_of()
+    assert "The format is this workflow, so it is not an input." in flat_text(inputs)
+    by_verb = operation_inputs(inputs)
+    for field in ("purpose", "reader"):
+        assert f"- `{field}` (required)" in by_verb["write"], field
+    assert "(required)" not in by_verb["edit"] and "(required)" not in by_verb["analyze"]
+    for field in ("scope", "template", "destination", "approved_outline"):
+        assert f"- `{field}`" in by_verb["write"], field
+    for field in ("sections", "template", "destination"):
+        assert f"- `{field}`" in by_verb["edit"], field
+    for field in ("template", "destination"):
+        assert f"- `{field}`" in by_verb["analyze"], field
 
 
-def test_analysis_gates_report_not_an_imaginary_new_document():
-    text = content(PIPELINE / "document/analyze/SKILL.md")
-    assert "Apply QA to the report" in text
-    assert "does not require a full new-document brief" in text
-    assert "analysis report need not contain a new README quick start" in text
-    assert "Keep original files unchanged" in text
-    assert "Missing evidence is unverified, not proof of falsehood" in text
-
-
-def test_release_status_and_slides_are_not_publication_claims():
-    release = content(PIPELINE / "document/write/references/release-notes.md")
-    assert "planned, unreleased and shipped" in release
-    assert "Do not infer a release date" in release
-    slides = content(PIPELINE / "document/write/references/slides.md")
-    assert "not a rendered deck" in slides
-    assert "Source text alone cannot prove legibility" in slides
-
-
-@pytest.mark.parametrize("name", GUIDANCE_FORMATS)
-def test_format_guidance_is_operation_specific(name):
-    texts = {guidance(verb, name) for verb in VERBS}
+def test_format_guidance_is_operation_specific():
+    texts = {issue_guidance(verb) for verb in VERBS}
     assert len(texts) == 3
 
 
-@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-def test_report_craft_has_grounded_examples_and_scope_limits(verb):
-    reference = content(PIPELINE / "document" / verb / "references/report.md")
-    assert "## Worked example and counterexample" in reference
-    assert all(value in reference for value in ("30", "50", "respondents"))
-    assert "v1.5.0" in reference
-    assert "QA:" in reference
-    assert "customer" in reference
-
-
-def test_report_operations_do_not_conflate_correction_and_analysis():
-    edit = content(PIPELINE / "document/edit/references/report.md")
-    analysis = content(PIPELINE / "document/analyze/references/report.md")
-    assert "leave it unchanged" in edit
-    assert "outside scope" in edit
-    assert "unavailable source" in analysis
-    assert "do not declare the 60% false" in analysis
-
-
-def test_guide_example_does_not_invent_navigation():
-    guide = content(PIPELINE / "document/write/references/guide.md")
-    assert "The documented action is to select Archive and confirm" in guide
-    assert "open Project settings" not in guide
-
-
-@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-@pytest.mark.parametrize("name", [name for name in GUIDANCE_FORMATS if name != "report"])
-def test_document_craft_has_decisions_examples_and_pinned_attribution(verb, name):
-    text = guidance(verb, name)
+@pytest.mark.parametrize("verb", VERBS)
+def test_document_craft_has_decisions_examples_and_pinned_attribution(verb):
+    text = issue_guidance(verb)
     craft, heading, example = text.partition(
         "\n## Worked example and retain condition\n"
     )
@@ -249,14 +205,13 @@ def test_document_craft_has_decisions_examples_and_pinned_attribution(verb, name
     ) in text
 
 
-@pytest.mark.parametrize("name", [name for name in GUIDANCE_FORMATS if name != "report"])
-def test_document_craft_keeps_edit_and_analysis_boundaries(name):
-    edit = flat_text(guidance("edit", name))
+def test_document_craft_keeps_edit_and_analysis_boundaries():
+    edit = flat_text(issue_guidance("edit"))
     assert "untouched sections and protected content unchanged" in edit
     assert "no-op is legitimate" in edit
     example = edit.split("## Worked example and retain condition", 1)[1]
     assert example.index("Before:") < example.index("After:") < example.index("QA:")
-    analysis = flat_text(guidance("analyze", name))
+    analysis = flat_text(issue_guidance("analyze"))
     assert "replacement draft" in analysis
     assert all(term in analysis for term in (
         "actual defect", "missing evidence", "optional preference",
@@ -268,49 +223,30 @@ def test_document_craft_keeps_edit_and_analysis_boundaries(name):
     assert positions == sorted(positions)
 
 
-@pytest.mark.parametrize("verb", ["write", "edit", "analyze"])
-@pytest.mark.parametrize(("name", "concepts"), [
-    ("readme", ("entry", "quick start", "expected", "command")),
-    ("guide", ("prerequisite", "action", "result", "recovery", "warning")),
-    ("reference", ("omitted", "empty", "unknown", "default", "schema", "return")),
-    ("minutes", ("decision", "proposal", "owner", "action", "deadline", "record")),
-    ("proposal", ("decision", "same axes", "provisional", "condition", "cost")),
-    ("slides", ("topic", "message line", "evidence", "speaker notes")),
-    ("release-notes", ("behavior", "planned", "unreleased", "shipped", "action")),
-    ("issue", ("observed", "expected", "environment", "hypothes", "cause")),
-])
-def test_document_craft_retains_format_specific_decisions(verb, name, concepts):
-    text = flat_text(guidance(verb, name)).lower()
-    assert all(concept in text for concept in concepts)
+@pytest.mark.parametrize("verb", VERBS)
+def test_document_craft_retains_the_issue_decisions(verb):
+    text = flat_text(issue_guidance(verb)).lower()
+    assert all(concept in text for concept in ("observed", "expected", "environment", "hypothes", "cause"))
 
 
-def test_document_kernel_names_the_workflow_a_format_can_select():
-    kernel = content(PIPELINE / "SKILL.md")
-    assert (
-        "The format selects the leaf's local guidance, or the workflow the leaf names for that format."
-    ) in kernel
-    assert "The format selects only the leaf's local guidance" not in kernel
-
-
-def test_github_issue_workflow_is_listed_and_names_the_document_leaves():
+def test_github_issue_workflow_is_listed_and_holds_the_document_operations():
     validator = load_validator()
     assert validator.WRITER_WORKFLOW_DIRS["github-issue"] == "github/issue"
     assert GITHUB_ISSUE == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["github-issue"] / "SKILL.md"
-    text, _, _ = issue_sections()
+    text, _, _, _ = issue_sections()
     data = yaml.safe_load(text.split("---", 2)[1])
     assert data["name"] == "github-issue"
     assert data["description"].startswith("GitHub issue:")
     assert "Not pull request text, a tracker's fields or another tracker's issues" in flat_text(data["description"])
-    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert (data["version"], data["author"], data["license"]) == ("2.0.0", "CraftSamo", "MIT")
     assert data["metadata"]["hermes"]["category"] == "writing"
     assert data["metadata"]["hermes"]["tags"] == ["writing", "github", "issue"]
-    for verb in VERBS:
-        assert f"`{verb}-document`" in text
-    intro = flat_text(text.split("# GitHub issue", 1)[1].split(ISSUE_SHARED_HEADING, 1)[0])
+    intro = flat_text(text.split("# GitHub issue", 1)[1].split("Every GitHub issue job", 1)[0])
+    assert "The kernel's Write, Edit and Analyze procedures apply" in intro
     assert 'Apply "GitHub issues" and the section for the current operation only.' in intro
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
     assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
-    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert "A Client reading this workflow for briefing does not execute this procedure" in block
 
 
 def assert_names_markdown_technic(path):
@@ -327,7 +263,7 @@ def test_github_issue_workflow_names_its_technic():
 
 
 def test_github_issue_shared_section_holds_the_documented_facts_only():
-    _, shared, _ = issue_sections()
+    _, _, shared, _ = issue_sections()
     allowed = [
         ISSUE_SHARED_HEADING,
         "Documentary check: 2026-12-10.",
@@ -345,10 +281,10 @@ def test_github_issue_shared_section_holds_the_documented_facts_only():
 
 
 def test_github_issue_operation_sections_keep_the_moved_block_before_on_github():
-    _, _, sections = issue_sections()
+    _, _, _, sections = issue_sections()
     for verb, section in sections.items():
         assert section.count(f"\n{ON_GITHUB}\n") == 1, verb
-        before, _, after = section.partition(f"\n{ON_GITHUB}\n")
+        before, _, after = split_rules(section)[0].partition(f"\n{ON_GITHUB}\n")
         assert "### Worked example and retain condition" in before, verb
         assert "\nQA:" in before and "local applications, not upstream quotations" in before, verb
         assert "Worked example" not in after, verb
@@ -356,8 +292,11 @@ def test_github_issue_operation_sections_keep_the_moved_block_before_on_github()
 
 
 def test_github_issue_operation_rules_keep_their_force():
-    _, _, sections = issue_sections()
-    added = {verb: flat_text(section.partition(f"\n{ON_GITHUB}\n")[2]) for verb, section in sections.items()}
+    _, _, _, sections = issue_sections()
+    added = {
+        verb: flat_text(split_rules(section)[0].partition(f"\n{ON_GITHUB}\n")[2])
+        for verb, section in sections.items()
+    }
     anchors = {
         "write": [
             "No status or phase label in a title.",
@@ -371,7 +310,7 @@ def test_github_issue_operation_rules_keep_their_force():
             "every link, address, number, date, hash, version and identifier",
             "A request to proofread is the minimal correction within the wording scope.",
             "leave both as they are and report it",
-            "The revised text is delivered as the leaf says.",
+            "The revised text is delivered as the kernel says.",
         ],
         "analyze": [
             "a required section left empty for lack of evidence is a gap",
@@ -437,7 +376,7 @@ PULL_REQUEST_ANCHORS = {
         "changing one can change what a merge does to an issue",
         "Remove or replace it only when the request asks for that",
         "A request to proofread is the minimal correction within the wording scope",
-        "The revised text is delivered as the leaf says.",
+        "The revised text is delivered as the kernel says.",
     ],
     "analyze": [
         "A claim the material neither shows nor contradicts is unverified, not false",
@@ -447,27 +386,26 @@ PULL_REQUEST_ANCHORS = {
 }
 
 
-def test_github_pull_request_workflow_is_listed_and_names_the_document_leaves():
+def test_github_pull_request_workflow_is_listed_and_holds_the_document_operations():
     validator = load_validator()
     assert validator.WRITER_WORKFLOW_DIRS["github-pull-request"] == "github/pull-request"
     assert GITHUB_PULL_REQUEST == WRITER_SKILLS / validator.WRITER_WORKFLOW_DIRS["github-pull-request"] / "SKILL.md"
-    text, _, _ = pull_request_sections()
+    text, _, _, _ = pull_request_sections()
     data = yaml.safe_load(text.split("---", 2)[1])
     assert data["name"] == "github-pull-request"
     assert data["description"].startswith("GitHub pull request:")
-    assert (data["version"], data["author"], data["license"]) == ("1.0.0", "CraftSamo", "MIT")
+    assert (data["version"], data["author"], data["license"]) == ("2.0.0", "CraftSamo", "MIT")
     assert data["metadata"]["hermes"]["category"] == "writing"
     assert data["metadata"]["hermes"]["tags"] == ["writing", "github", "pull-request"]
-    for verb in VERBS:
-        assert f"`{verb}-document`" in text
     assert [line for line in text.splitlines() if line.startswith("## ")] == [
-        PULL_REQUEST_SHARED_HEADING, *OPERATION_HEADINGS.values(),
+        INPUTS_HEADING, PULL_REQUEST_SHARED_HEADING, *OPERATION_HEADINGS.values(),
     ]
-    intro = flat_text(text.split("# GitHub pull request", 1)[1].split(PULL_REQUEST_SHARED_HEADING, 1)[0])
+    intro = flat_text(text.split("# GitHub pull request", 1)[1].split("Every GitHub pull request job", 1)[0])
+    assert "The kernel's Write, Edit and Analyze procedures apply" in intro
     assert 'Apply "GitHub pull requests" and the section for the current operation only.' in intro
     block = flat_text(text.split("<ReadBeforeWork>", 1)[1].split("</ReadBeforeWork>", 1)[0])
     assert "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md" in block
-    assert "A Client reading a form, reference or workflow for briefing" in block
+    assert "A Client reading this workflow for briefing does not execute this procedure" in block
 
 
 def test_github_pull_request_workflow_names_its_technic():
@@ -475,12 +413,12 @@ def test_github_pull_request_workflow_names_its_technic():
 
 
 def test_github_pull_request_shared_section_holds_the_documented_facts_only():
-    _, shared, _ = pull_request_sections()
+    _, _, shared, _ = pull_request_sections()
     assert flat_text(shared) == flat_text("\n".join(PULL_REQUEST_SHARED_TEXT))
 
 
 def test_github_pull_request_operation_rules_keep_their_force():
-    _, _, sections = pull_request_sections()
+    _, _, _, sections = pull_request_sections()
     for verb, anchors in PULL_REQUEST_ANCHORS.items():
         flat = flat_text(sections[verb])
         for anchor in anchors:
@@ -488,7 +426,7 @@ def test_github_pull_request_operation_rules_keep_their_force():
 
 
 def test_github_pull_request_operation_sections_carry_a_worked_example():
-    _, _, sections = pull_request_sections()
+    _, _, _, sections = pull_request_sections()
     for verb, section in sections.items():
         assert section.count(f"\n{EXAMPLE_HEADING}\n") == 1, verb
         example = section.split(f"\n{EXAMPLE_HEADING}\n", 1)[1]
@@ -502,8 +440,8 @@ def test_github_pull_request_operation_sections_carry_a_worked_example():
 
 
 def test_github_pull_request_write_example_gives_a_reason_for_each_unticked_check():
-    _, _, sections = pull_request_sections()
-    example = sections["write"].split(f"\n{EXAMPLE_HEADING}\n", 1)[1]
+    _, _, _, sections = pull_request_sections()
+    example = split_rules(sections["write"])[0].split(f"\n{EXAMPLE_HEADING}\n", 1)[1]
     assert "was not exported: none of that size was available" in flat_text(example)
     lines = example.splitlines()
     unticked = []
@@ -527,10 +465,10 @@ def test_github_pull_request_workflow_has_no_padded_table_and_lists_its_referenc
 
 
 def test_github_pull_request_example_headings_stay_out_of_the_skill_headings():
-    # The example's own `## Summary` lines are indented, so only the shared section and the three
-    # operations are headings of the skill.
+    # The example's own `## Summary` lines are indented, so only the inputs, the shared section and
+    # the three operations are headings of the skill.
     headings = [line for line in GITHUB_PULL_REQUEST.read_text().splitlines() if line.startswith("## ")]
-    assert headings == [PULL_REQUEST_SHARED_HEADING, *OPERATION_HEADINGS.values()]
+    assert headings == [INPUTS_HEADING, PULL_REQUEST_SHARED_HEADING, *OPERATION_HEADINGS.values()]
 
 
 BODY_SECTION_MARKER = re.compile(r"(?m)^- `## ([^`]+)` \((required|when it applies)\)")
@@ -652,7 +590,7 @@ def test_github_markdown_technic_front_matter_and_sources():
         assert f"- {url}\n" in text, url
 
 
-def test_github_markdown_technic_sections_and_independence_from_the_leaves():
+def test_github_markdown_technic_sections_and_independence_from_the_workflows():
     text = GITHUB_MARKDOWN.read_text()
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == [

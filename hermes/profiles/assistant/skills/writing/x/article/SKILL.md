@@ -36,8 +36,8 @@ Every X Article job also requires the `writer-commissioning` technic: load
 `skill_view(name="writer-commissioning")` unless its full body is in the
 current context (its file is
 `${HERMES_SKILL_DIR}/../../../technic/writer-commissioning/SKILL.md`). It
-holds what every writing job shares; this workflow is the type leaf for an
-X Article and holds what it adds, in Plan and in Execute.
+holds what every writing job shares; this workflow holds what an X Article
+adds, in Plan and in Execute.
 
 It also requires the `article-commissioning` technic: load
 `skill_view(name="article-commissioning")` unless its full body is in the

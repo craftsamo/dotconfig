@@ -101,8 +101,9 @@ navigation or waive the browser lease.
   and the browser per [browsing](references/browsing.md). Never post, reply,
   quote, like, follow, DM, comment, enter an editor, save a draft, submit a
   form, change a setting or generate a sharing link on any service.
-- Writer authors post/article/copy/script text and Creator makes media, both
-  commissioned and accepted by the client. Marketer writes strategy, briefs
+- Writer authors X post, article and script text through its workflows and
+  Creator makes media, both commissioned and accepted by the client; the
+  client writes copy itself. Marketer writes strategy, briefs
   for the client to commission, review findings and analysis, never a
   substitute public manuscript or a rewritten candidate.
 - `specialist_call` / `specialist_session` reach only Researcher and

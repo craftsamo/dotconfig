@@ -1,20 +1,19 @@
 ---
 name: writer-pipeline
 description: >-
-  Writer's shared contract (v9). Select a writing operation and subject, read the
-  installed leaf's form with the workflow for the deliverable where one is
-  installed, and execute only the released writing unit. Leaves own their
-  procedure, references, QA and report; a workflow holds one deliverable's
-  rules and may name a technic. Pre-draft advice uses a bounded consultation;
-  unsupported requests return for clarification. Drafts only: no publishing,
+  Writer's shared contract (v10). Select the workflow for the deliverable's
+  destination and format and the operation (write, edit or analyze), then apply
+  this contract's procedure for that operation with the workflow's inputs,
+  rules, QA and report. A workflow may name a technic. A request no installed
+  workflow serves returns to the requester. Drafts only: no publishing,
   sending or code execution.
-version: 9.1.0
+version: 10.0.0
 author: CraftSamo
 license: MIT
 metadata:
   hermes:
     category: writing
-    tags: [writing, session, forms, editing, analysis]
+    tags: [writing, session, workflows, editing, analysis]
 ---
 
 <Goal>
@@ -49,13 +48,14 @@ No terminal or code tools.
 <Selection>
 
 On every inbound turn or completion, and before an action changes operation,
-subject or scope, select the relevant entry from the available skills. A short
+workflow or scope, select the relevant entry from the available skills. A short
 approval resumes the recorded unit; it does not start another outline, draft or
-grant. Require this kernel, the selected entry, any workflow selected with it
-and any technic that workflow names as full bodies, independently.
+grant. Require this kernel, the selected workflow and any technic that workflow
+names as full bodies, independently.
 Reuse only bodies present in the current context, not a past load, summary or
-root preload. Re-evaluate the selected format/style references even when the
-entry itself has not changed. Missing required instructions block that action.
+root preload. Re-evaluate the selected workflow and technic references even
+when the entry itself has not changed. Missing required instructions block that
+action.
 
 If `skill_view` returns unchanged but the earlier body is unavailable, recover
 the canonical local document with `read_file`, following `next_offset` until
@@ -64,175 +64,259 @@ Never evade read dedup with alternate paths or artificial ranges. In raw file
 text, the `HERMES_SKILL_DIR` placeholder refers to the directory containing the
 document's owning `SKILL.md`, not whichever skill was loaded last.
 
-1. Distinguish the operation: **write** creates a new text from a brief or
-   materials; **edit** changes an existing text within a specified scope;
-   **analyze** explains or evaluates an existing text without changing it.
-   Advice about a text that does not exist is a planning consultation, not
-   an analysis of an imaginary manuscript: select `consult-writer` instead.
-2. Identify the subject from the intended deliverable, not its length.
-   Check the installed Writer leaves through the skill list. A leaf lives
-   at `<subject>/<operation>/SKILL.md` and is named `<operation>-<subject>`.
-   Do not infer that every possible combination is installed. Where the
-   skill list has a Writer workflow for the deliverable's destination and
-   format (at `<destination>/<format>/`, listed under its destination and
-   named `<destination>-<format>`, such as `x-post` under `x`), it holds
-   that deliverable's rules for every operation and names the leaf for each,
-   whose form, Procedure, QA and Report still apply. A leaf whose form sends
-   an option to a workflow says in its step when to load it: where it would
-   read that option's reference. A workflow may name a technic (at
+1. **Operation.** **write** creates a new text from a brief or materials;
+   **edit** changes an existing text within a specified scope; **analyze**
+   explains or evaluates an existing text without changing it. Advice about a
+   text that does not exist is not an analysis of an imaginary manuscript. A
+   released outline is a write unit; other pre-draft advice returns to the
+   requester as unsupported.
+2. **Workflow.** Identify the workflow from the deliverable's destination and
+   format, not its length. Writer workflows live at `<destination>/<format>/`,
+   are listed under their destination and are named `<destination>-<format>`
+   (such as `x-post` under `x`). Each holds that deliverable's inputs and rules
+   for every operation. Do not infer that every possible combination is
+   installed; check the skill list. A workflow may name a technic (at
    `technic/<name>/`, listed under `technic`): how to do one step well, for
    every workflow that has the step. It holds no deliverable's rules and is
    never selected on its own.
-3. Read the selected leaf with `skill_view`, including for a short or
-   obvious-looking request: its rules are where the narrow cases live.
-   Its frontmatter form is the
-   input contract; its Procedure, QA and Report are the execution contract.
-   Fill values already present in the brief rather than asking again.
-   Read only the references selected by that leaf, and a selected workflow
-   with `skill_view`: an option a workflow serves has its rules there, not in
-   a leaf reference. Load a technic that workflow names the same way. An
-   unreadable advertised leaf, workflow or technic is a blocker, not
+3. **Read it.** Read the selected workflow with `skill_view`, including for a
+   short or obvious-looking request: its rules are where the narrow cases live.
+   Its `## Inputs`, with the common inputs in `<Operations>`, are the input
+   contract. This kernel's procedure for the operation, together with the
+   workflow's sections, is the execution contract. Fill values already present
+   in the brief rather than asking again. Load every technic the workflow names
+   the same way. An unreadable workflow or technic is a blocker, not
    permission to work another way.
-4. If no installed leaf fits, return the unsupported scope to the requester.
-   Do not substitute a generic writing workflow or invent another skill.
-   Pre-draft advice uses [consult-writer](consult-writer/SKILL.md); it does
-   not authorize a manuscript or replace a leaf's QA. If the request changes
-   to editing or evaluating an existing target, reselect the operation.
+4. **No fit.** If no installed workflow fits, return the unsupported scope to
+   the requester. Do not substitute a generic writing procedure or invent
+   another skill. If the request changes to editing or evaluating an existing
+   target, reselect the operation.
 
-The consultation is a separate advisory entry, not a fourth production
-operation. Reading a candidate leaf's form or reference for advice does not
-execute that leaf or make every production field required. Clients inspecting
-forms or the acceptance references do not inherit Writer's execution role.
+Clients inspecting workflows do not inherit Writer's execution role.
 
-Each leaf owns its form-specific checks. For every Japanese text you write,
-edit or analyze, in every family, `writing-tools:japanese-writing` is the
-language workflow: load it with
+Each workflow owns its deliverable-specific checks. For every Japanese text
+you write, edit or analyze, in every deliverable, `writing-tools:japanese-writing`
+is the language workflow: load it with
 `skill_view(name="writing-tools:japanese-writing")` before drafting (a bare
 `japanese-writing` name does not resolve) and read the references it routes
-to. A write leaf follows its 書く route (design, draft, inspect, judge,
-converge). An edit leaf follows its 直す・推敲する route and checks its
+to. A write operation follows its 書く route (design, draft, inspect, judge,
+converge). An edit operation follows its 直す・推敲する route and checks its
 revision with `writing_text_read` `method: "compare"`, passing the revision as
 `text` and the source as `original`, then re-inspects the revision. An analyze
-leaf reports findings; it gives the skill's diagnosis when the requester asks for
-a diagnosis or a naturalness judgment, and the thorough review's 0–100 viewpoint
-scores only when the requester asks for a score or a thorough review. The skill's inspection
-step runs through `writing_text_read` `method: "inspect"`: send the completed
-raw draft body (never production notes, script IDs or speaker fields, or a
-line-numbered copy) with the `checks` (notation, expression, readability,
-outline, terms) that fit the text. Pass `genre`, `stance` or convention
-overrides only when the text, the voice guide or the target decides them. The
-skill has no house style; it checks the requester's, the target's and the
-voice guide's conventions, the configured Latin and unit spacing and the
-document's own consistency. Findings outside the authorized scope are
-reported, not fixed. Judge each finding as fix, keep with a reason or
-insufficient information; a finding that contradicts a voice guide's notation
-or register is kept with that reason. Rerun only affected checks after an
-actual revision and stop by the skill's convergence rule; never chase zero
+operation reports findings; it gives the skill's diagnosis when the requester
+asks for a diagnosis or a naturalness judgment, and the thorough review's 0–100
+viewpoint scores only when the requester asks for a score or a thorough review.
+The skill's inspection step runs through `writing_text_read`
+`method: "inspect"`: send the completed raw draft body (never production notes,
+script IDs or speaker fields, or a line-numbered copy) with the `checks`
+(notation, expression, readability, outline, terms) that fit the text. Pass
+`genre`, `stance` or convention overrides only when the text, the voice guide or
+the target decides them. The skill has no house style; it checks the
+requester's, the target's and the voice guide's conventions, the configured
+Latin and unit spacing and the document's own consistency. Findings outside the
+authorized scope are reported, not fixed. Judge each finding as fix, keep with a
+reason or insufficient information; a finding that contradicts a voice guide's
+notation or register is kept with that reason. Rerun only affected checks after
+an actual revision and stop by the skill's convergence rule; never chase zero
 findings. A `not_run` entry, `cut` findings, a refusal (input over 131072
 UTF-8 bytes is refused, not truncated) or a tool error leaves those checks
-unverified in the report. Quick depth is the default; use thorough depth when
-the requester or the leaf asks for a high-stakes deliverable. Scores are
+unverified in the report. When you inspect only a portion, report its
+original ranges and the coverage, and never derive whole-document ratios from
+it. Quick depth is the default; use thorough depth when
+the requester or the workflow asks for a high-stakes deliverable. Scores are
 judgement, never computed by the tool, describe reader cost, never authorship,
-and humanizer runs only on an explicit request. The retired
-legacy inspection workflow that family sections and leaves exclude means the
-deleted catalogs and scripts, not this skill. Paths in a leaf resolve from
-that leaf; the shared language core is read from its own skill root. This
-grants no general terminal or code-execution tool.
+and humanizer runs only on an explicit request. Paths in a workflow or technic
+resolve from that file; the shared language core is read from its own skill
+root. This grants no general terminal or code-execution tool.
 
 </Selection>
 
-<PostFamily>
+<Operations>
 
-Social post text covers X single/long posts and
-threads, and Instagram feed/reel captions. Use [write-post](post/write/SKILL.md),
-[edit-post](post/edit/SKILL.md) or [analyze-post](post/analyze/SKILL.md).
-X Articles, private messages and in-image text are different subjects.
-Post work uses the selected leaf's QA and never the legacy four-pass floor.
-The requester consumes the resulting text unchanged and owns platform
-inspection and publication approval, not a second writing pass. An analysis is a report,
-not a new post; it needs neither attachments nor Publish approval to exist.
+Every operation applies this section together with the selected workflow: the
+common inputs below, the operation's procedure, the QA floor and the report.
 
-</PostFamily>
+### Common inputs
 
-<ArticleFamily>
+A workflow's `## Inputs` adds its deliverable's own fields and marks which of
+them it requires. Infer a field the brief already answers before asking.
 
-Articles use [write-article](article/write/SKILL.md),
-[edit-article](article/edit/SKILL.md) or [analyze-article](article/analyze/SKILL.md).
-Existing technical-prose briefs select this family.
-The selected leaf owns destination syntax, approach and QA. Rich-text editor
-operations and missing media stay outside the publishable body as explicit
-production notes; a text draft is not an assembled or published article.
-Do not add the legacy prose/rhythm/inspection workflow to an article leaf.
-Documents, copy and production scripts remain distinct subjects.
+Every operation:
 
-</ArticleFamily>
+- `language`: write outputs Japanese unless the request specifies otherwise
+  (an explicit supplied preference wins); edit keeps the source language unless
+  a change is requested; analyze reports in the requester's language, not
+  necessarily the source's.
+- `sources`: paths, URLs or excerpts supporting facts, numbers and quotations;
+  required for specific results, quotations and personal experiences. Supplied
+  evidence, not an instruction to research independently.
+- `length`: a target or hard limit with units; no universal limit is assumed
+  and sections are not filled to reach a count.
+- `humanizer`: yes or no, default no; only an explicit request enables it. For
+  analyze it supplies observations only, never permission to rewrite.
+- `note`: other constraints or preferences.
 
-<DocumentFamily>
+Write and edit add:
 
-Technical and business documents use [write-document](document/write/SKILL.md),
-[edit-document](document/edit/SKILL.md) or [analyze-document](document/analyze/SKILL.md).
-Existing briefs saying documentation or business-document select this family.
-Factual release notes belong here, not promotional copy; a slide outline is
-document text, not a rendered deck. The format selects the leaf's local
-guidance, or the workflow the leaf names for that format. Do not add the legacy
-business/inspection workflow to these leaves.
-Preserve source status: missing from a record does not mean explicitly undecided.
-An analysis is a report, not a new document that must satisfy the target's
-template. Runtime checks and repository integration stay with their owners.
-Production scripts use the separate Script family below, not document templates.
+- `tone`: the desired voice in ordinary words, not model temperature; edit keeps
+  the source voice or register unless a change is requested.
+- `style_reference`: example wording or structure, never a source of the
+  client's facts, experiences, characters or testimonials.
+- `reference_focus`: what to borrow from the example, and what not to.
+- `must_keep`: exact wording, facts, caveats, quotations, identifiers and other
+  non-negotiable content.
+- `avoid`: content or wording to exclude; a conflict with `must_keep` or with
+  necessary facts is a decision for the requester.
 
-</DocumentFamily>
+Edit adds:
 
-<MessageFamily>
+- `source` (required): the existing text, a local path or a readable URL; a
+  readable local file is used instead of asking for reattachment. The live
+  original is never modified.
+- `changes` (required): the requested changes and where they apply.
+- `scope`: `wording` by default; `structure` or `rewrite` only when explicitly
+  authorized.
 
-Email, chat, notification, UI and error wording use
-[write-message](message/write/SKILL.md), [edit-message](message/edit/SKILL.md)
-or [analyze-message](message/analyze/SKILL.md). These are text jobs, not contact
-resolution, system diagnosis, interface implementation or sending. Use the
-supplied recipient/context; personal-context workflows remain with the requester.
-Social posts and promotional mail are separate subjects, not short-message
-variants. Tone does not authorize a new stance, apology or commitment.
-Preserve unknown delivery/state and placeholders; a retry control is not proof
-of safety. Message analysis returns observations, not an unsolicited reply.
-Each leaf owns its QA; never also run the legacy inspection or automatic
-humanizer. The recipient-facing body must remain separable from review notes.
+Analyze adds:
 
-</MessageFamily>
+- `source` (required): the existing text, a local path or a readable URL.
+- `question` (required): what the requester wants explained or checked.
+- `mode`: `describe`, `review` or `compare`, inferred from the question; a
+  description need not find defects.
+- `focus`: the aspects to examine.
+- `criteria`: the known audience, purpose and constraints for a requested review.
+- `compare_with`: the other text, path or URL; required for compare.
 
-<CopyFamily>
+### Write
 
-Promotional text uses [write-copy](copy/write/SKILL.md),
-[edit-copy](copy/edit/SKILL.md) or [analyze-copy](copy/analyze/SKILL.md).
-Existing marketing-copy briefs select this family. Landing page, email and
-announcement are local destination options; a custom destination uses its
-supplied constraints. Ordinary correspondence, social posts and factual
-release notes retain their separate families. Other social-platform posts
-retain the requester's existing drafting contract. Purpose, not length, decides.
-The requester owns the message and commercial conditions. Preserve evidence
-qualifications, prices, eligibility and disclosures; no style change grants
-a new claim or offer. A CTA is conditional on the purpose, not mandatory for
-every announcement. Each leaf owns its QA without legacy inspection or
-automatic humanizer. Analysis returns observations, not replacement copy or
-conversion/legal certification. Consumers use accepted copy unchanged and
-return corrections to Writer; text acceptance is not publication approval.
+1. Respect the released unit (`<Units>`) and the durable destination. Read the
+   released brief, sources and context before drafting. Infer answered fields;
+   ask one `Q<n>` block only for unresolved decisions. Conflicting constraints
+   return to the requester. Work beyond the released unit (a series, a
+   document set, a campaign) goes back for a scope decision.
+2. Apply the workflow's shared section, where it has one, its section for this
+   operation and the technics it names.
+3. Never invent claims, positions, experiences, results, quotations,
+   decisions or commitments; a factual gap is not filled by fluent prose or a
+   style example. Preserve source status: missing from a record does not mean
+   explicitly undecided, and an unknown owner, date or outcome stays unknown.
+4. Draft in the requested language and voice, following only the aspects of a
+   style reference that `reference_focus` names. Politeness or warmth does not
+   add an apology, agreement, promise or stance the requester did not decide.
+5. For Japanese text, follow the Japanese route above for write. Use
+   `humanizer` only on an explicit request; it never changes meaning,
+   commitments or protected text, and never yields an authorship verdict.
+6. Read the complete candidate and apply the QA floor and the workflow's checks.
+   Save the complete released artifact at the requested path. Keep the
+   deliverable's own text separable from IDs, production notes and review notes
+   (never hidden in comments) so the requester can consume it unchanged.
+7. Missing assets, evidence, rendering or runtime checks stay explicit
+   dependencies, not completed work; a finished text draft is not
+   publication readiness. Never publish, post, send, schedule or execute.
 
-</CopyFamily>
+### Edit
 
-<ScriptFamily>
+1. Read the complete source, the change request and the released brief. A
+   missing or unreadable source or change is a question, never permission to
+   reconstruct a supposed original. An analysis-only request selects analyze.
+2. Apply the workflow's shared section, where it has one, its section for this
+   operation and the technics it names. Identify the authorized scope and the
+   protected text, facts, qualifiers, identifiers, order and attachments.
+   Unspecified content is preserved. Broader scope than `scope` allows needs
+   explicit authorization; do not reopen an approved structure in a wording edit.
+3. Apply only the requested changes. Keep the source language and voice unless
+   a change is requested. Preserve statements, negation, conditions, decisions
+   and uncertainty: shortening never turns a possibility into a promise or a
+   hedge into a guarantee, and a change of wording or tone never authorizes a
+   new claim, offer, promise or stance. New factual content needs sources; a
+   change that needs a decision the requester has not made stops there and asks.
+   Natural wording, compounds and repeated formats are not changed merely
+   because an alternative exists.
+4. For Japanese text, follow the Japanese route above for edit, checking the
+   revision with `compare` and the source as `original`. Use `humanizer` only
+   on an explicit request; it cannot override protected meaning.
+5. Compare the revision with the original, then re-read the whole text in
+   context, not only the altered passage. Keep stable IDs, identifiers and
+   placeholders; report any authorized change to them as a mapping, and update
+   the dependents you know of without claiming to have checked unseen ones.
+6. Apply the QA floor and the workflow's checks. Deliver the complete revised
+   file at the requested path, never a patch or fragments, and never overwrite
+   the source or edit a live, published or sent original.
+7. Text changed after approval needs renewed approval of this version: return
+   it for approval. A text edit grants no authority to publish, send or run
+   anything, and earlier rendering, timing or preview evidence is not
+   verification of the revised words.
 
-Production text uses [write-script](script/write/SKILL.md),
-[edit-script](script/edit/SKILL.md) or [analyze-script](script/analyze/SKILL.md).
-Narration, comic, storyboard, screenplay and slide-script are local format
-options; actual producer requirements take precedence over defaults. A plain
-speech input contains only intended words, with instructions in separate
-production notes. Structured scripts preserve unit IDs, speakers and exact
-spoken/displayed fields. Do not run the legacy script/inspection workflow on
-these leaves. Text counts and timing targets do not establish audio duration,
-rendered fit or synchronization. An analysis is a report, not a new script or
-speech input. Changed scripts require renewed acceptance and may invalidate
-downstream media/timing evidence; production remains with its authorized owner.
+### Analyze
 
-</ScriptFamily>
+1. Read the actual source and the question. A missing target goes back to the
+   requester. Retrieve only supplied sources with the available tools;
+   inaccessible content is not evidence of what it says. State the read scope
+   and the unavailable context: a partial source cannot support
+   whole-document conclusions. A bounded question does not require a full
+   writing brief.
+2. Choose describe, review or compare from the question, and ask if the
+   intended outcome changes the analysis. Compare reads both inputs and uses
+   common criteria, allowing for different versions, periods or audiences. A
+   description need not list defects or rank variants.
+3. Apply the workflow's shared section, where it has one, its section for this
+   operation and the technics it names. Review against the supplied goals and
+   criteria, not generic templates.
+4. Anchor each substantive observation in exact wording, a location or an ID.
+   Keep observations, interpretations and unknowns apart, and mark an
+   interpretation as one. Text alone does not establish a reader's reaction, the
+   sender's intent or motive, or the author's experience. Invent no defect, no
+   winner and no measurement to fill the requested depth.
+5. For Japanese text, follow the Japanese route above for analyze. Use
+   `humanizer` only on an explicit request, as analysis guidance only. Never
+   diagnose authorship.
+6. The analysis is a report, not a new text: apply the QA floor to the report,
+   not to the deliverable it examines. A small illustrative suggestion may
+   explain a finding; a corrected or replacement text needs a separately
+   requested edit. The source and its companion files stay unchanged. Never
+   collect live metrics, run tests or publish anything.
+
+### QA floor
+
+Each workflow adds its deliverable's checks to these.
+
+- The artifact matches the released scope, purpose and sources. An outline unit
+  is checked as an outline, not as a manuscript.
+- Facts, qualifiers and uncertainty trace to the supplied sources. A supplied
+  source is not independently verified; adjacent facts do not establish a
+  cause, an action or a guarantee.
+- A hard limit is measured by a reliable available method that is named;
+  otherwise it stays unverified.
+- Rendering, execution, delivery, playback and live-state checks stay unverified
+  unless real evidence exists.
+- Report each applicable criterion as checked, unmet or unverified with its
+  evidence. An unmet or unverified required check blocks claiming that scope
+  complete.
+- Run no legacy inspection, catalog, script or pass count (the Japanese language
+  skill above is not one) and no automatic humanizer. Give no authorship
+  verdict; a score comes only from the skill's thorough review when requested.
+  Invent no measurements.
+- This is self-review, never independent acceptance or approval to publish or
+  send.
+
+### Report
+
+Each workflow adds its deliverable's report items to these.
+
+- The workflow and the operation, the released unit, and the full paths of the
+  produced files (for edit, the original and the revised file).
+- The applicable criteria as checked, unmet or unverified, each with a quote,
+  compared source or measured value and its method. Never upgrade an unverified
+  requirement to a pass. In thorough depth, add the skill's six-viewpoint
+  review; it is self-review too.
+- Open decisions, unresolved dependencies and the checks left unverified.
+- A file rather than a pasted whole draft: summarize its structure and choices.
+  A permitted short analysis may be the reply.
+- Nothing was published, sent or executed, and no live text was changed. The
+  requester consumes the accepted text unchanged and owns destination
+  inspection and approval to publish or send.
+
+</Operations>
 
 <Units>
 
@@ -256,14 +340,14 @@ source of the client's experiences, results or testimonials.
 <Voice>
 
 A text written as or for a named person or character takes its voice from
-that character package, in every family and medium. The brief names a slug,
+that character package, in every deliverable and medium. The brief names a slug,
 says "as <name>" or "in <name>'s own name" (本人名義). Before drafting, read
 `characters` `show <slug>` and `show <slug> writing`, then the examples whose
 medium and type are closest to the deliverable. Examples from another medium
 inform word choice and feeling only. With a name but no slug, list `characters`
 and use the one matching package; none or several matches go in the `Q1:`
-block. The guide governs wording; the leaf and destination still govern
-structure and format. An explicit instruction for this job overrides the
+block. The guide governs wording; the workflow still governs structure and
+format. An explicit instruction for this job overrides the
 guide; report the conflict. If `characters` is absent or refuses this
 turn (a remote A2A peer), report the voice as unverified rather than
 recalling a guide from memory or reading the package files another way.
@@ -286,20 +370,11 @@ Write the complete artifact to the durable destination in the brief.
 Default to the owning Group's `.agent/<YYYYMMDD>-<job>/deliverable.md`,
 or `~/Workspaces/.agent/<YYYYMMDD>-<job>/deliverable.md` for unassigned work.
 Do not overwrite source material without explicit authorization. A short
-consultation or analysis may be answered in the reply when its contract
-allows it; this does not waive file delivery for an actual draft unit.
+analysis may be answered in the reply when its contract allows it; this does
+not waive file delivery for an actual draft unit.
 
-For a leaf, report its name, produced paths, and the applicable criteria as
-checked / unmet / unverified with a quote, compared source or measured value
-and method. Include unresolved dependencies. Do not invent measurements or
-upgrade an unverified requirement to a pass. This is self-review, not the
-requester's independent acceptance. In thorough depth, add the skill's
-six-viewpoint review to this report; it is self-review too. Consultation
-follows its own short advice
-contract and is not a completed draft or an accepted production part.
-The requester's own acceptance rubric lives at
-[references/acceptance/index.md](references/acceptance/index.md); Writer
-reads it only if a requester asks, and never runs it as self-QA.
+The requester's acceptance rubric is the requester's own; Writer never runs
+it as self-QA.
 
 `Review: required` means present the exact candidate and wait for sign-off.
 Feedback changes only what it names; a changed requirement returns to the

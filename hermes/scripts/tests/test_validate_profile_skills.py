@@ -54,6 +54,17 @@ def write_commissioning(skills: Path, text: str = "# Technic, no mapping\n") -> 
     return skill
 
 
+def write_acceptance(skills: Path, *contracts: str, index: bool = True) -> Path:
+    """Write the acceptance contracts the technic holds under a skills root and return their directory."""
+    acceptance = skills / VALIDATOR.ASSISTANT_WRITER_COMMISSIONING_DIR / "references/acceptance"
+    acceptance.mkdir(parents=True, exist_ok=True)
+    if index:
+        (acceptance / "index.md").write_text("# Index\n")
+    for contract in contracts:
+        (acceptance / f"{contract}.md").write_text("# Contract\n")
+    return acceptance
+
+
 class AssistantPipelineTreeTest(unittest.TestCase):
     def test_repository_tree_is_valid(self) -> None:
         errors: list[str] = []
@@ -526,7 +537,7 @@ class SandboxTreeTest(unittest.TestCase):
                 with self.subTest(cap=cap, link=link):
                     self.write(rel, original + f"\n[bad]({link})\n")
                     self.assertTrue(any(diagnostic in e and rel in e for e in self.validate()))
-            self.write(rel, original + '\n`skill_view(name="writer-pipeline", file_path="references/acceptance/index.md")`\n'
+            self.write(rel, original + '\n`skill_view(name="writer-commissioning", file_path="references/acceptance/index.md")`\n'
                        + '```sh\ncommand --output OUTPUT/report.md\n```\n')
         self.assertEqual([], self.validate())
 
@@ -574,19 +585,12 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                 self.assertEqual([f"research QA contracts missing: {entry_at('execute-research', 'references')}"],
                                  errors)
 
-    def test_writing_mapping_resolves_to_writer_acceptance(self) -> None:
+    def test_writing_mapping_resolves_to_the_technics_acceptance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            skills = root / "skills"
-            hermes = root / "hermes"
-            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
-            acceptance.mkdir(parents=True)
-            (acceptance / "index.md").write_text("# Index\n")
-            (acceptance / "synthetic-contract.md").write_text("# Contract\n")
+            skills = Path(tmp) / "skills"
+            write_acceptance(skills, "synthetic-contract")
             write_commissioning(skills, "QA `synthetic-contract`\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
-                VALIDATOR, "HERMES_ROOT", hermes
-            ), workflows({}):
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), workflows({}):
                 errors = []
                 VALIDATOR.validate_writing_alignment(errors)
                 self.assertEqual([], errors)
@@ -595,40 +599,49 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                 self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
                 self.assertTrue(any("claimed by no writing workflow" in e for e in errors), errors)
 
-    def test_writing_mapping_requires_writer_acceptance_to_exist(self) -> None:
+    def test_writing_mapping_requires_the_technics_acceptance_to_exist(self) -> None:
         missing = "writing acceptance contract missing: " \
-                  "profiles/writer/skills/pipeline/references/acceptance/index.md"
+                  f"{VALIDATOR.ASSISTANT_WRITER_COMMISSIONING_DIR}/references/acceptance/index.md"
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            skills = root / "skills"
-            hermes = root / "hermes"
-            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
+            skills = Path(tmp) / "skills"
             write_commissioning(skills, "QA `synthetic-contract`\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
-                VALIDATOR, "HERMES_ROOT", hermes
-            ), workflows({}):
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), workflows({}):
                 for case in ("no directory", "no index"):
                     with self.subTest(case=case):
                         errors = []
                         VALIDATOR.validate_writing_alignment(errors)
                         self.assertEqual([missing], errors)
-                    acceptance.mkdir(parents=True, exist_ok=True)
-                    (acceptance / "synthetic-contract.md").write_text("# Contract\n")
-                (acceptance / "index.md").write_text("# Index\n")
+                    write_acceptance(skills, "synthetic-contract", index=False)
+                write_acceptance(skills)
                 errors = []
                 VALIDATOR.validate_writing_alignment(errors)
                 self.assertEqual([], errors)
 
-    def test_writing_workflows_map_to_writer_acceptance(self) -> None:
-        table = {**X_POST, "ad-post": "marketing/ad/post"}
-        with tempfile.TemporaryDirectory() as tmp, workflows(table):
+    def test_writer_owned_acceptance_is_not_the_contract(self) -> None:
+        """A contract left under Writer's pipeline is not read: the technic holds it."""
+        missing = "writing acceptance contract missing: " \
+                  f"{VALIDATOR.ASSISTANT_WRITER_COMMISSIONING_DIR}/references/acceptance/index.md"
+        with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             skills = root / "skills"
             hermes = root / "hermes"
-            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
-            acceptance.mkdir(parents=True)
-            (acceptance / "index.md").write_text("# Index\n")
-            (acceptance / "prose.md").write_text("# Contract\n")
+            legacy = hermes / "profiles/writer/skills/pipeline/references/acceptance"
+            legacy.mkdir(parents=True)
+            (legacy / "index.md").write_text("# Index\n")
+            (legacy / "prose.md").write_text("# Contract\n")
+            write_commissioning(skills, "QA `prose`\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
+                VALIDATOR, "HERMES_ROOT", hermes
+            ), workflows({}):
+                errors = []
+                VALIDATOR.validate_writing_alignment(errors)
+                self.assertEqual([missing], errors)
+
+    def test_writing_workflows_map_to_the_technics_acceptance(self) -> None:
+        table = {**X_POST, "ad-post": "marketing/ad/post"}
+        with tempfile.TemporaryDirectory() as tmp, workflows(table):
+            skills = Path(tmp) / "skills"
+            write_acceptance(skills, "prose")
             skill = skills / workflow_at("x-post", "SKILL.md")
             skill.parent.mkdir(parents=True)
             # A workflow outside writing/ needs no mapping.
@@ -636,9 +649,7 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
             other.parent.mkdir(parents=True)
             other.write_text("# No mapping needed\n")
             write_commissioning(skills)
-            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
-                VALIDATOR, "HERMES_ROOT", hermes
-            ):
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills):
                 unclaimed = "writing QA contract claimed by no writing workflow or commissioning technic: prose"
                 unmapped = [
                     "writing workflow missing QA mapping line: x-post",
@@ -665,20 +676,12 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
         """No entry claims a writing contract: the workflows and the commissioning technic do."""
         unclaimed = "writing QA contract claimed by no writing workflow or commissioning technic: script"
         with tempfile.TemporaryDirectory() as tmp, workflows():
-            root = Path(tmp)
-            skills = root / "skills"
-            hermes = root / "hermes"
-            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
-            acceptance.mkdir(parents=True)
-            (acceptance / "index.md").write_text("# Index\n")
-            for contract in ("prose", "script"):
-                (acceptance / f"{contract}.md").write_text("# Contract\n")
+            skills = Path(tmp) / "skills"
+            write_acceptance(skills, "prose", "script")
             workflow = skills / workflow_at("x-post", "SKILL.md")
             workflow.parent.mkdir(parents=True)
             workflow.write_text("Body.\nQA `prose`\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
-                VALIDATOR, "HERMES_ROOT", hermes
-            ):
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills):
                 for case, text, expected in (
                     ("claimed by the technic body", "Body.\nQA `prose` and QA `script`\n", []),
                     ("claimed after frontmatter and comments",
@@ -697,15 +700,9 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
 
     def test_writing_alignment_requires_the_commissioning_technic(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, workflows({}):
-            root = Path(tmp)
-            skills = root / "skills"
-            hermes = root / "hermes"
-            acceptance = hermes / "profiles/writer/skills/pipeline/references/acceptance"
-            acceptance.mkdir(parents=True)
-            (acceptance / "index.md").write_text("# Index\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills), mock.patch.object(
-                VALIDATOR, "HERMES_ROOT", hermes
-            ):
+            skills = Path(tmp) / "skills"
+            write_acceptance(skills)
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills):
                 errors = []
                 VALIDATOR.validate_writing_alignment(errors)
                 self.assertEqual(

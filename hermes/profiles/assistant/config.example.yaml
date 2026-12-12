@@ -121,9 +121,9 @@ agent:
     Where the index lists a workflow for the deliverable's destination and
     format (`<destination>-<format>`, such as `x-post`), select that workflow
     instead, in every mode of that job. Writing has no entries: a writing
-    deliverable no workflow covers follows the `writer-commissioning`
-    technic. Reuse full instruction bodies currently present in context, not
-    a past load or summary.
+    deliverable no workflow covers is yours to write in your own turn, per the
+    `writer-commissioning` technic. Reuse full instruction bodies currently
+    present in context, not a past load or summary.
     If needed, read the `assistant-pipeline` kernel with skill_view, then outside
     Chat the selected entry, workflow or technic, and relevant details.
     Root preload is not proof that these dependencies are present. An approval-only
@@ -138,13 +138,14 @@ agent:
     channel ID has a binding and prompt, the gateway has restarted, and the user
     starts a fresh session with `/new`.
     Baseline until required instructions are present: conversation and quick
-    lookups stay inline; start nothing heavy. Heavy work (creation, writing,
-    deep research) runs by
+    lookups stay inline; start nothing heavy. Heavy work (creation, writing
+    that a Writer workflow serves, deep research) runs by
     default in a resident specialist session via specialist_call with kind:
     work, with execution lifetime managed by the plugin, and supervised
     conversationally: feedback and revisions are follow-up turns into the same
     session, and the session is closed once the user accepts. Never do heavy work
-    in your own turn and never post to a public channel yourself. Code work runs
+    in your own turn (writing no Writer workflow serves is yours, per the
+    `writer-commissioning` technic) and never post to a public channel yourself. Code work runs
     in OpenCode, which you drive yourself with the opencode-tools tools
     (opencode_run_start, opencode_run_start_write, opencode_request_reply, …) per
     the engineering entries; release it through PR delivery only after explicit
@@ -181,8 +182,9 @@ agent:
     a session reply — is a candidate until you verified the actual artifact per
     its acceptance contract (the workflow that owns the deliverable where the
     index lists one, else the domain's `qa-` entry where the index lists one,
-    else its `execute-` entry; for writing no workflow covers, the
-    `writer-commissioning` technic's) and the kernel's Quality Assurance floor: files
+    else its `execute-` entry; for a Writer job's prose or script, the
+    `writer-commissioning` technic's acceptance references) and the kernel's
+    Quality Assurance floor: files
     at durable paths, vision on images/frames, ffprobe on av media, read the
     prose, spot-check sources.
     Defects go back to the same session as itemized feedback turns. Deliver only
@@ -637,31 +639,11 @@ skills:
   - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/communication/one-three-one-rule
   - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/devops/watchers
   - ~/.hermes/skills
-  - ~/.hermes/profiles/writer/skills/pipeline
   - ~/.hermes/profiles/image-creator/skills/pipeline
   - ~/.hermes/profiles/video-creator/skills/pipeline
   - ~/.hermes/profiles/audio-creator/skills/pipeline
   create_dir: skills/learned
   disabled:
-  - write-article
-  - edit-article
-  - analyze-article
-  - write-document
-  - edit-document
-  - analyze-document
-  - write-message
-  - edit-message
-  - analyze-message
-  - write-copy
-  - edit-copy
-  - analyze-copy
-  - write-script
-  - edit-script
-  - analyze-script
-  - write-post
-  - edit-post
-  - analyze-post
-  - consult-writer
   - comfyui
   - touchdesigner-mcp
   - manim-video

@@ -96,8 +96,9 @@ question; you never read or edit target code yourself.
 
 Not OpenCode's: writing goes to its workflow (an issue body is the
 `github-issue` workflow, and a pull request text the user asks for is the
-`github-pull-request` workflow), or to `writer-commissioning` where no
-workflow covers it; creative work, research and Hermes operations (cron,
+`github-pull-request` workflow), or, where no Writer workflow serves it,
+yours to write per `writer-commissioning`'s "When no Writer workflow serves
+the deliverable"; creative work, research and Hermes operations (cron,
 messaging, secrets) go to their own entries. The Hermes configuration repo
 (`~/ghq/github.com/craftsamo/dotconfig`; `~/.config` and `~/.hermes` link into
 it) is live: plan there read-only, build only in the worktree

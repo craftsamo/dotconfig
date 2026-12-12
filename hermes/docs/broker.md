@@ -38,10 +38,10 @@ Every served hands subject has exactly one reference on each side, plain
 references rather than skills, landing together with their hands family and
 never as placeholder stubs:
 
-| Owner     | Path                                                 | Says                                                                                                                                                                                             |
-| --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Assistant | `execute-creative`'s `references/<subject>.md` | transport (`inquiry` or `work`), the subject's round-trip (for example storyboard, approval, render), how each approval is relayed, the units it depends on, subject-specific budget and consent |
-| Creator   | `profiles/creator/skills/pipeline/references/<hands>/<subject>.md`   | what the leaf can express: range, options, boundary with neighbouring leaves, where its examples live                                                                                            |
+| Owner     | Path                                                               | Says                                                                                                                                                                                             |
+| --------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Assistant | `execute-creative`'s `references/<subject>.md`                     | transport (`inquiry` or `work`), the subject's round-trip (for example storyboard, approval, render), how each approval is relayed, the units it depends on, subject-specific budget and consent |
+| Creator   | `profiles/creator/skills/pipeline/references/<hands>/<subject>.md` | what the leaf can express: range, options, boundary with neighbouring leaves, where its examples live                                                                                            |
 
 The hands leaf's front matter remains the only form; neither side copies forms,
 option lists, provider defaults, size tables or approval hashes. The Assistant
@@ -87,7 +87,7 @@ fits`). Frozen outputs, proposal hashes and approvals are never rewritten.
 
 ## Other producers
 
-Writer's form-based leaves do not by themselves transfer editorial authority;
+Writer's workflows do not by themselves transfer editorial authority;
 its released-unit ownership is unchanged. Apply the same ownership-first gate
 to later profile migrations: a shared directory shape is not permission to
 change who plans, approves, publishes or verifies a result.

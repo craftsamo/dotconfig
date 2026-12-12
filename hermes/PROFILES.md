@@ -22,7 +22,7 @@ stable, so a pointer such as `docs/topology.md "Toolsets"` keeps resolving.
 | [OpenCode tools](./docs/opencode-tools.md)                                                   | who runs code work, the opencode-tools plugin and its settings, rendered-UI checks                            |
 | [Assistant](./docs/profiles/assistant.md)                                                    | quality gate, visual design, creative early delivery, entry routing, pinned Telegram topics                   |
 | [Researcher and Searcher](./docs/profiles/research.md)                                       | research and search dialogue, entries and status                                                              |
-| [Writer](./docs/profiles/writer.md)                                                          | the writing leaf families, craft and independent editorial QA, the Japanese inspector                         |
+| [Writer](./docs/profiles/writer.md)                                                          | the writing kernel and workflows, craft and independent editorial QA, the Japanese inspector                  |
 | [Creator](./docs/profiles/creator.md)                                                        | Creator as creative advisor: entries, boundaries, model                                                       |
 | [Marketer](./docs/profiles/marketer.md)                                                      | Marketer as strategy advisor: read-only toward services, browser lease, what outlasts a conversation          |
 | [Hands commissioning](./docs/broker.md)                                                      | who does what between Assistant, Creator and hands; references each side owns; approvals, budget, consent     |

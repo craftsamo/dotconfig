@@ -37,15 +37,16 @@ Every chat job also requires the `writer-commissioning` technic: load
 `skill_view(name="writer-commissioning")` unless its full body is in the
 current context (its file is
 `${HERMES_SKILL_DIR}/../../../technic/writer-commissioning/SKILL.md`). It
-holds what every writing job shares; this workflow is the type leaf for a
-chat message and holds what it adds, in Plan and in Execute.
+holds what every writing job shares; this workflow holds what a chat message
+adds, in Plan and in Execute.
 
 ## Use
 
 Chat messages are what the user sends in a chat (Telegram, Discord,
 WhatsApp, Signal or another DM): a reply to one they received, or a new one;
 revising or assessing a chat message the user wrote is this workflow too,
-with Writer's edit or analysis. Brief them with `channel: chat`: Writer then
+with an edit or an analysis through Writer's `chat-message` workflow.
+Commission it (write, edit or analyze) with `channel: chat`: Writer then
 applies its chat rules.
 
 Before a reply, settle who wrote, the scope, the context, what the message
@@ -56,8 +57,10 @@ technic's Safety rules hold for the brief too: Writer gets only the context
 the reply needs, summarized, never raw registry records.
 
 Interpreting a received message with no reply to write stays with that
-technic in Chat. A mail is the `mail-message` workflow, and a social post is
-the post family's.
+technic in Chat. A mail is the `mail-message` workflow and an X post the
+`x-post` workflow; any other social post has no Writer workflow, so the
+Assistant writes it itself, following the section "When no Writer workflow
+serves the deliverable" of `writer-commissioning`.
 
 ## Client decisions
 

@@ -15,8 +15,9 @@ Settle with the user:
 - **Purpose and audience** → `what_for`.
 - **Kind** → `kind`: architecture, flow, sequence or concept.
 - **The complete content** → `content`: every node, group, edge and label,
-  verbatim. A missing label is a Writer dependency or a question to the
-  user, never invented.
+  verbatim. A missing label is supplied by the user or written by you
+  yourself (the section "When no Writer workflow serves the deliverable" of
+  `writer-commissioning`), never invented.
 - Optional `size` (default 1600x900), `theme` (light or dark) and a
   `reference` diagram to follow.
 

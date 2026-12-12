@@ -22,7 +22,8 @@ does not mean "no character". Distinguish appearance from intended performance
 and speech, without filling a producer form or promising automatic animation.
 Note which script, identity, narration and facts already exist and
 which need work for Execute, which releases each dependency as its own unit; do not duplicate
-their requests or author a missing Writer script yourself.
+their requests or author a missing script yourself: Writer's
+`script-narration` workflow writes it.
 
 ## References
 

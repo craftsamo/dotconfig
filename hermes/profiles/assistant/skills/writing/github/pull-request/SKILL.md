@@ -39,8 +39,8 @@ Every GitHub pull request job also requires the `writer-commissioning`
 technic: load `skill_view(name="writer-commissioning")` unless its full body
 is in the current context (its file is
 `${HERMES_SKILL_DIR}/../../../technic/writer-commissioning/SKILL.md`). It
-holds what every writing job shares; this workflow is the type leaf for a
-pull request's text and holds what it adds, in Plan and in Execute.
+holds what every writing job shares; this workflow holds what a pull
+request's text adds, in Plan and in Execute.
 
 ## What it covers and who drafts
 
@@ -60,16 +60,16 @@ Not this workflow's:
   `references/merge.md` sets, **a review**, which is never written for the
   user, and comments.
 
-Writer's leaf, with format `pull-request`:
+Writer's `github-pull-request` workflow, with the operation:
 
-- Write (`write-document`): a new title and body from the facts you gathered,
+- Write: a new title and body from the facts you gathered,
   for a pushed branch with no text yet or a full rewrite the user asks for.
   That draft is the one pass; it is not proofread again.
-- Edit (`edit-document`): an existing text with named changes and protected
+- Edit: an existing text with named changes and protected
   content. Wording is the default; structure changes or a new purpose need
   explicit release. The original stays in the job directory and is never
   overwritten.
-- Analyze (`analyze-document`): findings only, on the existing text and the
+- Analyze: findings only, on the existing text and the
   question asked. An analysis is never a text to publish.
 
 ## Settle before release
@@ -106,9 +106,8 @@ not a second commission.
 
 ## Receive, accept and hand off
 
-Writer returns the file at the released destination, and its receipt names
-the leaf, format, scope, sources and applicable checks as checked / unmet /
-unverified. An edit also names the original and the authorized changes; an
+Writer returns the file at the released destination, and its report names
+the scope, sources and applicable checks as checked / unmet / unverified. An edit also names the original and the authorized changes; an
 analysis is a report, not a replacement text. Read the actual file under the
 writing QA gate, not only Writer's report. Then, yourself:
 
@@ -137,5 +136,6 @@ accepting its text.
   repository.
 - A build run's pull request text stays engineering's.
 - This workflow covers a pull request's title and body only. An issue body is
-  the `github-issue` workflow's; other documents follow the section "When no
-  workflow covers the deliverable" of `writer-commissioning`.
+  the `github-issue` workflow's; other documents have no Writer workflow, so
+  the Assistant writes them itself, following the section "When no Writer
+  workflow serves the deliverable" of `writer-commissioning`.

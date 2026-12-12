@@ -66,8 +66,8 @@ missing a pose needed for this explanation is a missing-only-pose
 generation request through the fitting image-creator mascot leaf,
 preserving the approved anchor identity, never a fresh character concept.
 New character art routes through image-creator's mascot family, script
-text through Writer's `write-script` leaf (never you composing the script
-yourself), grounding facts through researcher as needed, and narration/audio
+text through Writer's `script-narration` workflow (write; never you
+composing the script yourself), grounding facts through researcher as needed, and narration/audio
 through audio-creator — each is its own separately released, separately
 budgeted/approved unit, sequenced the same way as any other composite request
 ([commissioning](../SKILL.md)).
@@ -114,7 +114,7 @@ proposal SHA-256 for approval before anything else; never invent a file or
 hash for an input the spec marked pending. A dependency request the hands
 return (missing character art, script, grounding, or narration) is a
 finding for you to release as its own separately budgeted/approved unit
-through image-creator/writer/researcher/audio-creator — never something
+through image-creator/Writer's script workflow/researcher/audio-creator — never something
 VideoCreator fetches itself, and never a reason to relax framing/
 performance/lip_sync to something less than what was asked. The proposal
 also fixes an explicit v1 HyperFrames or v2 Motion Canvas renderer; changing

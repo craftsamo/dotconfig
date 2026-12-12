@@ -47,7 +47,8 @@ requires the pipeline version it checks (>= 9), every resolved link to stay insi
 `marketer-pipeline` and name a real file, each owner to link its own
 references, the exact entry/reference sets, kernel dependencies, canonical
 recovery and the absence of card units. Marketer does not read Writer's
-pipeline: the client applies the shared writing acceptance contract.
+skills: the client applies the writing acceptance contract of the Assistant's
+`writer-commissioning` technic.
 
 ### Read-only toward every service
 

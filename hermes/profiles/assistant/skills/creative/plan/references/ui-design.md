@@ -6,7 +6,8 @@ Read this with the requested image's outcome guide when UI appears in a new
 image: a product screenshot-style frame, an app mockup, a card carrying
 interface parts. Assistant states what the viewer sees; Creator chooses how to
 realize it. This is planning, not the final media or a second production
-workflow. A standalone written script/storyboard still belongs to Writer, and
+workflow. A standalone written script/storyboard still belongs to Writer's
+script workflows (`script-storyboard` for a storyboard), and
 for newly authored video the producer designs the storyboard from the intent
 you pass (see the Plan entry). Research-only, analysis-only and exact edits do
 not acquire this planning requirement; do not invent a duration or video
@@ -19,8 +20,7 @@ the user to supply artistic vocabulary or component names. Propose one
 coherent concrete treatment, identifying your suggestions versus their
 decisions. Use Creator for uncertain feasibility before promising a realizable
 design, not as a routine detour. Missing copy, art or sound is a dependency
-through Creator, not permission to invent facts or rewrite Writer's accepted
-copy.
+through Creator, not permission to invent facts or rewrite accepted copy.
 
 - Define a visual system and every distinct visible UI component: anatomy and
   proportions, typography, spacing/alignment, edge treatment, surface/light,

@@ -1,9 +1,10 @@
 ---
 name: x-post
 description: >-
-  X post or thread: holds X's rules for writing, editing or analyzing one,
-  read with the post leaf for the operation. Not X Articles or Instagram captions.
-version: 1.0.0
+  X post or thread: holds the inputs and rules for writing, editing or
+  analyzing one, with the kernel's procedure for the operation. Not X Articles
+  or Instagram captions.
+version: 2.0.0
 author: CraftSamo
 license: MIT
 metadata:
@@ -14,11 +15,10 @@ metadata:
 
 <ReadBeforeWork>
 
-When executing a post leaf's X rules as Writer, require the full
-`writer-pipeline` kernel, this workflow and the leaf for the operation in the
-current context. Load a missing kernel with
+When executing this workflow as Writer, require the full `writer-pipeline`
+kernel and this workflow in the current context. Load a missing kernel with
 `skill_view(name="writer-pipeline")`; a past load or summary is not its body.
-Re-evaluate the operation, subject and selected workflow on each turn and
+Re-evaluate the operation and the selected workflow on each turn and
 before a scope-changing action. Reuse bodies still present; reading does not
 restart a released unit, expand a grant or replace protected text.
 If `skill_view` returns unchanged without the earlier body, use `read_file` on
@@ -27,7 +27,7 @@ canonical document under this workflow for its own instructions. Follow
 `next_offset` to complete a truncated read; never evade dedup with alternate
 paths or artificial ranges. If a required body remains unavailable, stop the
 affected action and report it.
-A Client reading a form, reference or workflow for briefing does not execute
+A Client reading this workflow for briefing does not execute
 this procedure or inherit Writer's role.
 
 </ReadBeforeWork>
@@ -35,12 +35,51 @@ this procedure or inherit Writer's role.
 # X post
 
 Writer's workflow for one deliverable: an X post or an ordered thread. It
-holds X's rules for every operation. The leaf owns the form, Procedure, QA
-and Report: `write-post` to draft, `edit-post` to revise, `analyze-post` to
-evaluate. This workflow adds X's rules and does not repeat the leaf.
+holds X's rules for every operation. The kernel's Write, Edit and Analyze
+procedures apply; this workflow holds the X post's inputs and rules for each
+operation. X Articles, private messages and in-image text are different
+subjects. The requester consumes the resulting text unchanged and owns
+platform inspection and publication approval, not a second writing pass.
 Apply "X posts and threads" and the section for the current operation only.
 The `<ReadBeforeWork>` block above holds loading and recovery rules, not X
 craft.
+
+## Inputs
+
+These add to the kernel's common inputs; "(required)" marks a required one.
+
+**Write**
+- `message` (required): the decided content this post must communicate.
+- `audience` (required): who this post is for.
+- `format` (required): X single post or thread; infer from the request.
+- `context`: series, surrounding posts, reply context or occasion.
+- `media`: media IDs, supplied paths and verified descriptions, mapped to
+  post IDs.
+- `action`: requested reader action and actual destination, if any.
+- `mentions`: requested account handles; do not invent identities.
+- `hashtags`: requested tags or permission to propose relevant tags; no fixed
+  count.
+- `length`: account-specific limits are not assumed.
+
+**Edit**
+- `changes`: name the posts by ID when the target is a thread.
+- `format`: keep the original single post or thread format unless a change is
+  requested.
+- `post_ids`: post IDs to edit; preserve the other posts.
+- `media`: existing attachment IDs, paths and descriptions; retain the
+  mapping unless changed explicitly.
+- `context`: surrounding posts and the approved message brief.
+- `mentions`: authorized handle changes; preserve other handles.
+- `hashtags`: authorized tag changes; no forced count.
+- `length`: never infer current account limits.
+
+**Analyze**
+- `focus`: one or more of message, progression, tone, claims, media fit or
+  action.
+- `context`: surrounding posts, reply context, audience or intended outcome.
+- `format`: single post or thread; infer from the supplied material.
+- `media`: supplied media or descriptions and their source; unavailable
+  visual evidence stays unknown.
 
 ## X posts and threads
 
@@ -54,7 +93,7 @@ Official references:
 No conclusion-first template or personal anecdote is imported.
 Japanese review follows the `writing-tools:japanese-writing` workflow.
 
-## Write (`write-post`)
+## Write
 
 No logged-in composer test was performed.
 
@@ -118,7 +157,38 @@ LOCAL adaptation; upstream has no specialized X-post guide. Selectively use
 [revision-guide.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/revision-guide.md) for supplied voice and selective changes.
 [W3C sensory characteristics](https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics.html) requires an alternative to graphical-symbol-only instructions; applying this to meaningful emoji is a local adaptation.
 
-## Edit (`edit-post`)
+Post write rules:
+- For a thread, assign stable post IDs and preserve the intended order. Keep
+  each post's exact plain-text body separate from IDs and production notes. A
+  thread consists of separate X posts.
+- Use supplied handles; propose hashtags only if requested, without padding
+  to a count. An action is included only when part of the brief. Do not
+  select a campaign, schedule or offer.
+- Map supplied media IDs to the posts that use them. Distinguish inspected
+  media from a supplied description; never claim to have seen unavailable
+  material. Unresolved insertion markers such as `[[image:hero]]` are
+  internal draft instructions, not post text. A missing required asset
+  remains needs-media; do not remove its marker to pretend completion.
+- For a thread, use labelled plain-text body blocks; IDs, media assignments
+  and notes stay outside them. The requester receives the exact bodies, not a
+  rewrite brief.
+- Check: required caveats, claims, handles and action against the brief and
+  supplied evidence.
+- Check: post order and the ID-to-media mapping. A post describing an unseen
+  image needs evidence or correction, not a confident guess.
+- Check: plain-text bodies contain no unintended Markdown formatting or
+  production markers. Keep body text distinct from metadata so it can be
+  consumed verbatim.
+- Check: missing required media, unsupported hard constraints or unverified
+  required checks prevent a ready-to-publish claim. A text draft may be
+  delivered with those gaps explicitly open; it is not an accepted post.
+- Report: whether the draft is a single post or a thread; the post IDs and
+  their media assignments; unresolved assets and decisions. Distinguish text
+  complete from a publishable unit. The requester performs independent
+  acceptance and platform/claim inspection and obtains exact remote-save
+  consent before service-side draft entry.
+
+## Edit
 
 Preserve the thread's post IDs and the reply relationships represented by
 its order. A request to shorten post 2 does not authorize changes to post 1
@@ -174,7 +244,28 @@ LOCAL adaptation; upstream has no specialized X-post-edit guide. Use
 [writing-constitution.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/writing-constitution.md) for evidential scope, and
 [genre-notes.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/genre-notes.md) for conditional pacing.
 
-## Analyze (`analyze-post`)
+Post edit rules:
+- Identify the changed post IDs and the protected text, claims, IDs, order
+  and media. Unspecified content is preserved.
+- Re-read the whole thread in context, not only the altered sentence. Keep
+  IDs stable; if deleting or splitting a post was authorized, report the ID
+  mapping rather than silently renumbering everything. Retain qualifications
+  with claims.
+- Check: show which request each change satisfies; identify any authorized
+  order, format, handle, tag or media change. Unrequested posts remain
+  unchanged.
+- Check: body text is separate from post IDs, metadata and production
+  instructions. Missing media or insertion markers remain explicit gaps, not
+  publishable text.
+- Check: preserve post-to-media identity. Do not describe unseen material as
+  observed, or imply the media was edited by this text operation.
+- Check: hard limits only with a reliable available method, recording the
+  method. Otherwise unverified; no platform-fit claim from an estimated count.
+- Report: the affected post IDs and the ID/media mapping of the complete
+  revised file, for unchanged consumption by the requester. State that no live
+  post was changed.
+
+## Analyze
 
 For a thread, quote post IDs and inspect its actual order. Assess whether
 the claims retain qualifications when individual posts are read alone.
@@ -225,3 +316,17 @@ LOCAL adaptation; upstream has no specialized X-post-analysis guide. Use
 [revision-guide.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/revision-guide.md) for selective judgment and supplied voice,
 [writing-constitution.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/writing-constitution.md) for evidential scope, and
 [genre-notes.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/genre-notes.md) for conditional pacing.
+
+Post analyze rules:
+- Anchor observations in exact wording, post IDs and the visible order.
+  Review against supplied goals, not generic marketing templates. Tone does
+  not prove how an audience reacted. Distinguish inspected media from a
+  caller's description.
+- Return the analysis, not revised post bodies. A small illustrative
+  suggestion may explain a finding, but a corrected draft requires a
+  separately requested edit. Never collect live metrics, run a test post or
+  publish anything.
+- Check: cite the post ID for each substantive finding. Text alone cannot
+  establish visual quality, conversion effects, audience sentiment, live
+  engagement or an account's platform capabilities.
+- Report: no corrected post or publication is implied.

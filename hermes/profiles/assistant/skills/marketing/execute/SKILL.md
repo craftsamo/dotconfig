@@ -51,20 +51,23 @@ step.
    the workflow for that part's own destination and format where the index
    lists one (`x-post` for an X post or thread, `x-article` for an X
    Article, `note-article` for a note article, `zenn-article` for a Zenn
-   article, `substack-article` for a Substack post), else the section "When no
-   workflow covers the deliverable" of
-   `writer-commissioning` (`skill_view(name="writer-commissioning")`):
-   write-post / edit-post / analyze-post, write-copy / edit-copy /
-   analyze-copy, or the article leaves, with Marketer's decided claims,
-   conditions and evidence carried in. Media goes through
+   article, `substack-article` for a Substack post), with Marketer's decided
+   claims, conditions and evidence carried in. A part no Writer workflow
+   serves (copy such as landing pages, promotional mail and announcements,
+   and any other post or article) you write yourself, in your own turn, per
+   the section "When no Writer workflow serves the deliverable" of
+   `writer-commissioning` (`skill_view(name="writer-commissioning")`), with
+   the same decided claims, conditions and evidence and no Writer
+   acceptance. Media goes through
    [creative Execute](../../creative/execute/SKILL.md) with its own budget
-   and approval. Perform independent writing QA with the
+   and approval. Perform independent writing QA on Writer's text with the
    shared requester contract ("Acceptance" in `writer-commissioning`, which
    the workflow loads);
    Writer self-review is not acceptance. The job consumes accepted text
    unchanged, with its post IDs and media mapping; findings go back to the
    same Writer, never local shortening, claim removal
-   or stronger urgency. A required medium the text depends on and nobody has
+   or stronger urgency. Text you wrote yourself is checked against the same
+   claims and evidence before consent, and changes to it are yours. A required medium the text depends on and nobody has
    supplied is a dependency with a named owner, never a silently dropped
    placeholder. Analysis is decision input, not publishable copy.
 3. **Marketing review (optional).** For a consequential piece, ask Marketer's
@@ -72,7 +75,8 @@ step.
    Read it as step 1 says. Its findings are advice; a defect goes back to its
    producer through you, and a clean review is not acceptance.
 4. **Consent.** Ask only for a package that has passed your independent
-   writing QA (step 2; load `writer-commissioning` when its body is not in
+   writing QA on Writer's text, or your own check of text you wrote yourself
+   (step 2; load `writer-commissioning` when its body is not in
    context) and has the media, factual and legal evidence it needs; a change
    goes back to the producer responsible, never a local rewrite. Marketer's
    review findings that you did not resolve go to the user with the consent

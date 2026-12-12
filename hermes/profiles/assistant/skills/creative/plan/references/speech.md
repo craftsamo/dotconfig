@@ -4,8 +4,9 @@
 
 Spoken words delivered as an asset, including editing or findings on an
 existing recording. An ordinary conversational spoken reply is not this
-durable-media workflow. Writing the words remains Writer's responsibility
-when it is a released writing task; singing is not assumed to be speech.
+durable-media workflow. Writing the words remains Writer's responsibility,
+through its `script-narration` workflow, when it is a released writing task;
+singing is not assumed to be speech.
 
 ## Client decisions
 

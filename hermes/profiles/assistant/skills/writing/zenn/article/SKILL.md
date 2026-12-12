@@ -37,8 +37,8 @@ Every Zenn article job also requires the `writer-commissioning` technic:
 load `skill_view(name="writer-commissioning")` unless its full body is in
 the current context (its file is
 `${HERMES_SKILL_DIR}/../../../technic/writer-commissioning/SKILL.md`). It
-holds what every writing job shares; this workflow is the type leaf for a
-Zenn article and holds what it adds, in Plan and in Execute.
+holds what every writing job shares; this workflow holds what a Zenn article
+adds, in Plan and in Execute.
 
 It also requires the `article-commissioning` technic: load
 `skill_view(name="article-commissioning")` unless its full body is in the
@@ -56,7 +56,8 @@ platform is claimed. An analysis of a published Zenn article reads it as a
 public page through the web tools, as `zenn-dev` says, and needs none of the
 decisions below. X Articles are the `x-article` workflow, note articles
 the `note-article` workflow and Substack posts the `substack-article`
-workflow; a blog article follows the section "When no workflow covers the
+workflow; a blog article has no Writer workflow, so the Assistant writes it
+itself, following the section "When no Writer workflow serves the
 deliverable" of `writer-commissioning`.
 
 ## Client decisions

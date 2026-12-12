@@ -38,14 +38,14 @@ Every X post job also requires the `writer-commissioning` technic: load
 `skill_view(name="writer-commissioning")` unless its full body is in the
 current context (its file is
 `${HERMES_SKILL_DIR}/../../../technic/writer-commissioning/SKILL.md`). It
-holds what every writing job shares; this workflow is the type leaf for an
-X post and holds what it adds, in Plan and in Execute.
+holds what every writing job shares; this workflow holds what an X post adds,
+in Plan and in Execute.
 
-Read the selected Writer leaf's form: `write-post` for new text,
-`edit-post` for scoped changes to existing text, `analyze-post` for a
-description, review or comparison without rewriting. Do not treat analysis
-as a publishable body. No source text yet means consultation,
-not analysis of an imagined draft.
+Commission Writer's `x-post` workflow with the operation: write for new
+text, edit for scoped changes to existing text, analyze for a description,
+review or comparison without rewriting. Do not treat analysis as a
+publishable body. No source text yet is not an analysis of an imagined
+draft: settle the brief first.
 
 ## Settle before release
 
@@ -62,12 +62,12 @@ not analysis of an imagined draft.
 - Edit: original text, requested changes and protected IDs/order. Analyze:
   target, question and any comparison target or requested review criteria.
 - `humanizer` only when explicitly requested; default off. Never request
-  the old lint score or a four-pass receipt from these served leaves.
+  the old lint score or a four-pass receipt from Writer's `x-post` workflow.
 
 ## The unit loop
 
-Served X post work selects `write-post`, `edit-post` or `analyze-post` under
-this workflow. Its receipt is the leaf name, actual artifact
+Served X post work is commissioned as Writer's `x-post` workflow (write,
+edit or analyze) under this workflow. Writer's report is the actual artifact
 path (or a permitted short analysis reply), post IDs/media mapping and
 applicable checks with checked / unmet / unverified evidence. Do not require
 the legacy four-pass receipt, old lint, or automatic humanizer for that unit.
@@ -75,9 +75,9 @@ the legacy four-pass receipt, old lint, or automatic humanizer for that unit.
 ## Receive and hand off
 
 Writer returns the complete draft at the released destination and reports
-its leaf, post IDs, media mapping and applicable criterion evidence as
-checked / unmet / unverified. A short analysis may be returned in the reply;
-it is findings, not a new post. Required unverified constraints remain open.
+post IDs, media mapping and applicable criterion evidence as checked / unmet
+/ unverified. A short analysis may be returned in the reply; it is findings,
+not a new post. Required unverified constraints remain open.
 
 Read the actual artifact under the writing QA gate, then use accepted text
 and media as parts of the marketing job. Marketing Execute checks actual
@@ -94,7 +94,7 @@ a complete publishable-unit claim; feedback returns to Writer.
 
 ## Boundaries
 
-- X text uses Writer's `write-post`, `edit-post` or `analyze-post` leaf.
+- X text uses Writer's `x-post` workflow (write, edit or analyze).
   Marketing Execute consumes accepted bodies unchanged
   and owns platform inspection, remote-save consent and draft operations; an X
   draft is saved through the `x-draft-post` technic.

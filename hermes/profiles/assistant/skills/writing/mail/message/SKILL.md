@@ -37,15 +37,17 @@ Every email job also requires the `writer-commissioning` technic: load
 `skill_view(name="writer-commissioning")` unless its full body is in the
 current context (its file is
 `${HERMES_SKILL_DIR}/../../../technic/writer-commissioning/SKILL.md`). It
-holds what every writing job shares; this workflow is the type leaf for an
-email and holds what it adds, in Plan and in Execute.
+holds what every writing job shares; this workflow holds what an email adds,
+in Plan and in Execute.
 
 ## Use
 
 Emails are mail the user sends: a new mail, or a reply to one they received;
-revising or assessing a mail the user wrote is this workflow too, with
-Writer's edit or analysis. Brief them with `channel: email`: Writer then
-applies its mail rules, which keep the body plain text.
+revising or assessing a mail the user wrote is this workflow too, with an
+edit or an analysis through Writer's `mail-message` workflow. Commission
+Writer's `mail-message` workflow (write, edit or analyze) with
+`channel: email`: Writer then applies its mail rules, which keep the body
+plain text.
 
 Before a reply, settle who wrote, the scope, the context, what the mail asks
 and the user's stance with the "Prepare" section of the `message-reply`
@@ -55,8 +57,9 @@ technic's Safety rules hold for the brief too: Writer gets only the context
 the reply needs, summarized, never raw registry records.
 
 Interpreting a received mail with no reply to write stays with that technic
-in Chat. Chat messages are the `chat-message` workflow, and promotional mail
-is the copy family's.
+in Chat. Chat messages are the `chat-message` workflow. Promotional mail has
+no Writer workflow: the Assistant writes it itself, following the section
+"When no Writer workflow serves the deliverable" of `writer-commissioning`.
 
 ## Client decisions
 

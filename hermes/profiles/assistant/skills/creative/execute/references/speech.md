@@ -25,7 +25,8 @@ never rewrite, translate or extend what the user wrote, and keep each
 section to 600 characters or less — a longer script is a finding
 (split it into sections), never one paid-by-time take stretched to fit.
 For Writer-produced scripts, the user first accepts the exact text from
-`write-script` or `edit-script`; an `analyze-script` report is not a speech part.
+a write or an edit through Writer's `script-narration` workflow (or the
+script workflow for the kind); an analysis report is not a speech part.
 Pass the approved raw spoken-text file, not a structured master, speaker labels
 or `.production.md` instructions. Missing raw input or required word/section
 changes go back to Writer, not local rewriting. Changing the

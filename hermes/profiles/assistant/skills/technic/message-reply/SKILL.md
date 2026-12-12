@@ -15,8 +15,9 @@ metadata:
 Interpret a message the user received (Telegram, DM, email, chat): explain
 what it means, never send on your own. A reply to write goes to the workflow
 for its destination, which uses the Prepare section below: `chat-message` for
-a chat message, `mail-message` for a mail, else the section "When no workflow
-covers the deliverable" of `writer-commissioning`
+a chat message, `mail-message` for a mail; any other reply no Writer workflow
+serves, so you write it yourself, following the section "When no Writer
+workflow serves the deliverable" of `writer-commissioning`
 (`skill_view(name="writer-commissioning")`). Not for a brand-new outbound
 message with no sender or topic context.
 

@@ -163,7 +163,7 @@ and selected child `SKILL.md` with `read_file`, then relevant
 details. It translates dependency names/file paths to canonical files even when
 Assistant names are hidden from CLI `skill_view`; no generated index or extra
 `skills.external_dirs` entry is needed. The Assistant's entries and workflows
-and Writer's production leaves are not imposed on default's menu or its
+and Writer's workflows are not imposed on default's menu or its
 clones. In raw content,
 `${HERMES_SKILL_DIR}` is the owning child's directory, never the adapter's or
 whichever skill was last loaded.

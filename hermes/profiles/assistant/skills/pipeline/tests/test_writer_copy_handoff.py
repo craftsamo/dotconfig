@@ -1,82 +1,108 @@
-"""Copy gates preserve claims and terms without accepting analysis as a draft."""
+"""Marketing writes copy itself, checked against its decided claims; Writer's units are accepted and passed on whole."""
 
 import unittest
 
-from _entries import RETIRED_WRITING_POINTERS, entry, technic
-from _public_writer_acceptance import public_raw, public_text
+from _entries import RETIRED_WRITING_POINTERS, entry, technic, workflow
+from _writer_acceptance import acceptance_raw, acceptance_text
+
+POINTER = '"When no Writer workflow serves the deliverable"'
+# The destinations marketing Execute and Plan send to a Writer workflow.
+MARKETING_WORKFLOWS = ("x-post", "x-article", "note-article", "zenn-article", "substack-article")
+# The copy the Assistant writes itself, as marketing Execute and Plan name it.
+OWN_COPY = "copy such as landing pages, promotional mail and announcements, and any other post or article"
 
 
 def text(path):
     return " ".join(path.read_text().split())
 
 
+def execution():
+    return text(entry("execute-marketing") / "SKILL.md")
+
+
+def planning():
+    return text(entry("plan-marketing") / "SKILL.md")
+
+
 class WriterCopyHandoffTest(unittest.TestCase):
-    def test_copy_is_commissioned_against_writers_leaves_and_prose_acceptance(self):
-        commissioning = text(technic("writer-commissioning") / "SKILL.md")
-        self.assertIn("select `write-`, `edit-` or `analyze-<type>`", commissioning)
-        self.assertIn("QA `prose` for article, copy, document, message and post", commissioning)
+    def test_copy_is_not_commissioned_from_writer(self):
+        for body in (execution(), planning(), text(technic("writer-commissioning") / "SKILL.md")):
+            for retired in ("write-copy", "edit-copy", "analyze-copy", "QA `prose` for article, copy,"):
+                self.assertNotIn(retired, body)
+        gate = acceptance_text("index.md")
+        prose = acceptance_text("prose.md")
+        self.assertNotIn("Served copy gate", gate)
+        self.assertNotIn("Copy scoring anchors", prose)
+        for row in ("Landing page", "Promotional email", "Announcement", "Instagram", "Notification", "UI", "Error"):
+            self.assertNotIn(f"| {row} |", prose)
 
-    def test_marketing_controller_releases_accepted_copy_parts(self):
-        execution = text(entry("execute-marketing") / "SKILL.md")
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"{verb}-copy", execution)
-        self.assertIn("independent writing QA", execution)
-        self.assertIn("Release each Writer unit through the workflow for that part's own destination and format",
-                      execution)
-        planning = text(entry("plan-marketing") / "SKILL.md")
-        self.assertIn("each text part through the workflow for its own destination and format", planning)
-        self.assertIn("consumes accepted text unchanged", execution)
-        self.assertIn("findings go back to the same Writer", execution)
-        self.assertIn("No Publish/P1 grant", execution)
+    def test_marketing_executes_writer_texts_through_the_destinations_workflow(self):
+        body = execution()
+        self.assertIn("Release each Writer unit through the workflow for that part's own destination and format "
+                      "where the index lists one", body)
+        for name in MARKETING_WORKFLOWS:
+            self.assertIn(f"`{name}`", body)
+        self.assertIn("with Marketer's decided claims, conditions and evidence carried in", body)
+        self.assertIn("Perform independent writing QA on Writer's text with the shared requester contract", body)
+        self.assertIn("Writer self-review is not acceptance", body)
+        self.assertIn("The job consumes accepted text unchanged, with its post IDs and media mapping", body)
+        self.assertIn("findings go back to the same Writer", body)
+        self.assertIn("a named owner", body)
+        self.assertIn("No Publish/P1 grant", body)
+        self.assertIn("each text part through the workflow for its own destination and format", planning())
 
-    def test_marketing_falls_back_to_the_commissioning_technic_and_owns_its_rules(self):
-        execution = " ".join(text(entry("execute-marketing") / "SKILL.md").split())
-        planning = " ".join(text(entry("plan-marketing") / "SKILL.md").split())
-        for body in (execution, planning):
-            self.assertIn('"When no workflow covers the deliverable"', body)
-            self.assertIn('skill_view(name="writer-commissioning")', body)
-            for pointer in RETIRED_WRITING_POINTERS:
-                self.assertNotIn(pointer, body)
-        self.assertIn("with its post IDs and media mapping", execution)
-        self.assertIn("a named owner", execution)
+    def test_marketing_writes_copy_itself_with_no_writer_acceptance(self):
+        body = execution()
+        self.assertIn(f"A part no Writer workflow serves ({OWN_COPY}) you write yourself, in your own turn, per "
+                      f"the section {POINTER} of `writer-commissioning` "
+                      "(`skill_view(name=\"writer-commissioning\")`), with the same decided claims, conditions "
+                      "and evidence and no Writer acceptance.", body)
+        plan = planning()
+        self.assertIn(f"else ({OWN_COPY}) written by you yourself, per the technic's \"When no Writer workflow "
+                      "serves the deliverable\" (`skill_view(name=\"writer-commissioning\")`)", plan)
+        self.assertIn("the text you write yourself where no Writer workflow serves it", plan)
+
+    def test_own_copy_is_checked_against_the_decided_claims_and_evidence_before_consent(self):
+        body = execution()
+        self.assertIn("Text you wrote yourself is checked against the same claims and evidence before consent, "
+                      "and changes to it are yours.", body)
+        self.assertIn("Ask only for a package that has passed your independent writing QA on Writer's text, or "
+                      "your own check of text you wrote yourself", body)
+        # The Assistant's own check never grants what Writer's acceptance withholds: publication stays out.
+        self.assertIn("exact remote-save consent", planning())
+
+    def test_marketing_owns_the_claims_and_evidence_whichever_route_carries_them(self):
+        planning_text = planning()
         for rule in ("resolves to an entry of the project's fact ledger",
                      "the applicable entries are pasted in",
                      "Voice anchors, required and banned terms and the default tone come from the positioning "
                      "record when one exists, without overriding a voice the user decided",
                      "boundaries and offer cadence are decided in the campaign plan, never by Writer"):
-            self.assertIn(rule, planning)
+            self.assertIn(rule, planning_text)
+        campaign = text(entry("plan-marketing") / "references/campaign.md")
+        self.assertIn("You release those as Writer or hands units, or write a part yourself where no Writer "
+                      "workflow serves it; independently accept or check them and save the agreed drafts.",
+                      campaign)
 
-    def test_copy_gate_uses_operation_and_evidence(self):
-        gate = public_raw("index.md")
-        served = gate.split("## Served copy gate", 1)[1].split("## Outline gate", 1)[0]
-        self.assertNotIn("scripts/lint.py", served)
-        for verb in ("write", "edit", "analyze"):
-            self.assertIn(f"`{verb}-copy`", served)
-        self.assertIn("NOT verified", served)
-        self.assertIn("Humanizer is explicit-request only", served)
-        self.assertIn("not a new sales page requiring a CTA", served)
-        self.assertNotIn("japanese-writing/scripts/", gate)
-
-    def test_copy_draft_protects_terms_and_does_not_certify_performance(self):
-        prose = public_text("prose.md")
-        self.assertIn("Protected conditions must remain associated", prose)
-        self.assertIn("authorized edit scope and untouched fields", prose)
-        self.assertIn("not fail an awareness announcement solely for lacking a CTA", prose)
-        self.assertIn("legal compliance or conversion lift", prose)
-        self.assertIn("independent QA never rewrites the copy", prose)
-
-    def test_analysis_needs_no_new_copy_and_script_remains_legacy(self):
-        prose = public_text("prose.md")
-        self.assertIn("report needs no new headline, offer, testimonial, CTA", prose)
-        self.assertIn("unsolicited replacement draft", prose)
-        self.assertIn("scripts still use `script.md`", prose)
+    def test_marketing_points_at_the_commissioning_technic_and_owns_its_rules(self):
+        for body in (execution(), planning()):
+            self.assertIn(POINTER, body)
+            self.assertIn('skill_view(name="writer-commissioning")', body)
+            for pointer in RETIRED_WRITING_POINTERS:
+                self.assertNotIn(pointer, body)
 
     def test_part_handoff_is_verbatim_after_independent_acceptance(self):
         commissioning = text(technic("writer-commissioning") / "SKILL.md")
-        self.assertIn("after independent acceptance, carry the accepted part unchanged to the named consumer",
-                      commissioning)
         self.assertIn("Changed approved text requires renewed acceptance and applicable downstream approval",
                       commissioning)
+        self.assertIn("do not edit the part yourself or waive its renewed acceptance/approval", commissioning)
+        self.assertIn("carry the finished text unchanged to the named consumer", commissioning)
+        gate = acceptance_raw("index.md")
+        self.assertIn("A part fails its CONSUMER's needs", " ".join(gate.split()))
+        self.assertIn("the consumer never edits the part", " ".join(gate.split()))
+        # Consumers take the accepted Writer text unchanged: marketing Execute above, engineering below.
+        self.assertIn("The accepted body goes to engineering unchanged",
+                      text(workflow("github-issue") / "SKILL.md"))
 
 
 if __name__ == "__main__":

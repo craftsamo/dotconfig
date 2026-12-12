@@ -18,9 +18,9 @@ metadata:
 
 How to do one step well for every Writer workflow whose text is bound for
 GitHub: use the forms GitHub renders, keep them intact, and read them as
-GitHub would show them. The workflow that named this technic holds its
-deliverable's rules, and the leaf holds the form, Procedure, QA and Report;
-this technic repeats neither.
+GitHub would show them. The kernel holds the Procedure, QA and Report, and the
+workflow that named this technic holds its deliverable's inputs and rules; this
+technic repeats neither.
 Apply "What GitHub does with a form", "Choices among the forms" and the
 section for the current operation only.
 

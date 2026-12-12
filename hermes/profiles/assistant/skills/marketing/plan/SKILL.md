@@ -1,6 +1,6 @@
 ---
 name: plan-marketing
-description: "Plan marketing: consult Marketer on strategy, then plan the execution yourself. Turn agreed direction into Writer/hands units and a named service draft; exact remote-save consent, never publication."
+description: "Plan marketing: consult Marketer on strategy, then plan the execution yourself. Turn agreed direction into Writer/hands units, or text you write where no Writer workflow serves it, and a named service draft; exact remote-save consent, never publication."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -34,7 +34,8 @@ Read only applicable detail references below.
 Marketer is the strategy advisor: reader/offer discovery, positioning, channels,
 campaigns, review findings and outcome interpretation, with its private
 strategy record. You own the execution plan: which Writer and hands units to
-release, their acceptance and the service-side draft. The user owns
+release, the text you write yourself where no Writer workflow serves it,
+their acceptance and the service-side draft. The user owns
 commitments, approvals and publication. Do not build a parallel strategy;
 do not hand Marketer execution either.
 
@@ -52,10 +53,11 @@ Turn the agreed direction into released units:
 - each text part through the workflow for its own destination and format
   where the index lists one (`x-post` for an X post or thread, `x-article`
   for an X Article, `note-article` for a note article, `zenn-article` for a
-  Zenn article, `substack-article` for a Substack post), else the technic's
-  "When no workflow covers the deliverable"
-  (`skill_view(name="writer-commissioning")`; post, copy,
-  article); media through [creative Plan](../../creative/plan/SKILL.md);
+  Zenn article, `substack-article` for a Substack post), else (copy such as
+  landing pages, promotional mail and announcements, and any other post or
+  article) written by you yourself, per the technic's "When no Writer
+  workflow serves the deliverable"
+  (`skill_view(name="writer-commissioning")`); media through [creative Plan](../../creative/plan/SKILL.md);
   carry Marketer's decided claims, conditions and evidence into those briefs;
 - what Marketing owns in those briefs, whichever route carries them: every
   factual claim, number, testimonial and proof point resolves to an entry of

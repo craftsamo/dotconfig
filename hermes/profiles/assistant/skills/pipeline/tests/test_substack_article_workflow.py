@@ -42,8 +42,7 @@ class SubstackArticleWorkflowTest(unittest.TestCase):
         self.assertEqual(body.count(first), 1)
         self.assertEqual(body.count(second), 1)
         self.assertLess(body.index(first), body.index(second))
-        self.assertIn("this workflow is the type leaf for a Substack article and holds what it adds, in Plan "
-                      "and in Execute.", body)
+        self.assertIn("this workflow holds what a Substack article adds, in Plan and in Execute.", body)
 
     def test_use_briefs_substack_and_hands_other_work_on(self):
         use = section(substack_article(), "Use", "Client decisions")
@@ -52,7 +51,8 @@ class SubstackArticleWorkflowTest(unittest.TestCase):
         self.assertIn("A Note is not this workflow.", use)
         self.assertIn("the `x-article` workflow, note articles the `note-article` workflow and Zenn articles "
                       "the `zenn-article` workflow", use)
-        self.assertIn('a blog article follows the section "When no workflow covers the deliverable"', use)
+        self.assertIn('a blog article has no Writer workflow, so the Assistant writes it itself, following the '
+                      'section "When no Writer workflow serves the deliverable" of `writer-commissioning`', use)
 
     def test_an_analysis_of_a_published_post_reads_it_and_decides_nothing(self):
         use = section(substack_article(), "Use", "Client decisions")

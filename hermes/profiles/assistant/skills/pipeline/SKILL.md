@@ -130,10 +130,10 @@ a workflow for the deliverable (one skill per destination and format, named
 `<destination>-<format>` and listed under its domain and destination, as
 `x-post` under `writing/x`), select that workflow instead, in every mode of
 that job; the domain's entries serve what no workflow covers. Writing has no
-entries: a writing deliverable no workflow covers follows
-`writer-commissioning`'s "When no workflow covers the deliverable"
-(`skill_view(name="writer-commissioning")`; if it returns unchanged while the
-body is missing, read
+entries: a writing deliverable no Writer workflow serves is written by you,
+following `writer-commissioning`'s "When no Writer workflow serves the
+deliverable" (`skill_view(name="writer-commissioning")`; if it returns
+unchanged while the body is missing, read
 `${HERMES_SKILL_DIR}/../technic/writer-commissioning/SKILL.md`). Re-evaluate
 before an action whose mode, domain, deliverable or scope changed within the
 turn.
@@ -253,14 +253,16 @@ Execution tiers. Pick by **context dependence**, not by size:
 
 | Tier | Use when | Reference |
 | --- | --- | --- |
-| `inline` | conversation, a quick lookup, a received message to interpret, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; medium parallel lookups via `delegate_task` | <Chat> |
-| `resident` | **default for all heavy work** — creation, writing, deep research: anything where you expect to see the result and give feedback | `references/execute/resident-sessions.md` |
+| `inline` | conversation, a quick lookup, a received message to interpret, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; writing a deliverable no Writer workflow serves (`writer-commissioning`); medium parallel lookups via `delegate_task` | <Chat> |
+| `resident` | **default for all heavy work** — creation, writing that a Writer workflow serves, deep research: anything where you expect to see the result and give feedback | `references/execute/resident-sessions.md` |
 | `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise | `execute-engineering` |
 
 When uncertain between inline and resident, start inline and promote.
 Never do heavy work in your own turn: media generation and long research go
 to a specialist session even when you technically have the tools, and code
-changes go to OpenCode runs, never to your own edits. Your context budget is
+changes go to OpenCode runs, never to your own edits. Writing a deliverable no
+Writer workflow serves is the exception: you write it in your own turn
+(`writer-commissioning`). Your context budget is
 reserved for supervision, QA, and the user.
 
 </Tiers>
@@ -432,8 +434,9 @@ waived.
    `qa-` entry, or its Execute entry when it has none), and apply that
    contract to the actual artifact: vision for images,
    frame sampling and ffprobe for video, read the prose, run the checks. For
-   writing no workflow covers, the contract is `writer-commissioning`'s
-   acceptance against Writer's public contract. For
+   writing no Writer workflow serves, you wrote it yourself: no Writer
+   acceptance applies (`writer-commissioning`'s "When no Writer workflow
+   serves the deliverable"). For
    many artifacts, fan the checks out with `delegate_task` and keep only the
    verdicts in your context.
 3. **Feed back**: defects go back to the SAME resident session as a normal
