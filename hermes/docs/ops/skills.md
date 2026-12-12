@@ -74,9 +74,9 @@ skills=` in its summary) and `skills list` does not show them;
   pipeline: the kernel, its shared lookups (including the workspace layout)
   and its tests live in `pipeline/`, its entries beside it at
   `<domain>/<mode>/` and its workflows at `<domain>/<destination>/<format>/`
-  (only the private technic shelf, `config.yaml` and
-  `SOUL.md` live in the overlay; see [`tracking.md`](./tracking.md) "Tracked
-  vs ignored"). Its pinned Telegram topics bind no skill; their contracts are
+  (research's at `research/<mode>/<deliverable>/`). Only the private technic
+  shelf, `config.yaml` and `SOUL.md` live in the overlay (see
+  [`tracking.md`](./tracking.md) "Tracked vs ignored"). Its pinned Telegram topics bind no skill; their contracts are
   `channel_prompts` entries. Its tests
   (`profiles/assistant/skills/pipeline/tests/`) read the private `config.yaml`
   only through an explicit `HERMES_PRIVATE_ROOT`.
