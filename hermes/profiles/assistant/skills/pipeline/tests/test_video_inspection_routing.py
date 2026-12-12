@@ -58,7 +58,8 @@ class VideoInspectionRouting(unittest.TestCase):
         for owner in ("the genre reference's analyze leaf", "Never do this check yourself or through `delegate_task`",
                       "inspection.py import", "`analyze-speech`", '`kind="work"`, at most five videos per conversation',
                       "`analyze-card`", "`destination: youtube-thumb` for a YouTube thumbnail",
-                      "Searcher `lookup`, its `lookup-fact-pack` workflow", "`technic: claim-check`, through Creator",
+                      "Searcher `lookup`, its `lookup-fact-pack` workflow",
+                      "Researcher `fact-check` unit, its `verify-claim-check` workflow, through Creator",
                       "| Written report for the requester | you | written in your own turn from the ledger, "
                       "checked with `inspection.py check`; no Writer workflow serves it |",
                       "`prosody: yes` when voice is in scope",
@@ -68,6 +69,7 @@ class VideoInspectionRouting(unittest.TestCase):
                       'skill_view(name="google-tools:sheets")', "inspection.py export", "inspection.py readback"):
             self.assertIn(owner, text)
         self.assertNotIn("primary-fact-pack", text)
+        self.assertNotIn("technic: claim-check", text)
         self.assertNotIn('analyze-speech` with `kind="inquiry"', text)
         self.assertNotIn("analyze-explainer-video", text, "the picture leaf is the genre reference's, not the procedure's")
         for retired in ("write-document", "edit-document"):

@@ -69,7 +69,7 @@ reference exists and which items you therefore could not name.
 | Speech: un-captioned speech, misread names, numbers and foreign-language terms, prosody jumps (candidates only) | audio-creator `analyze-speech` | `kind="work"`, at most five videos per conversation |
 | Thumbnail legibility at use size | image-creator `analyze-card` | one thumbnail per `kind="inquiry"`, a fresh work directory each |
 | Factual claims, tier A | Searcher `lookup`, its `lookup-fact-pack` workflow | you judge each claim against the returned first-party facts |
-| Factual claims, tier B | Researcher `fact-check` with `technic: claim-check`, through Creator | verdicts and safe wording come back from Researcher |
+| Factual claims, tier B | Researcher `fact-check` unit, its `verify-claim-check` workflow, through Creator | verdicts and safe wording come back from Researcher |
 | Written report for the requester | you | written in your own turn from the ledger, checked with `inspection.py check`; no Writer workflow serves it |
 | Answers (seen, heard, checked), likeness, the final send | the user | the spreadsheet asks a claim per finding; a finding they cannot answer comes back to you |
 
@@ -214,7 +214,7 @@ conversation (`plan-research`).
    when the same step fails twice (one run that repeats a failing search
    returns nothing). Judge each claim against the returned facts yourself
    and cite them. Send tier B through Creator to Researcher with
-   `technic: claim-check` ([research
+   its `verify-claim-check` workflow ([research
    plan](../../research/plan/SKILL.md)) for a
    claim that is the episode's central premise, concerns a real person's or
    company's conduct or intent, got no first-party source or conflicting ones

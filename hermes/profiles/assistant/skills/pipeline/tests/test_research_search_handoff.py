@@ -15,21 +15,19 @@ UNITS = {
     "researcher": ("evidence-pack", "tradeoff-matrix", "fact-check", "guidance"),
     "searcher": ("lookup", "sweep", "hunt"),
 }
-# The caller's deliverable names and the specialist mode that serves each.
-MODES = {
-    "researcher": {"evidence-pack": "investigate", "tradeoff-matrix": "compare",
-                   "fact-check": "verify", "guidance": "advise"},
-    "searcher": {"lookup": "lookup", "sweep": "sweep", "hunt": "hunt"},
+# The caller's deliverable names and the workflows of the specialist that serve each. A specialist
+# serves a unit through workflows at <mode>/<deliverable> beside its pipeline/ (the kernel), named
+# <mode>-<deliverable>; the fact-check unit has three Researcher workflows.
+WORKFLOWS = {
+    "researcher": {"evidence-pack": ("investigate-evidence-pack",),
+                   "tradeoff-matrix": ("compare-tradeoff-matrix",),
+                   "fact-check": ("verify-fact-check", "verify-claim-check", "verify-evidence-screen"),
+                   "guidance": ("advise-guidance",)},
+    "searcher": {"lookup": ("lookup-answer", "lookup-fact-pack"), "sweep": ("sweep-list",),
+                 "hunt": ("hunt-source-map",)},
 }
 STAGES = ("plan", "build")
 RETIRED_SEARCH_CARDS = ("survey-enumeration", "exhaustive-hunt")
-# Searcher serves each unit through workflows at <method>/<deliverable> beside its pipeline/
-# (the kernel), named <method>-<deliverable>; Researcher through a Plan and a Build entry per mode.
-SEARCHER_WORKFLOWS = {
-    "lookup": ("lookup/answer", "lookup/fact-pack"),
-    "sweep": ("sweep/list",),
-    "hunt": ("hunt/source-map",),
-}
 
 
 def public_pipeline(role):
@@ -39,21 +37,26 @@ def public_pipeline(role):
     return path
 
 
+def workflow_dir(name):
+    """Where a workflow lives beside the kernel: ``<mode>-<deliverable>`` at ``<mode>/<deliverable>``."""
+    return name.replace("-", "/", 1)
+
+
 def serving_skills(role, unit):
-    """``(name, SKILL.md)`` of each skill of the specialist that serves ``unit``."""
+    """``(name, SKILL.md)`` of each workflow of the specialist that serves ``unit``."""
     public = public_pipeline(role)
-    mode = MODES[role][unit]
-    if role == "searcher":
-        return [(directory.replace("/", "-", 1), public.parent / directory / "SKILL.md")
-                for directory in SEARCHER_WORKFLOWS[unit]]
-    return [(f"{stage}-{mode}", public / mode / stage / "SKILL.md") for stage in STAGES]
+    return [(name, public.parent / workflow_dir(name) / "SKILL.md") for name in WORKFLOWS[role][unit]]
+
+
+def serving_modes(role):
+    """The modes (the first part of a workflow name) the specialist's workflows sit under."""
+    return {name.split("-", 1)[0] for names in WORKFLOWS[role].values() for name in names}
 
 
 def verification_blocks(role, unit):
-    """Each serving skill's own Verification section, up to its Handoff."""
-    heading, end = ("\n### Verification", "\n### Handoff") if role == "searcher" else ("\n## Verification", "\n## Handoff")
-    return [path.read_text(encoding="utf-8").split(heading, 1)[1].split(end, 1)[0]
-            for name, path in serving_skills(role, unit) if name.startswith("build-") or role == "searcher"]
+    """Each serving workflow's own Verification section, up to its Handoff."""
+    return [path.read_text(encoding="utf-8").split("\n### Verification", 1)[1].split("\n### Handoff", 1)[0]
+            for _, path in serving_skills(role, unit)]
 
 
 def text(path):
@@ -94,29 +97,20 @@ class ResearchSearchHandoffTest(unittest.TestCase):
                         else:
                             self.assertIn(f"QA contract — {unit}", contract)
                             self.assertIn("agreed proposal or explicitly released settled brief", contract)
-            self.assertEqual(set(MODES[role]), set(units))
-            for unit in units:
-                mode = MODES[role][unit]
+            self.assertEqual(set(WORKFLOWS[role]), set(units))
+            for mode in serving_modes(role):
                 self.assertFalse((public / f"{mode}-{role}").exists())
-                self.assertFalse((public / mode / "SKILL.md").exists())
-                if role == "searcher":
-                    self.assertFalse((public / mode).exists())
-                    for name, path in serving_skills(role, unit):
-                        raw = path.read_text(encoding="utf-8")
-                        self.assertEqual(yaml.safe_load(raw.split("---\n", 2)[1])["name"], name)
-                        self.assertFalse((path.parent / "references").exists())
-                        self.assertIn(f"(../{path.parent.parent.name}/{path.parent.name}/SKILL.md)",
-                                      text(public / "SKILL.md"))
-                        for heading in ("## Inputs", "## Plan", "## Build"):
-                            self.assertIn(f"\n{heading}\n", raw)
-                    continue
-                for stage, other in (("plan", "build"), ("build", "plan")):
-                    name = f"{stage}-{mode}"
-                    raw = (public / mode / stage / "SKILL.md").read_text(encoding="utf-8")
+                self.assertFalse((public / mode).exists())
+            for unit in units:
+                self.assertTrue(serving_skills(role, unit))
+                for name, path in serving_skills(role, unit):
+                    raw = path.read_text(encoding="utf-8")
                     self.assertEqual(yaml.safe_load(raw.split("---\n", 2)[1])["name"], name)
-                    self.assertFalse((public / mode / stage / "references").exists())
-                    self.assertIn(f"(../{other}/SKILL.md)", raw)
-                    self.assertIn(f"({mode}/{stage}/SKILL.md)", text(public / "SKILL.md"))
+                    self.assertFalse((path.parent / "references").exists())
+                    self.assertIn(f"(../{path.parent.parent.name}/{path.parent.name}/SKILL.md)",
+                                  text(public / "SKILL.md"))
+                    for heading in ("## Inputs", "## Plan", "## Build"):
+                        self.assertIn(f"\n{heading}\n", raw)
             for stage in STAGES:
                 self.assertTrue(kernel_stage(role, stage.capitalize()))
                 self.assertFalse((public / f"{stage}-{role}").exists())
@@ -254,7 +248,7 @@ class ResearchSearchHandoffTest(unittest.TestCase):
             self.assertIn(phrase, acceptance)
 
     def test_assistant_menu_does_not_import_specialist_mode_entries(self):
-        phases = {f"{mode}-{role}" for role in UNITS for mode in MODES[role].values()}
+        phases = {f"{mode}-{role}" for role in UNITS for mode in serving_modes(role)}
         phases |= {name for role, units in UNITS.items() for unit in units
                    for name, _ in serving_skills(role, unit)}
         phases |= {f"{phase}-{role}" for role in UNITS for phase in STAGES}

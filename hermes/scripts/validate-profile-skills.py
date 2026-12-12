@@ -107,11 +107,40 @@ SEARCHER_KERNEL_NAME = "searcher-pipeline"
 SEARCHER_KERNEL_SECTIONS = ("Workflows", "Plan", "Build")
 # What every Searcher workflow's Build carries: the report's shape and the check run against it.
 SEARCHER_BUILD_SECTIONS = ("### Output template", "### Verification", "### Handoff")
+# Researcher's workflows, the same shape: each holds one deliverable's inputs and rules for
+# Plan and Build, at `<mode>/<deliverable>` under Researcher's skills root, beside `pipeline/`
+# (the kernel and its one shared reference) and technic/ (one technic per chain or venue), named
+# `<mode>-<deliverable>`. Three of them verify: the two extended ones carry the fact check's blocks.
+RESEARCHER_WORKFLOW_DIRS: dict[str, str] = {
+    "investigate-evidence-pack": "investigate/evidence-pack",
+    "compare-tradeoff-matrix": "compare/tradeoff-matrix",
+    "verify-fact-check": "verify/fact-check",
+    "verify-claim-check": "verify/claim-check",
+    "verify-evidence-screen": "verify/evidence-screen",
+    "advise-guidance": "advise/guidance",
+}
+# The `##` headings every Researcher workflow carries once, in this order: its inputs, then one
+# section per stage.
+RESEARCHER_OPERATION_HEADINGS = ("Inputs", "Plan", "Build")
+RESEARCHER_KERNEL_NAME = "researcher-pipeline"
+# The sections the Researcher kernel owns: workflow selection and the mechanics of both stages.
+RESEARCHER_KERNEL_SECTIONS = ("Workflows", "Plan", "Build")
+# What every Researcher workflow's Build carries: the report's shape and the check run against it.
+RESEARCHER_BUILD_SECTIONS = ("### Output template", "### Verification", "### Handoff")
+# The one document beside the kernel's SKILL.md: how to gather beyond a few direct lookups,
+# named under pipeline/references/.
+RESEARCHER_KERNEL_REFERENCES = ("gather.md",)
 # Shelves of a worker's skills root that are not destinations: no workflow path may start there.
 WORKFLOW_RESERVED_DIRS = ("pipeline", "technic", "learned")
 SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
+# A workflow's `## Plan` section, its `###` subsections included, up to its `## Build`.
+WORKFLOW_PLAN_SECTION = re.compile(r"^## Plan\s*$(.*?)^## Build\s*$", re.S | re.M)
 # How a Searcher workflow names a service technic: `<platform>-retrieval` in backticks.
 SEARCHER_TECHNIC_NAME = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*-retrieval)`")
+# How a Researcher workflow names a chain or venue technic: `<chain>-evidence` in backticks.
+RESEARCHER_TECHNIC_NAME = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*-evidence)`")
+# A path, a `skill_view` call or a link that loads Gather: all end in this path.
+RESEARCHER_GATHER_PATH = re.compile(r"references/gather\.md")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
 EXPECTED_MODES = ("plan", "execute", "quality-assurance")
 ASSISTANT_ENTRY_PREFIXES = {
@@ -223,20 +252,6 @@ def hermes_category(data: dict[str, Any]) -> str | None:
         return None
     category = hermes.get("category")
     return str(category) if category is not None else None
-
-
-def capability_names(path: Path) -> set[str]:
-    names: set[str] = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("|") or line.startswith("| ---"):
-            continue
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) < 2:
-            continue
-        cell = cells[1]
-        if len(cell) > 2 and cell.startswith("`") and cell.endswith("`"):
-            names.add(cell[1:-1])
-    return names
 
 
 # ── Assistant pipeline tree ─────────────────────────────────────────────
@@ -604,6 +619,11 @@ def searcher_workflow_destinations() -> list[str]:
     return workflow_destinations(SEARCHER_WORKFLOW_DIRS)
 
 
+def researcher_workflow_destinations() -> list[str]:
+    """The modes Researcher's workflows sit under."""
+    return workflow_destinations(RESEARCHER_WORKFLOW_DIRS)
+
+
 def untracked_managed_files() -> list[str]:
     patterns = [
         "hermes/skills/pipeline/**",
@@ -614,6 +634,7 @@ def untracked_managed_files() -> list[str]:
     ]
     patterns += (f"hermes/profiles/writer/skills/{destination}/**" for destination in writer_workflow_destinations())
     patterns += (f"hermes/profiles/searcher/skills/{method}/**" for method in searcher_workflow_destinations())
+    patterns += (f"hermes/profiles/researcher/skills/{mode}/**" for mode in researcher_workflow_destinations())
     patterns += (f"{relative(directory)}/**" for directory in assistant_owned_dirs())
     result = subprocess.run(
         ["git", "ls-files", "--others", "--exclude-standard", "--", *dict.fromkeys(patterns)],
@@ -1080,21 +1101,17 @@ def validate_worker(
             errors.append(f"duplicate searcher skill name: {name}")
         allowed.update(path.relative_to(skills).parts for path in workflows.values())
     if profile == "researcher":
-        entries = validate_researcher_entries(pipeline_dir, errors)
-        validate_researcher_technics(pipeline_dir, leaves, errors)
-        for name in entries.keys() & (leaves.keys() | learned.keys()):
+        validate_researcher_kernel_shelf(pipeline_dir, errors)
+        workflows = validate_researcher_workflows(skills, errors)
+        validate_researcher_technics(skills, leaves, workflows, errors)
+        validate_researcher_kernel(skills, workflows, leaves, errors)
+        validate_researcher_documents(skills, leaves, workflows, errors)
+        for name in workflows.keys() & (leaves.keys() | learned.keys()):
             errors.append(f"duplicate researcher skill name: {name}")
+        allowed.update(path.relative_to(skills).parts for path in workflows.values())
     allowed.update(path.relative_to(skills).parts for path in entries.values())
     allowed.update(learned_roots)
     validate_allowed_skill_roots(skills, allowed, errors)
-
-    capabilities = pipeline_dir / "references" / "capabilities.md"
-    if capabilities.is_file():
-        routed = capability_names(capabilities)
-        for name in sorted(routed - leaves.keys()):
-            errors.append(f"capability has no technic directory: {name}")
-        for name in sorted(leaves.keys() - routed):
-            errors.append(f"technic missing from capability table: {name}")
 
     if dispatch:
         resolved = dispatch if dispatch.is_absolute() else HERMES_ROOT / dispatch
@@ -1113,201 +1130,11 @@ def validate_worker(
         managed += (skills / destination for destination in writer_workflow_destinations())
     if profile == "searcher":
         managed += (skills / method for method in searcher_workflow_destinations())
+    if profile == "researcher":
+        managed += (skills / mode for mode in researcher_workflow_destinations())
     validate_git_boundary(managed, learned_dir, errors)
     validate_profile_configs(profile, profile_root, errors)
     return len(leaves) + len(workflows) + len(entries) + len(creator_entries), len(learned)
-
-
-STAGES = ("plan", "build")
-# What each stage entry of a mode carries: Plan proposes, Build delivers and checks.
-STAGE_ENTRY_SECTIONS = {
-    "plan": ("## Plan", "## Handoff"),
-    "build": ("## Build", "## Output template", "## Verification", "## Handoff"),
-}
-# One shared reference per chain the evm and solana tools read, and one for the venue the hyperliquid
-# tool reads, like Marketer's per-service ones.
-PLATFORMS = ("evm", "solana", "hyperliquid")
-
-RESEARCHER_MODES = ("investigate", "compare", "verify", "advise")
-RESEARCHER_SHARED_REFERENCES = {"gather.md", "capabilities.md"} | {f"platforms/{p}.md" for p in PLATFORMS}
-
-
-def stage_entry_name(role: str, mode: str, stage: str) -> str:
-    """The declared name of ``pipeline/<mode>/<stage>/SKILL.md``."""
-    return f"{stage}-{mode}"
-
-
-def stage_entries(role: str, modes: tuple[str, ...]) -> dict[str, tuple[str, str]]:
-    """``{declared name: (mode, stage)}`` for every stage entry of the role."""
-    return {stage_entry_name(role, mode, stage): (mode, stage) for mode in modes for stage in STAGES}
-
-
-RESEARCHER_ENTRIES = stage_entries("researcher", RESEARCHER_MODES)
-
-
-def _pipeline_documents(pipeline_dir: Path) -> set[str]:
-    return {
-        path.relative_to(pipeline_dir).as_posix()
-        for path in pipeline_dir.rglob("*")
-        if path.is_file() and (
-            path.name == "SKILL.md"
-            or not any(part.startswith(".") for part in path.relative_to(pipeline_dir).parts)
-        )
-    }
-
-
-def _validate_stage_entries(
-    role: str, modes: tuple[str, ...], platforms: tuple[str, ...], shared: set[str],
-    pipeline_dir: Path, errors: list[str], *, build_requires: tuple[str, ...] = (),
-) -> dict[str, Path]:
-    """One kernel owning the Plan and Build mechanics in its own ``<Plan>`` / ``<Build>`` sections, and
-    per mode one entry per stage at ``pipeline/<mode>/<stage>/SKILL.md`` named ``<mode>-<stage>-<role>``.
-    A Plan entry reads supplied material only; a Build entry links every platform reference and the
-    technic capabilities, and whatever *build_requires* names in its ReadBeforeWork."""
-    entries: dict[str, Path] = {}
-    links = [path for path in pipeline_dir.rglob("*") if path.is_symlink()]
-    for path in sorted(links):
-        errors.append(f"{role} pipeline must not contain symlinks: {path}")
-    if links:
-        return entries
-
-    expected = {"SKILL.md"} | {f"{mode}/{stage}/SKILL.md" for mode, stage in stage_entries(role, modes).values()}
-    expected.update(f"references/{name}" for name in shared)
-    found = _pipeline_documents(pipeline_dir)
-    for path in sorted(expected - found):
-        errors.append(f"missing {role} document: {path}")
-    for path in sorted(found - expected):
-        errors.append(f"unexpected {role} document: {path}")
-
-    kernel = pipeline_dir / "SKILL.md"
-    kernel_text = kernel.read_text(encoding="utf-8") if kernel.is_file() else ""
-    for name in sorted(shared):
-        if f"(references/{name})" not in kernel_text:
-            errors.append(f"{role} kernel does not link reference: {name}")
-    for stage in STAGES:
-        tag = stage.capitalize()
-        if f"<{tag}>" not in kernel_text or f"</{tag}>" not in kernel_text:
-            errors.append(f"{role} kernel must own the <{tag}> stage")
-    if role == "researcher" and "<Method>" not in kernel_text:
-        errors.append("researcher kernel's Build stage must own the <Method>")
-
-    for name, (mode, stage) in sorted(stage_entries(role, modes).items()):
-        path = pipeline_dir / mode / stage / "SKILL.md"
-        if not path.is_file():
-            continue
-        entries[name] = path
-        validate_skill(path, name, errors, expected_category="pipeline")
-        data = frontmatter(path)
-        description = data.get("description")
-        if not isinstance(description, str) or not 1 <= len(description.strip()) <= 1024:
-            errors.append(f"{role} entry needs a description: {name}")
-        elif not re.match(rf"^{mode}\b.*\b{stage}\b", description, re.I | re.S):
-            errors.append(f"{role} description must frontload {mode} and name the {stage} stage: {name}")
-        if not isinstance(data.get("version"), str) or not data["version"].strip():
-            errors.append(f"{role} entry needs a version: {name}")
-        raw = path.read_text(encoding="utf-8")
-        if raw.find("\n---", 4) not in range(4, 4000):
-            errors.append(f"{role} frontmatter exceeds discovery prefix: {name}")
-        text = raw.split("\n---\n", 1)[-1]
-        if f"({mode}/{stage}/SKILL.md)" not in kernel_text:
-            errors.append(f"{role} kernel does not route {name}")
-        block = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
-        before = " ".join(block.group(1).split()) if block else ""
-        required = [
-            f'skill_view(name="{role}-pipeline")', f'skill_view(name="{name}")',
-            f"<{stage.capitalize()}>",
-            "${HERMES_SKILL_DIR}/../../SKILL.md", "${HERMES_SKILL_DIR}/SKILL.md",
-            "read_file", "next_offset", "stop", "current context", "past load",
-        ]
-        if stage == "build":
-            required.extend(build_requires)
-        for token in required:
-            if token not in before:
-                errors.append(f"{role} entry missing dependency/recovery {token}: {name}")
-        if not re.search(r"(reuse|require).*full.?bod", before, re.I):
-            errors.append(f"{role} entry missing full-body reuse contract: {name}")
-        for section in STAGE_ENTRY_SECTIONS[stage]:
-            if section not in text:
-                errors.append(f"{role} entry missing {section}: {name}")
-        other = "build" if stage == "plan" else "plan"
-        if f"(../{other}/SKILL.md)" not in text:
-            errors.append(f"{role} entry does not link its {other} stage: {name}")
-        if "(../../references/capabilities.md)" not in text:
-            errors.append(f"{role} entry does not link the technic capabilities: {name}")
-        if stage == "build":
-            for platform in platforms:
-                if f"(../../references/platforms/{platform}.md)" not in text:
-                    errors.append(f"{role} entry does not link platform reference {platform}: {name}")
-        elif "references/platforms/" in text or "references/gather.md" in text:
-            errors.append(f"{role} plan entry reads supplied material only: {name}")
-
-    for doc in sorted(pipeline_dir.rglob("*.md")):
-        body = doc.read_text(encoding="utf-8")
-        if "goal_mode" in body:
-            errors.append(f"{role} has no goal_mode loop: {doc}")
-        if doc.name != "SKILL.md" and "name" in frontmatter(doc):
-            errors.append(f"{role} reference must not declare a skill name: {doc}")
-        for link, target in markdown_links(doc):
-            if not target.resolve().is_relative_to(pipeline_dir.resolve()):
-                errors.append(f"{role} link escapes pipeline: {link} in {doc}")
-            elif not target.is_file():
-                errors.append(f"broken {role} link: {link} in {doc}")
-    return entries
-
-
-def validate_researcher_entries(pipeline_dir: Path, errors: list[str]) -> dict[str, Path]:
-    """Four research modes over one kernel, each with a Plan and a Build entry; gathering stays shared."""
-    return _validate_stage_entries(
-        "researcher", RESEARCHER_MODES, PLATFORMS, RESEARCHER_SHARED_REFERENCES, pipeline_dir, errors,
-        build_requires=(
-            'skill_view(name="researcher-pipeline", file_path="references/gather.md")',
-            "${HERMES_SKILL_DIR}/../../references/gather.md",
-        ))
-
-
-def validate_mode_technics(role: str, modes: tuple[str, ...], pipeline_dir: Path,
-                           technics: dict[str, Path], errors: list[str]) -> None:
-    """A technic is a purpose recipe on one of the role's modes: it names that mode, loads its stage
-    entries with the kernel, and the capability row routes it to the same mode. The generic worker
-    check pairs rows with directories."""
-    rows: dict[str, str] = {}
-    capabilities = pipeline_dir / "references" / "capabilities.md"
-    if capabilities.is_file():
-        for line in capabilities.read_text(encoding="utf-8").splitlines():
-            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-            if line.startswith("|") and len(cells) >= 3 and re.fullmatch(r"`[a-z0-9-]+`", cells[1]):
-                rows[cells[1][1:-1]] = cells[2]
-    for name, path in sorted(technics.items()):
-        data = frontmatter(path)
-        hermes = (data.get("metadata") or {}).get("hermes") or {}
-        mode = hermes.get("mode") if isinstance(hermes, dict) else None
-        if mode not in modes:
-            errors.append(f"{role} technic must name one mode ({', '.join(modes)}): {name}")
-            continue
-        if name in rows and not rows[name].startswith(mode):
-            errors.append(f"{role} capability row routes {name} to another mode than {mode}")
-        raw = path.read_text(encoding="utf-8")
-        if raw.find("\n---", 4) not in range(4, 4000):
-            errors.append(f"{role} technic frontmatter exceeds 4000-character discovery prefix: {name}")
-        read_before = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", raw, re.S)
-        block = " ".join(read_before.group(1).split()) if read_before else ""
-        for required in (
-            f'skill_view(name="{role}-pipeline")', f'skill_view(name="<stage>-{mode}")',
-            "${HERMES_SKILL_DIR}/SKILL.md",
-            "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md", "never replaces",
-            "current context", "read_file", "caller's release",
-        ):
-            if required not in block:
-                errors.append(f"{role} technic ReadBeforeWork missing {required}: {name}")
-        for section in ("## Brief", "## Verification additions"):
-            if section not in raw:
-                errors.append(f"{role} technic missing {section}: {name}")
-        if "goal_mode" in raw:
-            errors.append(f"{role} has no goal_mode loop: {path}")
-
-
-def validate_researcher_technics(pipeline_dir: Path, technics: dict[str, Path], errors: list[str]) -> None:
-    validate_mode_technics("researcher", RESEARCHER_MODES, pipeline_dir, technics, errors)
 
 
 # Keyed by the entry's mode directory (pipeline/<mode>/SKILL.md); its declared
@@ -1474,6 +1301,27 @@ def searcher_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
     )
 
 
+def researcher_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
+    """What a Researcher workflow's ``<ReadBeforeWork>`` block must say.
+
+    It names the kernel, the workflow itself, a technic and the Gather reference, each with the
+    path it is recovered from.
+    """
+    up = Path(kernel_rel).parents[1].as_posix()
+    return (
+        'skill_view(name="researcher-pipeline")',
+        f"${{HERMES_SKILL_DIR}}/{kernel_rel}",
+        "the full `researcher-pipeline` kernel",
+        "as Researcher", "current context", "past load, preload or summary",
+        f'skill_view(name="{name}")', "${HERMES_SKILL_DIR}/SKILL.md",
+        f"${{HERMES_SKILL_DIR}}/{up}/technic/<name>/SKILL.md",
+        'skill_view(name="researcher-pipeline", file_path="references/gather.md")',
+        f"${{HERMES_SKILL_DIR}}/{up}/pipeline/references/gather.md",
+        "unchanged", "read_file", "next_offset", "stop the affected action",
+        "Client reading", "inherit Researcher's role",
+    )
+
+
 class WorkflowShelf(NamedTuple):
     """How a worker profile lays out its workflows: skills at ``<part>/<part>`` beside the kernel.
 
@@ -1481,6 +1329,12 @@ class WorkflowShelf(NamedTuple):
     differs. ``technic_mark`` is how a workflow names a technic, with ``{name}`` for the technic;
     ``templated_technics`` is set where a workflow names its technics by that mark and recovers them
     all through one ``technic/<name>/SKILL.md`` path, instead of loading each with ``skill_view``.
+
+    ``kernel_sections`` open and close in the kernel's ``SKILL.md``; ``build_sections`` are the lines
+    every workflow's Build carries. ``technic_name`` finds the technics a workflow names in its text,
+    each of which must exist. ``kernel_references`` are the only documents beside the kernel's
+    ``SKILL.md``, named under ``pipeline/references/``, and the kernel links each; where
+    ``kernel_links_technics`` is set it links every technic too.
     """
 
     role: str
@@ -1492,6 +1346,11 @@ class WorkflowShelf(NamedTuple):
     read_phrases: Callable[[str, str], tuple[str, ...]]
     technic_mark: str
     templated_technics: bool = False
+    kernel_sections: tuple[str, ...] = ()
+    build_sections: tuple[str, ...] = ()
+    technic_name: re.Pattern[str] | None = None
+    kernel_references: tuple[str, ...] = ()
+    kernel_links_technics: bool = False
 
 
 def writer_shelf() -> WorkflowShelf:
@@ -1520,6 +1379,29 @@ def searcher_shelf() -> WorkflowShelf:
         read_phrases=searcher_read_phrases,
         technic_mark="`{name}`",
         templated_technics=True,
+        kernel_sections=SEARCHER_KERNEL_SECTIONS,
+        build_sections=SEARCHER_BUILD_SECTIONS,
+        technic_name=SEARCHER_TECHNIC_NAME,
+    )
+
+
+def researcher_shelf() -> WorkflowShelf:
+    """Researcher's shelf against the current ``RESEARCHER_WORKFLOW_DIRS``, never an import-time table."""
+    return WorkflowShelf(
+        role="researcher",
+        kernel_name=RESEARCHER_KERNEL_NAME,
+        workflows=RESEARCHER_WORKFLOW_DIRS,
+        category="research",
+        part_names=("mode", "deliverable"),
+        operation_headings=RESEARCHER_OPERATION_HEADINGS,
+        read_phrases=researcher_read_phrases,
+        technic_mark="`{name}`",
+        templated_technics=True,
+        kernel_sections=RESEARCHER_KERNEL_SECTIONS,
+        build_sections=RESEARCHER_BUILD_SECTIONS,
+        technic_name=RESEARCHER_TECHNIC_NAME,
+        kernel_references=RESEARCHER_KERNEL_REFERENCES,
+        kernel_links_technics=True,
     )
 
 
@@ -1553,17 +1435,35 @@ def validate_writer_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
     validate_kernel_shelf(writer_shelf(), pipeline_dir, errors)
 
 
-def validate_searcher_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
-    """Searcher's ``pipeline/`` holds the kernel alone: its ``SKILL.md``, no other skill or document.
+def validate_kernel_documents(shelf: WorkflowShelf, pipeline_dir: Path, errors: list[str]) -> None:
+    """``pipeline/`` holds the kernel's ``SKILL.md`` and the ``shelf.kernel_references``, no other document.
 
     Dotfiles are editor metadata and are not read, except a skill, which is a retired entry
-    wherever it sits.
+    wherever it sits. A reference the shelf names must exist.
     """
-    validate_kernel_shelf(searcher_shelf(), pipeline_dir, errors)
+    role = shelf.role
+    allowed = {f"references/{name}" for name in shelf.kernel_references}
+    found: set[str] = set()
     for path in sorted(pipeline_dir.rglob("*")):
         rel = path.relative_to(pipeline_dir)
         if path.is_file() and rel.name != "SKILL.md" and not any(part.startswith(".") for part in rel.parts):
-            errors.append(f"unexpected searcher document: {rel.as_posix()}")
+            found.add(rel.as_posix())
+            if rel.as_posix() not in allowed:
+                errors.append(f"unexpected {role} document: {rel.as_posix()}")
+    for rel in sorted(allowed - found):
+        errors.append(f"missing {role} document: {rel}")
+
+
+def validate_searcher_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
+    """Searcher's ``pipeline/`` holds the kernel alone: its ``SKILL.md``, no other skill or document."""
+    validate_kernel_shelf(searcher_shelf(), pipeline_dir, errors)
+    validate_kernel_documents(searcher_shelf(), pipeline_dir, errors)
+
+
+def validate_researcher_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
+    """Researcher's ``pipeline/`` holds the kernel's ``SKILL.md`` and ``references/gather.md`` only."""
+    validate_kernel_shelf(researcher_shelf(), pipeline_dir, errors)
+    validate_kernel_documents(researcher_shelf(), pipeline_dir, errors)
 
 
 def uncommented_line(line: str, in_comment: bool) -> tuple[str, bool]:
@@ -1696,6 +1596,11 @@ def validate_searcher_workflows(skills: Path, errors: list[str]) -> dict[str, Pa
     return validate_workflows(searcher_shelf(), skills, errors)
 
 
+def validate_researcher_workflows(skills: Path, errors: list[str]) -> dict[str, Path]:
+    """Validate Researcher's workflows (``RESEARCHER_WORKFLOW_DIRS``) under the skills root ``skills``."""
+    return validate_workflows(researcher_shelf(), skills, errors)
+
+
 def validate_workflow_technics(
     shelf: WorkflowShelf,
     skills: Path,
@@ -1714,6 +1619,7 @@ def validate_workflow_technics(
     the kernel, a technic, another workflow, or a plugin skill (``<plugin>:<skill>``).
     A name containing ``:`` is a plugin skill and is not checked for existence.
     Workflow text is read with HTML comments removed: an instruction in a comment is not one.
+    Where the shelf has a ``technic_name``, a technic a workflow names by it must exist.
     ``skills`` is the profile's skills root.
     """
     role = shelf.role
@@ -1758,6 +1664,10 @@ def validate_workflow_technics(
                     errors.append(f"{role} workflow {workflow} does not name the technic {name}: {path}")
             if any(names(name, text) for name in technics):
                 require_recovery("<name>")
+    if shelf.technic_name:
+        for workflow, text in sorted(texts.items()):
+            for name in sorted(set(shelf.technic_name.findall(text)) - technics.keys()):
+                errors.append(f"{role} workflow {workflow} names a missing technic: {name}: {workflows[workflow]}")
 
 
 def validate_writer_technics(
@@ -1781,40 +1691,129 @@ def validate_searcher_technics(
     A ``<platform>-retrieval`` a workflow names must be a technic that exists.
     """
     validate_workflow_technics(searcher_shelf(), skills, technics, workflows, errors)
-    for workflow, path in sorted(workflows.items()):
-        text = HTML_COMMENT.sub("", path.read_text(encoding="utf-8"))
-        for name in sorted(set(SEARCHER_TECHNIC_NAME.findall(text)) - technics.keys()):
-            errors.append(f"searcher workflow {workflow} names a missing technic: {name}: {path}")
 
 
-def validate_searcher_kernel(skills: Path, workflows: dict[str, Path], errors: list[str]) -> None:
-    """Check the Searcher kernel owns its sections and routes every workflow, and holds no symlink.
+def validate_researcher_technics(
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check Researcher's technics against the workflows that name them; ``skills`` is Researcher's skills root.
 
-    ``SEARCHER_KERNEL_SECTIONS`` open and close in its ``SKILL.md``; each workflow of
-    ``SEARCHER_WORKFLOW_DIRS`` is linked from it as ``(../<method>/<deliverable>/SKILL.md)``, the
-    path its selection table names.
+    A ``<chain>-evidence`` a workflow names must be a technic that exists.
     """
+    validate_workflow_technics(researcher_shelf(), skills, technics, workflows, errors)
+
+
+def validate_kernel(
+    shelf: WorkflowShelf,
+    skills: Path,
+    workflows: dict[str, Path],
+    technics: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check the kernel of ``shelf`` owns its sections and routes every workflow, and no shelf holds a symlink.
+
+    ``shelf.kernel_sections`` open and close in its ``SKILL.md``; each workflow of the shelf is linked
+    from it as ``(../<part>/<part>/SKILL.md)``, the path its selection table names. It also links
+    each of ``shelf.kernel_references`` as ``(references/<name>)`` and, where the shelf says so,
+    each of ``technics`` as ``(../technic/<name>/SKILL.md)``.
+    """
+    role = shelf.role
     pipeline_dir = skills / "pipeline"
+    if pipeline_dir.is_symlink():
+        errors.append(f"{role} pipeline must not be a symlink: {pipeline_dir}")
     links = [path for path in pipeline_dir.rglob("*") if path.is_symlink()]
     for path in sorted(links):
-        errors.append(f"searcher pipeline must not contain symlinks: {path}")
-    for shelf in sorted({*searcher_workflow_destinations(), "technic"}):
-        root = skills / shelf
+        errors.append(f"{role} pipeline must not contain symlinks: {path}")
+    for shelf_name in sorted({*workflow_destinations(shelf.workflows), "technic"}):
+        root = skills / shelf_name
         if root.is_symlink():
-            errors.append(f"searcher {shelf} shelf must not be a symlink: {root}")
+            errors.append(f"{role} {shelf_name} shelf must not be a symlink: {root}")
         elif root.is_dir():
             for path in sorted(path for path in root.rglob("*") if path.is_symlink()):
-                errors.append(f"searcher {shelf} shelf must not contain symlinks: {path}")
+                errors.append(f"{role} {shelf_name} shelf must not contain symlinks: {path}")
     kernel = pipeline_dir / "SKILL.md"
     if not kernel.is_file():
         return
     text = kernel.read_text(encoding="utf-8")
-    for tag in SEARCHER_KERNEL_SECTIONS:
+    for tag in shelf.kernel_sections:
         if f"<{tag}>" not in text or f"</{tag}>" not in text:
-            errors.append(f"searcher kernel must own the <{tag}> section")
+            errors.append(f"{role} kernel must own the <{tag}> section")
     for name in sorted(workflows):
-        if f"(../{Path(SEARCHER_WORKFLOW_DIRS[name]).as_posix()}/SKILL.md)" not in text:
-            errors.append(f"searcher kernel does not route {name}")
+        if f"(../{Path(shelf.workflows[name]).as_posix()}/SKILL.md)" not in text:
+            errors.append(f"{role} kernel does not route {name}")
+    for name in shelf.kernel_references:
+        if f"(references/{name})" not in text:
+            errors.append(f"{role} kernel does not link reference: {name}")
+    if shelf.kernel_links_technics:
+        for name in sorted(technics):
+            if f"(../technic/{name}/SKILL.md)" not in text:
+                errors.append(f"{role} kernel does not link technic: {name}")
+
+
+def validate_searcher_kernel(skills: Path, workflows: dict[str, Path], errors: list[str]) -> None:
+    """Check the Searcher kernel owns its sections and routes every workflow, and holds no symlink."""
+    validate_kernel(searcher_shelf(), skills, workflows, {}, errors)
+
+
+def validate_researcher_kernel(
+    skills: Path,
+    workflows: dict[str, Path],
+    technics: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check the Researcher kernel owns its sections, links Gather, every workflow and every technic."""
+    validate_kernel(researcher_shelf(), skills, workflows, technics, errors)
+
+
+def validate_documents(
+    shelf: WorkflowShelf,
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check what every skill document of ``shelf`` must keep: no goal_mode loop, a frontmatter
+    inside the discovery prefix, and only links that exist inside the skills root.
+
+    A workflow also carries a version and the Build sections ``shelf.build_sections``, and its
+    Plan section names no technic, by name or ``skill_view``: Plan uses supplied material only.
+    A reference beside the kernel keeps the first and last of these and declares no skill name.
+    """
+    role = shelf.role
+    root = skills.resolve()
+    references = [skills / "pipeline" / "references" / name for name in shelf.kernel_references]
+    documents = [skills / "pipeline" / "SKILL.md", *workflows.values(), *technics.values(), *references]
+    for doc in sorted(path for path in documents if path.is_file()):
+        raw = doc.read_text(encoding="utf-8")
+        if "goal_mode" in raw:
+            errors.append(f"{role} has no goal_mode loop: {doc}")
+        if doc in references:
+            if "name" in frontmatter(doc):
+                errors.append(f"{role} reference must not declare a skill name: {doc}")
+        elif raw.find("\n---", 4) not in range(4, 4000):
+            errors.append(f"{role} frontmatter exceeds discovery prefix: {doc}")
+        for link, target in markdown_links(doc):
+            if not target.is_relative_to(root):
+                errors.append(f"{role} link escapes the skills root: {link} in {doc}")
+            elif not target.is_file():
+                errors.append(f"broken {role} link: {link} in {doc}")
+    for name, path in sorted(workflows.items()):
+        version = frontmatter(path).get("version")
+        if not isinstance(version, str) or not version.strip():
+            errors.append(f"{role} workflow needs a version: {name}")
+        body = skill_body(path)
+        for section in shelf.build_sections:
+            if not re.search(rf"^{re.escape(section)}\s*$", body, re.M):
+                errors.append(f"{role} workflow missing {section}: {name}")
+        plan = WORKFLOW_PLAN_SECTION.search(body)
+        plan_text = plan.group(1) if plan else ""
+        loaded = set(SKILL_VIEW_NAME.findall(plan_text))
+        for technic in sorted(technics):
+            if f"`{technic}`" in plan_text or technic in loaded:
+                errors.append(f"{role} workflow Plan reads supplied material only: {name} names {technic}")
 
 
 def validate_searcher_documents(
@@ -1823,37 +1822,26 @@ def validate_searcher_documents(
     workflows: dict[str, Path],
     errors: list[str],
 ) -> None:
-    """Check what every Searcher skill document must keep: no goal_mode loop, a frontmatter
-    inside the discovery prefix, and only links that exist inside the skills root.
+    """Check what every Searcher skill document must keep; see ``validate_documents``."""
+    validate_documents(searcher_shelf(), skills, technics, workflows, errors)
 
-    A workflow also carries a version and the Build sections ``SEARCHER_BUILD_SECTIONS``, and its
-    Plan section names no technic: Plan uses supplied material only.
+
+def validate_researcher_documents(
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check what every Researcher skill document must keep; see ``validate_documents``.
+
+    A workflow's Plan section, its ``###`` subsections included, also never loads or links Gather
+    (``references/gather.md``, as a path, a ``skill_view`` call or a link): gathering belongs to Build.
     """
-    root = skills.resolve()
-    documents = [skills / "pipeline" / "SKILL.md", *workflows.values(), *technics.values()]
-    for doc in sorted(path for path in documents if path.is_file()):
-        raw = doc.read_text(encoding="utf-8")
-        if "goal_mode" in raw:
-            errors.append(f"searcher has no goal_mode loop: {doc}")
-        if raw.find("\n---", 4) not in range(4, 4000):
-            errors.append(f"searcher frontmatter exceeds discovery prefix: {doc}")
-        for link, target in markdown_links(doc):
-            if not target.is_relative_to(root):
-                errors.append(f"searcher link escapes the skills root: {link} in {doc}")
-            elif not target.is_file():
-                errors.append(f"broken searcher link: {link} in {doc}")
+    validate_documents(researcher_shelf(), skills, technics, workflows, errors)
     for name, path in sorted(workflows.items()):
-        version = frontmatter(path).get("version")
-        if not isinstance(version, str) or not version.strip():
-            errors.append(f"searcher workflow needs a version: {name}")
-        body = skill_body(path)
-        for section in SEARCHER_BUILD_SECTIONS:
-            if not re.search(rf"^{re.escape(section)}\s*$", body, re.M):
-                errors.append(f"searcher workflow missing {section}: {name}")
-        plan = re.search(r"^## Plan\s*$(.*?)^## Build\s*$", body, re.S | re.M)
-        for technic in sorted(technics):
-            if plan and f"`{technic}`" in plan.group(1):
-                errors.append(f"searcher workflow Plan reads supplied material only: {name} names {technic}")
+        plan = WORKFLOW_PLAN_SECTION.search(skill_body(path))
+        if plan and RESEARCHER_GATHER_PATH.search(plan.group(1)):
+            errors.append(f"researcher workflow Plan reads supplied material only: {name} loads Gather")
 
 
 # ── Creator hands (v3) ──────────────────────────────────────────────────
@@ -2721,7 +2709,7 @@ def validate_shared(errors: list[str]) -> tuple[int, int]:
 # What a worker profile's PASS count covers, when it is more than its technics.
 WORKER_COUNT_KINDS = {
     "searcher": "workflows and technics",
-    "researcher": "mode entries and technics",
+    "researcher": "workflows and technics",
     "writer": "workflows and technics",
 }
 

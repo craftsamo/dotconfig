@@ -1,6 +1,6 @@
 # Researcher and Searcher
 
-Research and search dialogue, Researcher's mode entries, Searcher's workflows and shared stages. Read it before changing Researcher or Searcher entries, tools or planning rules. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
+Research and search dialogue, Researcher's and Searcher's workflows and shared stages. Read it before changing Researcher or Searcher entries, tools or planning rules. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
 
 ## Research and search dialogue
 
@@ -29,35 +29,42 @@ success.
 
 ### Researcher
 
-Researcher's `researcher-pipeline` kernel routes four modes, one per kind of
-question: investigate (an open question, answered as an evidence pack),
-compare (named options on fixed criteria, a tradeoff matrix), verify (exact
-claims, verdicts and a durable claim ledger) and advise (directives for a
-named consumer). Each mode has one entry per stage at
-`pipeline/<mode>/<stage>/SKILL.md`, named `<stage>-<mode>`: the
-Plan entry owns the framing the proposal needs, the Build entry owns the
-synthesis, output template and the Verification its Build ends by
-self-checking against. The stage mechanics themselves (the proposal, the
-evidence Method and the self-check) are the kernel's own `<Plan>` and
-`<Build>` sections, so a turn loads the kernel and one stage entry;
-`references/gather.md` stays shared and is required beyond a few direct
-lookups.
+Researcher's `researcher-pipeline` kernel (floors, the runtime and release
+gates, workflow selection, the common Plan and Build mechanics and the shared
+retrieval strategy in `references/gather.md`, required beyond a few direct
+lookups) selects a workflow by what the client should receive. The
+caller-visible kinds stay investigate, compare, verify and advise; the
+workflows sit at `<mode>/<deliverable>/SKILL.md`, beside `pipeline/` in
+Researcher's skills root, and are named `<mode>-<deliverable>`:
+
+| Workflow                    | The client receives                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `investigate-evidence-pack` | an evidence pack for an open question, with scored sources                                        |
+| `compare-tradeoff-matrix`   | a tradeoff matrix of named options on fixed criteria, with a recommendation                       |
+| `verify-fact-check`         | verdicts on exact claims, with the durable claim ledger when downstream QA uses it                |
+| `verify-claim-check`        | a pre-publication check of a script, article or post: verdicts, safe wording, in a claim ledger   |
+| `verify-evidence-screen`    | items screened against the client's rubric from saved evidence: an item-results file and a ledger |
+| `advise-guidance`           | MUST/SHOULD guidance for a named consumer, each line traced to scored evidence                    |
+
+Each workflow holds its deliverable's `## Inputs`, `## Plan` and `## Build`
+and is applied with the kernel's own `<Plan>` and `<Build>`, so a turn loads
+the kernel and one workflow. A request that needs two deliverables is two
+ordered units, one workflow each. The two extended verify workflows carry
+`verify-fact-check`'s blocks word for word, plus their own route; selecting
+among the three is by purpose, never by the caller's label. Selecting a
+workflow is never the caller's release.
 Researcher reads the user's own sales and billing through the read-only
 `stripe` tool ([stripe-access.md](../stripe-access.md)), and their domains,
 DNS and zone settings through the read-only `cloudflare_*` tools
 ([cloudflare-tools.md](../cloudflare-tools.md)).
-On-chain evidence comes from the read-only `evm` and `solana` tools: the
-kernel's source evaluation says how chain state, text in the chain and
-name-based leads score, and `references/platforms/evm.md` and `solana.md`
-(one per chain, like Marketer's per-service references) hold each chain's
-patterns — who controls a contract or program, test calls, fund trails — and
-limits. This is
-the shape of Marketer's and Creator's advisory entries: modes named for the
-work, one kernel, shared references. `validate_researcher_entries` enforces the
-closed tree, kernel routing and links, canonical recovery paths and each
-entry's stage sections. There is no separate QA stage: as in those advisory
-entries, Build ends by checking its own result against the mode's
-Verification, and acceptance stays with the caller.
+On-chain and venue evidence comes from the read-only `evm`, `solana` and
+`hyperliquid` tools: the kernel's source evaluation says how chain state,
+text in the chain and name-based leads score, and one technic per source
+(`technic/{evm,solana,hyperliquid}-evidence`) holds how to read it — who
+controls a contract or program, test calls, fund trails, venue facts — and its
+limits ("Technics"). There is no separate QA stage: Build ends by checking
+its own result against the workflow's Verification, and acceptance stays with
+the caller.
 
 Admiralty/SIFT source scoring, verbatim exact claims, durable claim ledgers,
 evidence gaps and Review gates remain; research self-check is neither caller
@@ -76,8 +83,12 @@ and agrees the baseline directly. The Assistant has one research domain whose
 Plan and Execute entries serve both Researcher and Searcher; its Plan guides and
 the Execute entry's acceptance contracts keep the seven deliverable names (`evidence-pack`,
 `tradeoff-matrix`, `fact-check`, `guidance`; `lookup`, `sweep`, `hunt`), which
-map to the investigate, compare, verify and advise modes and to Searcher's
-workflows of the same kinds; the validator enforces that caller-side mapping.
+map to Researcher's and Searcher's workflows of the same kinds: `fact-check`
+picks among the three verify workflows by purpose. Creator, Marketer and the
+Assistant's video inspection name `verify-claim-check` or
+`verify-evidence-screen` for their pre-publication and screening needs. The
+validator checks that each Plan guide names its Execute acceptance contract;
+the caller tests pin the mapping to workflows.
 
 Breadth is not Researcher's to grind. Creator and Marketer reach Searcher
 directly (resident only, as the Assistant does): when Researcher reports that a
@@ -120,34 +131,23 @@ and reads chains through `evm` and `solana` and Hyperliquid's venue facts
 through its read tool. When to use each service and what to record, kept to
 facts, is one platform technic per service, `technic/<platform>-retrieval`
 (`x`, `youtube`, `note`, `substack`, `evm`, `solana`, `hyperliquid`), which a
-workflow loads in Build when the agreed sources include that service;
-Researcher keeps only the chains' references. `x_post_read` (`search`) is only
+workflow loads in Build when the agreed sources include that service
+(Researcher's chain and venue technics are its own). `x_post_read` (`search`) is only
 the fallback for when `x_search` is unavailable, within those lower caps on
 the shared X reads. It never gets the messaging tools, the user's own drafts,
 statistics or channels, or any write.
 
 ### Technics
 
-Some research purposes recur with the same sources, fields and checks every
-time. Those are **technics** of Researcher: flat `technic/<name>/` leaves,
-each naming one of its modes in `metadata.hermes.mode` and routed by the
-kernel's `references/capabilities.md`. A technic is loaded beside its mode
-entry and adds the purpose's brief fields, source route, per-item record and
-extra checks; it never replaces the mode's procedure, the shared stages, the
-floors or release, and choosing one is not release. The mode stays the shape
-every caller mirrors (the Assistant's units and QA contracts are unchanged), so
-a technic needs no caller-side unit or QA contract of its own. The Assistant's
-research Plan entry and Marketer's and Creator's pipelines name each technic
-with its unit and the brief fields it needs, and tests keep those tables equal
-to `technic/`. `validate_mode_technics` checks each leaf's mode, its loading
-and recovery contract and that its capability row routes it to the same mode.
-
-Searcher's technics are different: each holds how to retrieve from one service
-(the platform technics above), no deliverable's inputs or rules, and is never
-selected on its own. A workflow names the ones it uses; a technic never
-replaces the workflow's procedure, the stages, the floors or release, and
-loading one is not the caller's release. The Assistant names a Searcher unit
-by its kind and workflow, never by a technic.
+Researcher's technics (`technic/{evm,solana,hyperliquid}-evidence`) each hold
+how to read one chain's or venue's evidence; Searcher's (the platform
+technics above) each hold how to retrieve from one service. Neither holds a
+deliverable's inputs or rules, and neither is ever selected on its own. A
+workflow names the ones it uses and loads them in Build before relying on that
+evidence; Plan reads none. A technic never replaces the workflow's procedure,
+the stages, the floors or release, and loading one is not the caller's
+release. The Assistant names a unit by its kind and workflow, never by a
+technic.
 
 Both kernels carry the "People are not unmasked" floor for every unit: no unit
 ties a pseudonymous account to a legal identity or collects private life.
@@ -161,10 +161,13 @@ authorized settled one goes directly to Build.
 ### Entries and status
 
 Neither tree keeps an alias for `plan-`, `build-` or `qa-` entries or per-stage
-unit references, and neither adds a second common-mode index. Researcher's
-eight stage entries and Searcher's four workflows follow the shared
+unit references, and neither adds a second common-mode index. Researcher's six
+workflows and Searcher's four follow the shared
 [entry loading contract](../topology.md#entry-loading-contract), each with
-the kernel that owns its stage. Selection/resume never resets
+the kernel that owns its stage; the validator checks both shelves with the
+same workflow-shelf checks as Writer's (closed tree,
+kernel routing and links, canonical recovery paths, each workflow's
+sections, and the technics a workflow names). Selection/resume never resets
 coverage/frontier or consumed/remaining budget. Parent references are Hermes-specific dependencies:
 never duplicate Gather, the stages, evidence floors or the kernel to satisfy
 the generic portability check. No other profile gains these entries.
