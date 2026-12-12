@@ -1,7 +1,7 @@
 # Gather engine — retrieval strategy
 
 Load when gathering goes beyond a few direct lookups: choosing between your
-own tools, in-turn delegation, and technic playbooks — or when breadth is
+own tools, in-turn delegation, and the selected workflow's route — or when breadth is
 better asked of the orchestrator. The kernel's <SourceEvaluation> and
 <CitationRules> govern everything gathered here.
 
@@ -27,12 +27,15 @@ Virality != truth. A high search rank is not reliability.
   Extract directly, never from memory of a snippet.
 - **Your own `evm` and `solana` tools** — read-only chain evidence:
   transactions, addresses, tokens, contracts and programs, test calls and
-  storage. Read the chain's shared reference ([EVM](platforms/evm.md),
-  [Solana](platforms/solana.md)) before relying on them; a fund trail or a
+  storage. Read the chain's technic ([EVM](../../technic/evm-evidence/SKILL.md)
+  `evm-evidence`, [Solana](../../technic/solana-evidence/SKILL.md)
+  `solana-evidence`, each with `skill_view(name="<name>")`) before relying on
+  them; a fund trail or a
   sweep over many addresses is bounded like any other gathering.
 - **Your own `hyperliquid` tool** — read-only venue evidence: perp and spot
   markets, funding, candles, the book, and any account's positions, fills and
-  orders. Read its shared reference ([Hyperliquid](platforms/hyperliquid.md))
+  orders. Read its technic ([Hyperliquid](../../technic/hyperliquid-evidence/SKILL.md)
+  `hyperliquid-evidence`, with `skill_view(name="hyperliquid-evidence")`)
   before relying on it; the endpoint is rate-limited, so a sweep over many
   accounts or coins is bounded too.
 - **`delegate_task`** — quick parallel lookups you can wait out inside one
@@ -47,8 +50,8 @@ Virality != truth. A high search rank is not reliability.
   your resident or inbound peer reply, and analyze the
   accepted findings when they come back — including adjudicating what
   Searcher flagged `Open for researcher`. The trust scoring stays yours.
-- **Technics** routed by [Capabilities](capabilities.md) carry the sources
-  and their order for a recurring purpose; follow the selected one's route.
+- **The selected workflow** carries the sources and their order for a
+  recurring purpose; follow its route.
 - **Learned playbooks on this profile** may inform retrieval when
   available, but are never a substitute for the source-evaluation method.
   Load one internally only when its retrieval method fits.

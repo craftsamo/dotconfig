@@ -26,19 +26,20 @@ the `learned/` Hermes writes); every other skill lives under its profile's
 - **One root pipeline skill per worker**, `<profile>-pipeline` in `pipeline/` (lifecycle +
   capability router, auto-loaded by its operating contract). Entry and leaf
   shapes per profile are in the per-profile docs ([`../profiles/`](../profiles/)).
-  Researcher's technics are purpose recipes layered on one mode, routed by
-  its kernel's `references/capabilities.md`. Searcher's kernel carries its
-  stages; its workflows sit at `<method>/<deliverable>/` beside `pipeline/`
-  and load platform technics (`technic/<platform>-retrieval`)
+  Researcher's and Searcher's kernels carry their stages; their workflows
+  sit at `<mode>/<deliverable>/` and `<method>/<deliverable>/` beside
+  `pipeline/` and load source technics (`technic/<source>-evidence`,
+  `technic/<platform>-retrieval`)
   ([`../profiles/research.md`](../profiles/research.md) "Technics").
 - **Directly selectable leaf technics** sit exactly one directory below
   `skills/technic/` (flat canonical leaves) and are pinned by name. A technic's
   references are modes only when tools, spend class and QA stay the same;
   styles, presets and formats remain references. Creator has no technics: new
   creative capability is a hands leaf ([`../broker.md`](../broker.md)).
-  Writer's technics are not directly selectable: a Writer workflow names one,
-  and Writer loads it only with that workflow
-  ([`../profiles/writer.md`](../profiles/writer.md) "Writer workflows").
+  Writer's, Researcher's and Searcher's technics are not directly selectable:
+  a workflow names one, and the profile loads it only with that workflow
+  ([`../profiles/writer.md`](../profiles/writer.md) "Writer workflows",
+  [`../profiles/research.md`](../profiles/research.md) "Technics").
 - **Writer's workflows** sit at `profiles/writer/skills/<destination>/<format>/`,
   named `<destination>-<format>`: each destination is a directory of Writer's
   skills root, beside `pipeline/` and not inside it. No caller mounts any of

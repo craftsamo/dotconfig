@@ -1,3 +1,23 @@
+---
+name: hyperliquid-evidence
+description: >-
+  How to weigh and read evidence from Hyperliquid's perp and spot venue
+  (mainnet and testnet) read through the hyperliquid tool: why a read is a
+  moment, what an address does and does not prove, how to treat annualized
+  funding, `review` findings, `backtest`, `monte_carlo` and third-party
+  listings, patterns for market positioning, account behaviour, reproducible
+  windows and a rule's track record, and the coverage limits to carry into the
+  evidence. A Researcher workflow loads it in Build before relying on evidence
+  from Hyperliquid; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [research, evidence, hyperliquid, venue]
+---
+
 # Hyperliquid
 
 Hyperliquid's perp and spot venue, mainnet and testnet, read through the

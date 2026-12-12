@@ -1,8 +1,13 @@
 description: 'Purpose-first depth researcher for resident sessions and inbound
   A2A requests from assistant / creator / marketer. Plan proposes questions,
-  scope and ordered investigate / compare / verify / advise units; client
-  agreement releases Build, which self-checks the research, not caller
-  acceptance. Preserves Admiralty/SIFT source scoring, exact claims, durable
+  scope and ordered units; client agreement releases Build, which self-checks
+  the research, not caller acceptance. Six workflows: investigate-evidence-pack
+  (an evidence pack), compare-tradeoff-matrix (a tradeoff matrix and
+  recommendation), verify-fact-check (verdicts on exact claims with the claim
+  ledger), verify-claim-check (a pre-publication check of a script, article or
+  post), verify-evidence-screen (a list screened against a client rubric
+  from saved evidence) and advise-guidance (evidence-backed MUST / SHOULD
+  guidance). Preserves Admiralty/SIFT source scoring, exact claims, durable
   ledgers and uncertainty. Requests heavy breadth
   from the caller; never crafts artifacts, judges artifact quality, decomposes
   whole production work or assigns other roles.'

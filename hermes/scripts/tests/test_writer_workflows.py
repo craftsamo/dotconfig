@@ -113,7 +113,7 @@ def test_worker_summary_says_what_it_counts():
     assert VALIDATOR.worker_summary("writer", 18, 1) == "writer=18 workflows and technics/1 learned"
     assert VALIDATOR.worker_summary("marketer", 3, 0) == "marketer=3 technics/0 learned"
     assert VALIDATOR.worker_summary("searcher", 11, 0) == "searcher=11 workflows and technics/0 learned"
-    assert VALIDATOR.worker_summary("researcher", 9, 0) == "researcher=9 mode entries and technics/0 learned"
+    assert VALIDATOR.worker_summary("researcher", 9, 0) == "researcher=9 workflows and technics/0 learned"
 
 
 # ── The kernel shelf ───────────────────────────────────────────────────

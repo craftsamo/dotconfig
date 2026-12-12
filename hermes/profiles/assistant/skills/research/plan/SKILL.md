@@ -168,18 +168,22 @@ mapping.
 
 ## Technics and workflows — recurring purposes
 
-Researcher keeps a recipe for some recurring purposes. Name it in the brief
-you send, directly or through creator/marketer (`technic: <name>`); Researcher
-loads it on top of the unit's mode, so the brief adds only the table's fields
-to the unit's core above. The unit, its QA contract and release stay those of
-the mode. A purpose no row fits is an ordinary unit.
+**Researcher workflows**
 
-**Researcher technics**
+Researcher serves its unit kinds through workflows, one per deliverable:
+`investigate-evidence-pack` (the evidence-pack unit), `compare-tradeoff-matrix`
+(the tradeoff-matrix unit), `advise-guidance` (the guidance unit) and, for the
+fact-check unit, `verify-fact-check` (verdicts on exact claims with the durable
+claim ledger), `verify-claim-check` or `verify-evidence-screen`. Name the
+workflow in the brief you send, directly or through creator/marketer, when the
+purpose fixes one; the brief adds only the table's fields to the unit's core
+above. The workflow changes neither the unit nor its QA contract and release.
+A purpose no row fits is an ordinary unit.
 
-| Technic | Unit | Add to the unit's core |
+| Workflow | Unit | Add to the unit's core |
 | --- | --- | --- |
-| `evidence-screen` — place each listed item in one of the client's statuses from evidence already saved, with per-criterion evidence | fact-check | the ordered item list; the evidence directory; the rubric; the closed status list; the output path and schema; the ledger path |
-| `claim-check` — verdicts, safe wording within a bound, what not to say and number cautions for the factual lines of a text before it ships | fact-check | the claims verbatim; the use and audience; the client's verdict scale; the source ladder; the wording bound |
+| `verify-evidence-screen` — place each listed item in one of the client's statuses from evidence already saved, with per-criterion evidence | fact-check | the ordered item list; the evidence directory; the rubric; the closed status list; the output path and schema; the ledger path |
+| `verify-claim-check` — verdicts, safe wording within a bound, what not to say and number cautions for the factual lines of a text before it ships | fact-check | the claims verbatim; the use and audience; the client's verdict scale; the source ladder; the wording bound |
 
 What a screened item is used for, and which line a writer finally keeps, stay
 decisions of the consuming primary and the user.

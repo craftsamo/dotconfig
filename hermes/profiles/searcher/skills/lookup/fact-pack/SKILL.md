@@ -191,7 +191,8 @@ another agreed unit with its own workflow, never a silent switch.
 ### Fact pack route
 
 The route, floors, output and verification below apply with the lookup steps
-above; hand off only after both verifications pass.
+above; hand off only after both verifications have run, with every unmet item
+reported as a gap.
 
 Per item, in this order:
 

@@ -133,10 +133,10 @@ constraints, never strengthened or relaxed without the user's decision.
   question needs breadth, release that retrieval to Searcher on the same terms
   and paste the findings into the Researcher brief, relaying Searcher's
   coverage statement and spend with the baseline. A recurring purpose names its
-  Researcher technic in the brief (`technic: <name>`): `claim-check` for the
+  Researcher workflow in the brief: `verify-claim-check` for the
   factual lines of a script or caption before it ships (the claims verbatim,
   the use and audience, a verdict scale, a source ladder, the wording bound,
-  the ledger path), `evidence-screen` for placing listed items in fixed
+  the ledger path), `verify-evidence-screen` for placing listed items in fixed
   statuses from saved evidence (the item list, the evidence directory, the
   rubric, the statuses, the output path). Both run as one `kind="work"`
   conversation.

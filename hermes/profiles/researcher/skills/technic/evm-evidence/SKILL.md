@@ -1,3 +1,21 @@
+---
+name: evm-evidence
+description: >-
+  How to weigh and read evidence from EVM chains read through the evm tool:
+  what verified source, `powers` and `risk` prove, patterns for who controls a
+  contract, whether something can happen, following funds, exposure, whether a
+  token is safe to hold and history, and the coverage limits to carry into the
+  evidence. A Researcher workflow loads it in Build before relying on evidence
+  from EVM chains; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [research, evidence, evm, onchain]
+---
+
 # EVM chains
 
 Ethereum, Base, Arbitrum, OP Mainnet, Polygon, BNB Chain, Avalanche, Linea,

@@ -254,7 +254,7 @@ def test_the_kernel_applies_plan_without_a_technic_and_requires_technics_in_buil
 def test_the_fact_pack_route_applies_with_the_lookup_steps():
     text = flat(workflow_file("lookup-fact-pack"))
     sentence = ("The route, floors, output and verification below apply with the lookup steps above; "
-                "hand off only after both verifications pass.")
+                "hand off only after both verifications have run, with every unmet item reported as a gap.")
     assert text.count(sentence) == 1
     assert text.index("### Fact pack route") < text.index(sentence)
     assert text.index(sentence) - text.index("### Fact pack route") < 80
@@ -774,7 +774,7 @@ def test_worker_counts_workflows_and_technics_and_wires_the_checks(worker):
 
 def test_worker_summary_says_what_it_counts():
     assert validator.worker_summary("searcher", 11, 0) == "searcher=11 workflows and technics/0 learned"
-    assert validator.worker_summary("researcher", 10, 1) == "researcher=10 mode entries and technics/1 learned"
+    assert validator.worker_summary("researcher", 9, 1) == "researcher=9 workflows and technics/1 learned"
 
 
 @pytest.mark.parametrize("name", WORKFLOWS)
@@ -915,9 +915,11 @@ def test_declared_policy_not_model_routing_compliance():
     assert "A stop needs a true reason" in build
 
 
-def test_researcher_keeps_only_the_chain_and_venue_references():
-    assert validator.PLATFORMS == ("evm", "solana", "hyperliquid")
-    assert "platforms/x.md" not in validator.RESEARCHER_SHARED_REFERENCES
+def test_researchers_only_shared_reference_is_gather_and_neither_profile_has_platforms():
+    assert validator.RESEARCHER_KERNEL_REFERENCES == ("gather.md",)
+    assert not validator.searcher_shelf().kernel_references
+    for profile in ("researcher", "searcher"):
+        assert not (HERMES / "profiles" / profile / "skills/pipeline/references/platforms").exists()
 
 
 # ── Retrieval floors ───────────────────────────────────────────────────
@@ -1012,7 +1014,8 @@ def test_the_assistant_names_every_workflow_and_briefs_the_fact_pack():
 def test_the_assistant_lists_workflows_and_technics_only_in_its_two_tables():
     caller = (entry("plan-research") / "SKILL.md").read_text()
     marked = [name
-              for marker in ("**Researcher technics**", "**Searcher workflows**")
+              for marker in ("**Researcher workflows**", "**Searcher workflows**")
               for name, _ in technic_cells(table_after(caller, marker))]
     assert len(marked) == len(set(marked)), marked
+    assert {"verify-evidence-screen", "verify-claim-check", "lookup-fact-pack"} == set(marked)
     assert sorted(name for name, _ in technic_cells(caller)) == sorted(marked)

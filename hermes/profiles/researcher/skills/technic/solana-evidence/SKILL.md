@@ -1,3 +1,21 @@
+---
+name: solana-evidence
+description: >-
+  How to weigh and read evidence from Solana (mainnet-beta and devnet) read
+  through the solana tool: what a program's loader, upgrade authority and IDL
+  prove, patterns for who controls a program or token, whether a token is safe
+  to hold, following funds and exposure, and the coverage limits to carry into
+  the evidence. A Researcher workflow loads it in Build before relying on
+  evidence from Solana; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [research, evidence, solana, onchain]
+---
+
 # Solana
 
 Solana mainnet-beta and devnet, read through the `solana` tool. It reads
