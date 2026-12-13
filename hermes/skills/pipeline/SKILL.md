@@ -34,7 +34,7 @@ The single source of truth is the assistant's tree:
 ~/.hermes/profiles/assistant/skills/
   pipeline/SKILL.md                   # kernel: Chat whole, and what the other modes share
   pipeline/references/                # the kernel's shared lookups, e.g. workspace-layout.md
-  <domain>/<mode>/SKILL.md            # plan-, execute- or qa-<domain>
+  <domain>/<mode>/SKILL.md            # plan- or execute-<domain>
   <domain>/<destination>/<format>/SKILL.md  # workflow: <destination>-<format>
   <entry or workflow dir>/references/ # entry- or workflow-owned details
   technic/<name>/SKILL.md             # technics, read by name
@@ -47,12 +47,12 @@ available entries and workflows by listing the immediate children of that
 root. Each domain is a link into the repository, so look inside it (or use a
 search that follows links; a plain recursive `find` or ripgrep sees nothing
 below it). A domain is a non-hidden child other than `pipeline`, `technic`
-and `learned` that holds `plan/SKILL.md`, `execute/SKILL.md`, `qa/SKILL.md`
+and `learned` that holds `plan/SKILL.md`, `execute/SKILL.md`
 or a workflow `<destination>/<format>/SKILL.md`; seeded category directories
 and the other learned or dot entries the live root holds are not domains. A
 domain need not have every mode. Confirm each candidate's frontmatter `name`
-is the mode prefix and the domain (`plan-<domain>`, `execute-<domain>`,
-`qa-<domain>`), and a workflow's is its destination and format
+is the mode prefix and the domain (`plan-<domain>`, `execute-<domain>`),
+and a workflow's is its destination and format
 (`<destination>-<format>`). Do not generate another index or add these
 entries to default's `skills.external_dirs`; clones must not inherit an
 expanded skill menu.
@@ -114,7 +114,7 @@ commissioned it. Say so instead of running that domain's acceptance here.
   the timeout.
 - **No engineering here.** This profile has no OpenCode tools. For code work
   — investigation, diagnosis, review, implementation — tell the user to run
-  OpenCode directly in the repository; do not apply the engineering entries
+  OpenCode directly in the repository; do not apply the engineering workflows or their technics
   or edit the code yourself.
 
 </CliDeltas>

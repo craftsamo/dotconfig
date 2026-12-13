@@ -11,8 +11,12 @@ For non-creative work, the assistant is the quality gate. Every specialist
 deliverable (a resident session reply) is a candidate until the assistant has
 verified the actual artifact per its acceptance contract under
 `profiles/assistant/skills/` (the workflow that owns the deliverable, else the
-domain's `qa-` entry, or its Execute entry where acceptance is part of
-execution) and the floor in the kernel's `<QualityAssurance>` section. Writing
+domain's Execute entry, where acceptance is part of execution) and the floor
+in the kernel's `<QualityAssurance>` section. Engineering accepts within its
+workflow, through the `engineering-commissioning` technic's Quality assurance
+section; a building workflow also applies its `references/inspection.md` row
+for the job's archetype, and an answer-only workflow is accepted for the
+requested answer. Writing
 acceptance is the requester's contract: the `writer-commissioning` technic's
 `references/acceptance/{index,prose,script}.md`, which it loads for a Writer
 job and no other Assistant skill copies. Research acceptance likewise is the
@@ -69,16 +73,15 @@ pipeline. Names of private accounts, businesses and people stay on the private
 technic shelf, which the entries reach by skill name only. The root owns
 lifecycle, grants and delivery policy, and Chat mode whole (its `<Chat>`
 section: Chat has no domains, so an entry of its own would hold only what
-the kernel shares). Its independent child skills are, for engineering,
-creative and marketing, the domain's `plan-`, `execute-` and `qa-`
-entries (at `<domain>/<mode>/`, beside the kernel's `pipeline/`). The `qa-`
-entry is optional: a domain keeps one where acceptance is a stage of its own,
-which only engineering does. Marketing accepts in its Execute entry;
-creative's Execute entry delivers directly and holds the explicitly requested
-inspection. Writing and research accept in their workflows, against the
-acceptance references of the technics `writer-commissioning` and
+the kernel shares). Its independent child skills are, for creative and
+marketing, the domain's `plan-` and `execute-` entries (at
+`<domain>/<mode>/`, beside the kernel's `pipeline/`); no domain has a `qa-`
+entry. Marketing accepts in its Execute entry; creative's Execute entry
+delivers directly and holds the explicitly requested inspection. Engineering,
+writing and research accept in their workflows, against the technics
+`engineering-commissioning`, `writer-commissioning` and
 `research-commissioning`.
-A domain cut by deliverable also has workflows, one skill per destination and
+A domain cut by deliverable has workflows instead, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
 (writing's `x-post`, `x-article`, `note-article`, `zenn-article`,
 `substack-article`, `mail-message`, `chat-message`, `github-issue` and
@@ -89,10 +92,28 @@ named `<mode>-<deliverable>` like the specialist workflow each one names
 `advise-guidance`; Searcher's `lookup-answer`, `lookup-fact-pack`,
 `sweep-list` and `hunt-source-map`). The unit each declares, the guides it
 shares and the contracts are in [research.md](./research.md).
+Engineering's sit at `engineering/<verb>/<object>/`, named `<verb>-<object>`,
+one per deliverable: `explain-code` (an answer from a read-only OpenCode plan
+run), `survey-report` (inventory, audit or handover), `diagnose-failure` (a
+bug, failing test or incident, from a debug run; a fix is a separate
+approval), `review-change` (a review of someone's change), `change-repository`
+(a feature, change, refactor, migration, performance work, a typo or one
+config value in an existing repository), `build-product` (a new product, or a
+feature that adds screens or stored data, with HTML mocks before a roadmap) and
+`create-repository` (a new repository, then planning on the clone). The shared
+text is the `engineering-commissioning` technic: its Plan, Execute and Quality
+assurance sections and the references `github-ops.md` (the job's record on
+GitHub, the repository lifecycle, merge), `acceptance.md` (delivery and
+optional close-out) and `inspection.md` (outcome evidence per archetype). The
+building workflows `change-repository` and `build-product` apply the kind
+technics `content-site`, `stateful-webapp`, `script-automation` and
+`rendered-web-ui`; each building workflow and kind technic declares its
+inspection row as "QA `<archetype>`", and the validator checks that every row
+is claimed exactly once.
 The kernel selects a
 workflow over the domain's entries in every mode of its job, the workflow
-accepts within itself, and the entries serve what no workflow covers; writing
-and research have no entries. The Assistant writes a deliverable no Writer
+accepts within itself, and the entries serve what no workflow covers;
+engineering, writing and research have no entries. The Assistant writes a deliverable no Writer
 workflow serves itself, in its own turn and under the section "When no Writer
 workflow serves the deliverable" of `writer-commissioning`; no Writer
 commission or Writer acceptance applies. A Writer job is commissioned as Writer's
@@ -139,7 +160,7 @@ here and not in the kernel):
   4. A procedure reached from more than one entry or mode, knowledge that
      must stay private, or anything that ships scripts: a technic, loaded by
      name (`cron-jobs`, `message-reply`, `account-operations`,
-     `writer-commissioning`, `research-commissioning`); what a technic holds and what stays in the
+     `writer-commissioning`, `research-commissioning`, `engineering-commissioning`); what a technic holds and what stays in the
      skill that loads it is in the
      [decision](../decisions/assistant-workflows-and-technics.md).
   5. Lookup knowledge reached from more than one entry that is no procedure:

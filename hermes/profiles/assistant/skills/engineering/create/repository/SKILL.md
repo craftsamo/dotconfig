@@ -1,9 +1,48 @@
-# Bootstrap - Client decisions
+---
+name: create-repository
+description: "Create repository: a new repository established with the user's approved owner and name, visibility, workspace Group and starter or history choice, then its skeleton planned by an OpenCode plan run on the clone."
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: pipeline
+    tags: ["create", "repository", "engineering"]
+---
+
+<ReadBeforeWork>
+
+Re-evaluate the workflow when the request, mode or deliverable changes, including within a turn.
+Reuse full-body instructions only while present in the current context, not a past load or summary.
+When the kernel body is missing, load:
+
+```text
+skill_view(name="assistant-pipeline")
+```
+
+These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
+If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../../pipeline/SKILL.md`.
+Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise.
+Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
+If the required instructions remain missing, stop the affected action and report it, never infer a pass.
+
+</ReadBeforeWork>
+
+# Create: repository
+
+A new repository, established and then planned on the clone. Its case in the
+technic's "What goes to OpenCode" table: "New repository" · QA `bootstrap`.
+Every repository creation job also requires the `engineering-commissioning`
+technic: load `skill_view(name="engineering-commissioning")` unless its full
+body is in the current context (its file is
+`${HERMES_SKILL_DIR}/../../../technic/engineering-commissioning/SKILL.md`). It
+holds what every engineering job shares; this workflow holds what a repository
+creation adds.
 
 Repository creation and workspace registration are separate from OpenCode's
 work inside a repository. Get the user's approval of owner/name, visibility,
 workspace Group and any starter/history choice before establishing them through
-[GitHub operations](../../execute/references/github-ops.md).
+GitHub operations (`../../../technic/engineering-commissioning/references/github-ops.md`).
 
 ## Choosing a starter
 

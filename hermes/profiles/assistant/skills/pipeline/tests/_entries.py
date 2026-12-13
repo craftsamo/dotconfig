@@ -11,9 +11,6 @@ from pathlib import Path
 ENTRIES = {
     "plan-creative": ("plan", "creative"),
     "execute-creative": ("execute", "creative"),
-    "plan-engineering": ("plan", "engineering"),
-    "execute-engineering": ("execute", "engineering"),
-    "qa-engineering": ("quality-assurance", "engineering"),
     "plan-marketing": ("plan", "marketing"),
     "execute-marketing": ("execute", "marketing"),
 }
@@ -27,9 +24,6 @@ ENTRY_ROOT = SKILLS
 ENTRY_DIRS = {
     "plan-creative": "creative/plan",
     "execute-creative": "creative/execute",
-    "plan-engineering": "engineering/plan",
-    "execute-engineering": "engineering/execute",
-    "qa-engineering": "engineering/qa",
     "plan-marketing": "marketing/plan",
     "execute-marketing": "marketing/execute",
 }
@@ -55,7 +49,17 @@ WORKFLOW_DIRS = {
     "lookup-fact-pack": "research/lookup/fact-pack",
     "sweep-list": "research/sweep/list",
     "hunt-source-map": "research/hunt/source-map",
+    "explain-code": "engineering/explain/code",
+    "survey-report": "engineering/survey/report",
+    "diagnose-failure": "engineering/diagnose/failure",
+    "review-change": "engineering/review/change",
+    "change-repository": "engineering/change/repository",
+    "build-product": "engineering/build/product",
+    "create-repository": "engineering/create/repository",
 }
+# The kind technics the engineering workflows name beside engineering-commissioning, each declaring one
+# archetype of its inspection reference (the validator keeps the same table; a test holds them equal).
+ENGINEERING_KIND_TECHNICS = ("content-site", "stateful-webapp", "script-automation", "rendered-web-ui")
 # What named the Plan, Execute and QA entries of the writing domain, which no longer exist: no document may point at them.
 RETIRED_WRITING_POINTERS = tuple(
     pointer for mode in ("plan", "execute", "qa") for pointer in (f"{mode}-writing", f"writing/{mode}")
@@ -75,6 +79,24 @@ def workflow(name):
 def technic(name):
     """The technic's directory on the Assistant's technic shelf."""
     return SKILLS / "technic" / name
+
+
+def engineering_section(name):
+    """The engineering-commissioning technic's `plan`, `execute` or `qa` section, whitespace-flattened.
+
+    The technic holds the three stages as top sections of its SKILL.md, so a test that pins one stage reads
+    that section only. Plan runs from `## Plan` to `## Execute`, so it holds its own `##` sections (Who owns
+    what ... Client guides).
+    """
+    text = (technic("engineering-commissioning") / "SKILL.md").read_text()
+    plan, rest = text.split("\n## Plan\n", 1)[1].split("\n## Execute\n", 1)
+    execute, qa = rest.split("\n## Quality assurance\n", 1)
+    return " ".join({"plan": plan, "execute": execute, "qa": qa}[name].split())
+
+
+def engineering_reference(name):
+    """A reference file of the engineering-commissioning technic, whitespace-flattened."""
+    return " ".join((technic("engineering-commissioning") / "references" / name).read_text().split())
 
 
 def kernel_fallback(name):

@@ -15,12 +15,12 @@ later layers. The merge itself is `github_pr_merge`
 (`skill_view(name="github-tools:pull-requests")`), with the method and message
 `skill_view(name="github", file_path="references/merge.md")` sets: its card, pinned to the head
 commit it shows, is the user's explicit go; follow [GitHub
-operations](../../execute/references/github-ops.md).
+operations](github-ops.md).
 
 After an authorized merge, check the actual resulting PR/Issue state. Do not
 claim an Issue closed merely because a closing keyword exists. Acceptance
 ties each criterion of the unit's issue to evidence, and the close-out
-follows [GitHub boundaries](../../execute/references/github-ops.md): the
+follows [GitHub boundaries](github-ops.md): the
 unit's issue closed and its Status Done, read back from GitHub; when it was
 the last unit, the parent's acceptance checked, the parent closed and Done.
 A job the user excluded from GitHub gets no Issue or board close-out.

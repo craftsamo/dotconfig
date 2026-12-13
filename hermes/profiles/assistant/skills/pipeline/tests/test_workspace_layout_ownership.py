@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import KERNEL, SKILLS, entry
+from _entries import KERNEL, SKILLS, technic
 
 
 REPO = KERNEL.parents[4]
@@ -63,7 +63,7 @@ class WorkspaceLayoutOwnershipTest(unittest.TestCase):
         call = 'skill_view(name="workspace-registry:manage")'
         refs = [LAYOUT,
                 SKILLS / "technic" / "message-reply" / "SKILL.md",
-                entry("execute-engineering") / "references" / "github-ops.md"]
+                technic("engineering-commissioning") / "references" / "github-ops.md"]
         for ref in refs:
             text = " ".join(ref.read_text(encoding="utf-8").split())
             self.assertIn(call, text, ref.name)

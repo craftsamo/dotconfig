@@ -148,7 +148,7 @@ report and is yours to make or not.
 
 ## Repository lifecycle
 
-Use the decisions from [bootstrap](../../plan/references/bootstrap.md).
+Use the decisions from [bootstrap](../../../engineering/create/repository/SKILL.md).
 Before any registry call, read `skill_view(name="workspace-registry:manage")`.
 Create a missing Group with the `workspace_registry` `group_create` action only when approved;
 pass an organization only when it names a real approved registry record.
@@ -169,7 +169,7 @@ No credentials or private records belong in the repository or public description
 
 ## Merge
 
-Use [acceptance](../../qa/references/acceptance.md) before the
+Use [acceptance](acceptance.md) before the
 `github_pr_merge` card, and `skill_view(name="github", file_path="references/merge.md")`
 for its method and message, how a finished stack lands on one card, and the
 worktrees and branches left after it. After the merge, verify actual state

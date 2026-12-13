@@ -37,7 +37,8 @@ RECOVER = {"entry": "Recover this entry and its own references from ${HERMES_SKI
            "workflow": "Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise."}
 SKILLS_WITH_KIND = (*((name, "entry") for name in ENTRIES), *((name, "workflow") for name in WORKFLOW_DIRS))
 # The technic each domain's workflows load, by the domain their path starts with.
-COMMISSIONING_TECHNICS = {"writing": "writer-commissioning", "research": "research-commissioning"}
+COMMISSIONING_TECHNICS = {"writing": "writer-commissioning", "research": "research-commissioning",
+                          "engineering": "engineering-commissioning"}
 ARTICLE_COMMISSIONING_CALL = 'skill_view(name="article-commissioning")'
 # The workflows that load the article technic beside the writing one.
 ARTICLE_WORKFLOWS = ("x-article", "note-article", "zenn-article", "substack-article")
@@ -73,9 +74,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
             with self.subTest(entry=name):
                 metadata, _, _ = self.document(name)
                 self.assertEqual(metadata["name"], name)
-                self.assertEqual(metadata["version"],
-                                 "2.0.0" if name == "execute-creative"
-                                 or name.endswith("-engineering") else "1.0.0")
+                self.assertEqual(metadata["version"], "2.0.0" if name == "execute-creative" else "1.0.0")
                 self.assertEqual(metadata["author"], "CraftSamo")
                 self.assertEqual(metadata["license"], "MIT")
                 self.assertEqual(metadata["metadata"]["hermes"]["category"], "pipeline")
@@ -83,8 +82,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                                  [mode, capability])
                 description = metadata["description"]
                 self.assertIsInstance(description, str)
-                phase = "QA" if mode == "quality-assurance" else mode.capitalize()
-                expected = f"{phase} {capability}: "
+                expected = f"{mode.capitalize()} {capability}: "
                 self.assertTrue(description.startswith(expected), description)
                 self.assertGreater(len(description), len(expected))
                 self.assertLessEqual(len(description), 1024)

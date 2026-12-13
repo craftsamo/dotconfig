@@ -95,6 +95,43 @@ class AssistantPipelineTreeTest(unittest.TestCase):
         self.assertEqual(in_tree.ENTRIES, VALIDATOR.ASSISTANT_ENTRIES)
         self.assertEqual(in_tree.ENTRY_DIRS, VALIDATOR.ASSISTANT_ENTRY_DIRS)
         self.assertEqual(in_tree.WORKFLOW_DIRS, VALIDATOR.ASSISTANT_WORKFLOW_DIRS)
+        self.assertEqual(in_tree.ENGINEERING_KIND_TECHNICS, VALIDATOR.ASSISTANT_ENGINEERING_KIND_TECHNICS)
+
+    def test_engineering_is_seven_workflows_and_no_entry(self) -> None:
+        """Engineering has no entry: its workflows are named verb-object and the technic holds the inspection rows."""
+        engineering = {name: rel for name, rel in VALIDATOR.ASSISTANT_WORKFLOW_DIRS.items()
+                       if rel.startswith("engineering/")}
+        self.assertEqual(
+            {
+                "explain-code": "engineering/explain/code",
+                "survey-report": "engineering/survey/report",
+                "diagnose-failure": "engineering/diagnose/failure",
+                "review-change": "engineering/review/change",
+                "change-repository": "engineering/change/repository",
+                "build-product": "engineering/build/product",
+                "create-repository": "engineering/create/repository",
+            },
+            engineering,
+        )
+        self.assertEqual([], [name for name, rel in VALIDATOR.ASSISTANT_ENTRY_DIRS.items()
+                              if rel.startswith("engineering/")])
+        self.assertEqual("technic/engineering-commissioning", VALIDATOR.ASSISTANT_ENGINEERING_COMMISSIONING_DIR)
+        self.assertEqual(
+            ("content-site", "stateful-webapp", "script-automation", "rendered-web-ui"),
+            VALIDATOR.ASSISTANT_ENGINEERING_KIND_TECHNICS,
+        )
+        self.assertEqual({"plan", "execute"}, {mode for mode, _ in VALIDATOR.ASSISTANT_ENTRIES.values()})
+        self.assertEqual(("change-repository", "build-product", "create-repository"),
+                         VALIDATOR.ASSISTANT_ENGINEERING_BUILDING_WORKFLOWS)
+        self.assertEqual(("explain-code", "survey-report", "diagnose-failure", "review-change"),
+                         VALIDATOR.ASSISTANT_ENGINEERING_ANSWER_WORKFLOWS)
+        self.assertEqual(set(engineering), {*VALIDATOR.ASSISTANT_ENGINEERING_BUILDING_WORKFLOWS,
+                                            *VALIDATOR.ASSISTANT_ENGINEERING_ANSWER_WORKFLOWS})
+
+    def test_repository_engineering_alignment_is_valid(self) -> None:
+        errors: list[str] = []
+        VALIDATOR.validate_engineering_alignment(errors)
+        self.assertEqual([], errors)
 
     def test_research_is_ten_workflows_named_as_the_specialists_serve_them(self) -> None:
         """Research has no entry: its workflows carry the specialists' names, and the technic holds the contracts."""
@@ -161,11 +198,11 @@ class SandboxTreeTest(unittest.TestCase):
         outside = tempfile.TemporaryDirectory()
         self.addCleanup(outside.cleanup)
         target = Path(outside.name) / "entry"
-        qa_dir = self.root / entry_at("qa-engineering")
-        qa_dir.rename(target)
-        qa_dir.symlink_to(target)
+        execute_dir = self.root / entry_at("execute-marketing")
+        execute_dir.rename(target)
+        execute_dir.symlink_to(target)
         self.assertEqual(
-            [f"assistant pipeline must not contain symlinks: {entry_at('qa-engineering')}"],
+            [f"assistant pipeline must not contain symlinks: {entry_at('execute-marketing')}"],
             self.validate(),
         )
 
@@ -225,18 +262,18 @@ class SandboxTreeTest(unittest.TestCase):
                 skill.write_text(text)
 
     def test_a_capability_may_omit_a_mode(self) -> None:
-        entries = {k: v for k, v in VALIDATOR.ASSISTANT_ENTRIES.items() if k != "qa-engineering"}
+        entries = {k: v for k, v in VALIDATOR.ASSISTANT_ENTRIES.items() if k != "execute-marketing"}
         with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRIES", entries):
             self.build_minimal_tree()
             self.assertEqual([], self.validate())
-            self.assertEqual(("plan", "execute"), VALIDATOR.assistant_entry_modes("engineering"))
-            self.write(entry_at("qa-engineering", "references/leftover.md"), "# Leftover\n")
+            self.assertEqual(("plan",), VALIDATOR.assistant_entry_modes("marketing"))
+            self.write(entry_at("execute-marketing", "references/leftover.md"), "# Leftover\n")
             errors = self.validate()
             self.assertTrue(
-                any(f"unexpected assistant pipeline child: {entry_at('qa-engineering')}" in e for e in errors), errors
+                any(f"unexpected assistant pipeline child: {entry_at('execute-marketing')}" in e for e in errors), errors
             )
-            self.write(entry_at("qa-engineering", "SKILL.md"), entry_text("qa-engineering", VALIDATOR))
-            self.assertTrue(any("unexpected skill root" in e and entry_at("qa-engineering", "SKILL.md") in e
+            self.write(entry_at("execute-marketing", "SKILL.md"), entry_text("execute-marketing", VALIDATOR))
+            self.assertTrue(any("unexpected skill root" in e and entry_at("execute-marketing", "SKILL.md") in e
                                 for e in self.validate()))
 
     def test_rejects_extra_skill_roots_even_in_fixtures(self) -> None:
@@ -419,38 +456,38 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_entry_metadata_is_required(self) -> None:
         self.build_minimal_tree()
-        original = entry_text("plan-engineering", VALIDATOR)
+        original = entry_text("plan-marketing", VALIDATOR)
         for old, new, diagnostic in (
-            ("name: plan-engineering", "name: wrong", "frontmatter name"),
+            ("name: plan-marketing", "name: wrong", "frontmatter name"),
             ("version: 1.0.0", "version: ''", "version must be a nonempty string"),
             ("category: pipeline", "category: orchestration", "category must be pipeline"),
-            ("Plan engineering entry.", "General engineering plan.", "description must frontload"),
+            ("Plan marketing entry.", "General marketing plan.", "description must frontload"),
         ):
             with self.subTest(diagnostic=diagnostic):
                 self.assertIn(old, original)
-                self.write(entry_at("plan-engineering", "SKILL.md"), original.replace(old, new))
+                self.write(entry_at("plan-marketing", "SKILL.md"), original.replace(old, new))
                 self.assertTrue(any(diagnostic in e for e in self.validate()))
 
     def test_entry_version_is_not_pinned_to_initial_release(self) -> None:
         self.build_minimal_tree()
-        original = entry_text("plan-engineering", VALIDATOR)
+        original = entry_text("plan-marketing", VALIDATOR)
         for version in ("1.0.1", "2.0.0", "3.0.0-beta.1"):
             with self.subTest(version=version):
-                self.write(entry_at("plan-engineering", "SKILL.md"),
+                self.write(entry_at("plan-marketing", "SKILL.md"),
                            original.replace("version: 1.0.0", f"version: {version}"))
                 self.assertEqual([], self.validate())
 
     def test_read_before_work_dependencies_cannot_be_removed(self) -> None:
         self.build_minimal_tree()
-        original = entry_text("plan-engineering", VALIDATOR)
+        original = entry_text("plan-marketing", VALIDATOR)
         for token in (
             'skill_view(name="assistant-pipeline")',
             "<ReadBeforeWork>", "full body", "Reuse", "not a past summary", "unchanged",
-            "read_file", "stop", VALIDATOR.assistant_kernel_fallback("plan-engineering"),
+            "read_file", "stop", VALIDATOR.assistant_kernel_fallback("plan-marketing"),
         ):
             with self.subTest(token=token):
                 self.assertIn(token, original)
-                self.write(entry_at("plan-engineering", "SKILL.md"), original.replace(token, ""))
+                self.write(entry_at("plan-marketing", "SKILL.md"), original.replace(token, ""))
                 self.assertTrue(self.validate(), token)
 
     def test_kernel_fallback_leads_from_each_entry_to_the_kernel(self) -> None:
@@ -473,11 +510,11 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_hardcoded_home_does_not_replace_portable_fallback(self) -> None:
         self.build_minimal_tree()
-        fallback = VALIDATOR.assistant_kernel_fallback("plan-engineering")
-        text = entry_text("plan-engineering", VALIDATOR).replace(
+        fallback = VALIDATOR.assistant_kernel_fallback("plan-marketing")
+        text = entry_text("plan-marketing", VALIDATOR).replace(
             fallback, "~/.hermes/profiles/assistant/skills/pipeline/SKILL.md"
         )
-        self.write(entry_at("plan-engineering", "SKILL.md"), text)
+        self.write(entry_at("plan-marketing", "SKILL.md"), text)
         errors = self.validate()
         self.assertTrue(any(f"missing canonical fallback {fallback}" in e for e in errors))
 
@@ -820,35 +857,18 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                 VALIDATOR.validate_writing_alignment(errors)
                 self.assertEqual([], errors)
 
-    def test_engineering_uses_call_time_pipeline(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            plan = root / entry_at("plan-engineering", "references")
-            qa = root / entry_at("qa-engineering", "references")
-            plan.mkdir(parents=True)
-            qa.mkdir(parents=True)
-            (plan / "synthetic.md").write_text("# Client guide\n")
-            (plan.parent / "SKILL.md").write_text("# Entry\n")
-            (qa / "inspection.md").write_text("| Archetype | Acceptance |\n| synthetic | works |\n")
-            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", root):
-                errors = []
-                VALIDATOR.validate_engineering_alignment(errors)
-                self.assertEqual([], errors)
-                (qa / "inspection.md").write_text("| orphan | wrong |\n")
-                VALIDATOR.validate_engineering_alignment(errors)
-                self.assertTrue(any("misses plan archetype: synthetic" in e for e in errors), errors)
-                self.assertTrue(any("row has no plan leaf: orphan" in e for e in errors), errors)
-
     def test_entry_helper_explicit_and_call_time_roots(self) -> None:
         with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", Path("candidate")):
-            self.assertEqual(Path("candidate") / entry_at("qa-engineering"),
-                             VALIDATOR.assistant_entry_dir("quality-assurance", "engineering"))
+            self.assertEqual(Path("candidate") / entry_at("execute-marketing"),
+                             VALIDATOR.assistant_entry_dir("execute", "marketing"))
             self.assertEqual(Path("explicit") / entry_at("plan-creative"),
                              VALIDATOR.assistant_entry_dir("plan", "creative", skills=Path("explicit")))
             self.assertEqual(Path("candidate") / kernel_at(), VALIDATOR.assistant_kernel())
             self.assertEqual(Path("explicit") / kernel_at(), VALIDATOR.assistant_kernel(Path("explicit")))
             with self.assertRaises(ValueError):
                 VALIDATOR.assistant_entry_dir("plan", "unknown")
+            with self.assertRaises(ValueError):
+                VALIDATOR.assistant_entry_dir("quality-assurance", "creative")
 
     def test_owned_dirs_hold_the_kernel_and_every_entry(self) -> None:
         skills = Path("candidate")
@@ -861,6 +881,178 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
                 self.assertEqual(1, len(holders), holders)
         with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills):
             self.assertEqual(owned, VALIDATOR.assistant_owned_dirs())
+
+
+class EngineeringAlignmentTest(unittest.TestCase):
+    """The inspection rows of engineering-commissioning against the workflows and kind technics that claim them."""
+
+    ROWS = ("alpha", "beta", "gamma", "delta")
+    TABLE = {"change-repository": "engineering/change/repository", "build-product": "engineering/build/product",
+             "explain-code": "engineering/explain/code", "x-post": "writing/x/post"}
+    KINDS = ("kind-a", "kind-b")
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.skills = Path(self._tmp.name)
+        for patch in (
+            mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", self.skills),
+            mock.patch.object(VALIDATOR, "ASSISTANT_WORKFLOW_DIRS", self.TABLE),
+            mock.patch.object(VALIDATOR, "ASSISTANT_ENGINEERING_KIND_TECHNICS", self.KINDS),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.commissioning = self.skills / VALIDATOR.ASSISTANT_ENGINEERING_COMMISSIONING_DIR
+        self.write(f"{VALIDATOR.ASSISTANT_ENGINEERING_COMMISSIONING_DIR}/SKILL.md", "# Technic, claims no row\n")
+        self.write_inspection(self.ROWS)
+        self.write(workflow_at("change-repository", "SKILL.md"), "Case · QA `alpha`\n")
+        self.write(workflow_at("build-product", "SKILL.md"), "Case · QA `delta`\n")
+        self.write(workflow_at("explain-code", "SKILL.md"), "# Read-only, no mapping\n")
+        self.write(workflow_at("x-post", "SKILL.md"), "# Writing, not read here\n")
+        self.write("technic/kind-a/SKILL.md", "QA `beta`: its row.\n")
+        self.write("technic/kind-b/SKILL.md", "QA `gamma`: its row.\n")
+
+    def write(self, rel: str, text: str) -> None:
+        path = self.skills / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def write_inspection(self, rows: tuple[str, ...]) -> None:
+        table = "".join(f"| {row} | Evidence |\n" for row in rows)
+        self.write(f"{VALIDATOR.ASSISTANT_ENGINEERING_COMMISSIONING_DIR}/references/inspection.md",
+                   f"# Evidence\n\n| Archetype | Inspect |\n| --- | --- |\n{table}\nAfter the table.\n")
+
+    def check(self) -> list[str]:
+        errors: list[str] = []
+        VALIDATOR.validate_engineering_alignment(errors)
+        return errors
+
+    def test_every_row_claimed_once_passes_and_an_answer_workflow_claims_none(self) -> None:
+        self.assertEqual([], self.check())
+
+    def test_an_indented_table_still_parses(self) -> None:
+        table = "".join(f"    | {row} | Evidence |\n" for row in self.ROWS)
+        self.write(f"{VALIDATOR.ASSISTANT_ENGINEERING_COMMISSIONING_DIR}/references/inspection.md",
+                   f"# Evidence\n\n  | Archetype | Inspect |\n  | --- | --- |\n{table}")
+        self.assertEqual([], self.check())
+
+    def test_a_repeated_row_is_refused(self) -> None:
+        self.write_inspection(("alpha", *self.ROWS))
+        self.assertEqual(["engineering QA inspection row repeated: alpha"], self.check())
+
+    def test_a_building_workflow_must_declare_a_row(self) -> None:
+        self.write(workflow_at("change-repository", "SKILL.md"), "# No mapping\n")
+        self.assertEqual(
+            ["engineering building workflow missing QA mapping line: change-repository",
+             "engineering QA inspection row claimed by no workflow or kind technic: alpha"],
+            self.check(),
+        )
+
+    def test_an_answer_workflow_declares_no_row(self) -> None:
+        self.write(workflow_at("explain-code", "SKILL.md"), "QA `alpha`\n")
+        self.assertEqual(
+            ["engineering answer workflow names a QA inspection row: explain-code",
+             "engineering QA inspection row claimed more than once: alpha (change-repository, explain-code)"],
+            self.check(),
+        )
+
+    def test_a_declaration_may_wrap_after_qa_and_a_repeat_of_one_key_is_one_claim(self) -> None:
+        self.write("technic/kind-a/SKILL.md", "QA\n`beta`: its row, and QA `beta` again.\n")
+        self.assertEqual([], self.check())
+
+    def test_frontmatter_and_comments_are_not_declarations(self) -> None:
+        self.write("technic/kind-a/SKILL.md",
+                   '---\nname: kind-a\ndescription: "QA `gamma`."\n---\n<!-- QA `alpha` -->\nQA `beta`\n')
+        self.assertEqual([], self.check())
+        self.write("technic/kind-a/SKILL.md", '---\nname: kind-a\ndescription: "QA `beta`."\n---\nBody.\n')
+        self.assertEqual(
+            ["engineering kind technic missing QA mapping line: kind-a",
+             "engineering QA inspection row claimed by no workflow or kind technic: beta"],
+            self.check(),
+        )
+
+    def test_a_workflow_outside_engineering_is_not_read(self) -> None:
+        self.write(workflow_at("x-post", "SKILL.md"), "QA `alpha`\n")
+        self.assertEqual([], self.check())
+
+    def test_the_commissioning_technic_body_must_exist(self) -> None:
+        (self.commissioning / "SKILL.md").unlink()
+        self.assertEqual(
+            [f"engineering commissioning technic missing: {VALIDATOR.ASSISTANT_ENGINEERING_COMMISSIONING_DIR}"
+             "/SKILL.md"],
+            self.check(),
+        )
+
+    def test_the_inspection_reference_must_exist(self) -> None:
+        (self.commissioning / "references/inspection.md").unlink()
+        self.assertEqual(
+            [f"engineering inspection reference missing: {VALIDATOR.ASSISTANT_ENGINEERING_COMMISSIONING_DIR}"
+             "/references/inspection.md"],
+            self.check(),
+        )
+
+    def test_a_kind_technic_must_exist(self) -> None:
+        (self.skills / "technic/kind-b/SKILL.md").unlink()
+        self.assertEqual(
+            ["engineering kind technic missing: technic/kind-b/SKILL.md",
+             "engineering QA inspection row claimed by no workflow or kind technic: gamma"],
+            self.check(),
+        )
+
+    def test_a_kind_technic_must_declare_a_row(self) -> None:
+        self.write("technic/kind-a/SKILL.md", "# No mapping\n")
+        self.assertEqual(
+            ["engineering kind technic missing QA mapping line: kind-a",
+             "engineering QA inspection row claimed by no workflow or kind technic: beta"],
+            self.check(),
+        )
+
+    def test_a_kind_technic_declares_exactly_one_row(self) -> None:
+        self.write("technic/kind-a/SKILL.md", "QA `beta` and QA `gamma`\n")
+        self.assertEqual(
+            ["engineering kind technic kind-a names more than one QA inspection row: beta, gamma",
+             "engineering QA inspection row claimed more than once: gamma (kind-a, kind-b)"],
+            self.check(),
+        )
+
+    def test_a_workflow_declares_at_most_one_row(self) -> None:
+        self.write(workflow_at("change-repository", "SKILL.md"), "QA `alpha` and QA `beta`\n")
+        self.assertEqual(
+            ["engineering workflow change-repository names more than one QA inspection row: alpha, beta",
+             "engineering QA inspection row claimed more than once: beta (change-repository, kind-a)"],
+            self.check(),
+        )
+
+    def test_a_declaration_must_name_a_row(self) -> None:
+        self.write(workflow_at("change-repository", "SKILL.md"), "QA `zeta`\n")
+        self.write("technic/kind-b/SKILL.md", "QA `epsilon`\n")
+        self.assertEqual(
+            ["engineering workflow change-repository names missing QA inspection row: zeta",
+             "engineering kind technic kind-b names missing QA inspection row: epsilon",
+             "engineering QA inspection row claimed by no workflow or kind technic: alpha",
+             "engineering QA inspection row claimed by no workflow or kind technic: gamma"],
+            self.check(),
+        )
+
+    def test_every_row_must_be_claimed(self) -> None:
+        self.write_inspection((*self.ROWS, "epsilon"))
+        self.assertEqual(["engineering QA inspection row claimed by no workflow or kind technic: epsilon"],
+                         self.check())
+
+    def test_a_row_claimed_twice_is_refused(self) -> None:
+        self.write(workflow_at("build-product", "SKILL.md"), "QA `alpha`\n")
+        self.assertEqual(
+            ["engineering QA inspection row claimed more than once: alpha (build-product, change-repository)",
+             "engineering QA inspection row claimed by no workflow or kind technic: delta"],
+            self.check(),
+        )
+
+    def test_a_registered_workflow_without_a_skill_is_the_tree_validators_to_report(self) -> None:
+        (self.skills / workflow_at("explain-code", "SKILL.md")).unlink()
+        self.assertEqual([], self.check())
+        (self.skills / workflow_at("change-repository", "SKILL.md")).unlink()
+        self.assertEqual(["engineering QA inspection row claimed by no workflow or kind technic: alpha"],
+                         self.check())
 
 
 class AssistantCrossProfileStructureTest(unittest.TestCase):

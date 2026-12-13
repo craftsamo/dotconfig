@@ -2,7 +2,8 @@
 
 Status: in force
 Owner doc: docs/opencode-tools.md "Who does what"; the Assistant's engineering
-entries (`profiles/assistant/skills/engineering/`)
+workflows (`profiles/assistant/skills/engineering/`) and the
+`engineering-commissioning` technic
 
 ## Decision
 
@@ -48,7 +49,7 @@ plan, the other issues, Done, closing and comments.
   only through the issue.
 - One issue per PR layer multiplies issues past what the plan has: the
   GitHub mechanics skill and OpenCode's own planning model already said "a
-  sub-issue is a unit, a layer is a PR", and the engineering entries were the
+  sub-issue is a unit, a layer is a PR", and the engineering skills were the
   one text that disagreed.
 - A rule the profile must keep (Writer reads the body, facts go into the
   issue first) belongs in its skill; the Assistant's memory is bounded and
@@ -59,7 +60,7 @@ plan, the other issues, Done, closing and comments.
   repository, the user's own included, is read by anyone: its issues still
   hold the plan, but as facts about the code, with what the plan rests on
   (the user's business, customers, accounts) kept in the decision log
-  (`github-ops.md` "The record").
+  (`engineering-commissioning`'s `references/github-ops.md` "The record").
 
 ## Do not
 

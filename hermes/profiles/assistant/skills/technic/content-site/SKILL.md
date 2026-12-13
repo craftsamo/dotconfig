@@ -1,16 +1,30 @@
+---
+name: content-site
+description: "Content-led Web work, such as a landing page, site, blog or portfolio: the Client's questions and acceptance expectations for it. Applied within an engineering workflow with the engineering-commissioning technic, never selected alone."
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    tags: [engineering, web, content, landing-page]
+    category: technic
+---
+
 # Content-led Web work - Client guide
+
+QA `web-content`: its row of `engineering-commissioning`'s inspection reference.
 
 Clarify purpose, audience, intended visitor action, pages/content already known,
 brand constraints, references and target devices. A missing sitemap or visual
 direction is something an OpenCode plan run may help propose, not a reason to demand a
-complete design before the session. Stateful data/auth needs also use webapp.md.
+complete design before the session. Stateful data/auth needs also use the `stateful-webapp` technic.
 
 Identify supplied copy/assets and missing production dependencies. Missing
 copy is supplied by the user or written by you yourself (the section "When no
 Writer workflow serves the deliverable" of `writer-commissioning`), and
 Creator owns media; do not let missing approved content become fabricated
 claims or placeholder images presented as final. The look
-is agreed per [web-ui.md](web-ui.md); OpenCode implements it, not Creator's media.
+is agreed per the `rendered-web-ui` technic; OpenCode implements it, not Creator's media.
 
 Name SEO/metadata, multilingual, analytics or contact-form requirements when
 relevant. Do not silently include a CMS, backend, hosting purchase or deployment.

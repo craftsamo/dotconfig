@@ -52,7 +52,7 @@ Not this workflow's:
 
 - **A build run's own pull requests.** The run writes their text, and Execute
   reads it before the push and opens them as reported
-  (`execute-engineering`); a defect in that text goes back to the run. This
+  (`engineering-commissioning`'s Execute); a defect in that text goes back to the run. This
   workflow adds no pass to a build's delivery.
 - **A pull request opened with words the user gives, or a one-line fix to a
   text.** That stays Chat's and loads no workflow.
