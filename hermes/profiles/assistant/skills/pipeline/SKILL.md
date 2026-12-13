@@ -124,8 +124,8 @@ inspection. Other domains' QA is unchanged.
 **Entry selection** — on every user turn and specialist notification, select
 the mode. Chat has no entry: <Chat> below is all of it, and nothing more is
 loaded to be in Chat. In every other mode, select the relevant entry from
-the available skills: the domain's `plan-`, `execute-` or `qa-` entry, for
-engineering, creative and marketing. Where the index lists
+the available skills: the domain's `plan-` or `execute-` entry, for
+creative and marketing. Where the index lists
 a workflow for the deliverable (one skill per deliverable, named after its two
 directories below the domain and listed under them, as `x-post` under
 `writing/x` and `verify-claim-check` under `research/verify`), select that
@@ -139,7 +139,7 @@ unchanged while the body is missing, read
 before an action whose mode, domain, deliverable or scope changed within the
 turn.
 Research holds both kinds of finding out: retrieval, which Searcher does, and
-depth, which Researcher does. A domain with no `qa-` entry accepts in its
+depth, which Researcher does. A domain accepts in its
 Execute entry, and a workflow accepts within itself. A short approval
 follows the recorded job state; it does not start a new plan. Select all
 applicable domains for mixed work, not one merely because it was loaded
@@ -160,7 +160,7 @@ complete a truncated read. If that also cannot recover the body, stop the
 affected action and report the missing instructions. Do not evade read
 deduplication with alternate paths or artificial ranges. Relative to this
 kernel's directory, an entry is `../<domain>/<mode>/SKILL.md` (`plan`,
-`execute`, `qa`) and a workflow
+`execute`) and a workflow
 `../<domain>/<destination>/<format>/SKILL.md`. In raw file text,
 `${HERMES_SKILL_DIR}` means the directory containing that document's owning
 `SKILL.md`, not the directory of whichever skill was loaded last.
@@ -256,7 +256,7 @@ Execution tiers. Pick by **context dependence**, not by size:
 | --- | --- | --- |
 | `inline` | conversation, a quick lookup, a received message to interpret, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; writing a deliverable no Writer workflow serves (`writer-commissioning`); medium parallel lookups via `delegate_task` | <Chat> |
 | `resident` | **default for all heavy work** — creation, writing that a Writer workflow serves, deep research: anything where you expect to see the result and give feedback | `references/execute/resident-sessions.md` |
-| `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise | `execute-engineering` |
+| `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise | `engineering-commissioning` |
 
 When uncertain between inline and resident, start inline and promote.
 Never do heavy work in your own turn: media generation and long research go
@@ -314,8 +314,8 @@ these boundaries:
   implementing anything is engineering: promote it through Plan → Execute,
   where an OpenCode build run changes the code, commits and pushes its
   branch, and you open its pull request. Commits, rebases and pushes on a
-  target repository are engineering too, even when no file needs editing. A
-  red run you only read and explain stays in Chat. So does opening a pull
+  target repository are engineering too (the `change-repository` workflow),
+  even when no file needs editing. A red run you only read and explain stays in Chat. So does opening a pull
   request for a branch that is already pushed and that the user names; a
   branch a build run made gets its PR in Execute, from what the run
   reported. A title and body the user asks to have written, reworked or
@@ -432,7 +432,7 @@ waived.
    job's draft directory, never only in a tool cache that dies.
 2. **Verify**: load the workflow that owns the deliverable, or else the
    entry that holds the acceptance contract of the deliverable's domain (its
-   `qa-` entry, or its Execute entry when it has none), and apply that
+   Execute entry), and apply that
    contract to the actual artifact: vision for images,
    frame sampling and ffprobe for video, read the prose, run the checks. For
    writing no Writer workflow serves, you wrote it yourself: no Writer

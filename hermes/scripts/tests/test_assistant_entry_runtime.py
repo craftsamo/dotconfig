@@ -39,7 +39,6 @@ import pytest
 # domain has only the modes with an entry of their own.
 ENTRIES = {
     "plan-creative", "execute-creative",
-    "plan-engineering", "execute-engineering", "qa-engineering",
     "plan-marketing", "execute-marketing",
 }
 # The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
@@ -48,13 +47,17 @@ WRITING_WORKFLOWS = {"x-post", "x-article", "note-article", "zenn-article", "sub
 RESEARCH_WORKFLOWS = {"investigate-evidence-pack", "compare-tradeoff-matrix", "verify-fact-check",
                       "verify-claim-check", "verify-evidence-screen", "advise-guidance", "lookup-answer",
                       "lookup-fact-pack", "sweep-list", "hunt-source-map"}
-WORKFLOWS = WRITING_WORKFLOWS | RESEARCH_WORKFLOWS
+ENGINEERING_WORKFLOWS = {"explain-code", "survey-report", "diagnose-failure", "review-change", "change-repository",
+                         "build-product", "create-repository"}
+WORKFLOWS = WRITING_WORKFLOWS | RESEARCH_WORKFLOWS | ENGINEERING_WORKFLOWS
 # The workflows that also load the article technic.
 ARTICLE_WORKFLOWS = {"x-article", "note-article", "zenn-article", "substack-article"}
 EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
 # The technics the workflows load, and the contract files the first and the last of them hold.
-TECHNICS = {"writer-commissioning", "article-commissioning", "research-commissioning"}
+TECHNICS = {"writer-commissioning", "article-commissioning", "research-commissioning", "engineering-commissioning"}
+# How an engineering workflow documents the path of its technic, relative to its own directory.
+ENGINEERING_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/engineering-commissioning/SKILL.md"
 ACCEPTANCE_FILES = ("index", "prose", "script")
 ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in ACCEPTANCE_FILES}
 RESEARCH_ACCEPTANCE_FILES = ("evidence-pack", "tradeoff-matrix", "fact-check", "guidance", "lookup", "sweep",
@@ -86,7 +89,7 @@ def kernel_dir():
 ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = (
     "discovery", "entry_reads", "contained_paths", "writer_present",
-    "writer_missing_skill", "writer_missing_file", "dedup_reset",
+    "writer_missing_skill", "writer_missing_file", "engineering_recovery", "dedup_reset",
     "proactive_prune", "index_cache", "relocation",
 )
 
@@ -302,6 +305,35 @@ def _child(case, sandbox, candidate_skills, source):
             assert listing["count"] == COUNT and {s["name"] for s in listing["skills"]} == EXPECTED
             return prompt
 
+        def arm_file_reads():
+            """The real native ``read_file`` against the sandbox; returns its module, the read tracker and the cache reset."""
+            from agent.conversation_compression import _reset_read_dedup_caches
+            from tools import file_tools as ft
+            from tools import file_tools_paths as fp
+            from tools import file_tools_read_tracking as tracking
+            from tools import skill_manager_guards
+            from tools.environments.local import LocalEnvironment
+            from tools.file_operations import ShellFileOperations
+
+            # No terminal environment creation/cleanup thread. The real native
+            # backend reads the actual temp file, retaining pagination/redaction.
+            backend = ShellFileOperations(object.__new__(LocalEnvironment), cwd=str(home))
+            backend.env.cwd = str(home)
+            assert backend._native_read_enabled()
+            stack.enter_context(patch.object(ft, "_get_file_ops", return_value=backend))
+            stack.enter_context(patch.object(fp, "_terminal_env_type_for_task", return_value="local"))
+            stack.enter_context(patch.object(skill_manager_guards, "mark_background_review_skill_read", return_value=None))
+            return ft, tracking, _reset_read_dedup_caches
+
+        def install_technics():
+            """The technics the workflows load, in their installed shape: copied into the checkout."""
+            for technic_dir in commissioning:
+                for path in technic_dir.rglob("*.md"):
+                    assert not path.is_symlink() and path.resolve().is_relative_to(candidate_skills)
+                    target = checkout / path.relative_to(candidate_skills)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(path.read_bytes())
+
         try:
             if case == "discovery":
                 prompt = check_discovery()
@@ -363,12 +395,7 @@ def _child(case, sandbox, candidate_skills, source):
             elif case.startswith("writer_"):
                 # The technics in their installed shape: copied into the checkout, linked into the skills
                 # root, except where the case leaves the commissioning technic out.
-                for technic_dir in commissioning:
-                    for path in technic_dir.rglob("*.md"):
-                        assert not path.is_symlink() and path.resolve().is_relative_to(candidate_skills)
-                        target = checkout / path.relative_to(candidate_skills)
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_bytes(path.read_bytes())
+                install_technics()
                 if case != "writer_missing_skill":
                     (skills / "technic").symlink_to(checkout / "technic")
                 if case == "writer_missing_file":
@@ -378,7 +405,8 @@ def _child(case, sandbox, candidate_skills, source):
                 for workflow in sorted(WORKFLOWS):
                     loaded = view(workflow)
                     body_matches(loaded, skills / entry_dir(workflow) / "SKILL.md", rendered=True)
-                    technic = "research" if workflow in RESEARCH_WORKFLOWS else "writer"
+                    technic = ("research" if workflow in RESEARCH_WORKFLOWS
+                               else "engineering" if workflow in ENGINEERING_WORKFLOWS else "writer")
                     assert f'skill_view(name="{technic}-commissioning")' in loaded["content"]
                     if workflow in ARTICLE_WORKFLOWS:
                         assert 'skill_view(name="article-commissioning")' in loaded["content"]
@@ -438,23 +466,58 @@ def _child(case, sandbox, candidate_skills, source):
                 # This proves unresolved tool loads + the documented stop policy,
                 # not that an LLM obeyed the policy or performed acceptance.
 
-            elif case in {"dedup_reset", "proactive_prune"}:
-                from agent.conversation_compression import _reset_read_dedup_caches
-                from tools import file_tools as ft
-                from tools import file_tools_paths as fp
-                from tools import file_tools_read_tracking as tracking
-                from tools import skill_manager_guards
-                from tools.environments.local import LocalEnvironment
-                from tools.file_operations import ShellFileOperations
+            elif case == "engineering_recovery":
+                from agent.skill_preprocessing import substitute_template_vars
 
-                # No terminal environment creation/cleanup thread. The real native
-                # backend reads the actual temp file, retaining pagination/redaction.
-                backend = ShellFileOperations(object.__new__(LocalEnvironment), cwd=str(home))
-                backend.env.cwd = str(home)
-                assert backend._native_read_enabled()
-                stack.enter_context(patch.object(ft, "_get_file_ops", return_value=backend))
-                stack.enter_context(patch.object(fp, "_terminal_env_type_for_task", return_value="local"))
-                stack.enter_context(patch.object(skill_manager_guards, "mark_background_review_skill_read", return_value=None))
+                ft, tracking, _reset_read_dedup_caches = arm_file_reads()
+                install_technics()
+                (skills / "technic").symlink_to(checkout / "technic")
+                st._SKILLS_CACHE.clear()
+                pb.clear_skills_system_prompt_cache(clear_snapshot=True)
+
+                def read_full(path, task):
+                    """The whole file through the real ``read_file``, following its own ``next_offset`` hints."""
+                    assert registry.get_entry("read_file").handler is ft._handle_read_file
+                    offset, chunks = 1, []
+                    while True:
+                        payload = json.loads(registry.dispatch("read_file", {"path": str(path), "offset": offset},
+                                                               task_id=task))
+                        assert not payload.get("error")
+                        chunks.append(re.sub(r"^\d+\|", "", payload["content"], flags=re.MULTILINE))
+                        if not payload.get("truncated"):
+                            return "".join(chunks)
+                        offset = payload["next_offset"]
+
+                def documented(workflow, template):
+                    """The path ``workflow`` documents, resolved as the runtime resolves its tokens."""
+                    owner_dir = skills / entry_dir(workflow)
+                    assert template in (owner_dir / "SKILL.md").read_text(encoding="utf-8")
+                    return Path(substitute_template_vars(template, owner_dir, None))
+
+                commissioning_path = skills / "technic/engineering-commissioning/SKILL.md"
+                for workflow in sorted(ENGINEERING_WORKFLOWS):
+                    task = f"engineering-recovery-{workflow}"
+                    own_path = skills / entry_dir(workflow) / "SKILL.md"
+
+                    # The workflow: loaded, unchanged on repeat, recovered from its own directory.
+                    body_matches(view(workflow, task=task), own_path, rendered=True)
+                    repeat = view(workflow, task=task)
+                    assert repeat["status"] == "unchanged" and repeat["content_returned"] is False
+                    recovered = documented(workflow, "${HERMES_SKILL_DIR}") / "SKILL.md"
+                    assert recovered.resolve() == own_path.resolve()
+                    assert read_full(recovered, task).rstrip("\n") == own_path.read_text(encoding="utf-8").rstrip("\n")
+
+                    # The technic: loaded, unchanged on repeat, recovered through the path the workflow documents.
+                    body_matches(view("engineering-commissioning", task=task), commissioning_path, rendered=True)
+                    assert view("engineering-commissioning", task=task)["status"] == "unchanged"
+                    recovered = documented(workflow, ENGINEERING_TECHNIC_RECOVERY)
+                    assert recovered.resolve() == commissioning_path.resolve()
+                    assert read_full(recovered, task).rstrip("\n") == commissioning_path.read_text(
+                        encoding="utf-8").rstrip("\n")
+                tracking._read_tracker.clear()
+
+            elif case in {"dedup_reset", "proactive_prune"}:
+                ft, tracking, _reset_read_dedup_caches = arm_file_reads()
                 task = "isolated-recovery"
                 path = tree / "SKILL.md"
                 first = view("assistant-pipeline", task=task)

@@ -2,7 +2,9 @@
 
 import unittest
 
-from _entries import ENTRY_ROOT, KERNEL, entry, technic, workflow
+from _entries import (
+    ENTRY_ROOT, KERNEL, engineering_reference as reference, engineering_section as section, technic, workflow,
+)
 from _writer_acceptance import acceptance_dir
 
 
@@ -32,6 +34,7 @@ class GithubPullRequestWorkflowTest(unittest.TestCase):
         body = pull_request()
         self.assertIn("A build run's own pull requests.", body)
         self.assertIn("This workflow adds no pass to a build's delivery.", body)
+        self.assertIn("(`engineering-commissioning`'s Execute)", body)
         self.assertIn("a defect in that text goes back to the run", body)
         self.assertIn("A pull request opened with words the user gives, or a one-line fix to a text.", body)
         self.assertIn("That stays Chat's and loads no workflow.", body)
@@ -123,7 +126,7 @@ class GithubPullRequestWorkflowTest(unittest.TestCase):
                       kernel)
 
     def test_github_ops_names_the_workflow_in_both_pull_request_rows(self):
-        ops = text(entry("execute-engineering") / "references/github-ops.md")
+        ops = reference("github-ops.md")
         self.assertEqual(ops.count("`github-pull-request` workflow"), 2)
         self.assertIn("through `github_pr_create`, when the user asks; a title and body they want written for it "
                       "go through the `github-pull-request` workflow first", ops)
@@ -131,15 +134,15 @@ class GithubPullRequestWorkflowTest(unittest.TestCase):
                       "first)", ops)
 
     def test_plan_qa_and_the_issue_workflow_name_the_workflow(self):
-        plan = text(entry("plan-engineering") / "SKILL.md")
+        plan = section("plan")
         self.assertIn("a pull request text the user asks for is the `github-pull-request` workflow", plan)
-        inspection = text(entry("qa-engineering") / "references/inspection.md")
+        inspection = reference("inspection.md")
         self.assertIn("`github-issue`, `github-pull-request`)", inspection)
         issue = text(workflow("github-issue") / "SKILL.md")
         self.assertIn("A pull request's title and body are the `github-pull-request` workflow's", issue)
 
     def test_the_build_flow_still_opens_its_pull_requests_as_the_run_reported_them(self):
-        execute = text(entry("execute-engineering") / "SKILL.md")
+        execute = section("execute")
         self.assertIn("`head`, `base`, `title` and `body` as the run reported them", execute)
         self.assertNotIn("github-pull-request", execute)
 

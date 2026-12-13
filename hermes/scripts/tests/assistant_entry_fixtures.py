@@ -9,7 +9,7 @@ from pathlib import PurePosixPath
 import hermes_yaml as yaml
 
 
-PHASES = {"plan": "plan", "execute": "execute", "qa": "quality-assurance"}
+PHASES = {"plan": "plan", "execute": "execute"}
 
 
 def kernel_rel(validator, rel=""):

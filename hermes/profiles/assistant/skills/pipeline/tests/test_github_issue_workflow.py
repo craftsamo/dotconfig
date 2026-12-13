@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import ENTRY_ROOT, entry, workflow
+from _entries import ENTRY_ROOT, engineering_reference as reference, engineering_section as section, workflow
 from _writer_acceptance import acceptance_dir
 
 
@@ -76,7 +76,7 @@ class GithubIssueWorkflowTest(unittest.TestCase):
             self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
 
     def test_github_ops_names_the_workflow_and_no_longer_spells_the_pass_out(self):
-        ops = text(entry("execute-engineering") / "references/github-ops.md")
+        ops = reference("github-ops.md")
         self.assertIn("**Writer reads it once.** Before an issue body (a parent, a unit at Draft, a unit "
                       "rewritten to Fixed) goes to the user or GitHub, it goes through the `github-issue` "
                       "workflow (`skill_view(name=\"github-issue\")`)", ops)
@@ -85,11 +85,11 @@ class GithubIssueWorkflowTest(unittest.TestCase):
         for spelled_out in ("an edit through Writer's", "an acceptance line nobody could verify",
                             "one round, not a second"):
             self.assertNotIn(spelled_out, ops)
-        for name in ("plan-engineering", "execute-engineering"):
-            self.assertIn("`github-issue`", text(entry(name) / "SKILL.md"))
+        for stage in ("plan", "execute"):
+            self.assertIn("`github-issue`", section(stage))
 
     def test_engineering_plan_sends_issue_bodies_to_the_workflow(self):
-        plan = text(entry("plan-engineering") / "SKILL.md")
+        plan = section("plan")
         self.assertIn("writing goes to its workflow (an issue body is the `github-issue` workflow, and a pull "
                       "request text the user asks for is the `github-pull-request` workflow), or, where no "
                       "Writer workflow serves it, yours to write per `writer-commissioning`'s \"When no Writer "

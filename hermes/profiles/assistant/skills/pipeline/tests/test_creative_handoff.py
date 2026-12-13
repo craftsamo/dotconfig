@@ -10,7 +10,7 @@ import re
 import tempfile
 import unittest
 
-from _entries import KERNEL, entry, entry_docs
+from _entries import KERNEL, entry, entry_docs, workflow
 from _pair import PUBLIC_ROOT
 
 PLAN_ENTRY = entry("plan-creative") / "SKILL.md"
@@ -122,12 +122,12 @@ class CreativeHandoffTest(unittest.TestCase):
 
     def test_hands_reference_catalog_routes_to_engineering(self):
         plan = text(PLAN_ENTRY)
-        self.assertIn("(../../engineering/plan/references/existing-change.md)", plan)
+        self.assertIn("(../../engineering/change/repository/SKILL.md)", plan)
         self.assertIn("Producing media stays with the hands", plan)
         self.assertIn("Assessing, adding to, or improving managed hands reference catalogs", plan)
         self.assertIn("whether the user wants an asset or a managed reference change", plan)
         self.assertIn("not by words such as card, icon, style or reference alone", plan)
-        target = (entry("plan-engineering") / "references/existing-change.md").resolve()
+        target = (workflow("change-repository") / "SKILL.md").resolve()
         self.assertTrue(target.is_file(), target)
 
     def test_dependencies_and_publish_are_not_duplicated(self):

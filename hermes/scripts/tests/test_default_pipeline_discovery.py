@@ -16,7 +16,9 @@ from pathlib import Path
 from .assistant_paths import SKILLS, VALIDATOR, entry, owned_dirs, workflow
 
 NOT_DOMAINS = {"pipeline", "technic", "learned"}
-MODES = ("plan", "execute", "qa")
+MODES = ("plan", "execute")
+ENGINEERING_WORKFLOWS = {"explain-code", "survey-report", "diagnose-failure", "review-change", "change-repository",
+                         "build-product", "create-repository"}
 FRONTMATTER = "---\nname: {name}\ndescription: Synthetic.\n---\n# Synthetic\n"
 
 
@@ -76,7 +78,13 @@ def test_discovery_finds_exactly_the_entries_through_links(tmp_path: Path) -> No
         **{name: root / VALIDATOR.assistant_entry_rel(name) for name in VALIDATOR.ASSISTANT_ENTRIES},
         **{name: root / VALIDATOR.assistant_workflow_rel(name) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS},
     }
-    assert discover(root) == expected
+    found = discover(root)
+    assert found == expected
+    # Engineering has seven workflows and no entry: no `engineering/<mode>` directory is discovered.
+    assert {name for name, path in found.items() if path.relative_to(root).parts[0] == "engineering"} == (
+        ENGINEERING_WORKFLOWS
+    )
+    assert not [name for name in VALIDATOR.ASSISTANT_ENTRIES if found[name].relative_to(root).parts[0] == "engineering"]
     assert {name: path.relative_to(root) for name, path in expected.items()} == {
         **{name: entry(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_ENTRIES},
         **{name: workflow(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS},

@@ -5,7 +5,10 @@ from pathlib import Path
 import re
 import unittest
 
-from _entries import ENTRIES, KERNEL, entry, entry_docs, kernel_docs
+from _entries import (
+    ENTRIES, KERNEL, WORKFLOW_DIRS, engineering_reference as reference, engineering_section as section, entry,
+    entry_docs, kernel_docs, technic, workflow,
+)
 from _pair import PUBLIC_ROOT, private_config
 
 
@@ -24,10 +27,15 @@ def flat(path: Path) -> str:
 
 
 def pipeline_docs() -> list[Path]:
-    """The kernel's and every entry's Markdown, after proving each SKILL.md is among them."""
-    docs = kernel_docs() + entry_docs()
+    """The kernel's, every entry's, every engineering workflow's and the commissioning technic's Markdown,
+    after proving each SKILL.md is among them."""
+    engineering = [name for name, rel in WORKFLOW_DIRS.items() if rel.startswith("engineering/")]
+    docs = [*kernel_docs(), *entry_docs(), *(path for name in engineering for path in workflow(name).rglob("*.md")),
+            *technic("engineering-commissioning").rglob("*.md")]
     skills = {path for path in docs if path.name == "SKILL.md"}
-    assert skills == {KERNEL / "SKILL.md", *(entry(name) / "SKILL.md" for name in ENTRIES)}, skills
+    assert skills == {KERNEL / "SKILL.md", *(entry(name) / "SKILL.md" for name in ENTRIES),
+                      *(workflow(name) / "SKILL.md" for name in engineering),
+                      technic("engineering-commissioning") / "SKILL.md"}, skills
     return docs
 
 
@@ -66,13 +74,12 @@ class GithubRouting(unittest.TestCase):
             self.assertNotIn(restated, accounts)
 
     def test_engineering_reads_ci_and_merges_through_the_tools(self):
-        qa = flat(entry("qa-engineering") / "SKILL.md")
-        self.assertIn("`github_pr_read` `view`", qa)
-        acceptance = flat(entry("qa-engineering") / "references/acceptance.md")
+        self.assertIn("`github_pr_read` `view`", section("qa"))
+        acceptance = reference("acceptance.md")
         self.assertIn("`github_pr_read` `view`", acceptance.split("Only when the user separately asks")[0])
         self.assertIn("`github_pr_merge`", acceptance)
         self.assertIn(MERGE, acceptance)
-        ops = flat(entry("execute-engineering") / "references/github-ops.md")
+        ops = reference("github-ops.md")
         for name in ("`github_pr_create`", "`github_run_rerun`", "`github_release_publish`",
                      "`github_workflow_run`", 'skill_view(name="github-tools:repos")',
                      'skill_view(name="github", file_path="references/pull-requests.md")',
@@ -85,8 +92,8 @@ class GithubRouting(unittest.TestCase):
     def test_git_reads_keep_their_terminal_route(self):
         kernel = flat(KERNEL / "SKILL.md")
         self.assertNotIn("references/git.md", kernel)
-        self.assertIn("Commits, rebases and pushes on a target repository are engineering too, even when "
-                      "no file needs editing", kernel)
+        self.assertIn("Commits, rebases and pushes on a target repository are engineering too (the "
+                      "`change-repository` workflow), even when no file needs editing", kernel)
         accounts = flat(ACCOUNTS)
         for name in ("`git fetch`", "`git pull --ff-only`", "`git clone`", "Never `gh api`",
                      "`opencode_worktree_enter`", "`opencode_worktree_leave`"):
@@ -112,7 +119,7 @@ class GithubRouting(unittest.TestCase):
         prompt = flat(PUBLIC_ROOT / "hermes/profiles/assistant/config.example.yaml")
         self.assertIn("pull request changes, merges, releases and CI re-runs are yours", prompt)
         self.assertIn("never a gh write in the terminal", prompt)
-        ops = flat(entry("execute-engineering") / "references/github-ops.md")
+        ops = reference("github-ops.md")
         self.assertIn("every `github_*` request of a run is reject-only and denied by its rules", ops)
         kernel = flat(KERNEL / "SKILL.md")
         self.assertIn("a branch a build run made gets its PR in Execute, from what the run reported", kernel)

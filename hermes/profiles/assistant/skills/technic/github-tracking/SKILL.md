@@ -37,7 +37,7 @@ of a conversation. Pull requests and repositories: `skill_view(name="github")`.
   Work that changes a repository the user owns or belongs to (`own`,
   `shared`) goes on GitHub as its plan is approved: each execution unit an
   issue, Fixed before it is built, on the board that resolves for the
-  repository (the engineering entries say when). The user excludes a job in
+  repository (`engineering-commissioning` says when). The user excludes a job in
   their own words, and then nothing of it is written; size, length or a job's
   type never excludes it alone. Operational work around a repository the job
   touches (its hosting, DNS, domain, a contract, a hand-over item) belongs to
@@ -156,7 +156,7 @@ branch, and its progress is its sub-issue bar. A **sub-issue**, or an issue
 with no parent, is the execution unit, "do this now": one goal that delivers
 on its own, implemented by one branch or one stack of pull requests that
 lands once. Below it the unit of work is a pull request, never another issue:
-a layer (what the engineering entries call a Phase) is a line of the unit's
+a layer (what `engineering-commissioning` calls a Phase) is a line of the unit's
 checklist, and its own scope lives in its PR body. A parent that would split
 straight into PR-sized pieces is missing a tier; a goal that must land in one
 merge is one unit, never a parent.

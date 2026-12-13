@@ -174,19 +174,14 @@ RESEARCHER_TECHNIC_NAME = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*-evidence)`")
 # A path, a `skill_view` call or a link that loads Gather: all end in this path.
 RESEARCHER_GATHER_PATH = re.compile(r"references/gather\.md")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
-EXPECTED_MODES = ("plan", "execute", "quality-assurance")
-ASSISTANT_ENTRY_PREFIXES = {
-    "plan": "plan", "execute": "execute", "quality-assurance": "qa"
-}
+EXPECTED_MODES = ("plan", "execute")
+ASSISTANT_ENTRY_PREFIXES = {"plan": "plan", "execute": "execute"}
 # The Assistant's entry skills, one row each: skill name -> (mode, capability).
 # A capability lists only the modes that have an entry of their own, so a row
 # is added or removed here on purpose.
 ASSISTANT_ENTRIES = {
     "plan-creative": ("plan", "creative"),
     "execute-creative": ("execute", "creative"),
-    "plan-engineering": ("plan", "engineering"),
-    "execute-engineering": ("execute", "engineering"),
-    "qa-engineering": ("quality-assurance", "engineering"),
     "plan-marketing": ("plan", "marketing"),
     "execute-marketing": ("execute", "marketing"),
 }
@@ -195,9 +190,6 @@ ASSISTANT_ENTRIES = {
 ASSISTANT_ENTRY_DIRS: dict[str, str] = {
     "plan-creative": "creative/plan",
     "execute-creative": "creative/execute",
-    "plan-engineering": "engineering/plan",
-    "execute-engineering": "engineering/execute",
-    "qa-engineering": "engineering/qa",
     "plan-marketing": "marketing/plan",
     "execute-marketing": "marketing/execute",
 }
@@ -225,6 +217,13 @@ ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "lookup-fact-pack": "research/lookup/fact-pack",
     "sweep-list": "research/sweep/list",
     "hunt-source-map": "research/hunt/source-map",
+    "explain-code": "engineering/explain/code",
+    "survey-report": "engineering/survey/report",
+    "diagnose-failure": "engineering/diagnose/failure",
+    "review-change": "engineering/review/change",
+    "change-repository": "engineering/change/repository",
+    "build-product": "engineering/build/product",
+    "create-repository": "engineering/create/repository",
 }
 # An Assistant workflow's path has three parts: its domain, destination and format.
 ASSISTANT_WORKFLOW_PATH_PARTS = 3
@@ -239,6 +238,20 @@ ASSISTANT_WRITER_COMMISSIONING_DIR = "technic/writer-commissioning"
 # the research acceptance contracts (references/acceptance/), one per unit, each
 # claimed by the research workflows that declare its unit.
 ASSISTANT_RESEARCH_COMMISSIONING_DIR = "technic/research-commissioning"
+# Where the engineering-commissioning technic lives under ASSISTANT_SKILLS: its
+# references/inspection.md holds one row per archetype, each claimed by exactly
+# one engineering workflow or kind technic.
+ASSISTANT_ENGINEERING_COMMISSIONING_DIR = "technic/engineering-commissioning"
+# The kind technics beside it: each declares the one archetype row it accepts against.
+ASSISTANT_ENGINEERING_KIND_TECHNICS = (
+    "content-site", "stateful-webapp", "script-automation", "rendered-web-ui",
+)
+# The engineering workflows that build and ship a repository change: each declares one inspection row.
+ASSISTANT_ENGINEERING_BUILDING_WORKFLOWS = ("change-repository", "build-product", "create-repository")
+# The engineering workflows that end in an answer: none declares an inspection row.
+ASSISTANT_ENGINEERING_ANSWER_WORKFLOWS = ("explain-code", "survey-report", "diagnose-failure", "review-change")
+# An engineering skill's mapping line: ``QA `<archetype>```, the line allowed to wrap after ``QA``.
+ENGINEERING_QA_KEY = re.compile(r"QA\s+`([a-z-]+)`")
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
 REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
@@ -558,11 +571,8 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
             errors.append(f"unexpected shared reference: references/{rel}")
 
     for name, (mode, capability) in sorted(ASSISTANT_ENTRIES.items()):
-        phase = "quality assurance" if mode == "quality-assurance" else mode
-        prefix = f"{phase} {capability}"
+        prefix = f"{mode} {capability}"
         prefix_pattern = re.escape(prefix).replace(r"\ ", r"[\s:-]+")
-        if mode == "quality-assurance":
-            prefix_pattern = rf"(?:quality[\s-]+assurance|qa)[\s:-]+{capability}"
         validate_assistant_skill("entry", name, assistant_entry_path(name), prefix, prefix_pattern, errors)
 
     for name in sorted(ASSISTANT_WORKFLOW_DIRS):
@@ -2372,29 +2382,76 @@ def validate_creative_alignment(errors: list[str]) -> None:
 
 # ── Engineering plan-QA alignment ───────────────────────────────────────
 #
-# Every engineering Client guide has matching outcome acceptance expectations.
-# Technical decomposition belongs to OpenCode's plan runs, not this
-# Assistant-side correspondence check.
+# Every archetype row of the engineering-commissioning technic's
+# references/inspection.md is claimed by exactly one engineering workflow
+# (under engineering/) or kind technic, through the literal `QA `archetype``
+# mapping line in its SKILL.md body (not its frontmatter, not an HTML
+# comment). A kind technic declares exactly one archetype and a workflow at
+# most one. The workflows that build (ASSISTANT_ENGINEERING_BUILDING_WORKFLOWS)
+# declare exactly one; those that only answer
+# (ASSISTANT_ENGINEERING_ANSWER_WORKFLOWS) declare none and are accepted for
+# the requested answer. Technical decomposition belongs to
+# OpenCode's plan runs, not this Assistant-side correspondence check.
 
 def validate_engineering_alignment(errors: list[str]) -> None:
-    plan_dir = assistant_entry_dir("plan", "engineering") / "references"
-    qa_inspection = assistant_entry_dir("quality-assurance", "engineering") / "references" / "inspection.md"
-    if not (plan_dir.is_dir() and qa_inspection.is_file()):
-        return  # missing roots are reported by the tree validators
+    commissioning = ASSISTANT_SKILLS / ASSISTANT_ENGINEERING_COMMISSIONING_DIR
+    inspection = commissioning / "references" / "inspection.md"
+    if not (commissioning / "SKILL.md").is_file():
+        errors.append(f"engineering commissioning technic missing: {rel_skills(commissioning / 'SKILL.md')}")
+    if not inspection.is_file():
+        errors.append(f"engineering inspection reference missing: {rel_skills(inspection)}")
+    claimers: list[tuple[str, str, Path]] = [
+        ("workflow", name, assistant_workflow_path(name) / "SKILL.md")
+        for name in sorted(ASSISTANT_WORKFLOW_DIRS)
+        if assistant_workflow_rel(name).parts[0] == "engineering"
+    ]
+    for name in ASSISTANT_ENGINEERING_KIND_TECHNICS:
+        skill = ASSISTANT_SKILLS / "technic" / name / "SKILL.md"
+        if not skill.is_file():
+            errors.append(f"engineering kind technic missing: {rel_skills(skill)}")
+            continue
+        claimers.append(("kind technic", name, skill))
+    if not inspection.is_file():
+        return
 
-    leaves = {path.stem for path in plan_dir.glob("*.md")}
-    rows: set[str] = set()
-    for line in qa_inspection.read_text(encoding="utf-8").splitlines():
+    keys: list[str] = []
+    for line in inspection.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
         if not line.startswith("|") or line.startswith("| ---"):
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if not cells or cells[0] in ("Archetype", ""):
             continue
-        rows.add(cells[0])
-    for name in sorted(leaves - rows):
-        errors.append(f"engineering QA inspection misses plan archetype: {name}")
-    for name in sorted(rows - leaves):
-        errors.append(f"engineering QA inspection row has no plan leaf: {name}")
+        keys.append(cells[0])
+    rows = set(keys)
+    for key in sorted({key for key in keys if keys.count(key) > 1}):
+        errors.append(f"engineering QA inspection row repeated: {key}")
+    claims: dict[str, list[str]] = {}
+    for kind, name, skill in claimers:
+        if not skill.is_file():
+            continue  # a missing workflow skill is reported by the tree validator
+        declared = list(dict.fromkeys(ENGINEERING_QA_KEY.findall(skill_body(skill))))
+        if kind == "workflow" and name in ASSISTANT_ENGINEERING_ANSWER_WORKFLOWS:
+            if declared:
+                errors.append(f"engineering answer workflow names a QA inspection row: {name}")
+        else:
+            if not declared and (kind == "kind technic" or name in ASSISTANT_ENGINEERING_BUILDING_WORKFLOWS):
+                label = "kind technic" if kind == "kind technic" else "building workflow"
+                errors.append(f"engineering {label} missing QA mapping line: {name}")
+            if len(declared) > 1:
+                errors.append(
+                    f"engineering {kind} {name} names more than one QA inspection row: {', '.join(declared)}"
+                )
+        for key in declared:
+            if key not in rows:
+                errors.append(f"engineering {kind} {name} names missing QA inspection row: {key}")
+            claims.setdefault(key, []).append(name)
+    for key in sorted(rows):
+        owners = claims.get(key, [])
+        if not owners:
+            errors.append(f"engineering QA inspection row claimed by no workflow or kind technic: {key}")
+        elif len(owners) > 1:
+            errors.append(f"engineering QA inspection row claimed more than once: {key} ({', '.join(owners)})")
 
 
 # ── Writing plan-QA alignment ───────────────────────────────────────────
