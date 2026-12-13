@@ -1,6 +1,6 @@
 # Marketer
 
-Marketer as a strategy advisor: what it owns, its read-only contract and its browser lease. Read it before changing Marketer's tools, entries or browsing. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
+Marketer as a strategy advisor: what it owns, its read-only contract and its browser lease. Read it before changing Marketer's tools, workflows or browsing. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
 
 ## Marketer as strategy advisor
 
@@ -19,34 +19,44 @@ Researcher, for depth evidence and claim checks, and Searcher, for breadth
 retrieval within its grant; it never calls Writer, Creator, or the hands. The
 allowlist is in [specialist-calls](./specialist-calls.md).
 
-Marketer keeps `marketer-pipeline` as its kernel and three independent
-entry skills beneath it, outside `references/`: `plan-marketer`,
-`review-marketer` and `analyze-marketer`, each at `pipeline/<mode>/SKILL.md`.
-Each entry's `SKILL.md` owns its mode procedure and lists its local details. Plan holds discovery, positioning,
-offer, channels, campaign and the strategy check; Review holds the content
-review lenses (purpose, platform fit, claims, legal/rights triage, media) as
-advice, never acceptance; Analyze holds measurement and interpretation. Shared
-references: `references/platforms/{x,substack,note,zenn}.md` (what a
-recommendation must know about each service and how Marketer reads it, never
-a save procedure), `references/x-ranking.md` (dated knowledge of X's published
-For You ranking; it advises and never blocks on its own),
-`references/browsing.md` (read-only browsing and the lease) and
-`references/state.md` (the strategy record and what to keep before a
+Marketer keeps `marketer-pipeline` as its kernel, which holds the goal, the
+client, a table of workflows, one procedure per mode (Plan, Review, Analyze),
+the boundaries and the delivery. The modes are not consecutive stages. Its
+workflows sit at `<mode>/<deliverable>/` beside `pipeline/`, one per
+deliverable, each holding its details and applying the kernel's procedure for
+its mode: `plan-discovery`, `plan-positioning`, `plan-offer`,
+`plan-channels` and `plan-campaign`; `review-strategy` and `review-content`
+(content review lenses: purpose, platform fit, claims, legal/rights triage,
+media; advice, never acceptance); `analyze-outcomes` (measurement and
+interpretation). The operating contract selects the workflow for what the
+client asks.
+
+A workflow names the technics it needs and Marketer loads them with it; a
+technic at `technic/<name>/` is never selected alone: `x-channel`,
+`substack-channel`, `note-channel` and `zenn-channel` (what a recommendation
+must know about each service and how Marketer reads it, never a save
+procedure), `x-ranking` (dated knowledge of X's published For You ranking; it
+advises and never blocks on its own) and `strategy-check` (used by the Plan
+workflows and `review-strategy`). The kernel keeps two references:
+`pipeline/references/browsing.md` (read-only browsing and the lease) and
+`pipeline/references/state.md` (the strategy record and what to keep before a
 conversation ends). Actual project/account/evidence data remains private and
-outside config.
+outside config. `install.sh` links the `plan`, `review` and `analyze`
+directories into Marketer's skills root.
 
 Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract);
 Marketer's deltas: each mode/target/platform/scope-changing action reselects the
-entry; the entry itself is the complete mode procedure, with no second common
-index. Cross-entry detail reads require their owning entry.
+workflow; the kernel and the workflow together are the complete mode
+procedure, with no second common index.
 
-This is a Hermes-specific skill family, not four portable packages: the generic
-skill-authoring validator's rejection of nested roots and cross-entry links is
-expected. The repository validator (`validate_marketer_references`) instead
-requires the pipeline version it checks (>= 9), every resolved link to stay inside
-`marketer-pipeline` and name a real file, each owner to link its own
-references, the exact entry/reference sets, kernel dependencies, canonical
-recovery and the absence of card units. Marketer does not read Writer's
+This is a Hermes-specific skill family, not portable packages: the generic
+skill-authoring validator's rejection of nested roots and cross-skill links is
+expected. The repository validator runs Marketer through the shared
+workflow-shelf checks that Researcher and Searcher use (names and paths,
+frontmatter, canonical recovery, technic naming, contained links and Git
+ownership), plus Marketer's own: each workflow's description starts with its
+mode and its body states which kernel procedure applies, each workflow links
+the kernel's two references, and the browser-lease helper exists. Marketer does not read Writer's
 skills: the client applies the writing acceptance contract of the Assistant's
 `writer-commissioning` technic.
 
@@ -75,9 +85,9 @@ Assistant.
 The browser is Marketer's existing dedicated Brave profile, kept for reading
 what no tool reaches (a service dashboard, an authenticated page, a
 script-heavy public page); no cookie sharing or migration. It is read-only by
-contract, not by mechanism: `references/browsing.md` lists what it may and may
+contract, not by mechanism: `pipeline/references/browsing.md` lists what it may and may
 never do, and an unexpected state change is an incident that stops the work.
-All navigation holds the profile-wide `scripts/browser-lease.py` lease, which
+All navigation holds the profile-wide `pipeline/scripts/browser-lease.py` lease, which
 serializes Marketer's resident conversations across tool calls. It refuses
 another owner, corrupt state and symlinks, and has no TTL: it never expires or
 steals a lease. When the browser itself is stale or unreachable, Marketer
