@@ -23,8 +23,8 @@ too, and a relay of quoted remarks, restated approvals and step-by-step orders
 reads as a subcontract and narrows the run, so a brief is written as
 `opencode-tools:brief` says, in the Assistant's own voice as the client. It
 never edits target code itself, and it sends every code question or change to
-OpenCode, however small. The Assistant's engineering entries
-(`{plan,execute,qa}-engineering`) carry those decisions; the package's skills
+OpenCode, however small. The Assistant's engineering workflows
+and their `engineering-commissioning` technic carry those decisions; the package's skills
 carry the tool mechanics. The CLI `default` profile has no OpenCode tools:
 there the person runs OpenCode directly.
 
@@ -58,7 +58,7 @@ all, the tracking entry. Nothing enforces it: the Assistant's skills require it.
 | Refusals where no person can answer, progress lines         | `plugins/guards/opencode-tools-guard`                                       |
 | Roles, note, rules, roots (`settings`)                      | `plugins.entries.opencode-tools` in the Assistant's config                  |
 | What the settings must keep                                 | `scripts/tests/test_opencode_tools_settings.py`                             |
-| When and how the Assistant briefs, starts, answers, accepts | the Assistant's engineering entries                                         |
+| When and how the Assistant briefs, starts, answers, accepts | the Assistant's engineering workflows and technics                          |
 
 The package is not installed into OpenCode: a session it starts could
 otherwise call it. Only the Assistant enables it, in its private config:

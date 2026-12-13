@@ -143,8 +143,9 @@ Agreement, specialist self-check and caller acceptance remain distinct gates.
 
 default follows the assistant's workflow for what it does itself: its thin
 `default-pipeline` adapter reads the Assistant's skills at
-`~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, entries in
-`<domain>/<mode>/`, workflows in `<domain>/<destination>/<format>/`) for
+`~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, creative and
+marketing entries in `<domain>/<mode>/`, workflows in
+`<domain>/<destination>/<format>/`) for
 conversation, lookups and inline work. It reaches no
 specialist: it is no `specialist_call` caller, and
 the resident script is run by that plugin alone, never by a profile.

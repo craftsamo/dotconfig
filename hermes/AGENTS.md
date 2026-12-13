@@ -463,7 +463,7 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
 Contract: [docs/opencode-tools.md](docs/opencode-tools.md). The Assistant drives
 OpenCode through the third-party `opencode-tools` plugin; this repo holds its
 settings, `guards/opencode-tools-guard` and the Assistant's engineering
-entries. Keep these (each fails silently otherwise):
+workflows and technics. Keep these (each fails silently otherwise):
 
 - **The run's constraints are `plugins.entries.opencode-tools.settings`.**
   `rules` come after the agent's own and reach every subagent, last match
