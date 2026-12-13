@@ -1,6 +1,6 @@
 # Campaign pointer
 
-Marketer's plan-marketer campaign reference owns the sequence, content
+Marketer's `plan-campaign` workflow owns the sequence, content
 requirements and useful measurement, and hands back briefs. You release those
 as Writer or hands units, or write a part yourself where no Writer workflow
 serves it; independently accept or check them and save the agreed drafts.

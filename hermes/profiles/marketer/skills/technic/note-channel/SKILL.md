@@ -1,3 +1,19 @@
+---
+name: note-channel
+description: >-
+  What a recommendation about note must know and how to read it: the article
+  forms note supports, the note tool's reads and `check` without the browser,
+  and what likes alone cannot show. A Marketer workflow loads it when the work
+  concerns note; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [marketing, platform, note]
+---
+
 # note: text articles
 
 ## What a recommendation must know
@@ -27,7 +43,7 @@ has no save. Its mechanics are `skill_view(name="note-access:read")`. Use:
 Reads and `check` also answer an inbound A2A inquiry. Every request is paced
 and capped, shared with the Assistant: ask for what the question needs. Never
 use the browser for note reads or open editor.note.com; a visual look the user
-asks for follows [browsing](../browsing.md).
+asks for follows [browsing](../../pipeline/references/browsing.md).
 
 Do not infer completion rate, unique continuing readers or sales from likes
 alone. A future public URL is not proof of publication.

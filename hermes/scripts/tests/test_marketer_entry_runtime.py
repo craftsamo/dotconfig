@@ -2,7 +2,8 @@
 
 Run with the provisioned Hermes venv and source PYTHONPATH. The Marketer tree
 comes from this test's own checkout, not a private overlay or live profile.
-Only marketer-pipeline Markdown is copied, never config/persona/runtime state.
+Only the Markdown of the Marketer skills (kernel, workflows, technics) is copied,
+never config/persona/runtime state.
 
 Each case runs in a fresh child with HOME/HERMES_HOME set before Hermes imports.
 Only plugin discovery/hooks, usage bookkeeping and terminal backend acquisition
@@ -25,20 +26,31 @@ import tempfile
 import pytest
 
 
-# Split, flat advisory entries: no mode/domain matrix like the Assistant pipeline.
-ENTRIES = {"plan-marketer", "review-marketer", "analyze-marketer"}
-EXPECTED = ENTRIES | {"marketer-pipeline"}
+# The kernel, eight workflows at <mode>/<deliverable> and six technics at technic/<name>.
+KERNEL = "marketer-pipeline"
+WORKFLOWS = {
+    "plan-discovery": "plan/discovery", "plan-positioning": "plan/positioning",
+    "plan-offer": "plan/offer", "plan-channels": "plan/channels", "plan-campaign": "plan/campaign",
+    "review-strategy": "review/strategy", "review-content": "review/content",
+    "analyze-outcomes": "analyze/outcomes",
+}
+TECHNICS = ("x-channel", "substack-channel", "note-channel", "zenn-channel", "x-ranking", "strategy-check")
+SKILL_DIRS = {
+    KERNEL: "pipeline", **WORKFLOWS, **{name: f"technic/{name}" for name in TECHNICS},
+}
+EXPECTED = set(SKILL_DIRS)
+COUNT = len(EXPECTED)
 ALLOW = {"skills_list", "skill_view", "read_file"}
-CASES = ("discovery", "entry_reads", "contained_paths", "dedup_reset", "index_cache")
-TREE = Path("hermes/profiles/marketer/skills/pipeline")
-# Each entry is its mode procedure; state, platforms, X ranking and browsing stay shared.
-OWN_REF = {"review-marketer": "references/content.md", "analyze-marketer": "references/measurement.md"}
+CASES = ("discovery", "entry_reads", "contained_paths", "recovery_paths", "dedup_reset", "index_cache")
+TREE = Path("hermes/profiles/marketer/skills")
+# State and browsing stay beside the kernel; a workflow carries no references of its own.
+KERNEL_REFS = ("references/state.md", "references/browsing.md")
 
 
 @pytest.mark.parametrize("case", CASES)
 def test_marketer_entry_runtime(case):
     candidate = Path(__file__).resolve().parents[3]
-    assert (candidate / TREE / "SKILL.md").is_file()
+    assert (candidate / TREE / "pipeline/SKILL.md").is_file()
     # Resolve source without importing Hermes (imports can capture HOME).
     roots = [Path(p).resolve() for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
     source = next((p for p in roots if (p / "agent/skill_utils.py").is_file()), None)
@@ -66,7 +78,12 @@ def test_marketer_entry_runtime(case):
         )
         assert result.returncode == 0, result.stdout + result.stderr
         report = json.loads(result.stdout)
-        assert report == {"case": case, "marketer_names": sorted(EXPECTED), "count": 4}
+        assert report == {"case": case, "marketer_names": sorted(EXPECTED), "count": COUNT}
+
+
+def same_text(read_full, path, expected, task):
+    """``path`` read through the real ``read_file`` equals the document ``expected``, ignoring trailing newlines."""
+    assert read_full(path, task).rstrip("\n") == expected.read_text(encoding="utf-8").rstrip("\n")
 
 
 def _child(case, sandbox, candidate_tree, source):
@@ -129,13 +146,14 @@ def _child(case, sandbox, candidate_tree, source):
             stack.enter_context(patch.object(socket, name, deny_network))
 
         skills = home / ".hermes/skills"
-        tree = skills / "pipeline"
+        tree = skills
+        kernel_tree = tree / SKILL_DIRS[KERNEL]
         for path in candidate_tree.rglob("*.md"):
             assert not path.is_symlink() and path.resolve().is_relative_to(candidate_tree)
             target = tree / path.relative_to(candidate_tree)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(path.read_bytes())
-        assert (tree / "SKILL.md").is_file()
+        assert (kernel_tree / "SKILL.md").is_file()
         # Synthetic, not copied from either candidate's private config.
         (home / ".hermes/config.yaml").write_text(
             "skills:\n  external_dirs: []\n  disabled: []\n  template_vars: true\n"
@@ -189,33 +207,61 @@ def _child(case, sandbox, candidate_tree, source):
 
         def check_discovery():
             files = list(su.iter_skill_index_files(skills, "SKILL.md"))
-            assert len(files) == 4
+            assert len(files) == COUNT
             assert {su.parse_frontmatter(p.read_text(encoding="utf-8"))[0]["name"] for p in files} == EXPECTED
             found = find_all_skills()
-            assert len(found) == 4 and {s["name"] for s in found} == EXPECTED
+            assert len(found) == COUNT and {s["name"] for s in found} == EXPECTED
             prompt = index()
             visible = rows(prompt)
-            assert len(visible) == 4 and set(visible) == EXPECTED and len(set(visible.values())) == 4
+            assert len(visible) == COUNT and set(visible) == EXPECTED and len(set(visible.values())) == COUNT
             for name, desc in visible.items():
                 assert 0 < len(desc) <= 60
-                path = tree / ("SKILL.md" if name == "marketer-pipeline" else f"{name.split('-', 1)[0]}/SKILL.md")
+                path = tree / SKILL_DIRS[name] / "SKILL.md"
                 fm, _ = su.parse_frontmatter(path.read_text(encoding="utf-8"))
                 assert desc == su.extract_skill_description(fm)
-                assert "skill" not in desc.lower(), "Split entry must not describe itself as a generic skill"
-                if name != "marketer-pipeline":
-                    assert name.split("-", 1)[0] in desc[:60].lower(), "Phase must be distinguishable up front"
+                assert "skill" not in desc.lower(), "A Marketer skill must not describe itself as a generic skill"
+                if name in WORKFLOWS:
+                    assert name.split("-", 1)[0] in desc[:60].lower(), "Mode must be distinguishable up front"
             listing = json.loads(st.skills_list())
-            assert listing["count"] == 4 and {s["name"] for s in listing["skills"]} == EXPECTED
+            assert listing["count"] == COUNT and {s["name"] for s in listing["skills"]} == EXPECTED
             return prompt
 
-        def phase_turn(entry, task):
-            body_matches(view(entry, task=task), tree / entry.split("-", 1)[0] / "SKILL.md", rendered=True)
-            own_ref = OWN_REF.get(entry)
-            if own_ref is None:
-                return None
-            own_view = view(entry, own_ref, task)
-            body_matches(own_view, tree / entry.split("-", 1)[0] / own_ref)
-            return own_view
+        def workflow_turn(name, task):
+            payload = view(name, task=task)
+            body_matches(payload, tree / WORKFLOWS[name] / "SKILL.md", rendered=True)
+            return payload
+
+        def arm_file_reads():
+            """The real native ``read_file`` against the sandbox; returns ``read_full``, the cache reset and the tracker."""
+            from agent.conversation_compression import _reset_read_dedup_caches
+            from tools import file_tools as ft
+            from tools import file_tools_paths as fp
+            from tools import file_tools_read_tracking as tracking
+            from tools import skill_manager_guards
+            from tools.environments.local import LocalEnvironment
+            from tools.file_operations import ShellFileOperations
+
+            # No terminal environment creation/cleanup thread. The real native
+            # backend reads the actual temp file, retaining pagination/redaction.
+            backend = ShellFileOperations(object.__new__(LocalEnvironment), cwd=str(home))
+            backend.env.cwd = str(home)
+            assert backend._native_read_enabled()
+            stack.enter_context(patch.object(ft, "_get_file_ops", return_value=backend))
+            stack.enter_context(patch.object(fp, "_terminal_env_type_for_task", return_value="local"))
+            stack.enter_context(patch.object(skill_manager_guards, "mark_background_review_skill_read", return_value=None))
+
+            def read_full(path, task):
+                assert registry.get_entry("read_file").handler is ft._handle_read_file
+                offset, chunks = 1, []
+                while True:
+                    payload = json.loads(registry.dispatch("read_file", {"path": str(path), "offset": offset}, task_id=task))
+                    assert not payload.get("error")
+                    chunks.append(re.sub(r"^\d+\|", "", payload["content"], flags=re.MULTILINE))
+                    if not payload.get("truncated"):
+                        return "".join(chunks)
+                    offset = payload["next_offset"]  # real hint only, never guessed or respelled
+
+            return read_full, _reset_read_dedup_caches, tracking
 
         try:
             if case == "discovery":
@@ -225,101 +271,117 @@ def _child(case, sandbox, candidate_tree, source):
                 # A scripted sequence of real tool calls, not a simulated model
                 # turn or evidence about LLM entry-selection.
                 task = "scripted-followups"
-                kernel = view("marketer-pipeline", task=task)
-                body_matches(kernel, tree / "SKILL.md", rendered=True)
-                phase_turn("plan-marketer", task)
-                review_own = phase_turn("review-marketer", task)
-                assert "which owns acceptance" in " ".join(review_own["content"].split())
-                analyze_own = phase_turn("analyze-marketer", task)
-                assert "measured zero" in analyze_own["content"]
+                kernel = view(KERNEL, task=task)
+                body_matches(kernel, kernel_tree / "SKILL.md", rendered=True)
+                workflow_turn("plan-campaign", task)
+                review = workflow_turn("review-content", task)
+                assert "which owns acceptance" in " ".join(review["content"].split())
+                analysis = workflow_turn("analyze-outcomes", task)
+                assert "measured zero" in analysis["content"]
+                for reference in KERNEL_REFS:
+                    body_matches(view(KERNEL, reference, task), kernel_tree / reference)
                 # The harness retained the complete kernel, so later turns need
                 # no kernel read. This assertion tests tool behavior, not intent.
                 assert kernel["content"]
-                assert view("marketer-pipeline", task=task)["content_returned"] is False
+                assert view(KERNEL, task=task)["content_returned"] is False
 
-                # A target platform change only re-fetches the changed shared doc.
-                note = view("marketer-pipeline", "references/platforms/note.md", "target-change")
-                body_matches(note, tree / "references/platforms/note.md")
-                zenn = view("marketer-pipeline", "references/platforms/zenn.md", "target-change")
-                body_matches(zenn, tree / "references/platforms/zenn.md")
+                # A target platform change only loads the changed technic.
+                note = view("note-channel", task="target-change")
+                body_matches(note, tree / SKILL_DIRS["note-channel"] / "SKILL.md")
+                zenn = view("zenn-channel", task="target-change")
+                body_matches(zenn, tree / SKILL_DIRS["zenn-channel"] / "SKILL.md")
                 assert note["content"] != zenn["content"]
-                repeat_note = view("marketer-pipeline", "references/platforms/note.md", "target-change")
+                repeat_note = view("note-channel", task="target-change")
                 assert repeat_note["content_returned"] is False
 
             elif case == "contained_paths":
-                deep = max(tree.rglob("*.md"), key=lambda p: len(p.relative_to(tree).parts))
-                assert len(deep.relative_to(tree).parts) >= 3
-                body_matches(json.loads(st.skill_view("marketer-pipeline", str(deep.relative_to(tree)))), deep)
-                synthetic = tree / "references/depth/one/two/three/doc.md"
+                deep = max(kernel_tree.rglob("*.md"), key=lambda p: len(p.relative_to(kernel_tree).parts))
+                assert len(deep.relative_to(kernel_tree).parts) >= 2
+                body_matches(json.loads(st.skill_view(KERNEL, str(deep.relative_to(kernel_tree)))), deep)
+                synthetic = kernel_tree / "references/depth/one/two/three/doc.md"
                 synthetic.parent.mkdir(parents=True)
                 synthetic.write_text("Synthetic deeply contained body.\n", encoding="utf-8")
-                body_matches(view("marketer-pipeline", str(synthetic.relative_to(tree))), synthetic)
+                body_matches(view(KERNEL, str(synthetic.relative_to(kernel_tree))), synthetic)
                 outside = skills / "outside.md"
                 outside.write_text("Synthetic outside body.\n", encoding="utf-8")
-                (tree / "escape.md").symlink_to(outside)
+                (kernel_tree / "escape.md").symlink_to(outside)
                 for name, bad in (
-                    ("marketer-pipeline", "../outside.md"), ("marketer-pipeline", str(outside)),
-                    ("marketer-pipeline", "escape.md"), ("marketer-pipeline", "missing/deep/doc.md"),
-                    ("review-marketer", "references/missing-file.md"),
+                    (KERNEL, "../outside.md"), (KERNEL, str(outside)),
+                    (KERNEL, "escape.md"), (KERNEL, "missing/deep/doc.md"),
+                    ("review-content", "references/missing-file.md"),
+                    ("x-channel", "references/missing-file.md"),
                 ):
                     result = json.loads(st.skill_view(name, bad))
                     assert result.get("success") is False and "content" not in result
 
+            elif case == "recovery_paths":
+                from agent.skill_preprocessing import substitute_template_vars
+
+                read_full, _, tracking = arm_file_reads()
+
+                def documented(owner, template, technic=None):
+                    """The path ``owner`` documents, resolved as the runtime resolves its tokens."""
+                    owner_dir = tree / SKILL_DIRS[owner]
+                    assert template in (owner_dir / "SKILL.md").read_text(encoding="utf-8")
+                    resolved = substitute_template_vars(template, owner_dir, None)
+                    return Path(resolved.replace("<name>", technic) if technic else resolved)
+
+                for workflow in WORKFLOWS:
+                    task = f"documented-recovery-{workflow}"
+                    own_path = tree / WORKFLOWS[workflow] / "SKILL.md"
+
+                    # The workflow: loaded, unchanged on repeat, recovered from its own documented path.
+                    body_matches(view(workflow, task=task), own_path, rendered=True)
+                    repeat = view(workflow, task=task)
+                    assert repeat["status"] == "unchanged" and repeat["content_returned"] is False
+                    same_text(read_full, documented(workflow, "${HERMES_SKILL_DIR}/SKILL.md"), own_path, task)
+
+                    # The kernel, recovered from the workflow through ../../pipeline/SKILL.md.
+                    body_matches(view(KERNEL, task=task), kernel_tree / "SKILL.md", rendered=True)
+                    assert view(KERNEL, task=task)["status"] == "unchanged"
+                    kernel_path = documented(workflow, "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md")
+                    assert kernel_path.resolve() == (kernel_tree / "SKILL.md").resolve()
+                    same_text(read_full, kernel_path, kernel_tree / "SKILL.md", task)
+
+                    # Each technic, recovered from the workflow through ../../technic/<name>/SKILL.md.
+                    for technic in TECHNICS:
+                        technic_path = tree / SKILL_DIRS[technic] / "SKILL.md"
+                        body_matches(view(technic, task=task), technic_path)
+                        assert view(technic, task=task)["status"] == "unchanged"
+                        recovered = documented(workflow, "${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md", technic)
+                        assert recovered.resolve() == technic_path.resolve()
+                        same_text(read_full, recovered, technic_path, task)
+                tracking._read_tracker.clear()
+
             elif case == "dedup_reset":
-                from agent.conversation_compression import _reset_read_dedup_caches
-                from tools import file_tools as ft
-                from tools import file_tools_paths as fp
-                from tools import file_tools_read_tracking as tracking
-                from tools import skill_manager_guards
-                from tools.environments.local import LocalEnvironment
-                from tools.file_operations import ShellFileOperations
-
-                # No terminal environment creation/cleanup thread. The real native
-                # backend reads the actual temp file, retaining pagination/redaction.
-                backend = ShellFileOperations(object.__new__(LocalEnvironment), cwd=str(home))
-                backend.env.cwd = str(home)
-                assert backend._native_read_enabled()
-                stack.enter_context(patch.object(ft, "_get_file_ops", return_value=backend))
-                stack.enter_context(patch.object(fp, "_terminal_env_type_for_task", return_value="local"))
-                stack.enter_context(patch.object(skill_manager_guards, "mark_background_review_skill_read", return_value=None))
-
-                def read_full(path, task):
-                    assert registry.get_entry("read_file").handler is ft._handle_read_file
-                    offset, chunks = 1, []
-                    while True:
-                        payload = json.loads(registry.dispatch("read_file", {"path": str(path), "offset": offset}, task_id=task))
-                        assert not payload.get("error")
-                        chunks.append(re.sub(r"^\d+\|", "", payload["content"], flags=re.MULTILINE))
-                        if not payload.get("truncated"):
-                            return "".join(chunks)
-                        offset = payload["next_offset"]  # real hint only, never guessed or respelled
+                read_full, _reset_read_dedup_caches, tracking = arm_file_reads()
 
                 task = "isolated-recovery"
-                root_path = tree / "SKILL.md"
-                child_ref = OWN_REF["review-marketer"]
-                child_path = tree / "review" / child_ref
+                root_path = kernel_tree / "SKILL.md"
+                child_ref = "references/browsing.md"
+                child_path = kernel_tree / child_ref
 
-                body_matches(view("marketer-pipeline", task=task), root_path, rendered=True)
-                body_matches(view("review-marketer", child_ref, task), child_path)
+                body_matches(view(KERNEL, task=task), root_path, rendered=True)
+                body_matches(view(KERNEL, child_ref, task), child_path)
                 # Root and child dedup independently: both were just loaded, so
                 # both repeats are now unchanged with no content.
-                for name, ref in (("marketer-pipeline", None), ("review-marketer", child_ref)):
+                for name, ref in ((KERNEL, None), (KERNEL, child_ref)):
                     repeat = view(name, ref, task)
                     assert repeat["status"] == "unchanged" and repeat["content_returned"] is False
                     assert "content" not in repeat
 
-                assert read_full(root_path, task).rstrip("\n") == root_path.read_text(encoding="utf-8").rstrip("\n")
-                assert read_full(child_path, task).rstrip("\n") == child_path.read_text(encoding="utf-8").rstrip("\n")
-                assert view("marketer-pipeline", task=task)["status"] == "unchanged"
+                same_text(read_full, root_path, root_path, task)
+                same_text(read_full, child_path, child_path, task)
+                assert view(KERNEL, task=task)["status"] == "unchanged"
                 reread = json.loads(registry.dispatch("read_file", {"path": str(root_path)}, task_id=task))
                 assert reread["status"] == "unchanged" and reread["content_returned"] is False
                 blocked = json.loads(registry.dispatch("read_file", {"path": str(root_path)}, task_id=task))
                 assert "BLOCKED" in blocked["error"]
 
                 _reset_read_dedup_caches(task)
-                body_matches(view("marketer-pipeline", task=task), root_path, rendered=True)
-                body_matches(view("review-marketer", child_ref, task), child_path)
-                assert read_full(root_path, task).rstrip("\n") == root_path.read_text(encoding="utf-8").rstrip("\n")
+                body_matches(view(KERNEL, task=task), root_path, rendered=True)
+                body_matches(view(KERNEL, child_ref, task), child_path)
+                same_text(read_full, root_path, root_path, task)
                 _reset_read_dedup_caches(task)
                 tracking._read_tracker.clear()
 
@@ -352,7 +414,7 @@ if __name__ == "__main__":
     try:
         assert len(sys.argv) == 6 and sys.argv[1] == "--child"
         _child(sys.argv[2], *(Path(p).resolve() for p in sys.argv[3:]))
-        print(json.dumps({"case": sys.argv[2], "marketer_names": sorted(EXPECTED), "count": 4}))
+        print(json.dumps({"case": sys.argv[2], "marketer_names": sorted(EXPECTED), "count": COUNT}))
     except BaseException as error:
         frames = [(frame.f_code.co_name, line) for frame, line in traceback.walk_tb(error.__traceback__)]
         print(json.dumps({"case": sys.argv[2], "error_type": type(error).__name__, "frames": frames}))

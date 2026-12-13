@@ -71,7 +71,7 @@ step.
    supplied is a dependency with a named owner, never a silently dropped
    placeholder. Analysis is decision input, not publishable copy.
 3. **Marketing review (optional).** For a consequential piece, ask Marketer's
-   review on the accepted package: fit, claims, platform and legal triage.
+   `review-content` workflow on the accepted package: fit, claims, platform and legal triage.
    Read it as step 1 says. Its findings are advice; a defect goes back to its
    producer through you, and a clean review is not acceptance.
 4. **Consent.** Ask only for a package that has passed your independent
@@ -124,4 +124,4 @@ generation belongs to a marketing job, even where a tool could do it;
 Chat's "A Substack release" does on a separate request is never a step
 here. An outcome you do not know is handled as "Uncertainty and incidents"
 there says. Results questions go to Marketer's
-Analyze ([analysis handoff](references/improvement.md)).
+`analyze-outcomes` workflow ([analysis handoff](references/improvement.md)).

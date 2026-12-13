@@ -84,9 +84,10 @@ def test_post_policy_does_not_expand_tools_or_publish():
 
 
 def test_marketer_review_never_stands_in_for_writer_acceptance():
-    root = HERMES / "profiles/marketer/skills/pipeline"
-    review = " ".join((root / "review/SKILL.md").read_text().split())
-    content = " ".join((root / "review/references/content.md").read_text().split())
+    skills = HERMES / "profiles/marketer/skills"
+    kernel = (skills / "pipeline/SKILL.md").read_text()
+    review = " ".join(re.search(r"<Review>(.*?)</Review>", kernel, re.S).group(1).split())
+    content = " ".join((skills / "review/content/SKILL.md").read_text().split())
     assert "a clean review is not acceptance" in review
     assert "neither repairs the target" in review
     assert "the shared writing contract it applies to Writer's work is not repeated here" in content
@@ -95,7 +96,7 @@ def test_marketer_review_never_stands_in_for_writer_acceptance():
 
 def test_marketer_advises_on_copy_without_writing_or_accepting_it():
     marketer = HERMES / "profiles/marketer"
-    review = flat_text((marketer / "skills/pipeline/review/references/content.md").read_text())
+    review = flat_text((marketer / "skills/review/content/SKILL.md").read_text())
     assert "Do not score prose craft, shorten, strengthen, add urgency or run a humanizer" in review
     assert "let the client return it to the producer" in review
     assert "PASONA" not in review

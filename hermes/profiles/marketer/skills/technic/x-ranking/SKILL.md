@@ -1,3 +1,20 @@
+---
+name: x-ranking
+description: >-
+  Knowledge for X content review, result analysis and conversation discovery:
+  how For You selects a post, the published weights and how to read them,
+  claims not to encode, review lenses for an X draft, measuring from public
+  counts and discovering conversations. A Marketer workflow loads it when an X
+  question concerns content, results or conversations; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [marketing, platform, x, ranking]
+---
+
 # X: For You ranking, review lenses and discovery
 
 Knowledge for X content review, result analysis and conversation discovery.
@@ -92,7 +109,7 @@ counts as a lever. Experiments on the client's own account decide these.
 
 ## Review lenses for an X draft
 
-Use in [content review](../review/references/content.md) when the
+Use in the `review-content` workflow when the
 destination is X. Report each lens as observed / risk / direction for Writer
 (through the client), label judgments as hypotheses and never rewrite the
 text yourself. A lens that does
@@ -125,9 +142,9 @@ bookmarks together with `read_at`. Record `read_at` and compare posts read at
 a similar age; For You stops ranking a post after 48 hours, so most change
 happens before then. Shares, dwell, profile and link clicks, follows and
 negative feedback are not visible in public counts (those stay in X's own
-analytics in the browser under [X](platforms/x.md) browsing rules); views are
+analytics in the browser under `x-channel` browsing rules); views are
 not unique readers, and missing is not zero. Interpret through
-[Analyze](../analyze/SKILL.md); small samples stay inconclusive.
+`analyze-outcomes`; small samples stay inconclusive.
 
 ## Discovering conversations
 

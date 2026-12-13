@@ -26,7 +26,7 @@ package's; profiles keep it as the first way to find posts.
 | How the tools are used                                           | the package's skills, `x-tools:<toolset>`                                                                          | each profile                  |
 | What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                     |
 | The post and X Article draft exceptions in the browser           | the Assistant's technics `x-draft-post` and `x-draft-article`                                                      | Assistant                     |
-| How Marketer reads ranking, results and conversations            | `profiles/marketer/skills/pipeline/references/x-ranking.md`                                                        | Marketer                      |
+| How Marketer reads ranking, results and conversations            | `profiles/marketer/skills/technic/x-ranking/SKILL.md`                                                              | Marketer                      |
 | Ranking watch                                                    | `scripts/x-ranking-watch.py`, `profiles/assistant/scripts/x-ranking-watch.sh`                                      | Assistant                     |
 | OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                      |
 
@@ -148,7 +148,7 @@ no model runs. When values differ, the report wakes the Assistant, which starts
 an OpenCode plan on this repository and opens a Telegram topic with its
 proposal, building nothing. A read failure exits 1 and reaches the Inbox as a
 failure notice. The baseline is refreshed (`x-ranking-watch.py refresh`) in the
-same change that updates `x-ranking.md`, and `scripts/tests/test_x_ranking_watch.py`
+same change that updates the `x-ranking` technic, and `scripts/tests/test_x_ranking_watch.py`
 holds the two together. The script remembers the last diff it reported under
 `HERMES_LOCAL` (`x-ranking-watch/state.json`), stays silent while the diff is
 unchanged, reports again when the diff changes, clears the record once values

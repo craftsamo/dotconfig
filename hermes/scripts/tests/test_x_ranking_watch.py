@@ -504,8 +504,9 @@ def test_baseline_marketer_reference_consistency():
     with open(baseline_path, encoding="utf-8") as f:
         baseline = json.load(f)
 
-    ref_path = HERMES_ROOT / "profiles/marketer/skills/pipeline/references/x-ranking.md"
+    ref_path = HERMES_ROOT / "profiles/marketer/skills/technic/x-ranking/SKILL.md"
     assert ref_path.is_file()
+    assert ref_path.relative_to(HERMES_ROOT).as_posix() in rw.report(baseline, baseline, [])
     ref_text = ref_path.read_text(encoding="utf-8")
 
     short_sha = baseline["commit"][:7]
@@ -546,7 +547,7 @@ def test_baseline_marketer_reference_consistency():
 
     base_params = baseline["values"]["params"]
     for action, param_name in mapping.items():
-        assert action in note_weights, f"action {action} not found in x-ranking.md table"
+        assert action in note_weights, f"action {action} not found in the x-ranking technic's table"
         assert param_name in base_params, f"param {param_name} not found in baseline"
         assert note_weights[action] == float(base_params[param_name]), (
             f"weight mismatch for {action} ({param_name}): "

@@ -20,7 +20,7 @@ Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 | How a profile gets a transcript or a download: pacing, recovery          | the `youtube-access:read` plugin skill (`plugins/social/youtube-access/skills/read/`) | Assistant, Marketer, Searcher |
 | Studio-only channel settings                                             | the `youtube-access:configure-studio` plugin skill; registered for the Assistant only | Assistant                     |
 | What the Assistant adds around it                                        | the Assistant's technic `account-operations`                                          | Assistant                     |
-| When Marketer reads with it                                              | Marketer's prompt and `analyze/references/measurement.md` under `marketer-pipeline`   | Marketer                      |
+| When Marketer reads with it                                              | Marketer's prompt and the `analyze-outcomes` workflow                                 | Marketer                      |
 
 The official API cannot read captions of videos the channel does not own, so
 transcripts and downloads of public videos run yt-dlp: `bridge.py` runs under

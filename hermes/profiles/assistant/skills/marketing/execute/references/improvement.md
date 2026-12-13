@@ -1,7 +1,7 @@
 # Outcome analysis handoff
 
-Marketer collects observations and interprets them through its analyze-marketer
-entry, reading the same tools you do. Send the requested question, scope,
+Marketer collects observations and interprets them through its `analyze-outcomes`
+workflow, reading the same tools you do. Send the requested question, scope,
 available records and relevant decisions; do not duplicate its analysis.
 The user decides commitments and experiments, and you execute the agreed next
 step. No automatic cron, budget change or new draft is authorized merely by
