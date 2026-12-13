@@ -16,8 +16,6 @@ ENTRIES = {
     "qa-engineering": ("quality-assurance", "engineering"),
     "plan-marketing": ("plan", "marketing"),
     "execute-marketing": ("execute", "marketing"),
-    "plan-research": ("plan", "research"),
-    "execute-research": ("execute", "research"),
 }
 
 KERNEL = Path(__file__).resolve().parents[1]
@@ -34,8 +32,6 @@ ENTRY_DIRS = {
     "qa-engineering": "engineering/qa",
     "plan-marketing": "marketing/plan",
     "execute-marketing": "marketing/execute",
-    "plan-research": "research/plan",
-    "execute-research": "research/execute",
 }
 # Where each workflow lives under ENTRY_ROOT: the one place this suite writes a
 # workflow's location (the validator keeps the same table; a test holds them equal).
@@ -49,6 +45,16 @@ WORKFLOW_DIRS = {
     "x-article": "writing/x/article",
     "x-post": "writing/x/post",
     "zenn-article": "writing/zenn/article",
+    "investigate-evidence-pack": "research/investigate/evidence-pack",
+    "compare-tradeoff-matrix": "research/compare/tradeoff-matrix",
+    "verify-fact-check": "research/verify/fact-check",
+    "verify-claim-check": "research/verify/claim-check",
+    "verify-evidence-screen": "research/verify/evidence-screen",
+    "advise-guidance": "research/advise/guidance",
+    "lookup-answer": "research/lookup/answer",
+    "lookup-fact-pack": "research/lookup/fact-pack",
+    "sweep-list": "research/sweep/list",
+    "hunt-source-map": "research/hunt/source-map",
 }
 # What named the Plan, Execute and QA entries of the writing domain, which no longer exist: no document may point at them.
 RETIRED_WRITING_POINTERS = tuple(

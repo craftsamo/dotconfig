@@ -11,7 +11,7 @@ coverage/floor, per-item fields, done conditions and exclusions. Each may propos
 an ordered sequence of its own units with dependencies and stop points, never
 decompose the cross-role project or assign other specialists. The Client agrees
 within existing authority, then Build executes and ends by self-checking its result. Caller
-acceptance remains separate; Assistant's Client guides and acceptance contracts
+acceptance remains separate; Assistant's research workflows and their acceptance contracts
 are not a duplicate specialist planning or self-QA procedure.
 
 An already explicitly authorized settled execution brief goes directly to Build.
@@ -79,16 +79,21 @@ criteria, source policy, budget and approved changes) with conclusions. A
 missing baseline stays unverified: Assistant requests it through that primary,
 never reconstructs acceptance from purpose alone and never continues the
 Researcher handle itself. When calling directly, Assistant owns the conversation
-and agrees the baseline directly. The Assistant has one research domain whose
-Plan and Execute entries serve both Researcher and Searcher; its Plan guides and
-the Execute entry's acceptance contracts keep the seven deliverable names (`evidence-pack`,
-`tradeoff-matrix`, `fact-check`, `guidance`; `lookup`, `sweep`, `hunt`), which
-map to Researcher's and Searcher's workflows of the same kinds: `fact-check`
-picks among the three verify workflows by purpose. Creator, Marketer and the
+and agrees the baseline directly. The Assistant has one research workflow per specialist
+workflow ([assistant.md](./assistant.md) "Assistant entry routing"); each
+names the specialist workflow for the brief and declares one of seven units
+(`evidence-pack`, `tradeoff-matrix`, `fact-check`, `guidance`; `lookup`,
+`sweep`, `hunt`) as its QA contract. The contracts live in the technic
+`research-commissioning`, which every research workflow requires, and the
+workflow's contract is loaded from it at the gate. The three verify workflows
+share `fact-check`'s guide and contract and the two lookup workflows share
+`lookup`'s; a workflow accepts within itself against its contract. Creator,
+Marketer and the
 Assistant's video inspection name `verify-claim-check` or
 `verify-evidence-screen` for their pre-publication and screening needs. The
-validator checks that each Plan guide names its Execute acceptance contract;
-the caller tests pin the mapping to workflows.
+validator checks that each workflow's QA contract exists in the technic and
+that a workflow claims every contract; the caller tests pin that each
+Assistant workflow names the specialist workflow of its name.
 
 Breadth is not Researcher's to grind. Creator and Marketer reach Searcher
 directly (resident only, as the Assistant does): when Researcher reports that a

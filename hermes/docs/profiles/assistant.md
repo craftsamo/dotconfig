@@ -15,7 +15,9 @@ domain's `qa-` entry, or its Execute entry where acceptance is part of
 execution) and the floor in the kernel's `<QualityAssurance>` section. Writing
 acceptance is the requester's contract: the `writer-commissioning` technic's
 `references/acceptance/{index,prose,script}.md`, which it loads for a Writer
-job and no other Assistant skill copies. Writer's own editorial QA is a
+job and no other Assistant skill copies. Research acceptance likewise is the
+`research-commissioning` technic's `references/acceptance/<unit>.md`, which
+the research workflow that owns the deliverable reads. Writer's own editorial QA is a
 separate pass ([writer.md](./writer.md) "Writer craft and independent
 editorial QA").
 
@@ -68,26 +70,32 @@ technic shelf, which the entries reach by skill name only. The root owns
 lifecycle, grants and delivery policy, and Chat mode whole (its `<Chat>`
 section: Chat has no domains, so an entry of its own would hold only what
 the kernel shares). Its independent child skills are, for engineering,
-creative, research and marketing, the domain's `plan-`, `execute-` and `qa-`
-entries (at `<domain>/<mode>/`, beside the kernel's `pipeline/`); research
-serves both Researcher and Searcher. The `qa-` entry is optional: a domain
-keeps one where acceptance is a stage of its own, which only engineering
-does. Marketing and research accept in their Execute entries; creative's
-Execute entry delivers directly and holds the explicitly requested
-inspection. Writing accepts in its workflows, against the technic
-`writer-commissioning`'s acceptance references.
+creative and marketing, the domain's `plan-`, `execute-` and `qa-`
+entries (at `<domain>/<mode>/`, beside the kernel's `pipeline/`). The `qa-`
+entry is optional: a domain keeps one where acceptance is a stage of its own,
+which only engineering does. Marketing accepts in its Execute entry;
+creative's Execute entry delivers directly and holds the explicitly requested
+inspection. Writing and research accept in their workflows, against the
+acceptance references of the technics `writer-commissioning` and
+`research-commissioning`.
 A domain cut by deliverable also has workflows, one skill per destination and
 format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
 (writing's `x-post`, `x-article`, `note-article`, `zenn-article`,
 `substack-article`, `mail-message`, `chat-message`, `github-issue` and
-`github-pull-request`).
+`github-pull-request`). Research's sit at `research/<mode>/<deliverable>/`,
+named `<mode>-<deliverable>` like the specialist workflow each one names
+(Researcher's `investigate-evidence-pack`, `compare-tradeoff-matrix`,
+`verify-fact-check`, `verify-claim-check`, `verify-evidence-screen` and
+`advise-guidance`; Searcher's `lookup-answer`, `lookup-fact-pack`,
+`sweep-list` and `hunt-source-map`). The unit each declares, the guides it
+shares and the contracts are in [research.md](./research.md).
 The kernel selects a
 workflow over the domain's entries in every mode of its job, the workflow
 accepts within itself, and the entries serve what no workflow covers; writing
-has no entries, so the Assistant writes a deliverable no Writer workflow
-serves itself, in its own turn and under the section "When no Writer workflow
-serves the deliverable" of `writer-commissioning`; no Writer commission or
-Writer acceptance applies. A Writer job is commissioned as Writer's
+and research have no entries. The Assistant writes a deliverable no Writer
+workflow serves itself, in its own turn and under the section "When no Writer
+workflow serves the deliverable" of `writer-commissioning`; no Writer
+commission or Writer acceptance applies. A Writer job is commissioned as Writer's
 `<workflow>` workflow with the operation write, edit or analyze. The validator
 lists workflows in a table of their own beside the entries'
 ([decision](../decisions/assistant-workflows-and-technics.md)).
@@ -131,7 +139,7 @@ here and not in the kernel):
   4. A procedure reached from more than one entry or mode, knowledge that
      must stay private, or anything that ships scripts: a technic, loaded by
      name (`cron-jobs`, `message-reply`, `account-operations`,
-     `writer-commissioning`); what a technic holds and what stays in the
+     `writer-commissioning`, `research-commissioning`); what a technic holds and what stays in the
      skill that loads it is in the
      [decision](../decisions/assistant-workflows-and-technics.md).
   5. Lookup knowledge reached from more than one entry that is no procedure:

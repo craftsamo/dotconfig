@@ -39,6 +39,7 @@ def workflow_at(name: str, rel: str = "") -> str:
 
 
 X_POST = {"x-post": "writing/x/post"}
+RESEARCH_TABLE = {"verify-fact-check": "research/verify/fact-check"}
 
 
 def workflows(table: dict[str, str] = X_POST):
@@ -65,6 +66,18 @@ def write_acceptance(skills: Path, *contracts: str, index: bool = True) -> Path:
     return acceptance
 
 
+def write_research_acceptance(skills: Path, *contracts: str, technic: bool = True) -> Path:
+    """Write the research technic's SKILL.md (unless ``technic`` is off) and the contracts it holds under a skills
+    root, and return their directory."""
+    acceptance = skills / VALIDATOR.ASSISTANT_RESEARCH_COMMISSIONING_DIR / "references/acceptance"
+    acceptance.mkdir(parents=True, exist_ok=True)
+    if technic:
+        (acceptance.parent.parent / "SKILL.md").write_text("# Technic, claims no contract\n")
+    for contract in contracts:
+        (acceptance / f"{contract}.md").write_text("# Contract\n")
+    return acceptance
+
+
 class AssistantPipelineTreeTest(unittest.TestCase):
     def test_repository_tree_is_valid(self) -> None:
         errors: list[str] = []
@@ -82,6 +95,21 @@ class AssistantPipelineTreeTest(unittest.TestCase):
         self.assertEqual(in_tree.ENTRIES, VALIDATOR.ASSISTANT_ENTRIES)
         self.assertEqual(in_tree.ENTRY_DIRS, VALIDATOR.ASSISTANT_ENTRY_DIRS)
         self.assertEqual(in_tree.WORKFLOW_DIRS, VALIDATOR.ASSISTANT_WORKFLOW_DIRS)
+
+    def test_research_is_ten_workflows_named_as_the_specialists_serve_them(self) -> None:
+        """Research has no entry: its workflows carry the specialists' names, and the technic holds the contracts."""
+        research = {name: rel for name, rel in VALIDATOR.ASSISTANT_WORKFLOW_DIRS.items() if rel.startswith("research/")}
+        self.assertEqual(10, len(research))
+        self.assertEqual([], [name for name, rel in VALIDATOR.ASSISTANT_ENTRY_DIRS.items()
+                              if rel.startswith("research/")])
+        specialists = {**VALIDATOR.RESEARCHER_WORKFLOW_DIRS, **VALIDATOR.SEARCHER_WORKFLOW_DIRS}
+        self.assertEqual({name: f"research/{rel}" for name, rel in specialists.items()}, research)
+        self.assertEqual(
+            {VALIDATOR.ASSISTANT_RESEARCH_COMMISSIONING_DIR: {
+                "evidence-pack.md", "tradeoff-matrix.md", "fact-check.md", "guidance.md",
+                "lookup.md", "sweep.md", "hunt.md"}},
+            VALIDATOR.REQUIRED_QA_CONTRACTS,
+        )
 
 
 class SandboxTreeTest(unittest.TestCase):
@@ -179,10 +207,9 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_rejects_missing_qa_contract(self) -> None:
         self.build_minimal_tree()
-        contract = entry_at("execute-research", "references/evidence-pack.md")
+        contract = f"{VALIDATOR.ASSISTANT_RESEARCH_COMMISSIONING_DIR}/references/acceptance/evidence-pack.md"
         (self.root / contract).unlink()
-        errors = self.validate()
-        self.assertTrue(any(contract in e for e in errors), errors)
+        self.assertIn(f"QA contract file missing: {contract}", self.validate())
 
 
     def test_exhaustive_entry_allowlist(self) -> None:
@@ -553,37 +580,116 @@ class SandboxTreeTest(unittest.TestCase):
 
 class AssistantAlignmentIsolationTest(unittest.TestCase):
     def test_mapping_alignments_use_call_time_pipeline(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, workflows(RESEARCH_TABLE):
             root = Path(tmp)
-            plan = root / entry_at("plan-research", "references")
-            contracts = root / entry_at("execute-research", "references")
-            plan.mkdir(parents=True)
-            contracts.mkdir(parents=True)
-            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
-            (contracts / "synthetic-contract.md").write_text("# Contract\n")
-            # Entry bodies are not type leaves or QA contracts.
-            (plan.parent / "SKILL.md").write_text("# Entry, not a mapped leaf\n")
-            (contracts.parent / "SKILL.md").write_text("# Entry, not an unclaimed contract\n")
+            # The technic's own body (written beside its contracts) is not a workflow: it claims no contract.
+            write_research_acceptance(root, "synthetic-contract")
+            skill = root / workflow_at("verify-fact-check", "SKILL.md")
+            skill.parent.mkdir(parents=True)
+            skill.write_text("QA `synthetic-contract`\n")
             with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", root):
                 errors = []
                 VALIDATOR.validate_research_alignment(errors)
                 self.assertEqual([], errors)
-                (plan / "synthetic.md").write_text("QA `missing-contract`\n")
+                skill.write_text("QA `missing-contract`\n")
                 VALIDATOR.validate_research_alignment(errors)
                 self.assertTrue(any("names missing QA contract" in e for e in errors), errors)
-                self.assertTrue(any("claimed by no plan leaf" in e for e in errors), errors)
+                self.assertTrue(any("claimed by no research workflow" in e for e in errors), errors)
 
-    def test_research_mapping_requires_the_execute_contracts_to_exist(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+    def test_research_mapping_requires_the_technics_contracts_to_exist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, workflows(RESEARCH_TABLE):
             root = Path(tmp)
-            plan = root / entry_at("plan-research", "references")
-            plan.mkdir(parents=True)
-            (plan / "synthetic.md").write_text("QA `synthetic-contract`\n")
+            skill = root / workflow_at("verify-fact-check", "SKILL.md")
+            skill.parent.mkdir(parents=True)
+            skill.write_text("QA `synthetic-contract`\n")
             with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", root):
                 errors = []
                 VALIDATOR.validate_research_alignment(errors)
-                self.assertEqual([f"research QA contracts missing: {entry_at('execute-research', 'references')}"],
-                                 errors)
+                self.assertEqual(
+                    [f"research QA contracts missing: {VALIDATOR.ASSISTANT_RESEARCH_COMMISSIONING_DIR}"
+                     "/references/acceptance"],
+                    errors,
+                )
+                # Contracts held beside the old entries are not the technic's.
+                legacy = root / "research/execute/references"
+                legacy.mkdir(parents=True)
+                (legacy / "synthetic-contract.md").write_text("# Contract\n")
+                errors = []
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertEqual(1, len(errors), errors)
+
+    def test_research_alignment_requires_the_commissioning_technic_body(self) -> None:
+        """The contracts alone do not stand in for the technic: its SKILL.md must exist."""
+        with tempfile.TemporaryDirectory() as tmp, workflows(RESEARCH_TABLE):
+            root = Path(tmp)
+            write_research_acceptance(root, "fact-check", technic=False)
+            skill = root / workflow_at("verify-fact-check", "SKILL.md")
+            skill.parent.mkdir(parents=True)
+            skill.write_text("QA `fact-check`\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", root):
+                errors = []
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertEqual(
+                    [f"research commissioning technic missing: {VALIDATOR.ASSISTANT_RESEARCH_COMMISSIONING_DIR}"
+                     "/SKILL.md"],
+                    errors,
+                )
+                write_research_acceptance(root, "fact-check")
+                errors = []
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertEqual([], errors)
+
+    def test_research_workflows_declare_one_contract_each_and_every_contract_is_claimed(self) -> None:
+        table = {**RESEARCH_TABLE, "verify-claim-check": "research/verify/claim-check",
+                 "lookup-answer": "research/lookup/answer", **X_POST}
+        unclaimed = "research QA contract claimed by no research workflow: lookup"
+        with tempfile.TemporaryDirectory() as tmp, workflows(table):
+            skills = Path(tmp)
+            write_research_acceptance(skills, "fact-check", "lookup")
+            fact_check = skills / workflow_at("verify-fact-check", "SKILL.md")
+            claim_check = skills / workflow_at("verify-claim-check", "SKILL.md")
+            answer = skills / workflow_at("lookup-answer", "SKILL.md")
+            for skill in (fact_check, claim_check, answer):
+                skill.parent.mkdir(parents=True)
+            # A workflow outside research/ is the writing check's: it needs no mapping here.
+            other = skills / workflow_at("x-post", "SKILL.md")
+            other.parent.mkdir(parents=True)
+            other.write_text("# No mapping needed\n")
+            answer.write_text("Researcher unit `lookup` · QA `lookup`\n")
+            with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", skills):
+                for case, text, expected in (
+                    ("variants share a contract", "Unit `fact-check` · QA `fact-check` · QA `fact-check`\n", []),
+                    ("frontmatter and comments are not read",
+                     '---\nname: v\ndescription: "QA `fact-check`."\n---\n<!-- QA `fact-check` -->\nQA `fact-check`\n',
+                     []),
+                    ("no mapping line", "# No mapping\n", [
+                        "research workflow missing QA mapping line: verify-claim-check"]),
+                    ("frontmatter only", '---\nname: v\ndescription: "QA `fact-check`."\n---\nBody.\n', [
+                        "research workflow missing QA mapping line: verify-claim-check"]),
+                    ("html comment only", "---\nname: v\n---\n<!--\nQA `fact-check`\n-->\nBody.\n", [
+                        "research workflow missing QA mapping line: verify-claim-check"]),
+                    ("a missing contract", "QA `fact-check` and QA `missing-contract`\n", [
+                        "research workflow verify-claim-check names more than one QA contract: "
+                        "fact-check, missing-contract",
+                        "research workflow verify-claim-check names missing QA contract: missing-contract"]),
+                ):
+                    with self.subTest(case=case):
+                        fact_check.write_text("QA `fact-check`\n")
+                        claim_check.write_text(text)
+                        errors = []
+                        VALIDATOR.validate_research_alignment(errors)
+                        self.assertEqual(expected, errors)
+                # Dropping every claimer of `lookup` leaves its contract unclaimed.
+                claim_check.write_text("QA `fact-check`\n")
+                answer.write_text("QA `fact-check`\n")
+                errors = []
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertEqual([unclaimed], errors)
+                # A registered workflow whose SKILL.md is missing is the tree validator's to report.
+                answer.unlink()
+                errors = []
+                VALIDATOR.validate_research_alignment(errors)
+                self.assertEqual([unclaimed], errors)
 
     def test_writing_mapping_resolves_to_the_technics_acceptance(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

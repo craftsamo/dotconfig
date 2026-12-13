@@ -14,7 +14,8 @@ in-turn with `delegate_task`.
   fanned out from Quality Assurance mode.
 - Wrong for: anything needing follow-up questions to the same child
   (resident session), durable retrieval with a coverage claim — sweeps
-  and hunts are Searcher units of the research entries
-  (`../../../research/plan/SKILL.md`) — or
+  and hunts are Searcher workflows
+  (`../../../research/sweep/list/SKILL.md`,
+  `../../../research/hunt/source-map/SKILL.md`) — or
   depth/synthesis (supervised researcher units, direct or through a primary;
-  `../../../research/execute/SKILL.md`).
+  `../../../technic/research-commissioning/SKILL.md`).

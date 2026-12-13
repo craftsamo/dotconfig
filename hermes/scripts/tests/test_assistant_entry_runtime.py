@@ -41,19 +41,25 @@ ENTRIES = {
     "plan-creative", "execute-creative",
     "plan-engineering", "execute-engineering", "qa-engineering",
     "plan-marketing", "execute-marketing",
-    "plan-research", "execute-research",
 }
 # The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
-WORKFLOWS = {"x-post", "x-article", "note-article", "zenn-article", "substack-article", "mail-message",
-             "chat-message", "github-issue", "github-pull-request"}
+WRITING_WORKFLOWS = {"x-post", "x-article", "note-article", "zenn-article", "substack-article", "mail-message",
+                     "chat-message", "github-issue", "github-pull-request"}
+RESEARCH_WORKFLOWS = {"investigate-evidence-pack", "compare-tradeoff-matrix", "verify-fact-check",
+                      "verify-claim-check", "verify-evidence-screen", "advise-guidance", "lookup-answer",
+                      "lookup-fact-pack", "sweep-list", "hunt-source-map"}
+WORKFLOWS = WRITING_WORKFLOWS | RESEARCH_WORKFLOWS
 # The workflows that also load the article technic.
 ARTICLE_WORKFLOWS = {"x-article", "note-article", "zenn-article", "substack-article"}
 EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
-# The technics the writing workflows load, and the contract files the first of them holds.
-TECHNICS = {"writer-commissioning", "article-commissioning"}
+# The technics the workflows load, and the contract files the first and the last of them hold.
+TECHNICS = {"writer-commissioning", "article-commissioning", "research-commissioning"}
 ACCEPTANCE_FILES = ("index", "prose", "script")
 ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in ACCEPTANCE_FILES}
+RESEARCH_ACCEPTANCE_FILES = ("evidence-pack", "tradeoff-matrix", "fact-check", "guidance", "lookup", "sweep",
+                             "hunt")
+RESEARCH_ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in RESEARCH_ACCEPTANCE_FILES}
 
 
 def entry_dir(name):
@@ -372,7 +378,8 @@ def _child(case, sandbox, candidate_skills, source):
                 for workflow in sorted(WORKFLOWS):
                     loaded = view(workflow)
                     body_matches(loaded, skills / entry_dir(workflow) / "SKILL.md", rendered=True)
-                    assert 'skill_view(name="writer-commissioning")' in loaded["content"]
+                    technic = "research" if workflow in RESEARCH_WORKFLOWS else "writer"
+                    assert f'skill_view(name="{technic}-commissioning")' in loaded["content"]
                     if workflow in ARTICLE_WORKFLOWS:
                         assert 'skill_view(name="article-commissioning")' in loaded["content"]
                     assert "stop the affected action and report it" in " ".join(loaded["content"].split())
@@ -383,9 +390,11 @@ def _child(case, sandbox, candidate_skills, source):
                     for name in TECHNICS:
                         result = view(name)
                         assert result.get("success") is False and "content" not in result
-                    for relative in sorted(ACCEPTANCE_PATHS):
-                        result = view("writer-commissioning", relative)
-                        assert result.get("success") is False and "content" not in result
+                    for technic, paths in (("writer-commissioning", ACCEPTANCE_PATHS),
+                                           ("research-commissioning", RESEARCH_ACCEPTANCE_PATHS)):
+                        for relative in sorted(paths):
+                            result = view(technic, relative)
+                            assert result.get("success") is False and "content" not in result
                 else:
                     commissioning_body = view("writer-commissioning")
                     body_matches(commissioning_body, skills / "technic/writer-commissioning/SKILL.md", rendered=True)
@@ -400,6 +409,18 @@ def _child(case, sandbox, candidate_skills, source):
                     assert not [name for name, _ in calls if name != "writer-commissioning"]
                     assert 'name="writer-pipeline"' not in commissioning_body["content"]
                     assert view("writer-pipeline").get("success") is False
+                    # The research technic holds its seven contracts the same way, each read through its
+                    # own name: neither specialist's skills are mounted.
+                    research_body = view("research-commissioning")
+                    body_matches(research_body, skills / "technic/research-commissioning/SKILL.md", rendered=True)
+                    for relative in sorted(RESEARCH_ACCEPTANCE_PATHS):
+                        assert relative in research_body["content"]
+                        target = skills / "technic/research-commissioning" / relative
+                        body_matches(view("research-commissioning", relative), target)
+                    assert not re.findall(r'skill_view\(name="(?:researcher|searcher)-pipeline"',
+                                          research_body["content"])
+                    assert view("researcher-pipeline").get("success") is False
+                    assert view("searcher-pipeline").get("success") is False
                     if case == "writer_present":
                         for relative in sorted(ACCEPTANCE_PATHS):
                             target = skills / "technic/writer-commissioning" / relative

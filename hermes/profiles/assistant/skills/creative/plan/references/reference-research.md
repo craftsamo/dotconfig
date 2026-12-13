@@ -26,9 +26,9 @@ permissions still apply; research is not a promise of offline inference.
 2. Search relevant public examples: product pages, portfolios, galleries,
    published images, motion reels or authorized supplied references. Prefer
    the user's actual audience/use over an unrelated fashionable surface.
-   Wide enumeration or X-heavy collection uses the existing
-   [research plan](../../../research/plan/SKILL.md) and [research execution](../../../research/execute/SKILL.md),
-   not a new creative card. Do not scrape logged-in surfaces or inspect
+   Wide enumeration or X-heavy collection uses the existing research
+   workflows (the [sweep list](../../../research/sweep/list/SKILL.md) for an
+   enumeration), not a new creative card. Do not scrape logged-in surfaces or inspect
    private records merely to collect visual inspiration.
 3. Inspect the actual page/image or available video evidence. Record the URL,
    access date, what was inspected and any local capture path. A search

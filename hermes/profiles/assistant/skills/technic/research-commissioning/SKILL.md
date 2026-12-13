@@ -1,35 +1,193 @@
 ---
-name: execute-research
-description: "Execute research: release retrieval and depth units, supervise Searcher sessions and Researcher Build directly or through the consuming primary. Accept findings and conclusions independently."
+name: research-commissioning
+description: "Retrieval, verification, comparison, synthesis, guidance. Use when commissioning Researcher or Searcher for a research unit: proposal and agreement, routing direct or through the consuming primary, the resident session, the unit loop, acceptance against the contracts this technic holds, long retrievals and part handoff. The deliverable's own decisions stay with the workflow that loads it."
 version: 1.0.0
 author: CraftSamo
 license: MIT
 metadata:
   hermes:
-    category: pipeline
-    tags: ["execute", "research"]
+    tags: [research, researcher, searcher, commissioning, acceptance]
+    category: technic
 ---
 
-<ReadBeforeWork>
+# Commissioning research
 
-Re-evaluate the entry when the request, mode or domain changes, including within a turn.
-Reuse full-body instructions only while present in the current context, not a past load or summary.
-When the kernel body is missing, load:
+What every research job shares, whatever its deliverable: how you agree the
+proposal with Researcher or Searcher, release its units, supervise the session
+and accept what it returns. The workflow that loaded this technic is the
+deliverable's workflow, which adds the deliverable's own decisions: its
+decision surface and, for a variant, the fields it adds to the unit's core.
 
-```text
-skill_view(name="assistant-pipeline")
-```
+## Plan
 
-These dependencies also apply to direct entry. Loading does not restart an approved plan or expand a grant.
-If a tool returns unchanged while the earlier body is unavailable, use read_file on `${HERMES_SKILL_DIR}/../../pipeline/SKILL.md`.
-Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.
-Follow next_offset until the whole required document is available; do not invent alternate paths or ranges to evade dedup.
-If the required instructions remain missing, stop the affected action and report it, never infer a pass.
-Read only applicable detail references below.
+**The Client owns purpose and agreement; the specialist proposes the research.**
+Send purpose, consumer, constraints, budget and durable path directly to the
+specialist: searcher for retrieval, researcher for a standalone research
+deliverable. Researcher work that grounds creative or marketing work goes
+through creator or marketer instead; the Searcher units you release are
+always direct. A purpose-first session/peer request starts specialist Plan
+without a prebuilt detailed spec. Researcher proposes questions, options, criteria, exact
+claims, source policy, exclusions, done conditions, output and ordered same-role
+units. Searcher proposes questions, population, coverage, per-item fields,
+freshness, exclusions, done conditions, output and ordered same-role units. The
+immediate Client agrees within already granted discretion; escalate material
+human-only or out-of-scope decisions. Assistant retains overall orchestration and
+cross-role dependencies, not the specialist's craft: Researcher's gathering
+strategy, trust scoring and corroboration mechanics, Searcher's query strategy,
+source triage and dedup mechanics.
 
-</ReadBeforeWork>
+You may still author the full specification. An explicitly authorized settled
+brief goes directly to Build without unnecessary reapproval; filled fields or
+transport kind alone are not authorization. Open defining choices block Build,
+not specialist Plan; unresolved spec-gap and granularity findings stay visible.
 
-# Research — execute
+Research holds two specialists, split by what the work returns. Retrieval-only
+facts and heavy breadth (enumerations, surveys, hunts) are Searcher units: links
+and claims with an honest coverage statement, never verdicts, rankings, synthesis
+or trust judgments. Verdicts, synthesis, comparison and guidance are Researcher
+units: verified conclusions with the evidence behind them. When a Researcher unit
+needs heavy breadth or a retrieval deliverable of its own, release a Searcher
+unit first and paste its QA-passed findings into the Researcher brief.
+Researcher fetches the sources its depth work needs and does not grind breadth
+(bounded preliminary depth discovery may be agreed with Researcher), and creator
+and marketer reach Searcher directly. Every Searcher unit is a resident session
+(`specialist_call(target="searcher", kind="work")`), never an A2A inquiry. A
+bounded Researcher consultation may be a one-shot `kind="inquiry"` (A2A), complex
+work is resident ("Routing: direct or through peers" below). Neither specialist crafts artifacts.
+
+## Units — the seven kinds
+
+| Unit | Specialist | Agreed before Build | What it is |
+| --- | --- | --- | --- |
+| **Evidence-pack unit** | Researcher | the settled question + done criteria | one open question answered with verified evidence — deep synthesis, landscape analysis, "what do we actually know about X" |
+| **Tradeoff-matrix unit** | Researcher | decision + closed option set + criteria | one comparison — named options scored against fixed axes, with a recommendation |
+| **Fact-check unit** | Researcher | fixed claims list + source requirements | per-claim verdicts (supported / refuted / partly true / unverifiable) with sources and counterevidence |
+| **Guidance unit** | Researcher | consumer + decision points + evidence base | evidence-backed direction — MUST/SHOULD directives and open choices a downstream worker can act on |
+| **Lookup unit** | Searcher | the settled question | one specific sourced answer — a fact, a link/doc, "latest on X", who-said-what; batches of related questions release as one unit with an itemized list |
+| **Sweep unit** | Searcher | question + coverage claim/floor + per-item fields | one enumeration/survey — candidates, examples, instances — or a quantified observation of public web state |
+| **Hunt unit** | Searcher | question + done criteria + scope exclusions | one exhaustive multi-hop source hunt — obscure topic, contested claim's primary sources, provenance chase |
+
+A question that is really several questions, a matrix whose option set keeps
+growing, a sweep whose coverage claim is really several sweeps, or a lookup that
+keeps growing hops is a **granularity finding** — decompose, never stretch the
+unit. Standalone Researcher units are released directly to researcher; those
+grounding creative or marketing work travel inside the brief of the consuming
+primary — creator or marketer ("Routing: direct or through peers" below). The Searcher units you
+release always go directly to searcher, a long one continued in the same
+conversation ("Long retrievals" below); a lookup may be chat work or a session
+turn.
+
+## Proposal and agreement core
+
+Supply known decisions and mark suggestions/open choices; the fields below
+are settled by the specialist proposal and Client agreement before Build,
+not prerequisites for requesting Plan. The caller may fill all of them.
+
+- **Decision context** — what decision the conclusion or retrieval serves; it
+  sizes the effort and settles what "enough evidence" or "enough" means.
+- **The question** — one line, settled; "research X" is not a
+  question.
+- **Done criteria** — observable. Researcher: the sub-questions closed, every
+  option scored on every criterion, every claim verdicted. Searcher: the fact
+  with its source, the floor count met, the done criteria of the hunt satisfied.
+- **Durable path** — where ledgers, long reports and large enumerations/tables
+  land; the conclusion or small findings live in the reply.
+- **Consumer** — who acts on the conclusion (Researcher: you, the user, writer,
+  marketer, the QA pass) or takes the findings next (Searcher: you, researcher,
+  writer, marketer). For Researcher the consumer fixes the output shape and the
+  ledger requirement; for Searcher its needs fix the per-item fields.
+- **Source policy** (Researcher) — the freshness window, the reliability floor
+  for load-bearing claims, and any required source classes (primary
+  docs, filings, papers).
+- **Inputs** (Researcher) — QA-passed Searcher parts and prior results pasted
+  into the brief (not pointers); heavy breadth the unit needs is a Searcher
+  dependency released by the Client — you, or the consuming primary within the
+  budget you grant it, relaying Searcher's coverage and spend. Bounded
+  preliminary depth discovery may instead be proposed by Researcher and
+  separately agreed before gathering.
+- **Freshness** (Searcher) — the date window that matters, and whether stale
+  hits are excluded or merely flagged.
+- **Scope exclusions** (Searcher) — what NOT to chase; hunts without
+  exclusions do not terminate.
+
+Family-specific decisions live in the workflow. Review the proposed choices
+against purpose and grants; answer within discretion and use the existing
+`clarify` protocol only for decisions needing the user.
+
+## Grounding — the specialist informs, you decide
+
+Plan uses supplied material only, with no unapproved external search. If
+discovery is needed, the specialist may propose a bounded preliminary Build with
+scope, output, budget and stop condition. The immediate Client must agree first;
+after Build and its specialist self-check, it inspects the result and gives
+separate agreement on the refined main proposal within its grant.
+Preliminary agreement never releases main work. No new proposal state tool is needed.
+
+For Researcher the work handle follows the route. When calling directly,
+Assistant owns and continues the Researcher work handle and `conversation_id`,
+managing lifecycle with `specialist_session`. When routed through creator or marketer, that consuming
+primary owns and continues the Researcher work handle, and Assistant uses only
+its own PRIMARY work handle for `specialist_call` messages with that primary; the
+primary relays the agreed baseline and findings per "Routing: direct or through peers" below.
+Missing material is requested through the direct conversation or that primary. A
+researched consultation still needs bounded execution authorization; a planning
+proposal is not a verified conclusion.
+
+For a Searcher unit you release, always directly: Assistant continues the
+existing Searcher work handle with `specialist_call` messages carrying its
+`conversation_id`, with `specialist_session` managing lifecycle likewise. A
+Searcher unit a consuming primary releases within its grant is that primary's
+handle, never yours to continue. A Searcher planning reply is not retrieved
+findings.
+
+## Technics and workflows — recurring purposes
+
+**Researcher workflows**
+
+Researcher serves its unit kinds through workflows, one per deliverable:
+`investigate-evidence-pack` (the evidence-pack unit), `compare-tradeoff-matrix`
+(the tradeoff-matrix unit), `advise-guidance` (the guidance unit) and, for the
+fact-check unit, `verify-fact-check` (verdicts on exact claims with the durable
+claim ledger), `verify-claim-check` or `verify-evidence-screen`. Name the
+workflow in the brief you send, directly or through creator/marketer, when the
+purpose fixes one; the brief adds only the fields the deliverable's workflow
+adds to the unit's core above. The workflow changes neither the unit nor its
+QA contract and release. A purpose that no field-adding workflow fits is an
+ordinary unit of its kind (for a fact check, `verify-fact-check`).
+
+**Searcher workflows**
+
+Searcher serves its unit kinds through workflows: `lookup-answer` (a sourced
+answer to a bounded question or batch), `lookup-fact-pack`, `sweep-list` (a
+deduped population list or observation, with coverage) and `hunt-source-map` (a
+primary-source map with a hop ledger and frontier). Name the workflow in the
+brief when the purpose fixes one.
+
+A workflow brings the purpose's sources, per-item fields and checks (a hunt
+still needs done criteria and exclusions). Retrieval about a person or an
+account follows Searcher's people floor: it never names who is behind a
+pseudonymous account or gathers private life. Whether a subject or its claims
+can be trusted is a Researcher question on top of it.
+
+## Boundaries
+
+- **Depth, not heavy breadth.** Agreed bounded preliminary depth discovery
+  stays with Researcher and does not authorize a breadth survey or main
+  investigation; Researcher consumes the QA-passed findings of Searcher units.
+- **Conclusions, not artifacts.** Neither specialist drafts the script, copy,
+  media, or code its conclusion or findings feed — that is
+  writer/creator/OpenCode work consuming the unit.
+- **Evidence, not artifact QA.** Artifact-vs-brief verdicts belong
+  to your own QA pass; the researcher supplies the claim ledger it
+  reads ("Part handoff" below).
+- **Quick facts stay in Chat** — a one-minute lookup is inline,
+  parallel in-turn lookups are `delegate_task`
+  (`../../pipeline/references/execute/lookups.md`). Research units exist for supervised
+  depth and for durable, supervised retrieval.
+- Searcher reads social platforms; it never posts, replies, likes, or DMs.
+  Approved service drafts are saved through marketing Execute; the user publishes.
+
+## Execute
 
 The specialists are the **searcher** — retrieval hands; it gathers, it never
 concludes — and the **researcher** — analytic hands; it verifies and concludes,
@@ -60,7 +218,7 @@ complex framing or metered work. Assistant is Researcher's immediate Client, agr
 the proposal within existing authority, and independently accepts conclusions.
 
 When research grounds media or marketing work, send purpose, consumer, constraints, budget and durable path, or your explicitly
-authorized settled brief (`../plan/references`), to the consuming
+authorized settled brief (the selected workflow's "Agree before Build"), to the consuming
 primary: the marketer
 verifies public claims against sources, the creator grounds factual
 content in media. That primary is Researcher's immediate Client: it requests
@@ -88,14 +246,15 @@ Assistant uses only its own PRIMARY work handle for `specialist_call` messages w
 
 Every Searcher unit is a resident session, never an A2A inquiry. Start with
 purpose, consumer, constraints, budget and durable path, plus known
-decisions or your full specification (`../plan/references`).
+decisions or your full specification (the selected workflow's "Agree before
+Build").
 Purpose-first work starts specialist Plan: Searcher proposes questions, coverage,
 fields and same-role units; the Client agrees within granted discretion and
 escalates material human-only or out-of-scope decisions. No detailed prebuilt
 spec is required to start Plan. An explicitly authorized settled brief can go
 directly to Build without unnecessary reapproval; fields or transport kind alone
 are not authorization. A recurring purpose names its Searcher workflow in the
-brief (`../plan/SKILL.md` "Technics and workflows"). One session per
+brief ("Technics and workflows" above). One session per
 question cluster retains the source trail.
 
 Use `specialist_call(target="searcher", kind="work", message=...)` and retain
@@ -201,17 +360,23 @@ correction limit.
    unit you released, the direct researcher conversation, or the consuming
    primary's session/peer request for a unit that primary released.
 
-Read the contract of the unit's kind before gating it:
+Each workflow names its unit's QA contract; the validator enforces the
+mapping. Read the contract of the unit's kind before gating it, loading it
+unless its full body is already in the current context:
+
+```text
+skill_view(name="research-commissioning", file_path="references/acceptance/<unit>.md")
+```
 
 | Unit | Contract |
 | --- | --- |
-| Evidence-pack — synthesis of an open question | `references/evidence-pack.md` |
-| Tradeoff-matrix — options × criteria + recommendation | `references/tradeoff-matrix.md` |
-| Fact-check — per-claim verdicts | `references/fact-check.md` |
-| Guidance — directives for a downstream worker | `references/guidance.md` |
-| Lookup — specific sourced answer | `references/lookup.md` |
-| Sweep — enumeration / survey | `references/sweep.md` |
-| Hunt — exhaustive multi-hop hunt | `references/hunt.md` |
+| Evidence-pack — synthesis of an open question | `references/acceptance/evidence-pack.md` |
+| Tradeoff-matrix — options × criteria + recommendation | `references/acceptance/tradeoff-matrix.md` |
+| Fact-check — per-claim verdicts | `references/acceptance/fact-check.md` |
+| Guidance — directives for a downstream worker | `references/acceptance/guidance.md` |
+| Lookup — specific sourced answer | `references/acceptance/lookup.md` |
+| Sweep — enumeration / survey | `references/acceptance/sweep.md` |
+| Hunt — exhaustive multi-hop hunt | `references/acceptance/hunt.md` |
 
 A part fails its CONSUMER's needs (Researcher: a ledger your QA pass cannot
 adjudicate from, guidance the writer cannot act on without the sources;

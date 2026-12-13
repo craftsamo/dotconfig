@@ -1,4 +1,4 @@
-"""Reads the technic tables of the Assistant's research Plan entry and the marketer kernel."""
+"""Reads the technic tables of the Assistant's research variant workflows and the marketer kernel."""
 
 
 def table_after(text, marker):

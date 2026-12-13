@@ -77,7 +77,7 @@ The spreadsheet is the channel between you and the user, nobody else: the
 requester gets a report or the user's own message, never the sheet.
 
 Creator is not an inspector here; it only carries the tier-B Researcher
-conversation (`plan-research`).
+conversation (`verify-claim-check`).
 
 ## Procedure
 
@@ -206,16 +206,16 @@ conversation (`plan-research`).
      topic it is at the reduced size.
 5. **Check the claims.** From each video's `claims.md`, send tier A
    first: one Searcher lookup per batch, its `lookup-fact-pack` workflow, the
-   claims with figures, dates and ranks as the item list ([research
-   plan](../../research/plan/SKILL.md)). Put in
+   claims with figures, dates and ranks as the item list ([fact
+   pack](../../research/lookup/fact-pack/SKILL.md)). Put in
    the request: open the first-party page directly where its address is
    known rather than searching for it, append each item's result to the
    output file as soon as it is in hand, and stop with what was gathered
    when the same step fails twice (one run that repeats a failing search
    returns nothing). Judge each claim against the returned facts yourself
    and cite them. Send tier B through Creator to Researcher with
-   its `verify-claim-check` workflow ([research
-   plan](../../research/plan/SKILL.md)) for a
+   its `verify-claim-check` workflow ([claim
+   check](../../research/verify/claim-check/SKILL.md)) for a
    claim that is the episode's central premise, concerns a real person's or
    company's conduct or intent, got no first-party source or conflicting ones
    in tier A, or that the user marks. Record the tier in each finding's
