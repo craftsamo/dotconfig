@@ -3,7 +3,7 @@
 
 Compares the published defaults of github.com/xai-org/x-algorithm with the baseline
 recorded beside it, x-ranking-baseline.json, which is refreshed in the same change
-that updates Marketer's profiles/marketer/skills/pipeline/references/x-ranking.md.
+that updates Marketer's profiles/marketer/skills/technic/x-ranking/SKILL.md.
 Contract: docs/x-tools.md "Ranking watch".
 """
 
@@ -228,7 +228,7 @@ def report(base: dict, cur: dict, lines: list[str]) -> str:
         f"{bullets}\n\n"
         f"The baseline is hermes/scripts/x-ranking-baseline.json; "
         f'refresh it with "x-ranking-watch.py refresh" in the same change that updates '
-        f"profiles/marketer/skills/pipeline/references/x-ranking.md."
+        f"profiles/marketer/skills/technic/x-ranking/SKILL.md."
     )
 
 
