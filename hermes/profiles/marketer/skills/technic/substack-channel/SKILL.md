@@ -1,3 +1,20 @@
+---
+name: substack-channel
+description: >-
+  What a recommendation about Substack must know and how to read it: a post as
+  web page, email and notification at once, the substack-tools reads for
+  measurement, research and saved-draft review, and the limits of open and
+  subscriber numbers. A Marketer workflow loads it when the work concerns
+  Substack; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [marketing, platform, substack]
+---
+
 # Substack: posts and newsletters
 
 ## What a recommendation must know
@@ -32,7 +49,7 @@ refused session, a rate limit or a request Substack wants the user to confirm
 is reported to the user, not worked around: the error names the command the
 user runs, and you never ask for cookies or a code in the conversation. The
 browser is for a dashboard view no tool exposes, per
-[browsing](../browsing.md), never the editor.
+[browsing](../../pipeline/references/browsing.md), never the editor.
 
 Email opens may reflect privacy/proxy behavior. Do not invent subscriber-level
 retention, attribution or deduplicated readers across platforms.

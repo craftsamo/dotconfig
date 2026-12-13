@@ -27,7 +27,7 @@ import json
 import os
 import re
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -130,6 +130,38 @@ RESEARCHER_BUILD_SECTIONS = ("### Output template", "### Verification", "### Han
 # The one document beside the kernel's SKILL.md: how to gather beyond a few direct lookups,
 # named under pipeline/references/.
 RESEARCHER_KERNEL_REFERENCES = ("gather.md",)
+# Marketer's workflows, the same shape: each holds one deliverable's rules for its mode's kernel
+# procedure (Plan, Review or Analyze), at `<mode>/<deliverable>` under Marketer's skills root, beside
+# `pipeline/` (the kernel, its two references and the browser lease helper) and technic/ (one
+# technic per service, the X ranking knowledge and the strategy check), named `<mode>-<deliverable>`.
+MARKETER_WORKFLOW_DIRS: dict[str, str] = {
+    "plan-discovery": "plan/discovery",
+    "plan-positioning": "plan/positioning",
+    "plan-offer": "plan/offer",
+    "plan-channels": "plan/channels",
+    "plan-campaign": "plan/campaign",
+    "review-strategy": "review/strategy",
+    "review-content": "review/content",
+    "analyze-outcomes": "analyze/outcomes",
+}
+# A Marketer workflow holds no operation sections: the kernel's procedure for its mode is the procedure.
+MARKETER_OPERATION_HEADINGS: tuple[str, ...] = ()
+MARKETER_KERNEL_NAME = "marketer-pipeline"
+# The sections the Marketer kernel owns: workflow selection and one procedure per mode.
+MARKETER_KERNEL_SECTIONS = ("Workflows", "Plan", "Review", "Analyze")
+# The documents beside the kernel's SKILL.md, named under pipeline/references/, and its one helper.
+MARKETER_KERNEL_REFERENCES = ("state.md", "browsing.md")
+MARKETER_KERNEL_HELPERS = ("scripts/browser-lease.py",)
+# How a Marketer workflow names a technic: a service's `<service>-channel`, `x-ranking` or `strategy-check`.
+MARKETER_TECHNIC_NAME = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*-channel|x-ranking|strategy-check)`")
+# The technics Marketer must hold, whatever the kernel and the workflows still name: a technic deleted
+# together with every mention of it is reported missing.
+MARKETER_TECHNICS = (
+    "x-channel", "substack-channel", "note-channel", "zenn-channel", "x-ranking", "strategy-check",
+)
+# The technic the Plan workflows and `review-strategy` require; every other workflow need not name it.
+MARKETER_STRATEGY_CHECK = "strategy-check"
+MARKETER_STRATEGY_REVIEW = "review-strategy"
 # Shelves of a worker's skills root that are not destinations: no workflow path may start there.
 WORKFLOW_RESERVED_DIRS = ("pipeline", "technic", "learned")
 SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
@@ -636,6 +668,11 @@ def researcher_workflow_destinations() -> list[str]:
     return workflow_destinations(RESEARCHER_WORKFLOW_DIRS)
 
 
+def marketer_workflow_destinations() -> list[str]:
+    """The modes Marketer's workflows sit under."""
+    return workflow_destinations(MARKETER_WORKFLOW_DIRS)
+
+
 def untracked_managed_files() -> list[str]:
     patterns = [
         "hermes/skills/pipeline/**",
@@ -647,6 +684,7 @@ def untracked_managed_files() -> list[str]:
     patterns += (f"hermes/profiles/writer/skills/{destination}/**" for destination in writer_workflow_destinations())
     patterns += (f"hermes/profiles/searcher/skills/{method}/**" for method in searcher_workflow_destinations())
     patterns += (f"hermes/profiles/researcher/skills/{mode}/**" for mode in researcher_workflow_destinations())
+    patterns += (f"hermes/profiles/marketer/skills/{mode}/**" for mode in marketer_workflow_destinations())
     patterns += (f"{relative(directory)}/**" for directory in assistant_owned_dirs())
     result = subprocess.run(
         ["git", "ls-files", "--others", "--exclude-standard", "--", *dict.fromkeys(patterns)],
@@ -1098,11 +1136,15 @@ def validate_worker(
         for name in workflows.keys() & (leaves.keys() | learned.keys()):
             errors.append(f"duplicate writer skill name: {name}")
         allowed.update(path.relative_to(skills).parts for path in workflows.values())
-    entries: dict[str, Path] = {}
     if profile == "marketer":
-        entries = validate_marketer_references(pipeline_dir, errors)
-        for name in entries.keys() & (leaves.keys() | learned.keys()):
+        validate_marketer_kernel_shelf(pipeline_dir, errors)
+        workflows = validate_marketer_workflows(skills, errors)
+        validate_marketer_technics(skills, leaves, workflows, errors)
+        validate_marketer_kernel(skills, workflows, leaves, errors)
+        validate_marketer_documents(skills, leaves, workflows, errors)
+        for name in workflows.keys() & (leaves.keys() | learned.keys()):
             errors.append(f"duplicate marketer skill name: {name}")
+        allowed.update(path.relative_to(skills).parts for path in workflows.values())
     if profile == "searcher":
         validate_searcher_kernel_shelf(pipeline_dir, errors)
         workflows = validate_searcher_workflows(skills, errors)
@@ -1121,7 +1163,6 @@ def validate_worker(
         for name in workflows.keys() & (leaves.keys() | learned.keys()):
             errors.append(f"duplicate researcher skill name: {name}")
         allowed.update(path.relative_to(skills).parts for path in workflows.values())
-    allowed.update(path.relative_to(skills).parts for path in entries.values())
     allowed.update(learned_roots)
     validate_allowed_skill_roots(skills, allowed, errors)
 
@@ -1144,143 +1185,11 @@ def validate_worker(
         managed += (skills / method for method in searcher_workflow_destinations())
     if profile == "researcher":
         managed += (skills / mode for mode in researcher_workflow_destinations())
+    if profile == "marketer":
+        managed += (skills / mode for mode in marketer_workflow_destinations())
     validate_git_boundary(managed, learned_dir, errors)
     validate_profile_configs(profile, profile_root, errors)
-    return len(leaves) + len(workflows) + len(entries) + len(creator_entries), len(learned)
-
-
-# Keyed by the entry's mode directory (pipeline/<mode>/SKILL.md); its declared
-# name is <mode>-marketer.
-MARKETER_ENTRY_REFERENCES = {
-    "plan": {"discovery.md", "positioning.md", "offer.md", "channels.md", "campaign.md",
-             "strategy.md"},
-    "review": {"content.md"},
-    "analyze": {"measurement.md"},
-}
-MARKETER_SHARED_REFERENCES = {
-    "platforms/x.md", "platforms/substack.md", "platforms/note.md",
-    "platforms/zenn.md", "state.md", "x-ranking.md", "browsing.md",
-}
-MARKETER_REFERENCE_FILES = {
-    f"references/{name}" for name in MARKETER_SHARED_REFERENCES
-} | {
-    f"{entry}/references/{name}"
-    for entry, names in MARKETER_ENTRY_REFERENCES.items() for name in names
-}
-
-
-def validate_marketer_references(pipeline_dir: Path, errors: list[str]) -> dict[str, Path]:
-    """Three advisory entries depend on one kernel and shared platform rules."""
-    entries: dict[str, Path] = {}
-    symlinks = [path for path in pipeline_dir.rglob("*") if path.is_symlink()]
-    for path in symlinks:
-        errors.append(f"marketer pipeline must not contain symlinks: {path}")
-    if symlinks:
-        return entries
-    pipeline = pipeline_dir / "SKILL.md"
-    major = _pipeline_major_version(frontmatter(pipeline) if pipeline.is_file() else {})
-    if major is None:
-        errors.append("invalid marketer pipeline version")
-        return entries
-    references = pipeline_dir / "references"
-    if major < 7 and not any((references / mode).is_dir() for mode in
-                             ("plan", "build", "quality-assurance", "analyze")):
-        return entries
-    if major < 9:
-        errors.append("marketer advisory entries require pipeline version 9 or later")
-
-    allowed_skills = {pipeline} | {
-        pipeline_dir / name / "SKILL.md" for name in MARKETER_ENTRY_REFERENCES
-    }
-    for path in pipeline_dir.rglob("SKILL.md"):
-        if path not in allowed_skills:
-            errors.append(f"unexpected marketer skill root: {path.relative_to(pipeline_dir)}")
-    found = {
-        p.relative_to(pipeline_dir).as_posix()
-        for p in pipeline_dir.rglob("*.md") if p.name != "SKILL.md"
-    }
-    for name in sorted(MARKETER_REFERENCE_FILES - found):
-        errors.append(f"missing marketer reference: {name}")
-    for name in sorted(found - MARKETER_REFERENCE_FILES):
-        errors.append(f"unexpected marketer reference: {name}")
-
-    for mode in MARKETER_ENTRY_REFERENCES:
-        name = f"{mode}-marketer"
-        entry = pipeline_dir / mode / "SKILL.md"
-        if not entry.is_file():
-            errors.append(f"missing marketer entry skill: {name}")
-            continue
-        entries[name] = entry
-        validate_skill(entry, name, errors, expected_category="pipeline")
-        data = frontmatter(entry)
-        if not isinstance(data.get("version"), str) or not data["version"].strip():
-            errors.append(f"marketer entry version must be a nonempty string: {name}")
-        description = data.get("description", "")
-        prefix = f"{mode} marketing"
-        if not isinstance(description, str) or not description.lower().startswith(prefix):
-            errors.append(f"marketer entry description must frontload {prefix}: {name}")
-        text = entry.read_text(encoding="utf-8")
-        read_before = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
-        block = " ".join(read_before.group(1).split()) if read_before else ""
-        for required in (
-            'skill_view(name="marketer-pipeline")',
-            "${HERMES_SKILL_DIR}/../SKILL.md", "${HERMES_SKILL_DIR}/SKILL.md",
-            "read_file", "next_offset",
-        ):
-            if required not in block:
-                errors.append(f"marketer entry missing dependency/recovery {required}: {name}")
-        for label, pattern in (
-            ("full-body reuse", r"reuse full-body.*current context"),
-            ("not a summary", r"never a past load or summary"),
-            ("per-turn selection", r"each user turn.*completion"),
-            ("midturn selection", r"before a mode, target, platform or scope-changing action"),
-            ("missing body recovery", r"unchanged.*earlier body is unavailable"),
-            ("stop on missing body", r"body remains missing, stop"),
-            ("preserve grants", r"does not restart.*reset approvals or expand a grant"),
-        ):
-            if not re.search(pattern, block, re.I):
-                errors.append(f"marketer entry ReadBeforeWork missing {label}: {name}")
-        for child in entry.parent.iterdir():
-            if not child.name.startswith(".") and child.name not in {"SKILL.md", "references"}:
-                errors.append(f"unexpected marketer entry child: {name}/{child.name}")
-
-    root = pipeline_dir.resolve()
-    links_by_doc: dict[Path, set[Path]] = {}
-    for doc in sorted(pipeline_dir.rglob("*.md")):
-        if not doc.is_file():
-            continue
-        linked = links_by_doc.setdefault(doc, set())
-        for link, target in markdown_links(doc):
-            if not target.is_relative_to(root):
-                errors.append(f"marketer reference escapes pipeline: {link}")
-            elif not target.is_file():
-                errors.append(f"broken marketer reference: {link}")
-            linked.add(target)
-    # Ownership, not one fat root: kernel names the shared files and entries;
-    # each entry names every detail it owns and its shared dependencies.
-    root_links = links_by_doc.get(pipeline, set())
-    for name in sorted(MARKETER_SHARED_REFERENCES):
-        if (references / name).resolve() not in root_links:
-            errors.append(f"marketer root does not link reference: {name}")
-    for mode, names in MARKETER_ENTRY_REFERENCES.items():
-        name = f"{mode}-marketer"
-        entry = pipeline_dir / mode / "SKILL.md"
-        if entry.resolve() not in root_links:
-            errors.append(f"marketer root does not route entry: {name}")
-        if entry.is_file():
-            own_links = links_by_doc.get(entry, set())
-            expected = {entry.parent / "references" / filename for filename in names}
-            expected.update(references / filename for filename in MARKETER_SHARED_REFERENCES)
-            for target in sorted(expected):
-                if target.resolve() not in own_links:
-                    errors.append(f"marketer entry does not link reference: {name}: {target.name}")
-    for directory in [references, *(path.parent / "references" for path in entries.values())]:
-        for path in directory.rglob("*"):
-            if path.is_file() and path.suffix != ".md":
-                errors.append(f"non-markdown marketer reference: {path.relative_to(pipeline_dir)}")
-    if not (pipeline_dir / "scripts/browser-lease.py").is_file():
-        errors.append("missing marketer browser lease helper")
-    return entries
+    return len(leaves) + len(workflows) + len(creator_entries), len(learned)
 
 
 def writer_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
@@ -1334,6 +1243,28 @@ def researcher_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
     )
 
 
+def marketer_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
+    """What a Marketer workflow's ``<ReadBeforeWork>`` block must say.
+
+    It names the kernel, the workflow itself and a technic, each with the path it is recovered from,
+    and keeps the kernel's rules for reuse, per-turn selection and grants.
+    """
+    up = Path(kernel_rel).parents[1].as_posix()
+    return (
+        'skill_view(name="marketer-pipeline")',
+        f"${{HERMES_SKILL_DIR}}/{kernel_rel}",
+        "the full `marketer-pipeline` kernel",
+        "as Marketer", "on each user turn or completion",
+        "before a mode, target, platform or scope-changing action",
+        "current context", "reuse full-body instructions", "never a past load, preload or summary",
+        "${HERMES_SKILL_DIR}/SKILL.md",
+        f"${{HERMES_SKILL_DIR}}/{up}/technic/<name>/SKILL.md",
+        "does not restart the job, reset approvals or expand a grant",
+        "unchanged", "the earlier body is unavailable", "read_file", "next_offset",
+        "If the body remains missing, stop the affected action",
+    )
+
+
 class WorkflowShelf(NamedTuple):
     """How a worker profile lays out its workflows: skills at ``<part>/<part>`` beside the kernel.
 
@@ -1346,7 +1277,12 @@ class WorkflowShelf(NamedTuple):
     every workflow's Build carries. ``technic_name`` finds the technics a workflow names in its text,
     each of which must exist. ``kernel_references`` are the only documents beside the kernel's
     ``SKILL.md``, named under ``pipeline/references/``, and the kernel links each; where
-    ``kernel_links_technics`` is set it links every technic too.
+    ``kernel_links_technics`` is set it links every technic too, and where ``kernel_names_technics``
+    is set it names every technic by ``technic_mark``. ``kernel_helpers`` are the only other files
+    beside the kernel, each a path under ``pipeline/``. ``required_technics`` is set where a workflow
+    need not name every technic: it returns, from a workflow's name and the technics that exist, the
+    ones that workflow must name. ``expected_technics`` are the technics the shelf must hold: each
+    one missing is reported even when no workflow names it.
     """
 
     role: str
@@ -1363,6 +1299,10 @@ class WorkflowShelf(NamedTuple):
     technic_name: re.Pattern[str] | None = None
     kernel_references: tuple[str, ...] = ()
     kernel_links_technics: bool = False
+    kernel_names_technics: bool = False
+    kernel_helpers: tuple[str, ...] = ()
+    required_technics: Callable[[str, Iterable[str]], Iterable[str]] | None = None
+    expected_technics: tuple[str, ...] = ()
 
 
 def writer_shelf() -> WorkflowShelf:
@@ -1417,6 +1357,35 @@ def researcher_shelf() -> WorkflowShelf:
     )
 
 
+def marketer_required_technics(workflow: str, technics: Iterable[str]) -> list[str]:
+    """The technics Marketer workflow ``workflow`` must name: all but the strategy check, which only the
+    Plan workflows and ``review-strategy`` require."""
+    checks_strategy = workflow.partition("-")[0] == "plan" or workflow == MARKETER_STRATEGY_REVIEW
+    return [name for name in technics if checks_strategy or name != MARKETER_STRATEGY_CHECK]
+
+
+def marketer_shelf() -> WorkflowShelf:
+    """Marketer's shelf against the current ``MARKETER_WORKFLOW_DIRS``, never an import-time table."""
+    return WorkflowShelf(
+        role="marketer",
+        kernel_name=MARKETER_KERNEL_NAME,
+        workflows=MARKETER_WORKFLOW_DIRS,
+        category="marketing",
+        part_names=("mode", "deliverable"),
+        operation_headings=MARKETER_OPERATION_HEADINGS,
+        read_phrases=marketer_read_phrases,
+        technic_mark="`{name}`",
+        templated_technics=True,
+        kernel_sections=MARKETER_KERNEL_SECTIONS,
+        technic_name=MARKETER_TECHNIC_NAME,
+        kernel_references=MARKETER_KERNEL_REFERENCES,
+        kernel_names_technics=True,
+        kernel_helpers=MARKETER_KERNEL_HELPERS,
+        required_technics=marketer_required_technics,
+        expected_technics=MARKETER_TECHNICS,
+    )
+
+
 def validate_read_contract(shelf: WorkflowShelf, name: str, path: Path, kernel_rel: str, errors: list[str]) -> None:
     """Check workflow ``name``'s ``<ReadBeforeWork>`` block.
 
@@ -1448,13 +1417,14 @@ def validate_writer_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
 
 
 def validate_kernel_documents(shelf: WorkflowShelf, pipeline_dir: Path, errors: list[str]) -> None:
-    """``pipeline/`` holds the kernel's ``SKILL.md`` and the ``shelf.kernel_references``, no other document.
+    """``pipeline/`` holds the kernel's ``SKILL.md``, the ``shelf.kernel_references`` and the
+    ``shelf.kernel_helpers``, no other document.
 
     Dotfiles are editor metadata and are not read, except a skill, which is a retired entry
-    wherever it sits. A reference the shelf names must exist.
+    wherever it sits. A reference or helper the shelf names must exist.
     """
     role = shelf.role
-    allowed = {f"references/{name}" for name in shelf.kernel_references}
+    allowed = {f"references/{name}" for name in shelf.kernel_references} | set(shelf.kernel_helpers)
     found: set[str] = set()
     for path in sorted(pipeline_dir.rglob("*")):
         rel = path.relative_to(pipeline_dir)
@@ -1476,6 +1446,12 @@ def validate_researcher_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> N
     """Researcher's ``pipeline/`` holds the kernel's ``SKILL.md`` and ``references/gather.md`` only."""
     validate_kernel_shelf(researcher_shelf(), pipeline_dir, errors)
     validate_kernel_documents(researcher_shelf(), pipeline_dir, errors)
+
+
+def validate_marketer_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
+    """Marketer's ``pipeline/`` holds the kernel's ``SKILL.md``, its two references and the browser lease helper only."""
+    validate_kernel_shelf(marketer_shelf(), pipeline_dir, errors)
+    validate_kernel_documents(marketer_shelf(), pipeline_dir, errors)
 
 
 def uncommented_line(line: str, in_comment: bool) -> tuple[str, bool]:
@@ -1613,6 +1589,32 @@ def validate_researcher_workflows(skills: Path, errors: list[str]) -> dict[str, 
     return validate_workflows(researcher_shelf(), skills, errors)
 
 
+def validate_marketer_workflows(skills: Path, errors: list[str]) -> dict[str, Path]:
+    """Validate Marketer's workflows (``MARKETER_WORKFLOW_DIRS``) under the skills root ``skills``.
+
+    Beyond the shared checks, a workflow's description frontloads its mode (``Plan:``), its text
+    applies the kernel's procedure for that mode, it links both kernel references and holds its
+    ``SKILL.md`` only.
+    """
+    workflows = validate_workflows(marketer_shelf(), skills, errors)
+    references = [skills / "pipeline" / "references" / name for name in MARKETER_KERNEL_REFERENCES]
+    for name, path in sorted(workflows.items()):
+        mode = path.parent.parent.name.capitalize()
+        description = frontmatter(path).get("description")
+        if not isinstance(description, str) or not description.lower().startswith(f"{mode.lower()}:"):
+            errors.append(f"marketer workflow description must frontload {mode}: {name}")
+        if f"The kernel's `<{mode}>` procedure applies" not in " ".join(skill_body(path).split()):
+            errors.append(f"marketer workflow must apply the kernel's <{mode}> procedure: {name}")
+        linked = {target for _, target in markdown_links(path)}
+        for reference in references:
+            if reference.resolve() not in linked:
+                errors.append(f"marketer workflow does not link reference: {name}: {reference.name}")
+        for child in sorted(path.parent.iterdir()):
+            if not child.name.startswith(".") and child.name != "SKILL.md":
+                errors.append(f"unexpected marketer workflow child: {name}/{child.name}")
+    return workflows
+
+
 def validate_workflow_technics(
     shelf: WorkflowShelf,
     skills: Path,
@@ -1644,6 +1646,9 @@ def validate_workflow_technics(
     def names(name: str, text: str) -> bool:
         return shelf.technic_mark.format(name=name) in text
 
+    for name in sorted(set(shelf.expected_technics) - technics.keys()):
+        errors.append(f"missing {role} technic: {name}")
+
     for name, path in sorted(technics.items()):
         description = frontmatter(path).get("description")
         if not isinstance(description, str) or not description.strip():
@@ -1671,7 +1676,8 @@ def validate_workflow_technics(
             elif name not in known and ":" not in name and not (shelf.templated_technics and name == "<name>"):
                 errors.append(f"{role} workflow {workflow} names an unknown skill: {name}: {path}")
         if shelf.templated_technics:
-            for name in sorted(technics):
+            required = technics if shelf.required_technics is None else shelf.required_technics(workflow, technics)
+            for name in sorted(required):
                 if not names(name, text):
                     errors.append(f"{role} workflow {workflow} does not name the technic {name}: {path}")
             if any(names(name, text) for name in technics):
@@ -1718,6 +1724,21 @@ def validate_researcher_technics(
     validate_workflow_technics(researcher_shelf(), skills, technics, workflows, errors)
 
 
+def validate_marketer_technics(
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check Marketer's technics against the workflows that name them; ``skills`` is Marketer's skills root.
+
+    ``MARKETER_TECHNICS`` must all exist. Every workflow names every technic but the strategy check,
+    which the Plan workflows and ``review-strategy`` also name; a ``<service>-channel``,
+    ``x-ranking`` or ``strategy-check`` a workflow names must be a technic that exists.
+    """
+    validate_workflow_technics(marketer_shelf(), skills, technics, workflows, errors)
+
+
 def validate_kernel(
     shelf: WorkflowShelf,
     skills: Path,
@@ -1730,7 +1751,8 @@ def validate_kernel(
     ``shelf.kernel_sections`` open and close in its ``SKILL.md``; each workflow of the shelf is linked
     from it as ``(../<part>/<part>/SKILL.md)``, the path its selection table names. It also links
     each of ``shelf.kernel_references`` as ``(references/<name>)`` and, where the shelf says so,
-    each of ``technics`` as ``(../technic/<name>/SKILL.md)``.
+    each of ``technics`` as ``(../technic/<name>/SKILL.md)``; where it names them instead, each by
+    ``shelf.technic_mark``.
     """
     role = shelf.role
     pipeline_dir = skills / "pipeline"
@@ -1763,6 +1785,10 @@ def validate_kernel(
         for name in sorted(technics):
             if f"(../technic/{name}/SKILL.md)" not in text:
                 errors.append(f"{role} kernel does not link technic: {name}")
+    if shelf.kernel_names_technics:
+        for name in sorted(technics):
+            if shelf.technic_mark.format(name=name) not in text:
+                errors.append(f"{role} kernel does not name technic: {name}")
 
 
 def validate_searcher_kernel(skills: Path, workflows: dict[str, Path], errors: list[str]) -> None:
@@ -1778,6 +1804,16 @@ def validate_researcher_kernel(
 ) -> None:
     """Check the Researcher kernel owns its sections, links Gather, every workflow and every technic."""
     validate_kernel(researcher_shelf(), skills, workflows, technics, errors)
+
+
+def validate_marketer_kernel(
+    skills: Path,
+    workflows: dict[str, Path],
+    technics: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check the Marketer kernel owns its sections, links its references and every workflow, names every technic."""
+    validate_kernel(marketer_shelf(), skills, workflows, technics, errors)
 
 
 def validate_documents(
@@ -1854,6 +1890,16 @@ def validate_researcher_documents(
         plan = WORKFLOW_PLAN_SECTION.search(skill_body(path))
         if plan and RESEARCHER_GATHER_PATH.search(plan.group(1)):
             errors.append(f"researcher workflow Plan reads supplied material only: {name} loads Gather")
+
+
+def validate_marketer_documents(
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check what every Marketer skill document must keep; see ``validate_documents``."""
+    validate_documents(marketer_shelf(), skills, technics, workflows, errors)
 
 
 # ── Creator hands (v3) ──────────────────────────────────────────────────
@@ -2729,6 +2775,7 @@ def validate_shared(errors: list[str]) -> tuple[int, int]:
 WORKER_COUNT_KINDS = {
     "searcher": "workflows and technics",
     "researcher": "workflows and technics",
+    "marketer": "workflows and technics",
     "writer": "workflows and technics",
 }
 

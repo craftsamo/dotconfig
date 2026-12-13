@@ -1,3 +1,20 @@
+---
+name: strategy-check
+description: >-
+  How to check a strategy proposal: whether the reader, problem, value, channel
+  and next action are grounded, which facts and assumptions carry the
+  recommendation, and the ready-for-decision, needs-revision or needs-evidence
+  result. A Marketer workflow loads it before recommending a plan or when it
+  reviews a strategy someone else wrote; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [marketing, strategy, check]
+---
+
 # Check a strategy proposal
 
 Read the actual proposed decision, client goal, available evidence and constraints.

@@ -13,66 +13,119 @@ import hermes_yaml as yaml
 
 
 HERMES = Path(__file__).resolve().parents[2]
-ROOT = HERMES / "profiles/marketer/skills/pipeline"
+SKILLS = HERMES / "profiles/marketer/skills"
+ROOT = SKILLS / "pipeline"
 SPEC = importlib.util.spec_from_file_location("marketer_validator", HERMES / "scripts/validate-profile-skills.py")
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VALIDATOR)
 
-# Split, flat advisory entries: no mode/domain matrix like the Assistant pipeline.
-ENTRIES = ("plan-marketer", "review-marketer", "analyze-marketer")
+KERNEL = "marketer-pipeline"
+# One workflow per deliverable at <mode>/<deliverable>, named <mode>-<deliverable>.
+WORKFLOWS = {
+    "plan-discovery": "plan/discovery",
+    "plan-positioning": "plan/positioning",
+    "plan-offer": "plan/offer",
+    "plan-channels": "plan/channels",
+    "plan-campaign": "plan/campaign",
+    "review-strategy": "review/strategy",
+    "review-content": "review/content",
+    "analyze-outcomes": "analyze/outcomes",
+}
+# One technic per service, the X ranking knowledge and the strategy check, at technic/<name>.
+TECHNICS = ("x-channel", "substack-channel", "note-channel", "zenn-channel", "x-ranking", "strategy-check")
+SERVICE_TECHNICS = ("x-channel", "substack-channel", "note-channel", "zenn-channel")
+# The workflows that also require the strategy-check technic.
+STRATEGY_CHECKED = ("plan-discovery", "plan-positioning", "plan-offer", "plan-channels", "plan-campaign",
+                    "review-strategy")
+KERNEL_BLOCKS = ("Goal", "Client", "Workflows", "Plan", "Review", "Analyze", "Boundaries", "Delivery")
+KERNEL_REFERENCES = ("state.md", "browsing.md")
+HELPER = "scripts/browser-lease.py"
+TECHNIC_PATH = "${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md"
 
-
-def mode_dir(entry: str) -> str:
-    """pipeline/<mode>/SKILL.md holds the entry named <mode>-marketer."""
-    return entry.split("-", 1)[0]
-
-DEPENDENCY_TOKENS = (
+# What every workflow's <ReadBeforeWork> must say: the kernel and the workflow in current context,
+# and the paths each is recovered from.
+READ_PHRASES = (
     'skill_view(name="marketer-pipeline")',
-    "${HERMES_SKILL_DIR}/../SKILL.md",
+    "${HERMES_SKILL_DIR}/../../pipeline/SKILL.md",
+    "the full `marketer-pipeline` kernel",
+    "as Marketer",
+    "on each user turn or completion",
+    "before a mode, target, platform or scope-changing action",
+    "current context",
+    "reuse full-body instructions",
+    "never a past load, preload or summary",
     "${HERMES_SKILL_DIR}/SKILL.md",
+    TECHNIC_PATH,
+    "does not restart the job, reset approvals or expand a grant",
+    "unchanged",
+    "the earlier body is unavailable",
     "read_file",
     "next_offset",
+    "If the body remains missing, stop the affected action",
 )
 
-# (label, needle, replacement) - each needle appears exactly once inside the
-# entry's <ReadBeforeWork> block; replacing it removes the matching recovery
-# regex's only anchor without disturbing the other checks.
-RECOVERY_BREAKS = (
-    ("full-body reuse", "the current context", "the ongoing scope"),
-    ("not a summary", "never a past load or summary", "never an outdated load or overview"),
-    ("per-turn selection", "each user turn or completion", "each user turn or handoff"),
-    ("midturn selection", "before a mode, target, platform or scope-changing action",
-     "before a mode, target, platform or boundary-changing step"),
-    ("missing body recovery", "the earlier body is unavailable", "the earlier body is retired"),
-    ("stop on missing body", "body remains missing, stop", "body remains missing, halt"),
-    ("preserve grants", "expand a grant", "extend permission"),
+# Old reference and entry paths that must not come back.
+RETIRED_DOCUMENTS = (
+    "references/x-ranking.md",
+    "references/platforms/x.md",
+    "references/platforms/substack.md",
+    "references/platforms/note.md",
+    "references/platforms/zenn.md",
+    "plan/references/discovery.md",
+    "plan/references/strategy.md",
+    "review/references/content.md",
+    "analyze/references/measurement.md",
 )
 
 
-def text(relative):
-    return " ".join((ROOT / relative).read_text().split())
+def mode_of(workflow: str) -> str:
+    return workflow.split("-", 1)[0]
+
+
+def text(path: Path | str) -> str:
+    return " ".join((SKILLS / path).read_text().split())
+
+
+def kernel_block(tag: str) -> str:
+    """The kernel's ``<tag>`` block, whitespace-flattened."""
+    body = (ROOT / "SKILL.md").read_text()
+    match = re.search(rf"^<{tag}>$(.*?)^</{tag}>$", body, re.S | re.M)
+    assert match, tag
+    return " ".join(match.group(1).split())
 
 
 @pytest.fixture
 def candidate(tmp_path, monkeypatch):
-    root = tmp_path / "profiles/marketer/skills/pipeline"
-    shutil.copytree(ROOT, root)
+    """A copy of Marketer's skills root the validator reads as the profile's own."""
+    skills = tmp_path / "profiles/marketer/skills"
+    shutil.copytree(SKILLS, skills, ignore=shutil.ignore_patterns("__pycache__"))
     monkeypatch.setattr(VALIDATOR, "HERMES_ROOT", tmp_path)
     # Learned skills live in the profile HOME, not in the tree.
     monkeypatch.setattr(VALIDATOR, "HERMES_HOME_ROOT", tmp_path / ".hermes")
-    return root
+    monkeypatch.setattr(VALIDATOR, "validate_git_boundary", lambda *args: None)
+    monkeypatch.setattr(VALIDATOR, "validate_plugin_enabled", lambda *args: None)
+    return skills
 
 
-def errors(root):
-    result = []
-    VALIDATOR.validate_marketer_references(root, result)
-    return result
+def errors(skills):
+    found: list[str] = []
+    VALIDATOR.validate_worker("marketer", found)
+    return found
 
 
-def entries_and_errors(root):
-    result = []
-    found = VALIDATOR.validate_marketer_references(root, result)
-    return found, result
+def has_error(skills, needle):
+    return any(needle in error for error in errors(skills))
+
+
+def read_frontmatter(path: Path) -> dict[str, Any]:
+    raw = path.read_text(encoding="utf-8")
+    return yaml.safe_load(raw[4:raw.index("\n---\n", 4)])
+
+
+def set_category(path: Path, category: str) -> None:
+    metadata = read_frontmatter(path)["metadata"]
+    metadata["hermes"]["category"] = category
+    edit_frontmatter(path, metadata=metadata)
 
 
 def edit_frontmatter(path: Path, **overrides: Any) -> None:
@@ -84,225 +137,426 @@ def edit_frontmatter(path: Path, **overrides: Any) -> None:
     path.write_text("---\n" + yaml.safe_dump(data, sort_keys=False) + "---\n" + body, encoding="utf-8")
 
 
-def strip_read_before_work_token(path: Path, token: str) -> None:
+def break_read_phrase(path: Path, phrase: str) -> None:
+    """Replace every occurrence of ``phrase`` inside the workflow's <ReadBeforeWork> block."""
     doc = path.read_text(encoding="utf-8")
     match = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", doc, re.S)
-    block = match.group(1)
-    corrupted = block.replace(token, "REDACTED", 1)
-    doc = doc[: match.start(1)] + corrupted + doc[match.end(1):]
+    pattern = re.compile(r"\s+".join(re.escape(word) for word in phrase.split()))
+    block, count = pattern.subn("REDACTED", match.group(1))
+    assert count, phrase
+    path.write_text(doc[: match.start(1)] + block + doc[match.end(1):], encoding="utf-8")
+
+
+def replace_all(path: Path, pattern: str, replacement: str) -> None:
+    doc = path.read_text(encoding="utf-8")
+    doc, count = re.subn(pattern, replacement, doc)
+    assert count, pattern
     path.write_text(doc, encoding="utf-8")
 
 
-def test_four_roots_and_three_entries_returned(candidate):
-    entries, found = entries_and_errors(candidate)
-    assert found == []
-    roots = sorted(p.relative_to(candidate).as_posix() for p in candidate.rglob("SKILL.md"))
-    assert roots == sorted(["SKILL.md"] + [f"{mode_dir(name)}/SKILL.md" for name in ENTRIES])
-    assert set(entries) == set(ENTRIES)
-    for name in ENTRIES:
-        assert entries[name] == candidate / mode_dir(name) / "SKILL.md"
+def workflow_path(skills: Path, workflow: str) -> Path:
+    return skills / WORKFLOWS[workflow] / "SKILL.md"
 
 
-def test_fifteen_reference_files_all_present(candidate):
-    assert len(VALIDATOR.MARKETER_REFERENCE_FILES) == 15
-    for relative in VALIDATOR.MARKETER_REFERENCE_FILES:
-        assert (candidate / relative).is_file(), relative
+# ── The shape on disk ───────────────────────────────────────────────────
+
+
+def test_roots_names_and_counts(candidate):
     assert errors(candidate) == []
+    roots = sorted(p.relative_to(candidate).as_posix() for p in candidate.rglob("SKILL.md"))
+    assert roots == sorted(
+        ["pipeline/SKILL.md", *(f"{directory}/SKILL.md" for directory in WORKFLOWS.values()),
+         *(f"technic/{name}/SKILL.md" for name in TECHNICS)]
+    )
+    assert len(roots) == 1 + len(WORKFLOWS) + len(TECHNICS) == 15
+    assert VALIDATOR.MARKETER_WORKFLOW_DIRS == WORKFLOWS
+    assert VALIDATOR.marketer_workflow_destinations() == ["analyze", "plan", "review"]
+    found: list[str] = []
+    assert VALIDATOR.validate_worker("marketer", found) == (14, 0)
+    assert found == []
+    assert VALIDATOR.worker_summary("marketer", 14, 0) == "marketer=14 workflows and technics/0 learned"
 
 
-@pytest.mark.parametrize("relative", sorted(VALIDATOR.MARKETER_REFERENCE_FILES))
-def test_missing_reference_fails(candidate, relative):
-    (candidate / relative).unlink()
-    assert any(f"missing marketer reference: {relative}" in e for e in errors(candidate))
+def test_every_skill_declares_its_name_and_category():
+    for name, directory in WORKFLOWS.items():
+        data = read_frontmatter(SKILLS / directory / "SKILL.md")
+        assert data["name"] == name
+        assert data["metadata"]["hermes"]["category"] == "marketing"
+        assert data["metadata"]["hermes"]["tags"] == ["marketing", mode_of(name), name.split("-", 1)[1]]
+        assert data["description"].startswith(f"{mode_of(name).capitalize()}:")
+        assert isinstance(data["version"], str) and data["version"].strip()
+    for name in TECHNICS:
+        data = read_frontmatter(SKILLS / "technic" / name / "SKILL.md")
+        assert data["name"] == name
+        assert data["metadata"]["hermes"]["category"] == "technic"
+    kernel = read_frontmatter(ROOT / "SKILL.md")
+    assert kernel["name"] == KERNEL
+    assert kernel["metadata"]["hermes"]["category"] == "marketing"
 
 
-@pytest.mark.parametrize("link", ["../../../../missing.md", "../../scripts/missing.py"])
-def test_broken_and_escaping_links_fail(candidate, link):
-    doc = candidate / "plan/references/discovery.md"
-    doc.write_text(doc.read_text() + f"\n[bad]({link})\n")
-    assert any("reference escapes" in e or "broken marketer reference" in e for e in errors(candidate))
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_missing_workflow_fails(candidate, workflow):
+    workflow_path(candidate, workflow).unlink()
+    assert has_error(candidate, f"missing marketer workflow skill: {workflow_path(candidate, workflow)}")
 
 
-def test_old_publish_engine_and_duplicate_mode_platforms_fail(candidate):
-    (candidate / "references/publish.md").write_text("# Old publishing\n")
-    assert "unexpected marketer reference: references/publish.md" in errors(candidate)
+@pytest.mark.parametrize("relative", [f"references/{name}" for name in KERNEL_REFERENCES] + [HELPER])
+def test_missing_kernel_document_fails(candidate, relative):
+    (candidate / "pipeline" / relative).unlink()
+    assert has_error(candidate, f"missing marketer document: {relative}")
+
+
+@pytest.mark.parametrize("technic", TECHNICS)
+def test_missing_technic_fails_where_a_workflow_names_it(candidate, technic):
+    shutil.rmtree(candidate / "technic" / technic)
+    assert has_error(candidate, f"names a missing technic: {technic}")
+    assert has_error(candidate, f"missing marketer technic: {technic}")
+
+
+def test_technic_named_by_no_workflow_fails(candidate):
+    orphan = candidate / "technic/orphan-channel/SKILL.md"
+    orphan.parent.mkdir()
+    shutil.copy(candidate / "technic/note-channel/SKILL.md", orphan)
+    edit_frontmatter(orphan, name="orphan-channel")
+    assert has_error(candidate, "marketer technic is named by no workflow: orphan-channel")
+    assert has_error(candidate, "marketer kernel does not name technic: orphan-channel")
+
+
+def test_the_expected_technics_are_declared():
+    assert VALIDATOR.MARKETER_TECHNICS == TECHNICS
+
+
+@pytest.mark.parametrize("technic", TECHNICS)
+def test_technic_removed_with_every_mention_is_reported_missing(candidate, technic):
+    shutil.rmtree(candidate / "technic" / technic)
+    for doc in (candidate / "pipeline/SKILL.md", *(workflow_path(candidate, name) for name in WORKFLOWS)):
+        doc.write_text(doc.read_text().replace(f"`{technic}`", technic))
+    found = errors(candidate)
+    assert f"missing marketer technic: {technic}" in found
+    assert not any("names a missing technic" in error for error in found)
+
+
+@pytest.mark.parametrize("technic", TECHNICS)
+def test_technic_without_description_fails(candidate, technic):
+    edit_frontmatter(candidate / "technic" / technic / "SKILL.md", description="")
+    assert has_error(candidate, "marketer technic must carry a description")
+
+
+def test_technic_wrong_category_fails(candidate):
+    set_category(candidate / "technic/x-ranking/SKILL.md", "marketing")
+    assert has_error(candidate, "metadata.hermes.category must be technic")
+
+
+# ── Retired shape ───────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("mode", ["plan", "review", "analyze"])
+def test_retired_entries_under_pipeline_fail(candidate, mode):
+    entry = candidate / "pipeline" / mode / "SKILL.md"
+    entry.parent.mkdir()
+    entry.write_text(f"---\nname: {mode}-marketer\n---\n")
+    assert has_error(candidate, "retired Marketer entry under pipeline/ (workflows sit at <mode>/<deliverable>)")
+
+
+@pytest.mark.parametrize("relative", RETIRED_DOCUMENTS)
+def test_retired_reference_paths_fail_if_re_added(candidate, relative):
+    path = candidate / "pipeline" / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# Retired\n")
+    assert f"unexpected marketer document: {relative}" in "\n".join(errors(candidate))
+
+
+def test_old_publish_engine_fails(candidate):
+    (candidate / "pipeline/references/publish.md").write_text("# Old publishing\n")
+    assert "unexpected marketer document: references/publish.md" in errors(candidate)
 
 
 @pytest.mark.parametrize("entry, reference", [("build-marketer", "draft.md"), ("qa-marketer", "saved-draft.md")])
 def test_retired_draft_entries_fail(candidate, entry, reference):
-    path = candidate / mode_dir(entry) / "references" / reference
+    mode = mode_of(entry)
+    path = candidate / "pipeline" / mode / "references" / reference
     path.parent.mkdir(parents=True)
     path.write_text("# Retired\n")
-    (candidate / mode_dir(entry) / "SKILL.md").write_text(f"---\nname: {entry}\n---\n")
-    found = errors(candidate)
-    assert f"unexpected marketer skill root: {mode_dir(entry)}/SKILL.md" in found
-    assert f"unexpected marketer reference: {mode_dir(entry)}/references/{reference}" in found
+    (candidate / "pipeline" / mode / "SKILL.md").write_text(f"---\nname: {entry}\n---\n")
+    found = "\n".join(errors(candidate))
+    assert f"{candidate / 'pipeline' / mode / 'SKILL.md'}" in found
+    assert f"unexpected marketer document: {mode}/references/{reference}" in found
 
 
-def test_pipeline_v8_needs_the_advisory_version(candidate):
-    edit_frontmatter(candidate / "SKILL.md", version="8.0.0")
-    assert "marketer advisory entries require pipeline version 9 or later" in errors(candidate)
-
-
-def test_unlinked_reference_fails(candidate):
-    kernel = candidate / "SKILL.md"
-    kernel.write_text(kernel.read_text().replace("[state](references/state.md)", "state"))
-    assert "marketer root does not link reference: state.md" in errors(candidate)
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-def test_root_unlinking_entry_route_fails(candidate, entry):
-    kernel = candidate / "SKILL.md"
-    doc = kernel.read_text(encoding="utf-8")
-    needle = f"[{entry}]({mode_dir(entry)}/SKILL.md)"
-    assert needle in doc
-    kernel.write_text(doc.replace(needle, entry), encoding="utf-8")
-    assert any(f"marketer root does not route entry: {entry}" in e for e in errors(candidate))
-
-
-def test_legacy_version_remains_valid_without_new_tree(tmp_path):
-    (tmp_path / "SKILL.md").write_text("---\nname: marketer-pipeline\nversion: 6.0.0\n---\n")
-    assert errors(tmp_path) == []
-
-
-def test_nested_rogue_skill_md_fails(candidate):
-    rogue = candidate / "plan/references/rogue/SKILL.md"
+@pytest.mark.parametrize("relative", ["plan/references/rogue/SKILL.md", "rogue/SKILL.md"])
+def test_unlisted_workflow_skill_fails(candidate, relative):
+    rogue = candidate / relative
     rogue.parent.mkdir(parents=True)
     rogue.write_text("---\nname: rogue\n---\n")
-    assert any(
-        "unexpected marketer skill root: plan/references/rogue/SKILL.md" in e
-        for e in errors(candidate)
-    )
+    assert has_error(candidate, f"unexpected marketer workflow skill: {rogue}")
+    assert has_error(candidate, f"unexpected skill root: {rogue}")
 
 
-def test_pipeline_symlink_fails(candidate):
-    target = candidate / "references/state.md"
-    link = candidate / "references/state-link.md"
-    link.symlink_to(target)
-    assert any("marketer pipeline must not contain symlinks" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("relative", ["references/notes.txt", "plan/references/notes.txt"])
-def test_non_markdown_reference_fails(candidate, relative):
-    path = candidate / relative
-    path.write_text("not markdown")
-    assert any("non-markdown marketer reference" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-def test_entry_wrong_name_fails(candidate, entry):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    edit_frontmatter(path, name="wrong-name")
-    assert any(f"frontmatter name must be {entry}" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-def test_entry_wrong_category_fails(candidate, entry):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    raw = path.read_text(encoding="utf-8")
-    data = yaml.safe_load(raw[4:raw.index("\n---\n", 4)])
-    data["metadata"]["hermes"]["category"] = "writing"
-    edit_frontmatter(path, metadata=data["metadata"])
-    assert any("metadata.hermes.category must be pipeline" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-def test_entry_bad_description_fails(candidate, entry):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    edit_frontmatter(path, description="Not prefixed with the phase at all.")
-    prefix = f"{entry.split('-', 1)[0]} marketing"
-    assert any(f"marketer entry description must frontload {prefix}: {entry}" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-@pytest.mark.parametrize("version", [1, "", "   "])
-def test_entry_bad_version_fails(candidate, entry, version):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    edit_frontmatter(path, version=version)
-    assert any(f"marketer entry version must be a nonempty string: {entry}" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-@pytest.mark.parametrize("token", DEPENDENCY_TOKENS)
-def test_entry_missing_dependency_token_fails(candidate, entry, token):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    strip_read_before_work_token(path, token)
-    assert any(
-        f"marketer entry missing dependency/recovery {token}: {entry}" in e for e in errors(candidate)
-    )
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-@pytest.mark.parametrize("label, needle, replacement", RECOVERY_BREAKS)
-def test_entry_missing_recovery_condition_fails(candidate, entry, label, needle, replacement):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    doc = path.read_text(encoding="utf-8")
-    pattern = re.compile(r"\s+".join(re.escape(word) for word in needle.split()))
-    doc, count = pattern.subn(replacement, doc, count=1)
-    assert count == 1
-    path.write_text(doc, encoding="utf-8")
-    assert any(
-        f"marketer entry ReadBeforeWork missing {label}: {entry}" in e for e in errors(candidate)
-    )
-
-
-@pytest.mark.parametrize("entry, label, filename", [
-    ("review-marketer", "content review", "content.md"),
-    ("analyze-marketer", "measurement", "measurement.md"),
-    ("plan-marketer", "strategy check", "strategy.md"),
-])
-def test_entry_unlinking_own_detail_fails(candidate, entry, label, filename):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    doc = path.read_text(encoding="utf-8")
-    needle = f"[{label}](references/{filename})"
-    assert needle in doc
-    path.write_text(doc.replace(needle, label), encoding="utf-8")
-    assert any(f"marketer entry does not link reference: {entry}: {filename}" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-def test_entry_unlinking_shared_browsing_fails(candidate, entry):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    doc = path.read_text(encoding="utf-8")
-    needle = "[browsing](../references/browsing.md)"
-    assert needle in doc
-    path.write_text(doc.replace(needle, "browsing"), encoding="utf-8")
-    assert any(f"marketer entry does not link reference: {entry}: browsing.md" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-def test_entry_unlinking_shared_platform_route_fails(candidate, entry):
-    path = candidate / mode_dir(entry) / "SKILL.md"
-    doc = path.read_text(encoding="utf-8")
-    needle = "[Zenn](../references/platforms/zenn.md)"
-    assert needle in doc
-    path.write_text(doc.replace(needle, "Zenn"), encoding="utf-8")
-    assert any(f"marketer entry does not link reference: {entry}: zenn.md" in e for e in errors(candidate))
-
-
-@pytest.mark.parametrize("entry", ENTRIES)
-def test_unexpected_entry_child_fails(candidate, entry):
-    stray = candidate / mode_dir(entry) / "notes.md"
-    stray.write_text("# Stray\n")
-    assert any(f"unexpected marketer entry child: {entry}/notes.md" in e for e in errors(candidate))
-
-
-def test_validate_worker_accepts_three_entries_and_rejects_unknown_root(candidate, monkeypatch):
-    skills = candidate.parent
-    (skills / "technic").mkdir()
-    monkeypatch.setattr(VALIDATOR, "validate_git_boundary", lambda *args: None)
-    monkeypatch.setattr(VALIDATOR, "validate_plugin_enabled", lambda *args: None)
-
-    found: list[str] = []
-    assert VALIDATOR.validate_worker("marketer", found) == (3, 0)
-    assert found == []
-
-    rogue = skills / "rogue" / "SKILL.md"
+def test_nested_technic_skill_fails(candidate):
+    rogue = candidate / "technic/x-channel/rogue/SKILL.md"
     rogue.parent.mkdir()
     rogue.write_text("---\nname: rogue\n---\n")
-    found = []
-    VALIDATOR.validate_worker("marketer", found)
-    assert any("unexpected skill root" in error for error in found)
+    assert has_error(candidate, f"unexpected skill root: {rogue}")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_unexpected_workflow_child_fails(candidate, workflow):
+    (workflow_path(candidate, workflow).parent / "notes.md").write_text("# Stray\n")
+    assert "unexpected marketer workflow child: " + f"{workflow}/notes.md" in "\n".join(errors(candidate))
+
+
+def test_duplicate_skill_name_fails(candidate, tmp_path):
+    learned = tmp_path / ".hermes/profiles/marketer/skills/learned/plan-offer/SKILL.md"
+    learned.parent.mkdir(parents=True)
+    learned.write_text("---\nname: plan-offer\ndescription: Duplicate.\n---\n")
+    assert "duplicate marketer skill name: plan-offer" in errors(candidate)
+
+
+# ── Symlinks and documents ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("link, target, message", [
+    ("pipeline/references/state-link.md", "state.md", "marketer pipeline must not contain symlinks"),
+    ("pipeline/scripts/lease-link.py", "browser-lease.py", "marketer pipeline must not contain symlinks"),
+    ("technic/x-channel/link.md", "SKILL.md", "marketer technic shelf must not contain symlinks"),
+    ("plan/discovery/link.md", "SKILL.md", "marketer plan shelf must not contain symlinks"),
+    ("review/content/link.md", "SKILL.md", "marketer review shelf must not contain symlinks"),
+    ("analyze/outcomes/link.md", "SKILL.md", "marketer analyze shelf must not contain symlinks"),
+])
+def test_symlinks_fail(candidate, link, target, message):
+    path = candidate / link
+    path.symlink_to(path.parent / target)
+    assert has_error(candidate, message)
+
+
+@pytest.mark.parametrize("relative", ["references/notes.txt", "scripts/notes.txt", "plan/references/notes.txt"])
+def test_non_markdown_documents_fail(candidate, relative):
+    path = candidate / "pipeline" / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("not markdown")
+    assert f"unexpected marketer document: {relative}" in "\n".join(errors(candidate))
+
+
+@pytest.mark.parametrize("doc", [
+    "pipeline/SKILL.md", "pipeline/references/state.md", "pipeline/references/browsing.md",
+    "plan/discovery/SKILL.md", "review/content/SKILL.md", "analyze/outcomes/SKILL.md", "technic/x-channel/SKILL.md",
+])
+@pytest.mark.parametrize("link, message", [
+    ("../../../../missing.md", "marketer link escapes the skills root"),
+    ("../scripts/missing.py", "broken marketer link"),
+])
+def test_broken_and_escaping_links_fail(candidate, doc, link, message):
+    path = candidate / doc
+    path.write_text(path.read_text() + f"\n[bad]({link})\n")
+    assert has_error(candidate, message)
+
+
+def test_pipeline_documents_never_use_goal_mode(candidate):
+    path = candidate / "pipeline/references/state.md"
+    path.write_text(path.read_text() + "\ngoal_mode\n")
+    assert has_error(candidate, "marketer has no goal_mode loop")
+
+
+# ── The kernel ──────────────────────────────────────────────────────────
+
+
+def test_kernel_owns_its_blocks_and_lists_every_workflow():
+    for tag in KERNEL_BLOCKS:
+        assert kernel_block(tag), tag
+    workflows = kernel_block("Workflows")
+    for name, directory in WORKFLOWS.items():
+        assert f"[{name}](../{directory}/SKILL.md) | {mode_of(name).capitalize()} |" in workflows, name
+    for technic in (*SERVICE_TECHNICS, "x-ranking"):
+        assert f"`{technic}`" in workflows, technic
+    assert TECHNIC_PATH.replace("../../", "../") in workflows
+    # The strategy check is named where the kernel's Plan and Review procedures use it.
+    assert "`strategy-check`" in kernel_block("Plan") and "`strategy-check`" in kernel_block("Review")
+
+
+def test_plan_confirms_the_selected_workflow_and_reselects_only_if_it_does_not_fit():
+    plan = kernel_block("Plan")
+    assert ("2. Confirm that the selected workflow fits the decision step 1 established, "
+            "and reselect if it does not: `plan-discovery` for unknown audience or offering;") in plan
+    for name in WORKFLOWS:
+        if mode_of(name) == "plan":
+            assert f"`{name}`" in plan, name
+    assert "Select the relevant procedure" not in plan
+
+
+def test_review_applies_the_selected_workflow_and_qualifies_routing_for_a_piece():
+    review = kernel_block("Review")
+    assert ("Apply the selected workflow: `review-content` for a content candidate, a draft or a published piece, "
+            "or `review-strategy`, whose `strategy-check` technic checks a strategy someone else wrote.") in review
+    assert "for a piece, words go to Writer and media to Creator, through the client" in review
+    assert "A strategy someone else wrote is checked with the `strategy-check` technic" not in review
+
+
+@pytest.mark.parametrize("tag", ["Workflows", "Plan", "Review", "Analyze"])
+def test_kernel_missing_block_fails(candidate, tag):
+    kernel = candidate / "pipeline/SKILL.md"
+    kernel.write_text(kernel.read_text().replace(f"\n<{tag}>\n", f"\n<{tag}x>\n", 1))
+    assert has_error(candidate, f"marketer kernel must own the <{tag}> section")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_root_unlinking_workflow_route_fails(candidate, workflow):
+    kernel = candidate / "pipeline/SKILL.md"
+    needle = f"[{workflow}](../{WORKFLOWS[workflow]}/SKILL.md)"
+    doc = kernel.read_text(encoding="utf-8")
+    assert needle in doc
+    kernel.write_text(doc.replace(needle, workflow), encoding="utf-8")
+    assert has_error(candidate, f"marketer kernel does not route {workflow}")
+
+
+@pytest.mark.parametrize("reference", KERNEL_REFERENCES)
+def test_unlinked_kernel_reference_fails(candidate, reference):
+    kernel = candidate / "pipeline/SKILL.md"
+    name = reference.removesuffix(".md")
+    replace_all(kernel, rf"\[{name}\]\(references/{re.escape(reference)}\)", name)
+    assert has_error(candidate, f"marketer kernel does not link reference: {reference}")
+
+
+@pytest.mark.parametrize("technic", TECHNICS)
+def test_kernel_not_naming_a_technic_fails(candidate, technic):
+    replace_all(candidate / "pipeline/SKILL.md", rf"`{technic}`", technic)
+    assert has_error(candidate, f"marketer kernel does not name technic: {technic}")
+
+
+# ── The workflows ───────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_workflow_requires_the_kernel_and_its_modes_procedure(workflow):
+    raw = (SKILLS / WORKFLOWS[workflow] / "SKILL.md").read_text()
+    flat = " ".join(raw.split())
+    block = " ".join(re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", raw, re.S).group(1).split())
+    for phrase in READ_PHRASES:
+        assert phrase in block, phrase
+    mode = mode_of(workflow).capitalize()
+    assert f"The kernel's `<{mode}>` procedure applies" in flat
+    assert "`<Plan>`, `<Review>` or `<Analyze>` procedure for this workflow's mode" in block
+    assert TECHNIC_PATH in flat
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_workflow_names_every_service_technic_with_the_canonical_recovery_path(workflow):
+    body = text(f"{WORKFLOWS[workflow]}/SKILL.md")
+    for technic in (*SERVICE_TECHNICS, "x-ranking"):
+        assert f"`{technic}`" in body, technic
+    assert f"recover it with `read_file` on `{TECHNIC_PATH}`" in body
+    assert "following `next_offset`" in body
+    assert "[state](../../pipeline/references/state.md)" in body
+    assert "[browsing](../../pipeline/references/browsing.md)" in body
+
+
+@pytest.mark.parametrize("workflow", STRATEGY_CHECKED)
+def test_plan_workflows_and_strategy_review_require_strategy_check(workflow):
+    assert "Also require `strategy-check`" in text(f"{WORKFLOWS[workflow]}/SKILL.md")
+
+
+def test_required_technics_follow_the_workflow():
+    for workflow in WORKFLOWS:
+        required = VALIDATOR.marketer_required_technics(workflow, TECHNICS)
+        assert sorted(required) == sorted(TECHNICS if workflow in STRATEGY_CHECKED else set(TECHNICS) - {"strategy-check"})
+
+
+@pytest.mark.parametrize("workflow", STRATEGY_CHECKED)
+def test_workflow_not_naming_strategy_check_fails(candidate, workflow):
+    replace_all(workflow_path(candidate, workflow), r"`strategy-check`", "strategy-check")
+    assert has_error(candidate, f"marketer workflow {workflow} does not name the technic strategy-check")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+@pytest.mark.parametrize("technic", [*SERVICE_TECHNICS, "x-ranking"])
+def test_workflow_not_naming_a_technic_fails(candidate, workflow, technic):
+    replace_all(workflow_path(candidate, workflow), rf"`{technic}`", technic)
+    assert has_error(candidate, f"marketer workflow {workflow} does not name the technic {technic}")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_workflow_without_the_recovery_path_fails(candidate, workflow):
+    replace_all(workflow_path(candidate, workflow), re.escape("${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md"), "REDACTED")
+    assert has_error(candidate, f"marketer workflow {workflow} must name the technic file {TECHNIC_PATH}")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_workflow_wrong_name_fails(candidate, workflow):
+    edit_frontmatter(workflow_path(candidate, workflow), name="wrong-name")
+    assert has_error(candidate, f"frontmatter name must be {workflow}")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_workflow_wrong_category_fails(candidate, workflow):
+    set_category(workflow_path(candidate, workflow), "writing")
+    assert has_error(candidate, "metadata.hermes.category must be marketing")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_workflow_bad_description_fails(candidate, workflow):
+    edit_frontmatter(workflow_path(candidate, workflow), description="Not prefixed with the mode at all.")
+    mode = mode_of(workflow).capitalize()
+    assert f"marketer workflow description must frontload {mode}: {workflow}" in errors(candidate)
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+@pytest.mark.parametrize("version", [1, "", "   "])
+def test_workflow_bad_version_fails(candidate, workflow, version):
+    edit_frontmatter(workflow_path(candidate, workflow), version=version)
+    assert f"marketer workflow needs a version: {workflow}" in errors(candidate)
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+@pytest.mark.parametrize("phrase", READ_PHRASES)
+def test_workflow_missing_read_phrase_fails(candidate, workflow, phrase):
+    break_read_phrase(workflow_path(candidate, workflow), phrase)
+    assert has_error(candidate, f"marketer ReadBeforeWork missing {phrase}: {workflow_path(candidate, workflow)}")
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+def test_workflow_not_applying_its_modes_procedure_fails(candidate, workflow):
+    mode = mode_of(workflow).capitalize()
+    replace_all(workflow_path(candidate, workflow), rf"The\s+kernel's\s+`<{mode}>`\s+procedure\s+applies",
+                f"The kernel's `<Other>` procedure applies")
+    assert f"marketer workflow must apply the kernel's <{mode}> procedure: {workflow}" in errors(candidate)
+
+
+@pytest.mark.parametrize("workflow", sorted(WORKFLOWS))
+@pytest.mark.parametrize("reference", ("state", "browsing"))
+def test_workflow_unlinking_a_kernel_reference_fails(candidate, workflow, reference):
+    replace_all(workflow_path(candidate, workflow), rf"\[{reference}\]\(\.\./\.\./pipeline/references/{reference}\.md\)", reference)
+    assert f"marketer workflow does not link reference: {workflow}: {reference}.md" in errors(candidate)
+
+
+# ── Git ownership ───────────────────────────────────────────────────────
+
+
+def test_marketer_workflow_directories_are_managed_and_checked_for_untracked_files(candidate, monkeypatch):
+    managed: list[Path] = []
+    monkeypatch.setattr(VALIDATOR, "validate_git_boundary", lambda paths, learned, found: managed.extend(paths))
+    VALIDATOR.validate_worker("marketer", [])
+    assert {path.name for path in managed} >= {"pipeline", "technic", "plan", "review", "analyze"}
+    assert all(path.parent == candidate for path in managed)
+
+    calls: list[list[str]] = []
+
+    class Done:
+        stdout = ""
+
+    monkeypatch.setattr(VALIDATOR.subprocess, "run", lambda command, **kwargs: calls.append(command) or Done())
+    VALIDATOR.untracked_managed_files()
+    patterns = calls[0]
+    for mode in ("plan", "review", "analyze"):
+        assert f"hermes/profiles/marketer/skills/{mode}/**" in patterns
+
+
+# ── Profile contract ────────────────────────────────────────────────────
+
+
+def test_validate_worker_rejects_an_unknown_root(candidate):
+    rogue = candidate / "rogue" / "SKILL.md"
+    rogue.parent.mkdir()
+    rogue.write_text("---\nname: rogue\n---\n")
+    assert has_error(candidate, "unexpected skill root")
 
 
 def test_actual_config_is_a_read_only_advisor():
@@ -352,15 +606,19 @@ def test_actual_config_is_a_read_only_advisor():
     ]
     assert config["skills"]["disabled"] == ["google-tools:youtube"]
     prompt = " ".join(config["agent"]["system_prompt"].split())
-    for name in ENTRIES:
-        assert name in prompt
-    for retired in ("build-marketer", "qa-marketer", "save package", "remote-save approval"):
+    for retired in ("plan-marketer", "review-marketer", "analyze-marketer", "build-marketer", "qa-marketer",
+                    "save package", "remote-save approval"):
         assert retired not in prompt
-    assert "Each user turn or specialist completion, select" in prompt
+    assert ("Each user turn or specialist completion, select the workflow for what the client asks "
+            "from the available skills") in prompt
+    assert "apply the marketer-pipeline kernel's procedure for that workflow's mode with it" in prompt
     assert "Re-evaluate before a mode, target, platform or scope-changing action" in prompt
-    assert ("Reuse the full marketer-pipeline kernel and selected entry only while "
+    assert ("Reuse the full marketer-pipeline kernel and selected workflow only while "
             "their bodies are in current context") in prompt
     assert "never from a past load, preload label or summary alone" in prompt
+    assert "then each technic the workflow names for the platform or check at hand" in prompt
+    assert "A technic never replaces the workflow and is never selected alone" in prompt
+    assert "the kernel and the selected workflow are the required bodies" in prompt
     assert "You are an advisor" in prompt
     assert "Read-only toward every service, even before skill loading" in prompt
     assert "enter an editor or composer, create or save a draft" in prompt
@@ -373,46 +631,49 @@ def test_actual_config_is_a_read_only_advisor():
     assert tools["sequential_call"] == tools["concurrent_batch"] == 5460
 
 
+# ── Contracts the moved text keeps ──────────────────────────────────────
+
+
 def test_direct_client_discovery_and_bounded_requests():
-    kernel = text("SKILL.md")
+    kernel = text("pipeline/SKILL.md")
     assert "the Assistant, Creator and the human" in kernel
     assert "A product need not exist at intake" in kernel
     assert "not mandatory consecutive stages" in kernel
     assert "A short question finishes in one reply" in kernel
-    discovery = text("plan/references/discovery.md")
+    discovery = text("plan/discovery/SKILL.md")
     assert "absent offer is a valid starting state" in discovery
     assert "actual purchase" in discovery
     assert "No automatic outreach" in discovery
 
 
-def test_kernel_and_entries_never_operate_a_service():
-    kernel = text("SKILL.md")
+def test_kernel_and_workflows_never_operate_a_service():
+    kernel = text("pipeline/SKILL.md")
     for boundary in ("Read-only toward the outside world",
                      "enter an editor, save a draft, submit a form",
                      "reach only Researcher and Searcher",
                      "never a substitute public manuscript"):
         assert boundary in kernel
-    for doc in sorted(ROOT.rglob("*.md")):
+    for doc in sorted(SKILLS.rglob("*.md")):
         body = " ".join(doc.read_text().split())
         for retired in ("save package", "remote-save approval relay", "Commission a clear released unit",
                         "[parts]", "saved-draft QA", "save-approved"):
             assert retired not in body, (doc, retired)
-    review = text("review/SKILL.md")
+    review = kernel_block("Review")
     assert "This is advice" in review and "a clean review is not acceptance" in review
     assert "their editors, which you never open" in review
-    content = text("review/references/content.md")
+    content = text("review/content/SKILL.md")
     assert "Do not score prose craft, shorten, strengthen, add urgency or run a humanizer" in content
     assert "never a legality guarantee" in content
     assert "never probe a publish, schedule or share control" in content
-    plan = text("plan/SKILL.md")
+    plan = kernel_block("Plan")
     assert "Marketer starts none of them" in plan
     assert "brief for the client to commission" in plan
-    campaign = text("plan/references/campaign.md")
+    campaign = text("plan/campaign/SKILL.md")
     assert "brief it can commission from Writer or Creator" in campaign
 
 
 def test_browsing_is_read_only_and_leased():
-    browsing = text("references/browsing.md")
+    browsing = text("pipeline/references/browsing.md")
     for requirement in ("It never writes", "never type into an editor or composer",
                         "never create or open a new draft", "never generate a sharing or preview link",
                         "never submit a form", "holds the profile-wide lease", "No timeout-based stealing",
@@ -429,51 +690,50 @@ def test_browsing_resolves_lease_from_kernel_not_shell_environment():
     for command, operation in zip(commands, ("acquire", "release")):
         assert "$" not in command
         argv = shlex.split(command.replace("<marketer-pipeline-directory>", str(ROOT)))
-        assert Path(argv[1]) == ROOT / "scripts/browser-lease.py"
+        assert Path(argv[1]) == ROOT / HELPER
         assert Path(argv[1]).is_file()
         assert argv[2] == operation
 
 
 @pytest.mark.parametrize("platform", ["x", "substack", "note", "zenn"])
-def test_platform_references_advise_and_read_without_saving(platform):
-    reference = text(f"references/platforms/{platform}.md")
-    assert "Reviewed 2026-" in reference
-    assert "https://" in reference
-    assert "the user publishes" in reference.lower() or "the user posts" in reference.lower()
+def test_platform_technics_advise_and_read_without_saving(platform):
+    technic = text(f"technic/{platform}-channel/SKILL.md")
+    assert "Reviewed 2026-" in technic
+    assert "https://" in technic
+    assert "the user publishes" in technic.lower() or "the user posts" in technic.lower()
     for retired in ("Browser procedure", "Follow [draft]", "saved-draft QA", "create_draft", "Save by"):
-        assert retired not in reference
+        assert retired not in technic
 
 
 def test_platform_specific_hazards_survive():
-    x = text("references/platforms/x.md")
+    x = text("technic/x-channel/SKILL.md")
     assert "per-post approval or draft-only work is not a stated exception" in x
     assert "analytics pages only, never the timeline, composer, notifications or messages" in x
-    assert "email delivery are separate effects" in text("references/platforms/substack.md")
-    note = text("references/platforms/note.md")
+    assert "email delivery are separate effects" in text("technic/substack-channel/SKILL.md")
+    note = text("technic/note-channel/SKILL.md")
     assert "for Marketer it has no save" in note and "open editor.note.com" in note
-    zenn = text("references/platforms/zenn.md")
+    zenn = text("technic/zenn-channel/SKILL.md")
     assert "notify other members" in zenn
     assert "default scope must be inspected" in zenn
     assert "never open the editor" in zenn
 
 
 def test_record_keeps_strategy_and_outlasting_lessons():
-    state = text("references/state.md")
+    state = text("pipeline/references/state.md")
     assert "Marketer maintains the strategy record" in state
     assert "Write only inside that record location" in state
     assert "Before the conversation ends" in state
     assert "Task state, manuscripts, account records, reader data and approvals never do" in state
     assert "an unfinished save in them goes to the Assistant to reconcile" in state
-    kernel = text("SKILL.md")
-    assert "Before the conversation ends, keep what should outlast it" in kernel
+    assert "Before the conversation ends, keep what should outlast it" in kernel_block("Delivery")
 
 
 def test_measurement_does_not_turn_missing_data_into_success():
-    measure = text("analyze/references/measurement.md")
+    measure = text("analyze/outcomes/SKILL.md")
     for state in ("measured zero", "not measured", "retrieval failed", "not comparable"):
         assert state in measure
     assert "Prefer the tools, which need no browser and no lease" in measure
-    analysis = text("analyze/SKILL.md")
+    analysis = kernel_block("Analyze")
     assert "Sparse data remains inconclusive" in analysis
     assert "No universal sample count" in analysis
     assert "Zero changes is legitimate" in analysis
@@ -485,22 +745,25 @@ def test_real_skill_discovery_and_shared_reference_loading(monkeypatch):
 
     from .skill_roots import find_all_skills, search_dirs_name, search_dirs_result
 
-    skills = ROOT.parent
-    roots = search_dirs_result(skills)
+    roots = search_dirs_result(SKILLS)
     monkeypatch.setattr(skills_tool, search_dirs_name(), lambda: roots)
     monkeypatch.setattr(skills_tool, "_is_skill_disabled", lambda *args, **kwargs: False)
     monkeypatch.setattr(skills_tool, "_get_disabled_skill_names", lambda: set())
     monkeypatch.setattr(skills_tool, "_SKILLS_CACHE", {})
     monkeypatch.setattr(skills_tool_plugin, "_mark_background_review_read", lambda *args: None)
     names = [s["name"] for s in find_all_skills()]
-    for name in ("marketer-pipeline", *ENTRIES):
-        assert names.count(name) == 1
-    for retired in ("build-marketer", "qa-marketer", "writer-pipeline"):
+    for name in (KERNEL, *WORKFLOWS, *TECHNICS):
+        assert names.count(name) == 1, name
+    assert len(names) == 15
+    for retired in ("plan-marketer", "review-marketer", "analyze-marketer", "build-marketer", "qa-marketer",
+                    "writer-pipeline"):
         assert retired not in names
-    for name, relative in (("review-marketer", "references/content.md"),
-                           ("analyze-marketer", "references/measurement.md"),
-                           ("marketer-pipeline", "references/browsing.md")):
-        result = json.loads(skills_tool.skill_view(name, relative, preprocess=False))
+    for name in (KERNEL, *WORKFLOWS, *TECHNICS):
+        result = json.loads(skills_tool.skill_view(name, preprocess=False))
+        assert result["success"] is True, name
+        assert result["content"]
+    for relative in ("references/state.md", "references/browsing.md"):
+        result = json.loads(skills_tool.skill_view(KERNEL, relative, preprocess=False))
         assert result["success"] is True
         assert result["file"] == relative
         assert result["content"]

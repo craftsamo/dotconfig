@@ -1,21 +1,80 @@
-# Collect observations
+---
+name: analyze-outcomes
+description: >-
+  Analyze: collect and interpret measured outcomes, then recommend the next
+  decision from comparable evidence. Starts from the question and the named
+  account, content and period, keeps measured zero, not measured, failed
+  retrieval and non-comparable apart, and ends in the few actions worth taking.
+  Not artifact review, content creation or automatic changes.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: marketing
+    tags: [marketing, analyze, outcomes]
+---
+
+<ReadBeforeWork>
+
+When executing this workflow as Marketer, on each user turn or completion and
+before a mode, target, platform or scope-changing action, require the full
+`marketer-pipeline` kernel and this workflow in the current context, and the
+technics it names for the work at hand; reuse full-body instructions only while
+present in the current context, never a past load, preload or summary. Before
+work, including direct entry, load the kernel if its full body is missing:
+
+```text
+skill_view(name="marketer-pipeline")
+```
+
+The kernel's `<Plan>`, `<Review>` or `<Analyze>` procedure for this workflow's
+mode is the procedure it specializes. Loading instructions does not restart the
+job, reset approvals or expand a grant.
+
+If skill_view returns unchanged while the earlier body is unavailable, use
+read_file on `${HERMES_SKILL_DIR}/../../pipeline/SKILL.md` for the kernel,
+`${HERMES_SKILL_DIR}/SKILL.md` for this workflow and
+`${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md` for a technic. Follow
+next_offset until the required body is complete. Do not evade dedup with
+alternate paths or artificial ranges. If the body remains missing, stop the
+affected action and report it.
+
+</ReadBeforeWork>
+
+# Analyze: collect and interpret outcomes
+
+Marketer's workflow for one deliverable: collected and interpreted results with
+a recommended next decision. The kernel's `<Analyze>` procedure applies; this
+workflow holds what this deliverable adds.
+
+Read shared [state](../../pipeline/references/state.md) for the strategy
+record. For a named service, also require its technic: X `x-channel`, Substack
+`substack-channel`, note `note-channel`, Zenn `zenn-channel`. X result analysis
+and X conversation discovery also require `x-ranking`. Load each with
+`skill_view(name="<name>")` unless its full body is in the current context. If
+`skill_view` returns unchanged without the earlier body, recover it with
+`read_file` on `${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md`, following
+`next_offset`. Instruction reads do not authorize browser work. Any actual
+browser page, including a dashboard read, follows
+[browsing](../../pipeline/references/browsing.md) and its lease.
 
 Start with the question and the named account/content/period, not every metric
 an interface exposes. Resolve permission to inspect authenticated information;
 general marketing advice is not permission to browse all logged-in accounts.
 Prefer the tools, which need no browser and no lease; use
-[browsing](../../references/browsing.md) only for what no tool reaches (a
+[browsing](../../pipeline/references/browsing.md) only for what no tool reaches (a
 service dashboard such as Zenn's). Do not change settings, export/sharing
 permissions or start a recurring collector as part of reading results.
 
 Choose an available source: permitted public observation/search, an
 authorized tool, the existing account's dashboard or a user-supplied export.
-Read the selected platform reference.
+Read the selected platform technic.
 
 - X: `x_post_read` (`timeline` for `@craftsamo`, or `view` for specific posts)
   and `x_user_read` (`view`). There is no stored history: counts are public at
   the read time, so record `read_at` and compare posts read at a similar age
-  (small samples stay inconclusive); [X ranking](../../references/x-ranking.md)
+  (small samples stay inconclusive); the `x-ranking` technic
   lists what public counts cannot show.
 - note: the `note` tool's `stats` (state its period) and public reads.
 - Substack: `substack_publication_read` `published` (per-post numbers) and
@@ -56,6 +115,6 @@ proof nobody read. Preserve these limits in the record.
 
 Minimize personal data. Prefer counts and necessary redacted excerpts; do not
 send private reader/customer records to Researcher or external analysis
-services without scoped consent. Record in [state](../../references/state.md)
+services without scoped consent. Record in [state](../../pipeline/references/state.md)
 and release the lease once navigation is safely complete. Collection itself
 makes no success verdict.

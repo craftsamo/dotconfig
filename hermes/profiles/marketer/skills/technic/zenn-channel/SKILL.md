@@ -1,3 +1,20 @@
+---
+name: zenn-channel
+description: >-
+  What a recommendation about Zenn must know and how to read it: a personal
+  Article against a Scrap, a Book or synchronized content, Publication and
+  draft-preview risks, and that no tool reads Zenn so public pages and the
+  read-only browser are the only reads. A Marketer workflow loads it when the
+  work concerns Zenn; never selected alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [marketing, platform, zenn]
+---
+
 # Zenn: personal Articles
 
 ## What a recommendation must know
@@ -15,7 +32,7 @@ The Assistant saves drafts the user approves; the user publishes.
 
 No tool reads Zenn. Public articles, likes and comments are public pages
 (web extract first); the user's dashboard and drafts need the browser under
-[browsing](../browsing.md), read only: never open the editor (opening a new
+[browsing](../../pipeline/references/browsing.md), read only: never open the editor (opening a new
 one can create a draft) or toggle preview sharing.
 
 Public likes and comments do not establish reads, revenue, reader identity or

@@ -1,3 +1,20 @@
+---
+name: x-channel
+description: >-
+  What a recommendation about X must know and how to read X: the difference
+  between a Post, a thread and an Article, the automation-rules risk of
+  browser-saved drafts, the x-tools reads and what their public counts cannot
+  show. A Marketer workflow loads it when the work concerns X; never selected
+  alone.
+version: 1.0.0
+author: CraftSamo
+license: MIT
+metadata:
+  hermes:
+    category: technic
+    tags: [marketing, platform, x]
+---
+
 # X: posts, threads and Articles
 
 ## What a recommendation must know
@@ -6,7 +23,7 @@ An ordinary Post, a thread and an X Article are different destinations with
 different reach and length; do not treat an Article as an automatic substitute
 for a post or assume long-post entitlements. Writer owns the text; the
 Assistant saves drafts the user approves and the user posts. Ranking facts,
-review lenses and discovery live in [X ranking](../x-ranking.md).
+review lenses and discovery live in `x-ranking`.
 
 The [automation rules](https://help.x.com/en/rules-and-policies/x-automation)
 prohibit non-API automation such as scripting the website; per-post approval or
@@ -30,7 +47,7 @@ mechanics (methods, budgets, failures) live in `skill_view(name="x-tools:posts")
 The browser on x.com is logged in to the user's account, and scripted
 activity there risks it under the rules above. Open it only for what the tools
 cannot show (the account's own analytics), when the user has decided to
-accept that risk for this reading, following [browsing](../browsing.md):
+accept that risk for this reading, following [browsing](../../pipeline/references/browsing.md):
 analytics pages only, never the timeline, composer, notifications or messages.
 
 Published content is read-only for result collection. Record only metrics the
@@ -40,4 +57,4 @@ clicks or revenue attribution.
 ## Sources and status
 
 Reviewed 2026-09-10 (automation rules) and 2026-11-01 (ranking, in
-[X ranking](../x-ranking.md)). Recheck before a recommendation depends on them.
+`x-ranking`). Recheck before a recommendation depends on them.
