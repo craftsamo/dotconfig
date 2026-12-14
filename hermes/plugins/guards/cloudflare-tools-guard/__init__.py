@@ -164,7 +164,15 @@ _TERMINAL = re.compile(
     # plugins keep their credentials) and the Keychain's own password reads are blocked; ls and show stay open.
     r"|\bsecret\s+(?:-k\s+\S+\s+)?(?:get|set|update|rm|import|env)\b[^;&|\n]*?(?:-p|--project)(?:\s+|=)['\"]?hermes"
     r"(?![\w-])|find-generic-password"
-    r"|dump-keychain|\bsecret\s+export\b", re.IGNORECASE)
+    r"|dump-keychain|\bsecret\s+export\b"
+    # keystow names an item by its path, and the hermes project's items lie under `hermes/`. A value read or a
+    # change that names one is blocked: a name, a binding of `run` before its `--`, the folder an import
+    # fills. So are a backup and a restore, which carry every item. `export` names no item and prints what an
+    # allowed declaration of the repository maps, as `secret env` does with no project, so it stays open.
+    r"|\bkeystow\s+(?:get|set|edit|mv|rm)\b[^;&|\n]*?(?<![\w./-])hermes/"
+    r"|\bkeystow\s+run\b(?:(?!\s--\s)[^;&|\n])*?=['\"]?hermes/"
+    r"|\bkeystow\s+import\b[^;&|\n]*?(?<![\w./-])hermes(?![\w.-])"
+    r"|\bkeystow\s+(?:backup|restore)\b", re.IGNORECASE)
 # The variables the plugin and the Cloudflare CLIs read, with any label suffix (CLOUDFLARE_API_TOKEN_WORK).
 # Shell variable names are case-sensitive, so this pattern is too.
 _VARIABLES = re.compile(r"(?<!\w)(?:CLOUDFLARE_API_(?:TOKEN|KEY)|CLOUDFLARE_ACCOUNT_ID|CF_API_(?:TOKEN|KEY)"

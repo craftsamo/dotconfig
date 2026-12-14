@@ -16,12 +16,15 @@ FILE_TOOLS = {"read_file", "write_file", "patch", "search_files"}
 
 _READ = re.compile(
     r"(?<![\w-])web3-rpc(?![\w-])|ALCHEMY_API_KEY|HELIUS_API_KEY|ETHERSCAN_API_KEY|(?:local|HERMES_LOCAL\}?)/web3(?![\w-])"
-    r"|dump-keychain|secret\s+export|find-generic-password", re.IGNORECASE)
+    r"|dump-keychain|secret\s+export|find-generic-password|\bkeystow\s+backup\b", re.IGNORECASE)
 # The wallet's secrets have any name in any project, so the Keychain itself is out of reach of the
 # terminal on a wallet profile: reading, writing or deleting an item (a deleted seed is lost funds).
+# keystow is held to its commands that print names (ls, show, check): the others read a value, change or
+# remove an item, or let a launch receive one (allow).
 _WALLET = re.compile(
     r"(?<![\w-])web3-wallet(?![\w-])|signer\.py|keychain\.py|ledger\.py|seeds\.py|web3\.sh"
     r"|\bsecret\s+(get|set|update|rm|import|export|env)\b|\bsecurity\s+\S*-generic-password\b"
+    r"|\bkeystow\s+(get|run|export|backup|set|edit|mv|rm|import|restore|rekey|recover|allow)\b"
     r"|\bcast\s+(send|wallet|mktx|publish)\b|\bsolana\s+(transfer|keygen)\b|\bspl-token\s+transfer\b"
     r"|eth_sendRawTransaction|sendTransaction"
     # Hyperliquid: the trader, its signing and state, the venue's signed endpoint and the official SDK

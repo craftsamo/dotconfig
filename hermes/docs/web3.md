@@ -291,14 +291,22 @@ The wallet's secrets have any name in any project, so on the Assistant the hooks
 keep the Keychain itself out of the terminal: terminal, code-execution and
 file-tool calls are blocked when their text runs `secret get` / `env` / `set` /
 `update` / `rm` / `import` / `export` or `security …-generic-password` (a deleted
-or overwritten seed is lost funds), runs `dump-keychain` or a chain CLI that
+or overwritten seed is lost funds), runs a
+[keystow](https://github.com/craftsamo/keystow) command that reads a value,
+changes or removes an item or lets a launch receive one (`get`, `run`,
+`export`, `backup`, `set`, `edit`, `mv`, `rm`, `import`, `restore`, `rekey`,
+`recover`, `allow`; this rule leaves `ls`, `show` and `check`, which print
+names), runs `dump-keychain` or a chain CLI that
 signs or sends (`cast send`, `solana transfer`, `spl-token transfer`: a keypair
 on disk is not in the Keychain), or names the signer, `web3.sh`, the engine
 venv, the wallet's state directory or the `web3-rpc` scope, imports or runs an
 engine module by name, or uses the shared code directory (reading its source
 with `read_file` excepted). Researcher, Searcher
-and Marketer, which have no wallet, block only the read engine's paths and the
-RPC keys. Patterns: `plugins/web3/_shared/guard.py`. Like the other access
+and Marketer, which have no wallet, block only the read engine's paths, a call
+that names an RPC key or the `web3-rpc` scope, whatever it runs, and the reads
+that carry every item (`dump-keychain`, `find-generic-password`,
+`secret export`, `keystow backup`). Patterns:
+`plugins/web3/_shared/guard.py`. Like the other access
 plugins this is a pattern match on the call's text, not a sandbox
 ([bypass guard](access-common.md#bypass-guard-ways-around-the-tool)), and the
 Assistant has a terminal. The real boundaries are that the secrets never leave

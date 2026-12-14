@@ -233,7 +233,13 @@ config. Because the keys' names are free, and a `secret` read that leaves the
 scope out searches the scope named after the working directory's repository,
 it also blocks any value read or change of an item in the `hermes` project
 (`secret get|set|update|rm|import|env … -p hermes`) and the Keychain's own
-password reads; `secret ls` and `secret show` (metadata only) stay open. File
+password reads; `secret ls` and `secret show` (metadata only) stay open.
+[keystow](https://github.com/craftsamo/keystow) names an item by its path, so
+it also blocks a keystow command that names an item under `hermes/` to read
+or change it (`get`, `set`, `edit`, `mv`, `rm`, a binding of `run`, the folder
+of `import`), and `keystow backup` and `restore`, which carry every item.
+`keystow ls` and `show` stay open, and so does `keystow export`, which names
+no item and prints only what an allowed declaration of the repository maps. File
 tools may still read the plugin source, and the browser may still open the
 Stripe Dashboard. Patterns: `CLIS` (read by command position, with `_CLI_TEXT`
 for a line that cannot be read that way), `_TERMINAL` and `_STORE` in

@@ -666,6 +666,15 @@
         { "action": "shell", "resource": "*keystow backup*", "effect": "ask" },
         { "action": "shell", "resource": "*keystow rekey*", "effect": "ask" },
         { "action": "shell", "resource": "*keystow run*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow rm*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow import*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow restore*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow allow*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow set*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow edit*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow mv*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow link*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow recover*", "effect": "ask" },
         { "action": "shell", "resource": "*--remote*", "effect": "ask" },
         { "action": "shell", "resource": "*--prod*", "effect": "ask" },
       ],
@@ -2509,9 +2518,9 @@
       "resource": "secret keychain master status*",
       "effect": "allow"
     },
-    // keystow: the commands that print names and fields, never a value. A
-    // write (set, edit, mv, rm, link, allow, import, restore, recover) and
-    // `open`, which starts the browser, match no rule and so ask.
+    // keystow: the commands that print names and fields, never a value. The
+    // other writes (set, edit, mv, link, recover) and `open`, which starts
+    // the browser, match no rule and so ask; the deny block has the rest.
     {
       "action": "shell",
       "resource": "keystow ls*",
@@ -2961,6 +2970,30 @@
     {
       "action": "shell",
       "resource": "keystow run*",
+      "effect": "deny"
+    },
+    // keystow: what cannot be taken back, or lets values out later. A removed
+    // or replaced value is gone, and an allowed declaration hands the items
+    // it names to the wrapped commands started in its repository, so a
+    // person allows one.
+    {
+      "action": "shell",
+      "resource": "keystow rm*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow import*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow restore*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow allow*",
       "effect": "deny"
     },
     // A skill's permission resource is its id, the directory holding SKILL.md
@@ -3499,6 +3532,27 @@
     {
       "action": "tool.use",
       "resource": "shell:keystow run*",
+      "effect": "deny"
+    },
+    // keystow: removals, bulk writes and the approval of a declaration.
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow rm*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow import*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow restore*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow allow*",
       "effect": "deny"
     },
     // GitHub: irreversible deletion and token disclosure.

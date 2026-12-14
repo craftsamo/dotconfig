@@ -152,6 +152,14 @@ def test_other_tools_are_untouched(monkeypatch):
     "secret get X_READER_COOKIES -p hermes --scope x-reader", "secret get X --project=hermes",
     "secret set X_READER_COOKIES -p hermes --scope x-reader", "secret export -p hermes",
     "security find-generic-password -s secret.hermes", "security dump-keychain",
+    # keystow: an item of the hermes project read or changed by its name, and every item at once
+    "keystow get hermes/other/TOKEN", "keystow run ITEM=hermes/other/NAME -- node send.js",
+    "keystow edit 'hermes/other/TOKEN' --exposure inject", "keystow mv hermes/other/ work/",
+    "keystow rm hermes/other/TOKEN", "keystow import .env hermes/other/",
+    "/opt/homebrew/bin/keystow set hermes/other/TOKEN --replace",
+    "keystow run FIRST=work/NAME ITEM='hermes/other/NAME' -- node send.js", "keystow import .env hermes",
+    "keystow import hermes/notes.env work/",        # the word wherever it stands in an import: a decision
+    "keystow backup ~/all.age", "keystow restore ~/all.age --replace",
     "node ~/.hermes/plugins/x-tools/dist/cli.js", "node ~/.hermes/plugins/x-tools/dist/mcp.js",
     "node node_modules/@craftsamo/x-tools/dist/cli.js", "npx @craftsamo/x-tools", "npx -y @craftsamo/x-tools@0.2.0",
     "pnpm dlx @craftsamo/x-tools", "npm install -g @craftsamo/x-tools",
@@ -178,6 +186,11 @@ def test_the_guard_blocks_the_x_tools_variables_with_any_label(command):
     "curl https://x.com/example/status/1", "open https://twitter.com/example/status/1",
     "echo https://x.com/i/lists/123", "curl https://www.x.com/example", "echo $X_COOKIES", "echo $X_TOOLS",
     "secret ls -p hermes", "secret show CLOUDFLARE_WORK -p hermes", "echo \"author_token\"", "echo fact0=1",
+    "keystow ls hermes/", "keystow show hermes/other/TOKEN", "keystow get work/TOKEN",
+    "keystow get work/hermes/TOKEN", "keystow import ~/.hermes/notes.env work/",
+    "keystow import .env work/hermes/", "keystow import .env hermes-notes/",
+    "keystow run ITEM=work/NAME -- cat hermes/README.md",
+    "keystow export --json",        # names no item, and prints what an allowed declaration maps: a decision
     "echo dict0=1", "echo $HOME", "git log --from twscrape-ish", "git log -- hermes/plugins/guards/x-tools-guard",
     "cat docs/x-tools.md", "ls ~/.hermes/plugins/guards/x-tools-guard", "ls /work/hermes-x-tools/hermes",
     "ls /work/feat-x-tools-opencode", "cat /x/Worktrees/dotconfig/feat-x-tools-opencode/README.md",

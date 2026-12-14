@@ -170,9 +170,9 @@ skills.
   environment — a project's own deployer key would start signing. Hermes
   wallets are stored `--no-env` so `secret env` (the helper and the shims)
   never injects them; keep `secret env` honouring that flag. On the
-  Assistant the web3 tools' hook blocks terminal `secret get/env/set/rm` and
-  `security …-generic-password` for the same reason
-  ([docs/web3.md](docs/web3.md)).
+  Assistant the web3 tools' hook blocks terminal `secret get/env/set/rm`,
+  `security …-generic-password` and the keystow commands that reach a value
+  or change an item for the same reason ([docs/web3.md](docs/web3.md)).
 - **Rotating an API key needs a gateway restart** — resident sessions keep the
   environment injected at gateway launch.
 - **OAuth logins from `default` only** (`hermes model` / `hermes auth add`,

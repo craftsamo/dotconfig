@@ -364,6 +364,14 @@ def test_other_tools_are_untouched(monkeypatch):
     "secret get GOOGLE_CLIENT -p hermes", "secret get GOOGLE_CLIENT --project=hermes --scope google-tools",
     "secret set X -p hermes --scope google-tools", "secret export -p hermes",
     "security find-generic-password -s secret.hermes", "security dump-keychain",
+    # keystow: an item of the hermes project read or changed by its name, and every item at once
+    "keystow get hermes/other/TOKEN", "keystow run ITEM=hermes/other/NAME -- node send.js",
+    "keystow edit 'hermes/other/TOKEN' --exposure inject", "keystow mv hermes/other/ work/",
+    "keystow rm hermes/other/TOKEN", "keystow import .env hermes/other/",
+    "/opt/homebrew/bin/keystow set hermes/other/TOKEN --replace",
+    "keystow run FIRST=work/NAME ITEM='hermes/other/NAME' -- node send.js", "keystow import .env hermes",
+    "keystow import hermes/notes.env work/",        # the word wherever it stands in an import: a decision
+    "keystow backup ~/all.age", "keystow restore ~/all.age --replace",
 ])
 def test_the_guard_blocks_ways_around_the_tools(command):
     assert gate("terminal", command=command) == block_with(plugin.BYPASS_MESSAGE), command
@@ -394,6 +402,11 @@ def test_the_machines_other_google_credentials_stay_guarded(command):
     "grep -n google-tools-cli notes.md", "echo \"run google-tools-cli login\"", "git log --grep google-tools-cli",
     "pip show gcloud-notes", "echo $GOOGLE_TOOLS", "echo $GOOGLE_API_KEY", "echo $GOOGLE_CLOUD_PROJECT",
     "echo ya29", "echo GOCSPX", "secret ls -p hermes", "secret show GOOGLE_WORK -p hermes",
+    "keystow ls hermes/", "keystow show hermes/other/TOKEN", "keystow get work/TOKEN",
+    "keystow get work/hermes/TOKEN", "keystow import ~/.hermes/notes.env work/",
+    "keystow import .env work/hermes/", "keystow import .env hermes-notes/",
+    "keystow run ITEM=work/NAME -- cat hermes/README.md",
+    "keystow export --json",        # names no item, and prints what an allowed declaration maps: a decision
     "git log -- hermes/plugins/guards/google-tools-guard", "cat docs/google-tools.md",
     "ls ~/.hermes/plugins/guards/google-tools-guard", "ls /work/hermes-google-tools/hermes",
     "ls /work/feat-google-tools-opencode", "cat /x/Worktrees/dotconfig/feat-google-tools-opencode/README.md",

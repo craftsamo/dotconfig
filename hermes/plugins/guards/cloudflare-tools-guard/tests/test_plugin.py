@@ -138,6 +138,14 @@ def test_other_tools_are_untouched(monkeypatch):
     "secret get X -p hermes --scope cloudflare-tools", "secret export -p hermes",
     "security find-generic-password -s secret.hermes", "security dump-keychain", "echo cfut_abcdefghijklmnop",
     "echo cfat_abcdefgh", "echo cfk_abcdefgh",
+    # keystow: an item of the hermes project read or changed by its name, and every item at once
+    "keystow get hermes/other/TOKEN", "keystow run ITEM=hermes/other/NAME -- node send.js",
+    "keystow edit 'hermes/other/TOKEN' --exposure inject", "keystow mv hermes/other/ work/",
+    "keystow rm hermes/other/TOKEN", "keystow import .env hermes/other/",
+    "/opt/homebrew/bin/keystow set hermes/other/TOKEN --replace",
+    "keystow run FIRST=work/NAME ITEM='hermes/other/NAME' -- node send.js", "keystow import .env hermes",
+    "keystow import hermes/notes.env work/",        # the word wherever it stands in an import: a decision
+    "keystow backup ~/all.age", "keystow restore ~/all.age --replace",
 ])
 def test_the_guard_blocks_ways_around_the_tools(command):
     assert gate("terminal", command=command) == block_with(plugin.BYPASS_MESSAGE)
@@ -175,6 +183,11 @@ def test_the_guard_blocks_the_plugin_s_cli_install_and_state(command):
     "grep wrangler package.json", "brew install cloudflared", "cat wrangler.toml", "npm view wrangler version",
     "dig example.com", "curl https://www.cloudflarestatus.com/api/v2/status.json", "secret ls -p hermes",
     "secret show CLOUDFLARE_WORK -p hermes", "ls .wrangler/state", "git log --grep cloudflare",
+    "keystow ls hermes/", "keystow show hermes/other/TOKEN", "keystow get work/TOKEN",
+    "keystow get work/hermes/TOKEN", "keystow import ~/.hermes/notes.env work/",
+    "keystow import .env work/hermes/", "keystow import .env hermes-notes/",
+    "keystow run ITEM=work/NAME -- cat hermes/README.md",
+    "keystow export --json",        # names no item, and prints what an allowed declaration maps: a decision
     "grep -n 'wrangler deploy' docs/deploy.md", "grep -En 'wrangler (pages|d1)' package.json | head",
     "echo \"run wrangler login first\"", "npm run deploy",
     "grep -n cloudflare-tools-cli notes.md", "echo \"run cloudflare-tools-cli later\"",
