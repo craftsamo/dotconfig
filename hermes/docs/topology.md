@@ -143,8 +143,8 @@ Agreement, specialist self-check and caller acceptance remain distinct gates.
 
 default follows the assistant's workflow for what it does itself: its thin
 `default-pipeline` adapter reads the Assistant's skills at
-`~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, creative and
-marketing entries in `<domain>/<mode>/`, workflows in
+`~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, marketing
+entries in `<domain>/<mode>/`, workflows in
 `<domain>/<destination>/<format>/`) for
 conversation, lookups and inline work. It reaches no
 specialist: it is no `specialist_call` caller, and
@@ -200,7 +200,7 @@ Three per-profile layers, kept separate:
   acceptance); the assistant's marketing entries carry the draft floor (exact
   remote-save consent before input; no publishing, scheduling or sending;
   reopened unpublished draft verification; uncertain effects never blindly
-  retried) and its creative entries carry the hands floor (Budget/spend caps,
+  retried) and its creative technic carries the hands floor (Budget/spend caps,
   exact approval relay, explicit upload consent); front doors = heavy work never
   runs in their own turn, deliverables are verified before delivery, and code
   changes only through an approved OpenCode build.
@@ -226,8 +226,8 @@ Three per-profile layers, kept separate:
   - assistant → heavy tool-bound creative entries (`comfyui`,
     `touchdesigner-mcp`, `manim-video`, `ascii-video`) sit in `skills.disabled`:
     media production is the hands'. It reads the three hands pipelines for their
-    forms; the commissioning references live in `execute-creative`
-    ([`broker.md`](./broker.md)).
+    forms; the commissioning lives in its `commission-<subject>` workflows and
+    the `creative-commissioning` technic ([`broker.md`](./broker.md)).
   - creator has no technics. It reads the hands pipelines read-only for forms
     and option references, plus curated `media-craft-*` and HyperFrames
     knowledge skills for vocabulary; no production engines.
