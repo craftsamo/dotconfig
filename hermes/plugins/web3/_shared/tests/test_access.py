@@ -447,12 +447,29 @@ def test_a_profile_that_sends_keeps_the_keychain_and_the_signer_out_of_reach(tmp
         ("terminal", {"command": "python signer.py"}),
         ("terminal", {"command": "python seeds.py"}),
         ("terminal", {"command": "secret get ALCHEMY_API_KEY -p hermes --scope web3-rpc"}),
+        # keystow: every command but those that print names
+        ("terminal", {"command": "keystow get work/deploy/DEPLOYER_KEY"}),
+        ("terminal", {"command": "keystow run ITEM=hermes/HERMES_MAIN -- node send.js"}),
+        ("terminal", {"command": "keystow export --json"}),
+        ("terminal", {"command": "keystow backup ~/all.age"}),
+        ("terminal", {"command": "printf x | keystow set hermes/HERMES_MAIN --replace"}),
+        ("terminal", {"command": "keystow edit hermes/HERMES_MAIN --exposure inject"}),
+        ("terminal", {"command": "keystow mv hermes/HERMES_MAIN work/MAIN"}),
+        ("terminal", {"command": "keystow rm hermes/HERMES_MAIN"}),
+        ("terminal", {"command": "keystow import .env work/"}),
+        ("terminal", {"command": "keystow restore ~/all.age --replace"}),
+        ("terminal", {"command": "keystow rekey"}),
+        ("terminal", {"command": "keystow recover"}),
+        ("terminal", {"command": "cd ~/x && keystow allow"}),
     ]
     for family in ("evm", "solana"):
         for name, args in blocked:
             directive = gate(family, tool_name=name, args=args)
             assert directive and directive["action"] == "block", (family, name, args)
     allowed = [("terminal", {"command": "secret ls -p hermes"}), ("terminal", {"command": "git status"}),
+               ("terminal", {"command": "keystow ls hermes/ --type mnemonic-phrase"}),
+               ("terminal", {"command": "keystow show hermes/HERMES_MAIN"}),
+               ("terminal", {"command": "keystow check --json"}),
                ("read_file", {"path": "/x/hermes/plugins/web3/_shared/signer.py"})]
     for name, args in allowed:
         assert gate(tool_name=name, args=args) is None, (name, args)
@@ -463,10 +480,17 @@ def test_a_reading_profile_blocks_only_the_engine_and_the_rpc_keys():
                ("terminal", {"command": "secret get ETHERSCAN_API_KEY -p hermes"}),
                ("terminal", {"command": "~/.hermes/local/web3/venv/bin/python reader.py"}),
                ("execute_code", {"code": "import os; os.system('secret show HELIUS_API_KEY')"}),
-               ("read_file", {"path": "~/.hermes/local/web3/venv/pyvenv.cfg"})]
+               ("read_file", {"path": "~/.hermes/local/web3/venv/pyvenv.cfg"}),
+               # through keystow: by the scope's and the key's names, whatever the command
+               ("terminal", {"command": "keystow get hermes/web3-rpc/ALCHEMY_API_KEY"}),
+               ("terminal", {"command": "keystow show hermes/web3-rpc/HELIUS_API_KEY"}),
+               # and a backup, which carries the keys with every other item and names none
+               ("terminal", {"command": "keystow backup ~/all.age"})]
     for name, args in blocked:
         assert gate("evm", "marketer", tool_name=name, args=args)["action"] == "block", (name, args)
     assert gate("evm", "marketer", tool_name="terminal", args={"command": "ls ~/Workspaces"}) is None
+    # a reading profile is not kept from keystow, only from the keys' names and from every item at once
+    assert gate("evm", "marketer", tool_name="terminal", args={"command": "keystow get work/API_TOKEN"}) is None
     assert gate("evm", "marketer", tool_name="web_search", args={"query": "web3-rpc"}) is None
 
 
