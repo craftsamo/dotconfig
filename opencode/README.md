@@ -380,12 +380,12 @@ are unchanged.
 | worker-deep                        | claude-sonnet-5-5 high → gpt-6.2-sol high                                          |
 | explore-spark                      | claude-haiku-5-5 low → gpt-6-luna-fast low                                         |
 | explore-small, verifier            | claude-haiku-5-5 low → gpt-6-luna low                                              |
-| debugger, reviewer-deep            | gpt-6.2-astra high → claude-opus-5-5 high                                          |
+| debugger, reviewer-deep            | gpt-6.3-astra high → claude-opus-5-5 high                                          |
 | searcher-deep                      | grok-4.7 medium → claude-sonnet-5-5 medium                                         |
 | searcher                           | grok-4.7 low → claude-haiku-5-5 low                                                |
 | build, plan, debug, design, review | claude-opus-5-5 (active login) → the lanes; no variant, so a session keeps its own |
 
-Native model IDs are explicit: `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-luna`,
+Native model IDs are explicit: `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6-luna`,
 `gpt-6-luna-fast`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`
 and `grok-4.7`. The paid lanes (Team, Main) close every route in the table as
 the very last stops, on the route's Claude model; the searchers have no lane.
