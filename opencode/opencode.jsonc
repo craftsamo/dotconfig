@@ -90,6 +90,17 @@
     // default state directory, shared with Hermes, which pins the same release
     // (hermes/scripts/external-plugins.json).
     { "package": "@craftsamo/writing-tools@0.2.0", "options": { "toolsets": ["text"], "read_only": true, "language": "ja", "latin_spacing": "spaced", "unit_spacing": "spaced" } },
+    // Rendered web UI (craft-agent/web-ui-tools): webui_page_read checks what
+    // a running local or private page renders, webui_image_read measures an
+    // image file, and the two webui_screenshot_* tools save or compare
+    // screenshots under ~/Downloads/web-ui-tools. The measuring tools never
+    // ask; the saving tools assert their action, so the webui_* rule below
+    // asks. Default toolsets (page and image); the package takes no language
+    // option. image_dirs lets webui_image_read and a comparison's baseline
+    // directory reach the approved screenshots under the Workspaces root, the
+    // only root the old tool read baselines from. install.sh --deps installs
+    // its browser engine.
+    { "package": "@craftsamo/web-ui-tools@0.1.1", "options": { "image_dirs": ["~/Workspaces"] } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
     // reports its window spent (for a provider in spendCredits, unless Quota
@@ -3181,11 +3192,13 @@
       "resource": "*",
       "effect": "allow"
     },
-    // Rendered web UI checks (lib/custom-tools/web_ui.ts) — writes only to a .agent/ draft or scratch
+    // Web UI tools (@craftsamo/web-ui-tools): the measuring tools never ask;
+    // webui_screenshot_create and webui_screenshot_compare save under the
+    // package's output directory and assert this action, so they ask here.
     {
-      "action": "web_ui_check",
+      "action": "webui_*",
       "resource": "*",
-      "effect": "allow"
+      "effect": "ask"
     },
     // Signal tools (@craftsamo/signal-tools): reads never ask; every write
     // asserts this action with the chat it goes to and a description of what

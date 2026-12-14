@@ -184,12 +184,13 @@ catalogue or a post, load `motion-vocabulary-upkeep`.
 
 </MotionVocabularyUpkeepSkill>
 
-<WebUiCheckTool>
+<WebUiPageReadTool>
 
-After a change that alters what a web page renders, run `web_ui_check` against
-the running build of the worktree and report its summary.
+After a change that alters what a web page renders, run `webui_page_read`
+(method `check`) against the running build of the worktree and report its
+summary.
 
-</WebUiCheckTool>
+</WebUiPageReadTool>
 
 <JapaneseWritingSkills>
 
