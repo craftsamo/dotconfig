@@ -215,6 +215,14 @@ def test_other_tools_are_untouched(monkeypatch):
     "secret get SUBSTACK_COOKIES -p hermes --scope substack-session", "secret get X --project=hermes",
     "secret set SUBSTACK_COOKIES -p hermes --scope substack-session", "secret export -p hermes",
     "security find-generic-password -s secret.hermes", "security dump-keychain",
+    # keystow: an item of the hermes project read or changed by its name, and every item at once
+    "keystow get hermes/other/TOKEN", "keystow run ITEM=hermes/other/NAME -- node send.js",
+    "keystow edit 'hermes/other/TOKEN' --exposure inject", "keystow mv hermes/other/ work/",
+    "keystow rm hermes/other/TOKEN", "keystow import .env hermes/other/",
+    "/opt/homebrew/bin/keystow set hermes/other/TOKEN --replace",
+    "keystow run FIRST=work/NAME ITEM='hermes/other/NAME' -- node send.js", "keystow import .env hermes",
+    "keystow import hermes/notes.env work/",        # the word wherever it stands in an import: a decision
+    "keystow backup ~/all.age", "keystow restore ~/all.age --replace",
     "node ~/.hermes/plugins/substack-tools/dist/cli.js list", "node ~/.hermes/plugins/substack-tools/dist/mcp.js",
     "node node_modules/@craftsamo/substack-tools/dist/cli.js", "npx @craftsamo/substack-tools",
     "npx -y @craftsamo/substack-tools@0.2.0", "pnpm dlx @craftsamo/substack-tools",
@@ -243,6 +251,11 @@ def test_the_guard_blocks_the_substack_tools_variables_with_any_label(command):
     "git log --grep substack-tools-cli", "git push origin hermes/substack-tools",
     "echo $SUBSTACK_NEWSLETTER", "echo $SUBSTACK_TOOLS", "echo substack_sid",
     "secret ls", "secret ls -p hermes", "secret show CLOUDFLARE_WORK -p hermes", "echo $HOME",
+    "keystow ls hermes/", "keystow show hermes/other/TOKEN", "keystow get work/TOKEN",
+    "keystow get work/hermes/TOKEN", "keystow import ~/.hermes/notes.env work/",
+    "keystow import .env work/hermes/", "keystow import .env hermes-notes/",
+    "keystow run ITEM=work/NAME -- cat hermes/README.md",
+    "keystow export --json",        # names no item, and prints what an allowed declaration maps: a decision
     "git log -- hermes/plugins/guards/substack-tools-guard",
     "cat docs/substack-tools.md", "ls ~/.hermes/plugins/guards/substack-tools-guard",
     "ls /work/hermes-substack-tools/hermes", "ls /work/feat-substack-tools-opencode",
