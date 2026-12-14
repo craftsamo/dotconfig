@@ -315,7 +315,7 @@ class CardTests(unittest.TestCase):
             self.assertEqual(options.split("[", 1)[1].rstrip("]").split(", "), list(STYLES))
             for style in STYLES:
                 self.assertTrue((card.ROOT / "card" / verb / "references/styles" / (style + ".md")).is_file())
-        advisor = (ROOT / "profiles/creator/skills/pipeline/references/image-creator/card.md").read_text()
+        advisor = (ROOT / "profiles/creator/skills/advise/card/SKILL.md").read_text()
         for verb in ("create", "generate", "edit", "analyze"):
             self.assertIn(verb + "-card", advisor)
         self.assertFalse((ROOT / "profiles/creator/skills/technic/creator-text-card").exists())

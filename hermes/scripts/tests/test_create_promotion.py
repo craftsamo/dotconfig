@@ -18,7 +18,7 @@ VIDEO = HERMES_ROOT / "profiles/video-creator/skills/pipeline"
 LEAF = VIDEO / "promotion/create"
 VOCABULARY = HERMES_ROOT.parent / "agents/skills/motion-vocabulary/references"
 CREATOR = HERMES_ROOT / "profiles/creator"
-ADVISOR = CREATOR / "skills/pipeline/references/video-creator/promotion.md"
+ADVISOR = CREATOR / "skills/advise/promotion/SKILL.md"
 COMMISSION = creative_parts("promotion")[1]
 
 spec = importlib.util.spec_from_file_location("promotion", LEAF / "scripts/promotion.py")
@@ -126,7 +126,7 @@ def test_assistant_commissions_authored_motion_and_creator_only_advises():
     workflow = creative_workflow("promotion").read_text()
     assert "[commissioning](../../../technic/creative-commissioning/SKILL.md)" in workflow
     assert ADVISOR.is_file() and "`create-promotion`" in ADVISOR.read_text()
-    assert "(references/video-creator/promotion.md)" in (CREATOR / "skills/pipeline/SKILL.md").read_text()
+    assert "(../advise/promotion/SKILL.md)" in (CREATOR / "skills/pipeline/SKILL.md").read_text()
     config = yaml.safe_load((CREATOR / "config.example.yaml").read_text())
     assert config["specialist_call"]["resident_targets"] == ["researcher", "searcher"]
     assert "video_gen" not in config["toolsets"] and "image_gen" not in config["toolsets"]

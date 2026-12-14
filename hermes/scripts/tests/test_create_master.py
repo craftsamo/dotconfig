@@ -180,10 +180,10 @@ def test_assistant_routes_finishing_to_create_master():
     commission = creative_parts("master")[1]
     assert "| `create-master` |" in commission and "## Leaves" in commission
     assert 'target="video-creator", message=<the text>, kind="work"' in commission
-    assert (CREATOR / "references/video-creator/master.md").is_file()
-    assert "[master](references/video-creator/master.md)" in (CREATOR / "SKILL.md").read_text()
-    advisor = (CREATOR / "references/video-creator/music-video.md").read_text(encoding="utf-8")
-    assert "[master](master.md)" in advisor
+    assert (CREATOR.parent / "advise/master/SKILL.md").is_file()
+    assert "[advise-master](../advise/master/SKILL.md)" in (CREATOR / "SKILL.md").read_text()
+    advisor = (CREATOR.parent / "advise/music-video/SKILL.md").read_text(encoding="utf-8")
+    assert "[master](../master/SKILL.md)" in advisor
     mv = creative_parts("music-video")[1]
     assert "[create-master](../master/SKILL.md)" in mv
     config = yaml.safe_load((CREATOR.parents[1] / "config.example.yaml").read_text())

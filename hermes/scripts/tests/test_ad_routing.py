@@ -93,7 +93,7 @@ class CommissioningAndVideoConfigTest(unittest.TestCase):
         cls.video_prompt = cls.video_config["agent"]["system_prompt"]
         cls.commission_md = creative_parts("ad")[1]
         cls.commission_skill = creative_section("execute")
-        cls.advisor_md = (CREATOR_PIPELINE / "references/video-creator/ad.md").read_text()
+        cls.advisor_md = (CREATOR_PIPELINE.parent / "advise/ad/SKILL.md").read_text()
         cls.advisor_kernel = (CREATOR_PIPELINE / "SKILL.md").read_text()
 
     def test_commissioning_and_advisor_name_both_leaves(self) -> None:
@@ -105,7 +105,7 @@ class CommissioningAndVideoConfigTest(unittest.TestCase):
         self.assertIn("## Leaves", self.commission_md)
         self.assertIn("| `create-ad` |", self.commission_md)
         self.assertIn("| `analyze-ad` |", self.commission_md)
-        self.assertIn("(references/video-creator/ad.md)", self.advisor_kernel)
+        self.assertIn("(../advise/ad/SKILL.md)", self.advisor_kernel)
 
     def test_video_root_and_profile_describe_both_leaves(self) -> None:
         for text in (self.video_prompt, self.video_profile):

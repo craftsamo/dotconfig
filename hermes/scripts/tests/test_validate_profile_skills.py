@@ -150,6 +150,14 @@ class AssistantPipelineTreeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             VALIDATOR.assistant_entry_dir("plan", "creative")
 
+    def test_creator_advises_every_subject_the_assistant_commissions(self) -> None:
+        """Creator has one `advise-<subject>` workflow per subject the Assistant commissions."""
+        subjects = set(VALIDATOR.assistant_creative_workflows())
+        self.assertEqual(22, len(subjects))
+        self.assertEqual(
+            {f"advise-{subject}": f"advise/{subject}" for subject in subjects}, VALIDATOR.CREATOR_WORKFLOW_DIRS
+        )
+
     def test_repository_creative_alignment_is_valid(self) -> None:
         errors: list[str] = []
         VALIDATOR.validate_creative_alignment(errors)

@@ -241,7 +241,7 @@ def test_assistant_commissions_authored_tours_and_creator_only_advises():
     assert "| `create-tour` |" in commission
     assert 'kind="work"' in commission
     assert "task-local" in commission and "Explicit none is the only omission instruction" in commission
-    advisor = (ROOT / "profiles/creator/skills/pipeline/references/video-creator/tour.md").read_text()
+    advisor = (ROOT / "profiles/creator/skills/advise/tour/SKILL.md").read_text()
     assert "create-tour" in advisor
     config = yaml.safe_load((ROOT / "profiles/creator/config.example.yaml").read_text())
     assert config["specialist_call"]["resident_targets"] == ["researcher", "searcher"]

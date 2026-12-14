@@ -2,10 +2,11 @@
 
 The Assistant is the only client of the hands: consent, inspiration vs production
 input and suggestion vs decision live in its commissioning procedure; Creator's
-propose/revise entries keep observed, suggested and decided apart.
+Propose and Revise procedures keep observed, suggested and decided apart.
 """
 
 from pathlib import Path
+import re
 import unittest
 
 from .assistant_paths import CREATIVE_COMMISSIONING, creative_parts, creative_section
@@ -23,12 +24,17 @@ def flat(text):
     return " ".join(text.split())
 
 
+def procedure(tag):
+    """The kernel's ``<tag>`` procedure: its tags sit on lines of their own, as the table also names them inline."""
+    kernel = (CREATOR / "SKILL.md").read_text(encoding="utf-8")
+    return flat(re.search(rf"^<{tag}>$(.*?)^</{tag}>$", kernel, re.DOTALL | re.MULTILINE).group(1))
+
+
 class CreativeBriefTest(unittest.TestCase):
     def test_inspiration_is_not_a_production_input(self):
         execute = flat(creative_section("execute"))
         self.assertIn("Research examples are inspiration, never production inputs", execute)
-        propose = read(CREATOR, "propose/SKILL.md")
-        self.assertIn("A research example is inspiration, never a production input", propose)
+        self.assertIn("A research example is inspiration, never a production input", procedure("Propose"))
         research = read(CREATIVE_COMMISSIONING, "references/reference-research.md")
         self.assertIn("role: inspiration only; production reuse/upload not authorized", research)
 
@@ -39,11 +45,10 @@ class CreativeBriefTest(unittest.TestCase):
         self.assertIn("Never send a design of your own for it to fill in", execute)
         plan = flat(creative_section("plan"))
         self.assertIn("Record what is decided, what is merely suggested and what Creator should propose", plan)
-        propose = read(CREATOR, "propose/SKILL.md")
+        propose = procedure("Propose")
         self.assertIn("Keep observed evidence, the user's decisions, your suggestions and open questions apart", propose)
         self.assertIn("A direction is a suggestion; nothing is approved or released until the Assistant relays the user's choice", propose)
-        revise = read(CREATOR, "revise/SKILL.md")
-        self.assertIn("do not reopen decisions the user did not question", revise)
+        self.assertIn("do not reopen decisions the user did not question", procedure("Revise"))
         kernel = read(CREATOR, "SKILL.md")
         self.assertIn("a choice is the user's only when the Assistant relays it as such", kernel)
 

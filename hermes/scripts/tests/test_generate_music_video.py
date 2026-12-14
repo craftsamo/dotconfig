@@ -34,6 +34,7 @@ PIPELINE_DIR = (
 MUSIC_VIDEO_LEAF_DIR = PIPELINE_DIR / "music-video" / "generate"
 MUSIC_VIDEO_SKILL = MUSIC_VIDEO_LEAF_DIR / "SKILL.md"
 CREATOR_PIPELINE = VALIDATOR.HERMES_ROOT / "profiles" / "creator" / "skills" / "pipeline"
+CREATOR_ADVISOR = CREATOR_PIPELINE.parent / "advise" / "music-video" / "SKILL.md"
 COMMISSIONING = creative_parts("music-video")[1]
 
 
@@ -221,17 +222,15 @@ class MusicVideoRootAndRoutingTest(unittest.TestCase):
         text = MUSIC_VIDEO_SKILL.read_text(encoding="utf-8")
         self.assertIn("Uses video_generate, not a new API.", text)
 
-    def test_routed_in_commissioning_and_advisor_references(self) -> None:
+    def test_routed_in_commissioning_and_advisor_workflow(self) -> None:
         commission_text = COMMISSIONING
-        advisor = (CREATOR_PIPELINE / "references" / "video-creator" / "music-video.md").read_text(
-            encoding="utf-8"
-        )
+        advisor = CREATOR_ADVISOR.read_text(encoding="utf-8")
         kernel = (CREATOR_PIPELINE / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("## Leaves", commission_text)
         self.assertIn("| `generate-music-video` |", commission_text)
         self.assertIn('music-video-style piece ("MV")', commission_text)
         self.assertIn("generate-music-video", advisor)
-        self.assertIn("(references/video-creator/music-video.md)", kernel)
+        self.assertIn("(../advise/music-video/SKILL.md)", kernel)
         for text in (commission_text, advisor, kernel):
             self.assertNotIn("generate-mv", text)
         for relative in (
@@ -314,9 +313,7 @@ class StaticContractLanguageTest(unittest.TestCase):
         self.assertIn("pending-inputs", text)
         self.assertIn("music_file", text)
         self.assertIn("separate approval", text)
-        advisor = " ".join(
-            (CREATOR_PIPELINE / "references" / "video-creator" / "music-video.md").read_text().split()
-        )
+        advisor = " ".join(CREATOR_ADVISOR.read_text().split())
         self.assertIn("A supplied song is finished separately", advisor)
 
     def test_upload_consent_named_explicitly(self) -> None:

@@ -181,7 +181,7 @@ class TourTest(unittest.TestCase):
         self.assertIn("## Leaves", commission)
         self.assertIn("| `create-tour` |", commission)
         self.assertIn('target="video-creator", message=<the text>, kind="work"', commission)
-        advisor = (ROOT / "profiles/creator/skills/pipeline/references/video-creator/tour.md").read_text()
+        advisor = (ROOT / "profiles/creator/skills/advise/tour/SKILL.md").read_text()
         self.assertIn("create-tour", advisor)
         self.assertFalse((ROOT / "profiles/creator/skills/technic/creator-html-motion").exists())
 

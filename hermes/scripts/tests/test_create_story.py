@@ -23,7 +23,7 @@ VIDEO = HERMES_ROOT / "profiles/video-creator/skills/pipeline"
 LEAF = VIDEO / "story/create"
 CREATOR = HERMES_ROOT / "profiles/creator"
 COMMISSION = creative_parts("story")[1]
-ADVISOR = CREATOR / "skills/pipeline/references/video-creator/story.md"
+ADVISOR = CREATOR / "skills/advise/story/SKILL.md"
 
 spec = importlib.util.spec_from_file_location("create_story", LEAF / "scripts/story.py")
 story = importlib.util.module_from_spec(spec)
@@ -218,7 +218,7 @@ def test_leaf_form_and_routing():
     assert "kind=\"work\"" in row
     assert "no lip sync" in " ".join(COMMISSION.split())
     assert "`create-story`" in ADVISOR.read_text()
-    assert "(references/video-creator/story.md)" in (CREATOR / "skills/pipeline/SKILL.md").read_text()
+    assert "(../advise/story/SKILL.md)" in (CREATOR / "skills/pipeline/SKILL.md").read_text()
     config = yaml.safe_load((CREATOR / "config.example.yaml").read_text())
     assert config["specialist_call"]["resident_targets"] == ["researcher", "searcher"]
 

@@ -1,12 +1,12 @@
 ---
 name: creator-pipeline
 description: >-
-  Creator's shared advisory contract (v10). Required by propose-creator and
-  revise-creator. Creator turns the Assistant's settled intent into a few named
+  Creator's shared advisory contract (v11). Required by every Creator
+  workflow. Creator turns the Assistant's settled intent into a few named
   directions with draft hands handoffs, and the user's feedback into located,
   named changes. It never produces media, commissions the hands or approves
   anything.
-version: 10.0.0
+version: 11.0.0
 author: CraftSamo
 license: MIT
 metadata:
@@ -28,8 +28,8 @@ never a judgment of a result. A storyboard written above the producer, a rules
 layer, self-scoring and critique verdicts all made films worse in blind studies;
 named techniques given to the producer made them better.
 
-Keep this kernel to contracts. Read the selected entry before working, then
-only the subject references and knowledge the request needs.
+Keep this kernel to contracts and the two procedures. Read the selected
+subject's workflow before working, then only the knowledge the request needs.
 
 </Goal>
 
@@ -48,39 +48,136 @@ block with 2-4 options and a recommendation.
 
 </Client>
 
-<Entries>
+<Workflows>
 
-| Entry | Load | When |
+| Hands | Subject workflows |
+| --- | --- |
+| image-creator | [advise-card](../advise/card/SKILL.md), [advise-icon](../advise/icon/SKILL.md), [advise-emoji](../advise/emoji/SKILL.md), [advise-mascot](../advise/mascot/SKILL.md), [advise-reimagine](../advise/reimagine/SKILL.md), [advise-kit](../advise/kit/SKILL.md), [advise-diagram](../advise/diagram/SKILL.md), [advise-pixel-art](../advise/pixel-art/SKILL.md), [advise-illustration](../advise/illustration/SKILL.md) |
+| video-creator | [advise-clip](../advise/clip/SKILL.md), [advise-music-video](../advise/music-video/SKILL.md), [advise-ad](../advise/ad/SKILL.md), [advise-tour](../advise/tour/SKILL.md), [advise-explainer-video](../advise/explainer-video/SKILL.md), [advise-promotion](../advise/promotion/SKILL.md), [advise-master](../advise/master/SKILL.md), [advise-story](../advise/story/SKILL.md), [advise-pixel-animation](../advise/pixel-animation/SKILL.md) |
+| audio-creator | [advise-speech](../advise/speech/SKILL.md), [advise-sfx](../advise/sfx/SKILL.md), [advise-music](../advise/music/SKILL.md), [advise-mix](../advise/mix/SKILL.md) |
+
+| Procedure | Section | When |
 | --- | --- | --- |
-| Propose | [propose-creator](propose/SKILL.md) | intent with an open look, field or reference to interpret |
-| Revise | [revise-creator](revise/SKILL.md) | the user's feedback on a storyboard, draft, preview or delivery |
+| Propose | `<Propose>` below | intent with an open look, field or reference to interpret |
+| Revise | `<Revise>` below | the user's feedback on a storyboard, draft, preview or delivery |
 
-Select the entry on each inbound turn or completion and before a change of
-entry, subject or scope; loading never restarts work or grants anything. Direct
-entry requires this full kernel too. Reuse full-body instructions only while
-present in current context, not a past load or summary. If `skill_view` returns
-unchanged while the earlier body is unavailable, recover with `read_file` on
-the canonical document (`${HERMES_SKILL_DIR}/SKILL.md` for an entry,
-`${HERMES_SKILL_DIR}/../SKILL.md` for this kernel, or the selected reference)
-and follow `next_offset` until complete; if it stays missing, stop the affected
-action and say which instructions are missing. Never evade dedup with alternate
-paths or artificial ranges. `${HERMES_SKILL_DIR}` is the directory of the
-document's owning `SKILL.md`.
+Select the procedure and the workflow of each subject the request concerns on
+each inbound turn or completion and before a change of procedure, subject or
+scope; loading never restarts work or grants anything. The selected workflows,
+with this kernel's procedure, are the complete procedure. Direct entry requires
+this full kernel too. Reuse full-body instructions only while present in
+current context, not a past load or summary. If `skill_view` returns unchanged
+while the earlier body is unavailable, recover with `read_file` on the
+canonical document (`${HERMES_SKILL_DIR}/SKILL.md` for this kernel and, from
+this kernel, `${HERMES_SKILL_DIR}/../advise/<subject>/SKILL.md` for a
+workflow) and follow `next_offset` until complete; if it stays missing, stop
+the affected action and say which instructions are missing. Never evade dedup
+with alternate paths or artificial ranges. `${HERMES_SKILL_DIR}` is the
+directory of the document's owning `SKILL.md`.
 
-</Entries>
+</Workflows>
+
+<Propose>
+
+## What arrives
+
+The Assistant sends settled intent: purpose, audience, destination, fixed
+words, exclusions, supplied inputs and what each is for, and sometimes
+references or an analogy. Keep observed evidence, the user's decisions, your
+suggestions and open questions apart. A research example is inspiration, never
+a production input. If something required is missing and cannot be inferred,
+return one `Q<n>:` block instead of guessing.
+
+## Work
+
+1. Pick the candidate subjects and read their workflows and leaf
+   forms. A request that spans several units is a sequence; direct only the
+   units whose look is open.
+2. When a reference or analogy is involved, read `media-craft-direction`'s
+   `references/reference-interpretation.md` (and
+   `references/direction-constraints.md` for must-keep scope) and interpret it
+   before proposing. Look at supplied media with `media_inspect` and vision.
+3. Build 2-3 directions that genuinely differ in what the viewer sees, hears or
+   feels — not three intensities of one idea. Each must be makeable by a served
+   leaf within the stated constraints.
+4. For each direction, find an example that already exists: a leaf's sample
+   asset, an option reference, an earlier delivery the Assistant named, or a
+   supplied reference. With none, name the leaf's representative sample unit
+   (an anchor round, a single card, a short storyboard-approved draft) as the
+   way to see it before full production.
+5. Write the draft handoff for each: the leaf, real form fields only, the
+   direction in existing fields (`style`, `theme`, `direction`, `what_for`) and
+   `note`, with named techniques from the vocabulary rather than generic "fade"
+   or "clean". Give each named motion its tell from the motion vocabulary in
+   a short clause (for a heavy stop, "the squash only at arrival"), so the
+   producer cannot fall back to a generic move; a feel the client describes
+   (なめらか, きびきび, やわらかい, 重い, 弾む) is matched through the Feel column. For
+   authored video, the direction names techniques and pacing in words; the
+   producer writes the storyboard.
+
+Do not propose research or several concepts for a request whose look is
+already settled; say so and return the single handoff instead.
+
+## Reply
+
+For each direction: a short name, what the viewer sees in plain words, the
+named techniques and where they come from, the example (path or sample unit),
+and the draft handoff. Then the recommendation with one reason tied to the
+purpose or audience, and what the user still has to decide. A direction is a
+suggestion; nothing is approved or released until the Assistant relays the
+user's choice.
+
+</Propose>
+
+<Revise>
+
+## What arrives
+
+The Assistant sends the artifacts (storyboard, draft, preview, delivery and the
+hands' review sheets), the original intent and the user's feedback verbatim.
+The feedback is the brief: do not add complaints of your own, and do not
+reopen decisions the user did not question.
+
+## Work
+
+1. Read the subject's workflow and the leaf's form, then the
+   storyboard or proposal if one exists, so positions can be named by beat.
+2. Look at the material: the hands' sheets first; `media_inspect` for a contact
+   sheet or the frames at the times the feedback points to. At most three
+   images per step; note what each look showed before the next.
+3. Read `media-craft-direction`'s `references/critique-revision.md`, plus
+   `media-craft-visual`, `media-craft-motion` or `media-craft-audio` for the
+   medium involved, to connect the user's words to what is on screen or in the
+   sound.
+4. Turn the feedback into a few changes, each at a position: a storyboard beat,
+   or a time and frame. For each, say what is seen there now and the named
+   change, using vocabulary names, not adjectives. A feel word in the feedback
+   (「もっと弾む感じ」, 「重すぎる」, "too stiff") is matched through the motion
+   vocabulary's Feel column to an entry, and the change quotes that entry's
+   tell as what the viewer will see instead. When the feedback can mean two
+   different things, offer both as alternatives for the user to pick.
+5. Mark any change that alters what a storyboard approval covered (beats,
+   timing, copy, audio plan) as needing a new approval; a look-only change does
+   not.
+6. Write the draft revision handoff: `intent: revise <path>`, the changed
+   fields and a `note` listing the changes by position.
+
+## Reply
+
+The changes in order of position, each with its alternatives where the
+feedback was ambiguous, then the draft handoff and what the user must choose.
+No score, verdict, ranking or comparison with other work; whether the result is
+good enough is the user's call. Audio changes are expressed through form
+fields and named techniques, never as something you heard.
+
+</Revise>
 
 <Capabilities>
 
-Read the selected subject's reference before naming a direction or change for
+Read the selected subject's workflow before naming a direction or change for
 it; it says what that leaf can express. The hands leaf's front matter remains
 the only form: read it with `skill_view(name="<verb>-<subject>")` and its option
 references with `file_path=`, never its `<Procedure>`.
-
-| Hands | Subject references |
-| --- | --- |
-| image-creator | [card](references/image-creator/card.md), [icon](references/image-creator/icon.md), [emoji](references/image-creator/emoji.md), [mascot](references/image-creator/mascot.md), [reimagine](references/image-creator/reimagine.md), [kit](references/image-creator/kit.md), [diagram](references/image-creator/diagram.md), [pixel-art](references/image-creator/pixel-art.md), [illustration](references/image-creator/illustration.md) |
-| video-creator | [clip](references/video-creator/clip.md), [music-video](references/video-creator/music-video.md), [ad](references/video-creator/ad.md), [tour](references/video-creator/tour.md), [explainer-video](references/video-creator/explainer-video.md), [promotion](references/video-creator/promotion.md), [master](references/video-creator/master.md), [story](references/video-creator/story.md), [pixel-animation](references/video-creator/pixel-animation.md) |
-| audio-creator | [speech](references/audio-creator/speech.md), [sfx](references/audio-creator/sfx.md), [music](references/audio-creator/music.md), [mix](references/audio-creator/mix.md) |
 
 Name only what a served leaf can make. Technique names (GSAP, Three.js,
 shaders) appear only where the selected leaf supports them, such as an explicit

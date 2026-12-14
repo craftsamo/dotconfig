@@ -128,8 +128,7 @@ class AudioCreatorRoutingTest(unittest.TestCase):
         for leaf in ("create-music", "generate-music", "edit-music", "analyze-music"):
             self.assertIn(f"`{leaf}`", commission)
         advisor = (
-            HERMES_ROOT / "profiles" / "creator" / "skills" / "pipeline"
-            / "references" / "audio-creator" / "music.md"
+            HERMES_ROOT / "profiles" / "creator" / "skills" / "advise" / "music" / "SKILL.md"
         ).read_text()
         self.assertIn("generate-music", advisor)
 
