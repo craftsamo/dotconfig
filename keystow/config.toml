@@ -1,0 +1,58 @@
+# The commands keystow wraps, and what each receives wherever it runs.
+# `keystow link` makes a link for each entry in ~/.local/share/keystow/shims.
+# https://github.com/craftsamo/keystow#wrapped-commands
+
+# Coding agents. Each works on no project itself and starts commands in many,
+# so it takes no repository's declaration: it receives the items of the shared
+# folder, and of a folder of its own where it has one. A wrapped command that
+# is started inside an agent is launched as from a shell.
+[commands.claude]
+repository = false
+folders = ["global/"]
+
+[commands.codex]
+repository = false
+folders = ["global/"]
+
+[commands.copilot]
+repository = false
+folders = ["global/"]
+
+[commands.grok]
+repository = false
+folders = ["global/"]
+
+[commands.hermes]
+repository = false
+folders = ["global/", "hermes/"]
+
+[commands.opencode]
+repository = false
+folders = ["global/", "opencode/"]
+
+# Runtimes, package managers and Docker. Each receives what the repository it
+# runs in declares in its keystow.toml, once `keystow allow` has allowed that
+# declaration, and nothing anywhere else.
+[commands.bun]
+
+[commands.bunx]
+
+[commands.docker]
+
+[commands.docker-compose]
+
+[commands.node]
+
+[commands.npm]
+
+[commands.npx]
+
+[commands.pnpm]
+
+[commands.python]
+
+[commands.python3]
+
+[commands.uv]
+
+[commands.yarn]
