@@ -7,7 +7,7 @@ const { default: plugin } = await load(() => import("../../plugins/custom-tools"
 describe("registry", () => {
   test("registers only the remaining custom tool ids in V1", async () => {
     const ids = Object.keys((await plugin.server()).tool).sort()
-    expect(ids).toEqual(["web_ui_check", "x_search"])
+    expect(ids).toEqual(["x_search"])
     expect(ids.some((id) => id.startsWith("git_"))).toBe(false)
   })
 
@@ -23,7 +23,7 @@ describe("registry", () => {
         },
       },
     })
-    expect(ids.sort()).toEqual(["web_ui_check", "x_search"])
+    expect(ids.sort()).toEqual(["x_search"])
     expect(ids.some((id) => id.startsWith("git_"))).toBe(false)
   })
 })

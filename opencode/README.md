@@ -36,7 +36,7 @@ plugin fails to load. The `opencode-v2` formula conflicts with the 1.x
 Custom tools live in `lib/custom-tools/<module>.ts` (or `<module>/index.ts`)
 and are registered by `plugins/custom-tools.ts`, which exports both a V1
 `server()` and a V2 `setup()`. Tool IDs keep the `<module>_<export>` form
-(`web_ui_check` and `x_search` only), matching the permission
+(`x_search` only), matching the permission
 actions in `opencode.jsonc`. Do not add a `tools/` directory: V1 would register
 the same IDs twice and V2 does not load it. Keep subdirectories out of
 `plugins/`; V2 loads each one as a plugin package. Child processes go through
@@ -74,14 +74,15 @@ session. `git_worktree_read` and `git_worktree_remove` read and remove them.
 worktree listing and session moving stay available.
 
 Custom tools run without OpenCode's permission rules, so each enforces its own
-limits. `web_ui_check` (`lib/custom-tools/web_ui.ts`) runs
-`lib/web-ui-check/web-ui-check.mjs` in a Node child process, because Playwright
-is not reliable inside the Bun plugin host; `install.sh --deps` also installs
-Playwright's headless shell for it. Tests: `bun test lib/custom-tools
-lib/permissions` and `node --test
-lib/web-ui-check/web-ui-check.test.mjs`. `node_modules` is gitignored, so in
-a task worktree run `../worktree-setup.sh` first (it links the live checkout's
-copy); without it the suites that need zod, axe-core or Playwright skip.
+limits. Tests: `bun test lib/custom-tools lib/permissions`. `node_modules` is
+gitignored, so in a task worktree run `../worktree-setup.sh` first (it links
+the live checkout's copy); without it the suites that need zod skip.
+
+Rendered web UI checks come from `@craftsamo/web-ui-tools`, pinned in
+`opencode.jsonc`. `webui_page_read` and `webui_image_read` measure and never
+ask; the two `webui_screenshot_*` tools save under `~/Downloads/web-ui-tools`
+and ask through the `webui_*` rule. `install.sh --deps` installs its browser
+engine (`web-ui-tools-cli engine install`).
 
 All global instructions live in `AGENTS.md`, by choice: this config uses no
 `instructions` array, so there is one place that V1 and V2 both read (V2 loads
