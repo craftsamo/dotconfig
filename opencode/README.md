@@ -122,9 +122,11 @@ Two layers decide what an agent may do:
   grant, and project configuration cannot lift the global ones. Keep only
   never-allowed operations there: `sudo`, disk wiping, shutdown, environment
   dumps (`env`, `printenv`), value-exposing or destructive `secret`
-  subcommands, `gh repo delete` and printing the GitHub token. A denied call
-  fails with `Blocked by configuration policy`. Invalid statements are
-  dropped with a warning in the server log, so check it after editing.
+  subcommands, the `keystow` commands that reveal a value (`get`, `export`,
+  `backup`, `rekey`, `run`), `gh repo delete` and printing the GitHub token.
+  A denied call fails with `Blocked by configuration policy`. Invalid
+  statements are dropped with a warning in the server log, so check it after
+  editing.
   Command patterns are best effort, not a sandbox: the shell scanner emits
   no resource for builtins such as `export -p`, so they run unchecked, and
   an interpreter or a script can still reach the same data.
