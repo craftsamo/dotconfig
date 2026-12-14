@@ -129,7 +129,7 @@ describe("global shell rules", () => {
       expect([command, shell(command)]).toEqual([command, "allow"])
   })
 
-  test("keystow prints names unasked, asks before a write and refuses a value", () => {
+  test("keystow prints names unasked, asks before a write that can be taken back and refuses the rest", () => {
     for (const command of [
       "keystow ls",
       "keystow ls acme/ --json",
@@ -143,11 +143,7 @@ describe("global shell rules", () => {
       "keystow set acme/TOKEN type=token",
       "keystow edit acme/TOKEN --exposure protected",
       "keystow mv acme/OLD acme/NEW",
-      "keystow rm acme/TOKEN",
       "keystow link",
-      "keystow allow",
-      "keystow import .env acme/dev/",
-      "keystow restore backup.age",
       "keystow recover",
       "keystow open acme/TOKEN",
       // A path or a variable before the command matches no rule, deny included.
@@ -156,12 +152,18 @@ describe("global shell rules", () => {
     ])
       expect([command, shell(command)]).toEqual([command, "ask"])
     for (const command of [
+      // a value, or a recovery key
       "keystow get acme/TOKEN",
       "keystow export",
       "keystow export --json",
       "keystow backup backup.age",
       "keystow rekey",
       "keystow run TOKEN=acme/TOKEN -- ./release.sh",
+      // a removal, a bulk write and the approval of a declaration
+      "keystow rm acme/TOKEN",
+      "keystow import .env acme/dev/",
+      "keystow restore backup.age --replace",
+      "keystow allow",
     ])
       expect([command, shell(command)]).toEqual([command, "deny"])
   })
@@ -186,6 +188,13 @@ describe("policies", () => {
       const command = p.resource.slice("shell:".length).replaceAll("*", "x")
       expect([command, shell(command)]).toEqual([command, "deny"])
     }
+  })
+
+  test("each keystow command that is refused is refused as a policy too", () => {
+    // A permission deny alone would become an ask in an agent whose own rules end in `shell *: ask`.
+    const resources = policies.map((p) => p.resource)
+    for (const verb of ["get", "export", "backup", "rekey", "run", "rm", "import", "restore", "allow"])
+      expect(resources).toContain(`shell:keystow ${verb}*`)
   })
 })
 
@@ -333,13 +342,23 @@ describe("agent rules over a project's catch-all", () => {
     expect(decide("plan", "shell", "nps lint")).toBe("ask")
   })
 
-  test("build asks before a script runner has keystow reveal a value", () => {
+  test("build asks before a script runner has keystow do anything but print names", () => {
     for (const command of [
       "pnpm exec keystow get acme/TOKEN",
       "pnpm exec keystow export --json",
       "pnpm exec keystow backup backup.age",
       "pnpm exec keystow rekey",
       "pnpm exec keystow run TOKEN=acme/TOKEN -- node release.js",
+      "pnpm exec keystow rm acme/TOKEN",
+      "pnpm exec keystow import .env acme/dev/",
+      "pnpm exec keystow restore backup.age",
+      "pnpm exec keystow allow",
+      // and the writes that ask everywhere else
+      "pnpm exec keystow set acme/TOKEN type=token",
+      "pnpm exec keystow edit acme/TOKEN --exposure inject",
+      "pnpm exec keystow mv acme/OLD acme/NEW",
+      "pnpm exec keystow link",
+      "pnpm exec keystow recover",
     ])
       expect([command, decide("build", "shell", command)]).toEqual([command, "ask"])
     expect(decide("build", "shell", "pnpm exec keystow ls")).toBe("allow")
