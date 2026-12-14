@@ -273,13 +273,14 @@ upload them (`{ path, alt? }` per file; gh 2.99.0 or later; limits in
 `github-pull-requests` "Attachments"). An upload cannot be deleted, so
 nothing is attached that the user has not agreed to.
 
-- **When.** If the PR changes what a page or screen renders and `web_ui_check`
-  ran, propose its screenshots (the `Screenshots:` directory; the comparison
-  images under `Comparison images:` when it compared a baseline): name each
-  file and what it shows, and attach only those the user picks. Otherwise
-  attach only what the user asks for.
+- **When.** If the PR changes what a page or screen renders and screenshots
+  were saved (`webui_screenshot_create`; comparison images from
+  `webui_screenshot_compare`, each call's files in their own folder with a
+  manifest naming each one), propose them: name each file and what it
+  shows, and attach only those the user picks. Otherwise attach only what
+  the user asks for.
 - **Files.** Images and videos. Keep them outside the worktree or gitignored,
-  so they are never committed (`web_ui_check` already writes outside it).
+  so they are never committed (`webui_screenshot_create` already saves outside it).
   Do not touch a file between agreeing and sending.
 - **Placement.** Reference a file where it belongs in the body,
   `![After, 375px](<absolute path>)` or a path relative to the worktree root,

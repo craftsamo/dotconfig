@@ -81,7 +81,9 @@ permissions:
   - { action: subagent, resource: "explore*", effect: allow }
   - { action: question, resource: "*", effect: allow }
   - { action: todowrite, resource: "*", effect: allow }
-  - { action: web_ui_check, resource: "*", effect: allow }
+  # webui_page_read never asserts a permission; the saving webui_* tools
+  # would write outside the drafts directory, so they stay denied.
+  - { action: "webui_*", resource: "*", effect: deny }
   - { action: shell, resource: "*", effect: ask }
   - { action: shell, resource: "ls *", effect: allow }
   - { action: shell, resource: "git status*", effect: allow }
@@ -120,7 +122,7 @@ Write, in the output directory:
 Every file is self-contained so it opens offline from a chat message: inline
 CSS and SVG only, no scripts, web fonts, remote images or CDNs. Tag every
 proposed element visibly as a proposal, distinct from what is decided. When the
-web_ui_check tool is available, run it on `index.html` and fix what it reports.
+webui_page_read tool is available, run its check on `index.html` and fix what it reports.
 
 End your reply with the files you wrote, what you assumed, and the questions
 only the person can answer (what people can do or see, what is stored, what it
