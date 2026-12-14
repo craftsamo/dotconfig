@@ -3,7 +3,7 @@
 from pathlib import Path
 import unittest
 
-from .assistant_paths import entry
+from .assistant_paths import creative_section
 
 ROOT = Path(__file__).resolve().parents[2] / "profiles"
 
@@ -14,7 +14,7 @@ def text(path):
 
 class VisualDesignContractTest(unittest.TestCase):
     def test_assistant_carries_complete_design_and_creator_does_not_bind_it(self):
-        skill = text(entry("execute-creative") / "SKILL.md")
+        skill = " ".join(creative_section("execute").split())
         for phrase in ("never add form keys", "accept a silently flattened substitute",
                        "Authored video gets intent only; the producer writes the storyboard"):
             self.assertIn(phrase, skill)

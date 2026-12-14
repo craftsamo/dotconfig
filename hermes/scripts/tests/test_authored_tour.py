@@ -9,7 +9,7 @@ import pytest
 import hermes_yaml as yaml
 from PIL import Image
 
-from .assistant_paths import entry
+from .assistant_paths import creative_parts
 
 ROOT = Path(__file__).resolve().parents[2]
 LEAF = ROOT / "profiles/video-creator/skills/pipeline/tour/create"
@@ -237,7 +237,7 @@ def test_reference_fields_are_open_ended():
 
 
 def test_assistant_commissions_authored_tours_and_creator_only_advises():
-    commission = (entry("execute-creative") / "references/tour.md").read_text()
+    commission = creative_parts("tour")[1]
     assert "| `create-tour` |" in commission
     assert 'kind="work"' in commission
     assert "task-local" in commission and "Explicit none is the only omission instruction" in commission

@@ -59,7 +59,7 @@ step.
    `writer-commissioning` (`skill_view(name="writer-commissioning")`), with
    the same decided claims, conditions and evidence and no Writer
    acceptance. Media goes through
-   [creative Execute](../../creative/execute/SKILL.md) with its own budget
+   [creative Execute](../../technic/creative-commissioning/SKILL.md) with its own budget
    and approval. Perform independent writing QA on Writer's text with the
    shared requester contract ("Acceptance" in `writer-commissioning`, which
    the workflow loads);

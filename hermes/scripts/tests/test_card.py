@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from .assistant_paths import entry
+from .assistant_paths import creative_parts
 
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = ROOT / "profiles/image-creator/skills/pipeline/scripts/card.py"
@@ -293,7 +293,7 @@ class CardTests(unittest.TestCase):
 
     def test_card_routing_and_generation_contracts(self):
         # Static contracts, NOT a live LLM handoff or provider-call test.
-        routing = (entry("execute-creative") / "references/card.md").read_text()
+        routing = creative_parts("card")[1]
         for verb in ("create", "generate", "edit", "analyze"):
             name = verb + "-card"
             leaf = card.ROOT / "card" / verb / "SKILL.md"

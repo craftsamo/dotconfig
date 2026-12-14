@@ -5,7 +5,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import entry
+from _entries import CREATIVE_TECHNIC, creative_section, technic
 from _pair import PUBLIC_ROOT, private_config
 
 
@@ -21,17 +21,15 @@ class MediaCraftClientTests(unittest.TestCase):
         self.assertNotIn("media-craft-direction", config["skills"].get("disabled", []))
 
     def test_plan_and_inspection_read_specific_direction_knowledge(self):
-        for path, reference in (
-            (entry("plan-creative") / "SKILL.md", "reference-interpretation.md"),
-            (entry("execute-creative") / "references/inspection.md", "critique-revision.md"),
+        for text, reference in (
+            (creative_section("plan"), "reference-interpretation.md"),
+            ((technic(CREATIVE_TECHNIC) / "references/inspection.md").read_text(), "critique-revision.md"),
         ):
-            text = path.read_text()
             self.assertIn('skill_view(name="media-craft-direction")', text)
             self.assertIn(f"references/{reference}", text)
             self.assertIn("read_file", text)
             self.assertIn("current", text)
-        execute = (entry("execute-creative") / "SKILL.md").read_text()
-        execute = " ".join(execute.split())
+        execute = creative_section("execute")
         self.assertIn("Never compute, refresh or invent a hash", execute)
         self.assertIn("An approved study is not an approved final", execute)
 

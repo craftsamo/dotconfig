@@ -57,7 +57,7 @@ Turn the agreed direction into released units:
   landing pages, promotional mail and announcements, and any other post or
   article) written by you yourself, per the technic's "When no Writer
   workflow serves the deliverable"
-  (`skill_view(name="writer-commissioning")`); media through [creative Plan](../../creative/plan/SKILL.md);
+  (`skill_view(name="writer-commissioning")`); media through [creative Plan](../../technic/creative-commissioning/SKILL.md);
   carry Marketer's decided claims, conditions and evidence into those briefs;
 - what Marketing owns in those briefs, whichever route carries them: every
   factual claim, number, testimonial and proof point resolves to an entry of

@@ -31,7 +31,7 @@ changes nothing below except what the requester said they need. Someone
 else's downloaded video stays for the user's own inspection.
 
 You orchestrate; you produce nothing a specialist owns. Work in Execute
-(`execute-creative`, and for the report `writer-commissioning`'s section
+(`creative-commissioning`, and for the report `writer-commissioning`'s section
 "When no Writer workflow serves the deliverable"); this technic adds the
 inspection's sequence and its ledger, not a second commissioning contract.
 
@@ -55,7 +55,7 @@ the ledger's copy. So two rounds of the same genre may check different
 aspects, and a round may add an item nobody catalogued by editing its
 ledger's `aspects`. A video no reference covers is still inspected with this
 procedure: speech, thumbnail and claims below are genre-independent, and the
-picture goes to the analyze leaf whose subject fits ([execute-creative](../../creative/execute/SKILL.md)
+picture goes to the analyze leaf whose subject fits ([creative-commissioning](../creative-commissioning/SKILL.md)
 "Choosing the leaf"); `init` then takes the closest catalog, you drop the
 aspects that do not apply, and you tell the user in one line that no genre
 reference exists and which items you therefore could not name.
@@ -160,8 +160,8 @@ conversation (`verify-claim-check`).
    or note and ask that
    each finding name its item (`item: problem` in the problem cell, or the
    item in the second cell), so `import` places it without guessing.
-   - Speech: the [speech](../../creative/execute/references/speech.md)
-     reference's `analyze-speech` with `source` (the audio download),
+   - Speech: the [speech](../../creative/commission/speech/SKILL.md)
+     workflow's `analyze-speech` with `source` (the audio download),
      `script`, `language`, `prosody: yes` when voice is in scope, `captions`
      (the fetched `[m:ss]` transcript) when the language is Japanese,
      `deliver` the video's `<NN>/speech/`, and a note carrying the
@@ -196,8 +196,8 @@ conversation (`verify-claim-check`).
      the hands' work. A video longer than the leaf's limit is outside it:
      its picture stays unchecked and is named so on the sheet unless the
      user decides otherwise.
-   - Thumbnail: the [card](../../creative/execute/references/card.md)
-     reference's `analyze-card` with `files` (the one thumbnail),
+   - Thumbnail: the [card](../../creative/commission/card/SKILL.md)
+     workflow's `analyze-card` with `files` (the one thumbnail),
      `input_kind: single`, `destination: youtube-thumb` for a YouTube
      thumbnail, `expected_text` when the intended title is known, `deliver`
      a directory used by no earlier thumbnail (`<NN>/thumb/`; a reused one

@@ -16,13 +16,13 @@ import pytest
 import hermes_yaml as yaml
 from PIL import Image
 
-from .assistant_paths import entry
+from .assistant_paths import creative_parts
 
 HERMES_ROOT = Path(__file__).resolve().parents[2]
 VIDEO = HERMES_ROOT / "profiles/video-creator/skills/pipeline"
 LEAF = VIDEO / "story/create"
 CREATOR = HERMES_ROOT / "profiles/creator"
-COMMISSION = entry("execute-creative") / "references/story.md"
+COMMISSION = creative_parts("story")[1]
 ADVISOR = CREATOR / "skills/pipeline/references/video-creator/story.md"
 
 spec = importlib.util.spec_from_file_location("create_story", LEAF / "scripts/story.py")
@@ -214,9 +214,9 @@ def test_leaf_form_and_routing():
     assert "local-authoring fallback" in text.split("<Report>")[1]
     assert 'skill_view(name="motion-vocabulary", file_path="references/core.md")' in text
     assert "create-story" in (VIDEO / "references/hyperframes.md").read_text()
-    row = next(line for line in COMMISSION.read_text().splitlines() if "| `create-story` |" in line)
+    row = next(line for line in COMMISSION.splitlines() if "| `create-story` |" in line)
     assert "kind=\"work\"" in row
-    assert "no lip sync" in " ".join(COMMISSION.read_text().split())
+    assert "no lip sync" in " ".join(COMMISSION.split())
     assert "`create-story`" in ADVISOR.read_text()
     assert "(references/video-creator/story.md)" in (CREATOR / "skills/pipeline/SKILL.md").read_text()
     config = yaml.safe_load((CREATOR / "config.example.yaml").read_text())

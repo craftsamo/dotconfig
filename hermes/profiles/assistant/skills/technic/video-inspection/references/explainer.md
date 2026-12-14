@@ -32,7 +32,7 @@ thumbnail note says so.
 ## The picture leaf
 
 The picture goes to video-creator's `analyze-explainer-video`
-([commissioning reference](../../../creative/execute/references/explainer-video.md)),
+([commissioning workflow](../../../creative/commission/explainer-video/SKILL.md)),
 one `specialist_call(kind="work")` conversation per video, `deliver` the
 video's `<NN>/visual/`. It sees the picture and the caption file only:
 

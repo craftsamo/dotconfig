@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import hermes_yaml as yaml
 
-from .assistant_paths import entry
+from .assistant_paths import creative_section
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,7 +47,7 @@ def test_delivery_policy_does_not_expand_authority(profile):
 
 
 def test_assistant_handoff_uses_the_same_nested_shape():
-    text = " ".join((entry("execute-creative") / "SKILL.md").read_text().split())
+    text = " ".join(creative_section("execute").split())
     assert "`.agent/<YYYYMMDD>-<job>/` (or a job-owned subdirectory)" in text
     assert "`~/Workspaces/.agent/<YYYYMMDD>-<job>/`" in text
     assert "Never create a Group, relocate a valid Group-local job or overwrite an existing output" in text

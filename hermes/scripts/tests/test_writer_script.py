@@ -7,7 +7,7 @@ import re
 import pytest
 import hermes_yaml as yaml
 
-from .assistant_paths import entry
+from .assistant_paths import creative_parts
 
 
 HERMES = Path(__file__).resolve().parents[2]
@@ -255,8 +255,7 @@ def test_narration_does_not_treat_estimated_timing_as_performance():
 
 
 def test_assistant_commissions_raw_approved_words_not_the_analysis():
-    path = entry("execute-creative") / "references/speech.md"
-    text = content(path)
+    text = content_of(creative_parts("speech")[1])
     assert "a write or an edit through Writer's `script-narration` workflow (or the script workflow for the kind)" in text
     assert "an analysis report is not a speech part" in text
     assert "approved raw spoken-text file, not a structured master" in text
