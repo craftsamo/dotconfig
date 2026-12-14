@@ -7,11 +7,12 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import KERNEL, RETIRED_WRITING_POINTERS, entry
+from _entries import CREATIVE_TECHNIC, KERNEL, RETIRED_WRITING_POINTERS, technic, workflow
 from _pair import PUBLIC_ROOT
 
 
 TECHNIC = PUBLIC_ROOT / "hermes/profiles/assistant/skills/technic/video-inspection"
+CREATIVE = technic(CREATIVE_TECHNIC)
 LOAD = 'skill_view(name="video-inspection")'
 
 
@@ -41,17 +42,39 @@ class VideoInspectionRouting(unittest.TestCase):
             self.assertIn(step, body)
 
     def test_entries_load_the_technic(self):
-        for skill in (entry("execute-creative") / "SKILL.md", KERNEL / "SKILL.md"):
+        for skill in (CREATIVE / "SKILL.md", KERNEL / "SKILL.md"):
             self.assertIn(LOAD, flat(skill), skill.parent.name)
-        self.assertIn("`video-inspection`", flat(entry("plan-creative") / "references/explainer-video.md"))
-        execute = flat(entry("execute-creative") / "SKILL.md")
+        explainer = flat(workflow("commission-explainer-video") / "SKILL.md")
+        self.assertIn("`video-inspection`", explainer.split("## Leaves", 1)[0])
+        execute = flat(CREATIVE / "SKILL.md")
         self.assertIn("Choose by what the request asks before reading either", execute)
         self.assertIn("whoever made them, this job's own included | the `video-inspection` technic "
                       '("Choosing the leaf" above), and not the brief check |', execute)
-        self.assertIn("| the brief check below, and not the technic |", execute)
-        self.assertIn("Videos the hands did not produce for this job always go to the technic", execute)
+        self.assertIn("| the brief check below, and not the `video-inspection` technic |", execute)
+        self.assertIn("Videos the hands did not produce for this job always go to the `video-inspection` technic",
+                      execute)
         self.assertIn('whose "Requested inspection" says which inspection it is', flat(KERNEL / "SKILL.md"))
-        self.assertIn("`video-inspection`", flat(entry("execute-creative") / "references/explainer-video.md"))
+        self.assertIn("`creative-commissioning`'s Execute, whose", flat(KERNEL / "SKILL.md"))
+        self.assertIn("`video-inspection`", explainer.split("## Leaves", 1)[1])
+
+    def test_the_technic_names_the_creative_technic_and_links_the_workflows_of_its_leaves(self):
+        body = flat(TECHNIC / "SKILL.md")
+        self.assertIn("`creative-commissioning`", body)
+        for document, links in (
+            (TECHNIC / "SKILL.md", {"../creative-commissioning/SKILL.md": CREATIVE / "SKILL.md",
+                                    "../../creative/commission/speech/SKILL.md":
+                                        workflow("commission-speech") / "SKILL.md",
+                                    "../../creative/commission/card/SKILL.md":
+                                        workflow("commission-card") / "SKILL.md"}),
+            (TECHNIC / "references/explainer.md", {"../../../creative/commission/explainer-video/SKILL.md":
+                                                   workflow("commission-explainer-video") / "SKILL.md"}),
+        ):
+            text = document.read_text()
+            for link, target in links.items():
+                with self.subTest(document=document.name, link=link):
+                    self.assertIn(f"]({link})", text)
+                    self.assertEqual((document.parent / link).resolve(), target.resolve())
+                    self.assertTrue(target.is_file(), target)
 
     def test_owners_and_transports(self):
         text = flat(TECHNIC / "SKILL.md")
@@ -96,7 +119,7 @@ class VideoInspectionRouting(unittest.TestCase):
             self.assertIn(rule, text)
 
     def test_the_picture_leaf_is_commissioned_and_bounded(self):
-        commission = flat(entry("execute-creative") / "references/explainer-video.md")
+        commission = flat(workflow("commission-explainer-video") / "SKILL.md").split("## Leaves", 1)[1]
         self.assertIn("`analyze-explainer-video`", commission)
         self.assertIn('kind="work")`, one conversation per video', commission)
         self.assertIn("`remote_analysis` defaults to no", commission)

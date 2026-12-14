@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import re
 import shutil
 
 import pytest
@@ -47,13 +48,17 @@ def test_conditional_craft_routes_cover_subjects(profile):
         for suffix in PROFILE_CRAFT[profile]:
             assert f"media-craft-{suffix}" in knowledge
         assert not (root / "references/craft.md").exists()
-        for mode in ("propose", "revise"):
-            entry = (root / f"{mode}/SKILL.md").read_text()
-            assert "media-craft-direction" in entry
-            assert "../references/craft.md" not in entry
-        revise = (root / "revise/SKILL.md").read_text()
+        # Both procedures are blocks of the kernel, whose tags sit on lines of their own.
+        kernel = (root / "SKILL.md").read_text()
+        procedures = {
+            tag: re.search(rf"^<{tag}>$(.*?)^</{tag}>$", kernel, re.DOTALL | re.MULTILINE).group(1)
+            for tag in ("Propose", "Revise")
+        }
+        for procedure in procedures.values():
+            assert "media-craft-direction" in procedure
+            assert "../references/craft.md" not in procedure
         for suffix in ("visual", "motion", "audio"):
-            assert f"media-craft-{suffix}" in revise
+            assert f"media-craft-{suffix}" in procedures["Revise"]
         return
     policy = (root / "references/craft.md").read_text()
     assert "read_file" in policy and "current context" in policy

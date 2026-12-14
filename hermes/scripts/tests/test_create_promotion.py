@@ -11,15 +11,15 @@ from pathlib import Path
 import pytest
 import hermes_yaml as yaml
 
-from .assistant_paths import entry
+from .assistant_paths import creative_parts, creative_workflow
 
 HERMES_ROOT = Path(__file__).resolve().parents[2]
 VIDEO = HERMES_ROOT / "profiles/video-creator/skills/pipeline"
 LEAF = VIDEO / "promotion/create"
 VOCABULARY = HERMES_ROOT.parent / "agents/skills/motion-vocabulary/references"
 CREATOR = HERMES_ROOT / "profiles/creator"
-ADVISOR = CREATOR / "skills/pipeline/references/video-creator/promotion.md"
-COMMISSION = entry("execute-creative") / "references/promotion.md"
+ADVISOR = CREATOR / "skills/advise/promotion/SKILL.md"
+COMMISSION = creative_parts("promotion")[1]
 
 spec = importlib.util.spec_from_file_location("promotion", LEAF / "scripts/promotion.py")
 motion = importlib.util.module_from_spec(spec)
@@ -120,12 +120,13 @@ def test_leaf_form_and_shared_policy():
 
 
 def test_assistant_commissions_authored_motion_and_creator_only_advises():
-    commission = COMMISSION.read_text()
+    commission = COMMISSION
     assert "## Leaves" in commission and "| `create-promotion` |" in commission
     assert 'specialist_call(target="video-creator"' in commission and 'kind="work"' in commission
-    assert "[commissioning](../SKILL.md)" in commission
+    workflow = creative_workflow("promotion").read_text()
+    assert "[commissioning](../../../technic/creative-commissioning/SKILL.md)" in workflow
     assert ADVISOR.is_file() and "`create-promotion`" in ADVISOR.read_text()
-    assert "(references/video-creator/promotion.md)" in (CREATOR / "skills/pipeline/SKILL.md").read_text()
+    assert "(../advise/promotion/SKILL.md)" in (CREATOR / "skills/pipeline/SKILL.md").read_text()
     config = yaml.safe_load((CREATOR / "config.example.yaml").read_text())
     assert config["specialist_call"]["resident_targets"] == ["researcher", "searcher"]
     assert "video_gen" not in config["toolsets"] and "image_gen" not in config["toolsets"]
@@ -162,7 +163,7 @@ def test_storyboard_approves_structure_not_pixels():
     assert "never fixes pixel sizes" in leaf and "by redesign, not nudges" in leaf
     assert "up to 8 drafts" in leaf and "<Standard>" in leaf
     assert "never in pixels" in authoring and "## Look" in authoring
-    commission = COMMISSION.read_text()
+    commission = COMMISSION
     assert "needs no new approval" in commission and "Small execution fixes" not in commission
 
 
@@ -217,7 +218,7 @@ def test_pv_and_series_are_promotion_not_a_new_subject():
     vocab = (VOCABULARY / "core.md").read_text()
     assert "## Film structures" in vocab and "showcase reel (PV)" in vocab
     assert not (LEAF.parent / "pv").exists()
-    row = next(line for line in COMMISSION.read_text().splitlines() if line.endswith("| `create-promotion` | free"
+    row = next(line for line in COMMISSION.splitlines() if line.endswith("| `create-promotion` | free"
                ) or "| `create-promotion` |" in line)
     assert "PV/showcase reel" in row and "`series_of`" in row
     assert "showcase reel" in ADVISOR.read_text() and "`series_of`" in ADVISOR.read_text()

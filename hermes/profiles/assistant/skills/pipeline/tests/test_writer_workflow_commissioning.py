@@ -7,7 +7,7 @@ writer-commissioning technic's own `references/acceptance/`.
 import re
 import unittest
 
-from _entries import SKILLS, entry, technic, workflow
+from _entries import CREATIVE_TECHNIC, SKILLS, creative_parts, creative_reference, creative_section, technic, workflow
 from _pair import PUBLIC_ROOT
 from _writer_acceptance import ACCEPTANCE_REL, ACCEPTANCE_STEMS, acceptance_dir, acceptance_raw, acceptance_text
 
@@ -37,6 +37,10 @@ RETIRED_LEAF = re.compile(r"\b(?:write|edit|analyze)-(?:article|document|message
 
 def text(path):
     return " ".join(path.read_text().split())
+
+
+def flat(raw):
+    return " ".join(raw.split())
 
 
 def writing_docs():
@@ -143,27 +147,26 @@ class WorkflowCommissioningTest(unittest.TestCase):
                 self.assertRegex(body, r"this workflow holds what (?:an?|the) [^.]+ adds, in Plan and in Execute\.")
 
     def test_creative_scripts_go_to_the_script_workflow_for_their_kind(self):
-        speech = text(entry("execute-creative") / "references/speech.md")
+        speech = flat(creative_parts("speech")[1])
         self.assertIn("a write or an edit through Writer's `script-narration` workflow (or the script workflow "
                       "for the kind); an analysis report is not a speech part", speech)
-        video = text(entry("execute-creative") / "references/explainer-video.md")
+        video = flat(creative_parts("explainer-video")[1])
         self.assertIn("text through Writer's `script-narration` workflow (write; never you composing the script "
                       "yourself)", video)
-        story = text(entry("execute-creative") / "references/story.md")
+        story = flat(creative_parts("story")[1])
         self.assertIn("script through Writer's `script-screenplay` workflow, write (every spoken and on-screen "
                       "line)", story)
         self.assertIn("- `script`: Writer's `script-screenplay` workflow (write); a changed line means a new "
                       "storyboard.", story)
-        self.assertIn("`script-storyboard` for a storyboard", text(entry("plan-creative") / "references/ui-design.md"))
-        self.assertIn("`script-narration` workflow writes it",
-                      text(entry("plan-creative") / "references/explainer-video.md"))
-        self.assertIn("through its `script-narration` workflow", text(entry("plan-creative") / "references/speech.md"))
-        for path in sorted((SKILLS / "creative").rglob("*.md")):
+        self.assertIn("`script-storyboard` for a storyboard", creative_reference("ui-design.md"))
+        self.assertIn("`script-narration` workflow writes it", flat(creative_parts("explainer-video")[0]))
+        self.assertIn("through its `script-narration` workflow", flat(creative_parts("speech")[0]))
+        for path in sorted([*(SKILLS / "creative").rglob("*.md"), *technic(CREATIVE_TECHNIC).rglob("*.md")]):
             with self.subTest(path=path.relative_to(SKILLS).as_posix()):
                 self.assertIsNone(RETIRED_LEAF.search(text(path)))
 
     def test_a_video_inspection_report_is_not_a_writer_commission(self):
-        execute = text(entry("execute-creative") / "SKILL.md")
+        execute = creative_section("execute")
         self.assertIn("an optional written report, which you write yourself", execute)
         self.assertNotIn("optional Writer report", execute)
 

@@ -26,6 +26,9 @@ the `learned/` Hermes writes); every other skill lives under its profile's
 - **One root pipeline skill per worker**, `<profile>-pipeline` in `pipeline/` (lifecycle +
   capability router, auto-loaded by its operating contract). Entry and leaf
   shapes per profile are in the per-profile docs ([`../profiles/`](../profiles/)).
+  Creator's kernel carries its two procedures; its workflows sit at
+  `advise/<subject>/` beside `pipeline/`
+  ([`../profiles/creator.md`](../profiles/creator.md)).
   Researcher's, Searcher's and Marketer's kernels carry their stages or modes;
   their workflows sit at `<mode>/<deliverable>/` and `<method>/<deliverable>/`
   beside `pipeline/` and load technics (`technic/<source>-evidence`,
@@ -74,11 +77,12 @@ skills=` in its summary) and `skills list` does not show them;
   "Assistant entry routing".
 - **The Assistant's `assistant-pipeline`** is tracked here like every other
   pipeline: the kernel, its shared lookups (including the workspace layout)
-  and its tests live in `pipeline/`, its entries (creative and marketing only)
+  and its tests live in `pipeline/`, its entries (marketing only)
   beside it at `<domain>/<mode>/` and its workflows at
   `<domain>/<destination>/<format>/` (research's at
   `research/<mode>/<deliverable>/`, engineering's at
-  `engineering/<verb>/<object>/`). Only the private technic
+  `engineering/<verb>/<object>/`, creative's at
+  `creative/commission/<subject>/`). Only the private technic
   shelf, `config.yaml` and `SOUL.md` live in the overlay (see
   [`tracking.md`](./tracking.md) "Tracked vs ignored"). Its pinned Telegram topics bind no skill; their contracts are
   `channel_prompts` entries. Its tests

@@ -1,4 +1,4 @@
-"""Tests for validate_hands_routing (Assistant commissioning references <->
+"""Tests for validate_hands_routing (Assistant commissioning workflows <->
 installed hands leaves coverage check) plus a real runtime-discovery regression for every
 installed hands leaf across all three hands profiles. No generic generated
 catalog is built here: expected leaf names always come from an actual
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from .assistant_entry_fixtures import entry_rel
+from .assistant_entry_fixtures import workflow_rel
 
 SCRIPT = Path(__file__).resolve().parents[1] / "validate-profile-skills.py"
 SPEC = importlib.util.spec_from_file_location("validate_profile_skills_hands_routing", SCRIPT)
@@ -32,77 +32,156 @@ def _leaves(*triples: tuple[str, str, str]) -> dict[str, dict[str, Path]]:
     return result
 
 
+def _table(*subjects: str) -> dict[str, str]:
+    """The workflow table of a candidate that registers a ``commission-<subject>`` for each of ``subjects``."""
+    return {f"commission-{subject}": f"creative/commission/{subject}" for subject in subjects}
+
+
 class HandsRoutingSandboxTest(unittest.TestCase):
     """Fixture-based unit tests: ASSISTANT_SKILLS is monkeypatched to a
-    temporary tree for the whole test, so no live repo file is ever written."""
+    temporary tree for the whole test, so no live repo file is ever written,
+    and ASSISTANT_WORKFLOW_DIRS to the commissioning workflows the case registers."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self._original_root = VALIDATOR.ASSISTANT_SKILLS
         VALIDATOR.ASSISTANT_SKILLS = self.root
-        self.refs = self.root / entry_rel(VALIDATOR, "execute-creative", "references")
-        self.refs.mkdir(parents=True, exist_ok=True)
 
     def tearDown(self) -> None:
         VALIDATOR.ASSISTANT_SKILLS = self._original_root
         self._tmp.cleanup()
 
-    def ref(self, subject: str, text: str) -> None:
-        (self.refs / f"{subject}.md").write_text(text, encoding="utf-8")
+    def raw_workflow(self, subject: str, text: str) -> None:
+        """Write the SKILL.md of ``commission-<subject>`` under its registered directory, as given."""
+        path = self.root / workflow_rel(VALIDATOR, f"commission-{subject}", "SKILL.md")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
 
-    def check(self, leaves) -> list[str]:
+    def workflow(self, subject: str, text: str, before: str = "") -> None:
+        """Write ``commission-<subject>``: ``before`` (its opener and Client guide), then its commissioning ``text``
+        under the ``## Leaves`` heading."""
+        self.raw_workflow(subject, f"{before}## Leaves\n\n{text}")
+
+    def check(self, leaves, *registered: str) -> list[str]:
         errors: list[str] = []
-        VALIDATOR.validate_hands_routing(leaves, errors)
+        with patch.object(VALIDATOR, "ASSISTANT_WORKFLOW_DIRS", _table(*registered)):
+            VALIDATOR.validate_hands_routing(leaves, errors)
         return errors
 
-    def test_missing_reference_directory_reports_every_subject(self) -> None:
-        self.refs.rmdir()
+    def test_an_unregistered_subject_reports_no_commissioning_workflow(self) -> None:
         errors = self.check(_leaves(("audio-creator", "mix", "create-mix")))
-        self.assertEqual(["hands subject has no commissioning reference: audio-creator/mix"], errors)
+        self.assertEqual(["hands subject has no commissioning workflow: audio-creator/mix"], errors)
 
-    def test_clean_reference_reports_nothing(self) -> None:
-        self.ref("mix", "| a mix | create-mix |\n")
-        self.assertEqual([], self.check(_leaves(("audio-creator", "mix", "create-mix"))))
+    def test_a_registered_workflow_without_a_skill_is_the_tree_validators_to_report(self) -> None:
+        self.assertEqual([], self.check(_leaves(("audio-creator", "mix", "create-mix")), "mix"))
 
-    def test_missing_subject_reference_reported(self) -> None:
-        self.ref("mix", "create-mix\n")
-        errors = self.check(_leaves(("audio-creator", "mix", "create-mix"), ("audio-creator", "sfx", "generate-sfx")))
-        self.assertEqual(["hands subject has no commissioning reference: audio-creator/sfx"], errors)
+    def test_clean_workflow_reports_nothing(self) -> None:
+        self.workflow("mix", "| a mix | create-mix |\n")
+        self.assertEqual([], self.check(_leaves(("audio-creator", "mix", "create-mix")), "mix"))
 
-    def test_orphan_reference_without_hands_subject_reported(self) -> None:
-        self.ref("mix", "create-mix\n")
-        self.ref("pixel-art", "# nothing serves this\n")
-        errors = self.check(_leaves(("audio-creator", "mix", "create-mix")))
-        self.assertEqual(["commissioning reference has no hands subject: pixel-art.md"], errors)
+    def test_a_leaf_named_only_in_the_client_guide_or_the_frontmatter_is_not_named(self) -> None:
+        leaves = _leaves(("audio-creator", "mix", "create-mix"))
+        message = ["commissioning workflow does not name installed leaf: audio-creator: create-mix"]
+        self.workflow("mix", "Nothing here.\n", before="---\ndescription: create-mix\n---\n## Use\n\ncreate-mix.\n\n")
+        self.assertEqual(message, self.check(leaves, "mix"))
+        self.workflow("mix", "create-mix\n", before="---\ndescription: create-mix\n---\n## Use\n\ncreate-mix.\n\n")
+        self.assertEqual([], self.check(leaves, "mix"))
 
-    def test_leaf_not_named_in_its_reference_reported(self) -> None:
-        self.ref("mix", "create-mix\n")
-        errors = self.check(_leaves(("audio-creator", "mix", "create-mix"), ("audio-creator", "mix", "edit-mix")))
-        self.assertEqual(["commissioning reference does not name installed leaf: audio-creator: edit-mix"], errors)
+    def test_a_workflow_without_a_leaves_heading_names_no_leaf(self) -> None:
+        leaves = _leaves(("audio-creator", "mix", "create-mix"))
+        message = ["commissioning workflow does not name installed leaf: audio-creator: create-mix"]
+        self.raw_workflow("mix", "## Use\n\ncreate-mix\n\n## Choosing and filling\n\ncreate-mix\n")
+        self.assertEqual(message, self.check(leaves, "mix"))
+        # The heading is a whole line of its own, not a word inside a sentence.
+        self.raw_workflow("mix", "See ## Leaves and create-mix.\n## Leaves again\ncreate-mix\n")
+        self.assertEqual(message, self.check(leaves, "mix"))
+
+    def test_missing_subject_workflow_reported(self) -> None:
+        self.workflow("mix", "create-mix\n")
+        errors = self.check(
+            _leaves(("audio-creator", "mix", "create-mix"), ("audio-creator", "sfx", "generate-sfx")), "mix"
+        )
+        self.assertEqual(["hands subject has no commissioning workflow: audio-creator/sfx"], errors)
+
+    def test_orphan_workflow_without_hands_subject_reported(self) -> None:
+        self.workflow("mix", "create-mix\n")
+        self.workflow("pixel-art", "# nothing serves this\n")
+        errors = self.check(_leaves(("audio-creator", "mix", "create-mix")), "mix", "pixel-art")
+        self.assertEqual(["commissioning workflow has no hands subject: commission-pixel-art"], errors)
+
+    def test_leaf_not_named_in_its_workflow_reported(self) -> None:
+        self.workflow("mix", "create-mix\n")
+        errors = self.check(
+            _leaves(("audio-creator", "mix", "create-mix"), ("audio-creator", "mix", "edit-mix")), "mix"
+        )
+        self.assertEqual(["commissioning workflow does not name installed leaf: audio-creator: edit-mix"], errors)
 
     def test_leaf_name_must_match_whole_word(self) -> None:
-        self.ref("mix", "create-mix-extra\n")
-        errors = self.check(_leaves(("audio-creator", "mix", "create-mix")))
-        self.assertEqual(["commissioning reference does not name installed leaf: audio-creator: create-mix"], errors)
+        self.workflow("mix", "create-mix-extra\n")
+        errors = self.check(_leaves(("audio-creator", "mix", "create-mix")), "mix")
+        self.assertEqual(["commissioning workflow does not name installed leaf: audio-creator: create-mix"], errors)
 
-    def test_shared_media_ops_reference_is_not_an_orphan(self) -> None:
-        self.ref("media-ops", "# shared\n")
-        self.ref("mix", "create-mix\n")
-        self.assertEqual([], self.check(_leaves(("audio-creator", "mix", "create-mix"))))
+    def test_the_technics_references_and_unregistered_directories_are_not_subjects(self) -> None:
+        technic = self.root / VALIDATOR.ASSISTANT_CREATIVE_COMMISSIONING_DIR / "references"
+        technic.mkdir(parents=True)
+        (technic / "media-ops.md").write_text("# shared\n", encoding="utf-8")
+        self.workflow("mix", "create-mix\n")
+        # A directory the registry does not list is no workflow: only the table decides what is registered.
+        stray = self.root / "creative/commission/pixel-art"
+        stray.mkdir(parents=True)
+        (stray / "SKILL.md").write_text("# not registered\n", encoding="utf-8")
+        self.assertEqual([], self.check(_leaves(("audio-creator", "mix", "create-mix")), "mix"))
+
+    def test_only_workflows_under_creative_commission_commission_a_subject(self) -> None:
+        errors: list[str] = []
+        table = {**_table("mix"), "x-post": "writing/x/post", "build-product": "engineering/build/product"}
+        self.workflow("mix", "create-mix\n")
+        with patch.object(VALIDATOR, "ASSISTANT_WORKFLOW_DIRS", table):
+            VALIDATOR.validate_hands_routing(_leaves(("audio-creator", "mix", "create-mix")), errors)
+            self.assertEqual({"mix": "commission-mix"}, VALIDATOR.assistant_creative_workflows())
+        self.assertEqual([], errors)
 
     def test_multiple_profiles_report_independently(self) -> None:
-        self.ref("card", "create-card\n")
-        errors = self.check(_leaves(("image-creator", "card", "create-card"), ("video-creator", "clip", "generate-clip")))
-        self.assertEqual(["hands subject has no commissioning reference: video-creator/clip"], errors)
+        self.workflow("card", "create-card\n")
+        errors = self.check(
+            _leaves(("image-creator", "card", "create-card"), ("video-creator", "clip", "generate-clip")), "card"
+        )
+        self.assertEqual(["hands subject has no commissioning workflow: video-creator/clip"], errors)
+
+    def test_every_message_is_reported_once_in_its_order(self) -> None:
+        self.workflow("mix", "no leaf named here\n")
+        errors = self.check(
+            _leaves(("audio-creator", "mix", "create-mix"), ("audio-creator", "sfx", "generate-sfx")),
+            "mix", "pixel-art",
+        )
+        self.assertEqual(
+            ["hands subject has no commissioning workflow: audio-creator/sfx",
+             "commissioning workflow has no hands subject: commission-pixel-art",
+             "commissioning workflow does not name installed leaf: audio-creator: create-mix"],
+            errors,
+        )
 
 
 class HandsRoutingLiveCandidateTest(unittest.TestCase):
     """Runs validate_hands + validate_hands_routing against THIS worktree's
-    real, unmodified installed leaves and commissioning references -- catches a
+    real, unmodified installed leaves and commissioning workflows -- catches a
     coverage regression (a subject or leaf missing from them) directly."""
 
-    def test_real_commissioning_references_cover_installed_leaves(self) -> None:
+    def test_every_installed_subject_has_exactly_one_registered_workflow(self) -> None:
+        errors: list[str] = []
+        owners: dict[str, str] = {}
+        for profile in VALIDATOR.HANDS_PROFILES:
+            leaves, _learned = VALIDATOR.validate_hands(profile, errors)
+            for path in leaves.values():
+                owners.setdefault(path.parent.parent.name, profile)
+        self.assertEqual([], errors)
+        workflows = VALIDATOR.assistant_creative_workflows()
+        self.assertEqual(set(owners), set(workflows))
+        self.assertEqual({f"commission-{subject}" for subject in owners}, set(workflows.values()))
+        self.assertEqual(22, len(workflows))
+
+    def test_real_commissioning_workflows_cover_installed_leaves(self) -> None:
         errors: list[str] = []
         hands_leaves: dict[str, dict[str, Path]] = {}
         for profile in VALIDATOR.HANDS_PROFILES:

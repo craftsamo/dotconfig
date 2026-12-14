@@ -3,8 +3,9 @@
 Requires the provisioned Hermes venv and an explicit source PYTHONPATH. No private
 root, live profile, agent, provider, model selection or media execution is used.
 Each case starts a fresh child before Hermes imports, copying only Markdown from
-the four candidate pipelines. Like test_assistant_entry_runtime, plugin hooks,
-bookkeeping and terminal acquisition are isolated, not the scanner/read handlers.
+Creator's skills root (the kernel and its workflows) and the three hands' pipelines.
+Like test_assistant_entry_runtime, plugin hooks, bookkeeping and terminal
+acquisition are isolated, not the scanner/read handlers.
 Tool errors prove failed reads, not that an LLM obeys the documented stop policy.
 """
 
@@ -22,13 +23,23 @@ import pytest
 
 
 HANDS = ("image-creator", "video-creator", "audio-creator")
-ENTRIES = {"propose-creator", "revise-creator"}
-RETIRED = ("plan-creator", "build-creator", "qa-creator")
-CREATOR_NAMES = ENTRIES | {"creator-pipeline"}
+# Creator's workflows: one `advise-<subject>` per hands subject, at advise/<subject>, beside the kernel.
+HANDS_SUBJECTS = {
+    "image-creator": ("card", "icon", "emoji", "mascot", "reimagine", "kit", "diagram", "pixel-art", "illustration"),
+    "video-creator": ("clip", "music-video", "ad", "tour", "explainer-video", "promotion", "master", "story",
+                      "pixel-animation"),
+    "audio-creator": ("speech", "sfx", "music", "mix"),
+}
+KERNEL = "creator-pipeline"
+WORKFLOWS = {
+    f"advise-{subject}": f"advise/{subject}" for subjects in HANDS_SUBJECTS.values() for subject in subjects
+}
+RETIRED = ("plan-creator", "build-creator", "qa-creator", "propose-creator", "revise-creator")
+CREATOR_NAMES = {KERNEL, *WORKFLOWS}
 ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = (
-    "discovery", "direct_revise", "subject_change_music", "subject_change_clip",
-    "entries_share_kernel", "hands_options", "hands_inline_format",
+    "discovery", "direct_workflow", "subject_change_music", "subject_change_clip",
+    "workflows_share_kernel", "hands_options", "hands_inline_format",
     "canonical_recovery", "migration_no_alias", "external_form",
 )
 
@@ -80,8 +91,9 @@ def _child(case, sandbox, candidate, source):
     assert Path.home().resolve() == home
     assert Path(os.environ["HERMES_HOME"]).resolve() == home / ".hermes"
     assert not any(name == "agent" or name.startswith("tools.") for name in sys.modules)
+    # Creator's own skills root holds its kernel and workflows; a hands profile serves its pipeline only.
     candidate_trees = {
-        profile: candidate / f"profiles/{profile}/skills/pipeline"
+        profile: candidate / f"profiles/{profile}/skills" / ("" if profile == "creator" else "pipeline")
         for profile in ("creator", *HANDS)
     }
     code_roots = (source, Path(sys.base_prefix).resolve(), Path(sys.prefix).resolve(),
@@ -124,14 +136,15 @@ def _child(case, sandbox, candidate, source):
         skills = home / ".hermes/skills"
         trees = {}
         for profile, original in candidate_trees.items():
-            tree = (skills if profile == owner else sandbox / "external" / profile) / original.name
+            base = skills if profile == owner else sandbox / "external" / profile
+            tree = base if profile == "creator" else base / original.name
             trees[profile] = tree
             for path in original.rglob("*.md"):
                 assert not path.is_symlink() and path.resolve().is_relative_to(original)
                 target = tree / path.relative_to(original)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(path.read_bytes())
-            assert (tree / "SKILL.md").is_file()
+            assert (tree / ("pipeline/SKILL.md" if profile == "creator" else "SKILL.md")).is_file()
             assert all(p.suffix == ".md" for p in tree.rglob("*") if p.is_file())
         # Synthetic isolation settings only, never a serialized candidate config.
         (home / ".hermes/config.yaml").write_text(
@@ -170,7 +183,12 @@ def _child(case, sandbox, candidate, source):
         st.reset_skill_view_dedup()
         pb.clear_skills_system_prompt_cache(clear_snapshot=True)
         tree = trees["creator"]
+        kernel_path = tree / "pipeline/SKILL.md"
         calls = []
+
+        def doc_path(name):
+            """Where a Creator skill's SKILL.md sits in the sandbox."""
+            return kernel_path if name == KERNEL else tree / WORKFLOWS[name] / "SKILL.md"
 
         def dispatch(tool, args, task="creator-entry-runtime"):
             # This is the test's read-only tool surface, not a production ACL claim.
@@ -233,6 +251,9 @@ def _child(case, sandbox, candidate, source):
                          for p in su.iter_skill_index_files(root, "SKILL.md")]
                 assert len(files) == len(expected)
                 assert not any("references" in p.parts for p in files)
+                assert not list(tree.rglob("references"))  # Creator holds no reference file at all
+                assert {p.relative_to(tree).as_posix() for p in files if p.is_relative_to(tree)} == {
+                    "pipeline/SKILL.md", *(f"{rel}/SKILL.md" for rel in WORKFLOWS.values())}
                 found = find_all_skills()
                 assert len(found) == len(expected) and {s["name"] for s in found} == expected
                 prompt = pb.build_skills_system_prompt(
@@ -242,57 +263,55 @@ def _child(case, sandbox, candidate, source):
                 assert len(rows) == len(expected) and {n for n, _ in rows} == expected
                 visible = dict(rows)
                 assert not set(RETIRED) & set(visible)
-                assert len({visible[n] for n in CREATOR_NAMES}) == 3
-                relevant = {"creator-pipeline": "advis", "propose-creator": "direction",
-                            "revise-creator": "feedback"}
-                for name, word in relevant.items():
+                # No reference file is a skill, and the index tells Creator's rows apart up front.
+                assert len({visible[n] for n in CREATOR_NAMES}) == len(CREATOR_NAMES) == 23
+                for name in sorted(CREATOR_NAMES):
                     desc = visible[name]
-                    assert desc and word in desc.lower()
-                    path = tree / ("SKILL.md" if name == "creator-pipeline" else f"{name.split('-', 1)[0]}/SKILL.md")
-                    fm, _ = su.parse_frontmatter(path.read_text(encoding="utf-8"))
+                    fm, _ = su.parse_frontmatter(doc_path(name).read_text(encoding="utf-8"))
                     assert desc == su.extract_skill_description(fm)
+                    if name == KERNEL:
+                        assert "advis" in desc.lower()
+                    else:
+                        assert desc.startswith(f"Advise {WORKFLOWS[name].split('/')[1]}:"), name
                 listing = dispatch("skills_list", {})
                 assert listing["count"] == len(expected)
                 assert {s["name"] for s in listing["skills"]} == expected
 
-            elif case == "direct_revise":
-                entry = body_matches(view("revise-creator"), tree / "revise/SKILL.md")
-                assert 'skill_view(name="creator-pipeline")' in entry
-                assert "<Goal>" not in entry
-                assert [args["name"] for _, args, _ in calls] == ["revise-creator"]
-                # A direct child read did not preload the kernel: its first read is full.
-                body_matches(view("creator-pipeline"), tree / "SKILL.md")
-                relative = "references/image-creator/card.md"
-                body_matches(view("creator-pipeline", relative), tree / relative)
+            elif case == "direct_workflow":
+                workflow = body_matches(view("advise-card"), doc_path("advise-card"))
+                assert 'skill_view(name="creator-pipeline")' in workflow
+                assert "<Goal>" not in workflow
+                assert [args["name"] for _, args, _ in calls] == ["advise-card"]
+                # A direct workflow read did not preload the kernel: its first read is full.
+                body_matches(view(KERNEL), kernel_path)
 
             elif case.startswith("subject_change_"):
                 task = "same-propose-task"
-                for name, path in (("creator-pipeline", tree / "SKILL.md"),
-                                   ("propose-creator", tree / "propose/SKILL.md")):
-                    body_matches(view(name, task=task), path)
-                card = "references/image-creator/card.md"
-                previous = body_matches(view("creator-pipeline", card, task), tree / card)
-                next_ref = ("references/audio-creator/music.md" if case.endswith("music")
-                            else "references/video-creator/clip.md")
-                unchanged(view("propose-creator", task=task))
-                current = body_matches(view("creator-pipeline", next_ref, task), tree / next_ref)
+                previous = body_matches(view("advise-card", task=task), doc_path("advise-card"))
+                body_matches(view(KERNEL, task=task), kernel_path)
+                # A new subject loads its own workflow in full; the bodies already in context stay deduplicated.
+                next_name = "advise-music" if case.endswith("music") else "advise-clip"
+                current = body_matches(view(next_name, task=task), doc_path(next_name))
                 assert current != previous
+                unchanged(view("advise-card", task=task))
+                unchanged(view(KERNEL, task=task))
+                unchanged(view(next_name, task=task))
 
-            elif case == "entries_share_kernel":
+            elif case == "workflows_share_kernel":
                 # Scripted read sequence only; no model, approval or production is simulated.
-                body_matches(view("creator-pipeline"), tree / "SKILL.md")
+                body_matches(view(KERNEL), kernel_path)
                 bodies = []
-                relative = "references/audio-creator/music.md"
-                for name in sorted(ENTRIES):
-                    bodies.append(body_matches(view(name), tree / name.split("-", 1)[0] / "SKILL.md"))
-                    unchanged(view("creator-pipeline"))
-                body_matches(view("creator-pipeline", relative), tree / relative)
-                assert len(set(bodies)) == 2
-                for name in ENTRIES:
+                chosen = ("advise-card", "advise-clip", "advise-music")
+                for name in chosen:
+                    bodies.append(body_matches(view(name), doc_path(name)))
+                    unchanged(view(KERNEL))
+                assert len(set(bodies)) == len(chosen)
+                for name in chosen:
                     unchanged(view(name))
-                # Reads leave every original entry and reference byte intact in the sandbox.
-                for path in ("SKILL.md", *(f"{n.split('-', 1)[0]}/SKILL.md" for n in ENTRIES), relative):
-                    assert (tree / path).read_bytes() == (candidate_trees["creator"] / path).read_bytes()
+                # Reads leave the kernel and every workflow byte intact in the sandbox.
+                for name in (KERNEL, *WORKFLOWS):
+                    original = candidate_trees["creator"] / doc_path(name).relative_to(tree)
+                    assert doc_path(name).read_bytes() == original.read_bytes()
 
             elif case == "hands_options":
                 root = trees[owner]
@@ -335,39 +354,60 @@ def _child(case, sandbox, candidate, source):
                 assert not any(args.get("file_path") for _, args, _ in calls)
 
             elif case == "canonical_recovery":
-                for name, relative in (("creator-pipeline", None), ("revise-creator", None),
-                                       ("creator-pipeline", "references/audio-creator/music.md")):
-                    base = tree if name == "creator-pipeline" else tree / name.split("-", 1)[0]
-                    path = base / (relative or "SKILL.md")
-                    body_matches(view(name, relative), path)
-                    unchanged(view(name, relative))
-                    unchanged(view(name, relative))
+                for name in (KERNEL, "advise-music"):
+                    path = doc_path(name)
+                    body_matches(view(name), path)
+                    unchanged(view(name))
+                    unchanged(view(name))
                     file_body_matches(read(path), path)
-                    unchanged(view(name, relative))
+                    unchanged(view(name))
+                # The workflow documents both canonical paths; they resolve to the kernel and to itself.
+                document = doc_path("advise-music").read_text(encoding="utf-8")
+                for token, target in (("${HERMES_SKILL_DIR}/../../pipeline/SKILL.md", kernel_path),
+                                      ("${HERMES_SKILL_DIR}/SKILL.md", doc_path("advise-music"))):
+                    assert token in document
+                    resolved = Path(token.replace("${HERMES_SKILL_DIR}", str(doc_path("advise-music").parent)))
+                    assert resolved.resolve() == target.resolve()
+                # The kernel documents its own pair, written from its own directory; read them from its text.
+                expressions = re.findall(r"`(\$\{HERMES_SKILL_DIR\}/[^`]*)`", " ".join(kernel_path.read_text().split()))
+                assert expressions == ["${HERMES_SKILL_DIR}/SKILL.md",
+                                       "${HERMES_SKILL_DIR}/../advise/<subject>/SKILL.md"]
+                for expression, target in zip(expressions, (kernel_path, doc_path("advise-sfx"))):
+                    expanded = Path(expression.replace("${HERMES_SKILL_DIR}", str(kernel_path.parent))
+                                    .replace("<subject>", "sfx"))
+                    assert expanded.resolve() == target.resolve()
+                # A subject not read before: the kernel's expression reads the workflow itself (the kernel's own
+                # path was read above, so a repeat would only be deduplicated).
+                file_body_matches(read(expanded), target)
                 # Canonical read_file also works without any preceding skill_view.
-                first_path = tree / "references/video-creator/clip.md"
+                first_path = doc_path("advise-clip")
                 file_body_matches(read(first_path), first_path)
-                missing = read(tree / "references/audio-creator/missing.md")
+                missing = read(tree / "advise/no-such-subject/SKILL.md")
                 assert missing.get("error") and not missing.get("content")
                 assert missing.get("status") != "unchanged"
 
             elif case == "migration_no_alias":
+                # The capability references became workflows: none resolves through the kernel any more.
+                old_references = [f"references/{hands}/{subject}.md"
+                                  for hands, subjects in HANDS_SUBJECTS.items() for subject in subjects]
                 for old in ("references/capabilities.md", "references/craft.md",
                             "references/legacy/index.md", "references/plan/index.md",
-                            "references/build/index.md", "references/quality-assurance/index.md"):
-                    assert not (tree / old).exists()
-                    result = view("creator-pipeline", old)
+                            "references/build/index.md", "references/quality-assurance/index.md",
+                            *old_references):
+                    assert not (tree / "pipeline" / old).exists()
+                    result = view(KERNEL, old)
                     assert result.get("success") is False and "content" not in result
-                    assert read(tree / old).get("error")
+                    assert read(tree / "pipeline" / old).get("error")
                 for retired in RETIRED:
-                    assert not (tree / retired).exists()
+                    for old_entry in (tree / retired, tree / "pipeline" / retired.split("-", 1)[0]):
+                        assert not old_entry.exists()
                     assert view(retired).get("success") is False
-                for entry in sorted(ENTRIES):
-                    body_matches(view(entry), tree / entry.split("-", 1)[0] / "SKILL.md")
+                for name in sorted(WORKFLOWS):
+                    body_matches(view(name), doc_path(name))
 
             elif case == "external_form":
                 assert trees["image-creator"] in external
-                body_matches(view("propose-creator"), tree / "propose/SKILL.md")
+                body_matches(view("advise-card"), doc_path("advise-card"))
                 path = trees["image-creator"] / "card/create/SKILL.md"
                 payload = view("create-card")
                 body_matches(payload, path)

@@ -38,7 +38,6 @@ import pytest
 # The entry skills this checkout's tree must expose, listed one by one: a
 # domain has only the modes with an entry of their own.
 ENTRIES = {
-    "plan-creative", "execute-creative",
     "plan-marketing", "execute-marketing",
 }
 # The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
@@ -49,15 +48,29 @@ RESEARCH_WORKFLOWS = {"investigate-evidence-pack", "compare-tradeoff-matrix", "v
                       "lookup-fact-pack", "sweep-list", "hunt-source-map"}
 ENGINEERING_WORKFLOWS = {"explain-code", "survey-report", "diagnose-failure", "review-change", "change-repository",
                          "build-product", "create-repository"}
-WORKFLOWS = WRITING_WORKFLOWS | RESEARCH_WORKFLOWS | ENGINEERING_WORKFLOWS
+CREATIVE_WORKFLOWS = {
+    f"commission-{subject}" for subject in (
+        "card", "icon", "emoji", "mascot", "reimagine", "kit", "diagram", "pixel-art", "illustration",
+        "clip", "music-video", "ad", "tour", "explainer-video", "promotion", "master", "story", "pixel-animation",
+        "speech", "sfx", "music", "mix",
+    )
+}
+WORKFLOWS = WRITING_WORKFLOWS | RESEARCH_WORKFLOWS | ENGINEERING_WORKFLOWS | CREATIVE_WORKFLOWS
 # The workflows that also load the article technic.
 ARTICLE_WORKFLOWS = {"x-article", "note-article", "zenn-article", "substack-article"}
 EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
 # The technics the workflows load, and the contract files the first and the last of them hold.
-TECHNICS = {"writer-commissioning", "article-commissioning", "research-commissioning", "engineering-commissioning"}
-# How an engineering workflow documents the path of its technic, relative to its own directory.
+TECHNICS = {"writer-commissioning", "article-commissioning", "research-commissioning", "engineering-commissioning",
+            "creative-commissioning"}
+# How an engineering or a creative workflow documents the path of its technic, relative to its own directory.
 ENGINEERING_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/engineering-commissioning/SKILL.md"
+CREATIVE_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/creative-commissioning/SKILL.md"
+# The recovery cases: the technic, the workflows that load it and the path each documents for it.
+RECOVERY = {
+    "engineering_recovery": ("engineering-commissioning", ENGINEERING_WORKFLOWS, ENGINEERING_TECHNIC_RECOVERY),
+    "creative_recovery": ("creative-commissioning", CREATIVE_WORKFLOWS, CREATIVE_TECHNIC_RECOVERY),
+}
 ACCEPTANCE_FILES = ("index", "prose", "script")
 ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in ACCEPTANCE_FILES}
 RESEARCH_ACCEPTANCE_FILES = ("evidence-pack", "tradeoff-matrix", "fact-check", "guidance", "lookup", "sweep",
@@ -89,7 +102,7 @@ def kernel_dir():
 ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = (
     "discovery", "entry_reads", "contained_paths", "writer_present",
-    "writer_missing_skill", "writer_missing_file", "engineering_recovery", "dedup_reset",
+    "writer_missing_skill", "writer_missing_file", "engineering_recovery", "creative_recovery", "dedup_reset",
     "proactive_prune", "index_cache", "relocation",
 )
 
@@ -406,7 +419,8 @@ def _child(case, sandbox, candidate_skills, source):
                     loaded = view(workflow)
                     body_matches(loaded, skills / entry_dir(workflow) / "SKILL.md", rendered=True)
                     technic = ("research" if workflow in RESEARCH_WORKFLOWS
-                               else "engineering" if workflow in ENGINEERING_WORKFLOWS else "writer")
+                               else "engineering" if workflow in ENGINEERING_WORKFLOWS
+                               else "creative" if workflow in CREATIVE_WORKFLOWS else "writer")
                     assert f'skill_view(name="{technic}-commissioning")' in loaded["content"]
                     if workflow in ARTICLE_WORKFLOWS:
                         assert 'skill_view(name="article-commissioning")' in loaded["content"]
@@ -466,8 +480,10 @@ def _child(case, sandbox, candidate_skills, source):
                 # This proves unresolved tool loads + the documented stop policy,
                 # not that an LLM obeyed the policy or performed acceptance.
 
-            elif case == "engineering_recovery":
+            elif case in RECOVERY:
                 from agent.skill_preprocessing import substitute_template_vars
+
+                technic_name, recovery_workflows, technic_recovery = RECOVERY[case]
 
                 ft, tracking, _reset_read_dedup_caches = arm_file_reads()
                 install_technics()
@@ -494,9 +510,9 @@ def _child(case, sandbox, candidate_skills, source):
                     assert template in (owner_dir / "SKILL.md").read_text(encoding="utf-8")
                     return Path(substitute_template_vars(template, owner_dir, None))
 
-                commissioning_path = skills / "technic/engineering-commissioning/SKILL.md"
-                for workflow in sorted(ENGINEERING_WORKFLOWS):
-                    task = f"engineering-recovery-{workflow}"
+                commissioning_path = skills / f"technic/{technic_name}/SKILL.md"
+                for workflow in sorted(recovery_workflows):
+                    task = f"{case.replace('_', '-')}-{workflow}"
                     own_path = skills / entry_dir(workflow) / "SKILL.md"
 
                     # The workflow: loaded, unchanged on repeat, recovered from its own directory.
@@ -508,9 +524,9 @@ def _child(case, sandbox, candidate_skills, source):
                     assert read_full(recovered, task).rstrip("\n") == own_path.read_text(encoding="utf-8").rstrip("\n")
 
                     # The technic: loaded, unchanged on repeat, recovered through the path the workflow documents.
-                    body_matches(view("engineering-commissioning", task=task), commissioning_path, rendered=True)
-                    assert view("engineering-commissioning", task=task)["status"] == "unchanged"
-                    recovered = documented(workflow, ENGINEERING_TECHNIC_RECOVERY)
+                    body_matches(view(technic_name, task=task), commissioning_path, rendered=True)
+                    assert view(technic_name, task=task)["status"] == "unchanged"
+                    recovered = documented(workflow, technic_recovery)
                     assert recovered.resolve() == commissioning_path.resolve()
                     assert read_full(recovered, task).rstrip("\n") == commissioning_path.read_text(
                         encoding="utf-8").rstrip("\n")

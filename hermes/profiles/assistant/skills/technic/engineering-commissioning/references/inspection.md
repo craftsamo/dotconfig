@@ -26,5 +26,5 @@ that owns the text where one does (`x-post`, `x-article`, `note-article`,
 `github-issue`, `github-pull-request`), else the "When no Writer workflow
 serves the deliverable" section of `writer-commissioning`
 (`skill_view(name="writer-commissioning")`), or to
-[creative](../../../creative/execute/SKILL.md) when their content, rather
+[creative](../../creative-commissioning/SKILL.md) when their content, rather
 than its integration, actually needs a new acceptance decision.

@@ -10,24 +10,29 @@ The Assistant's skills are of four kinds; the hands' are leaves, and
 Writer's are workflows, its kernel and its technics. Each kind has one home
 and one naming rule:
 
-| Kind     | Holds                                                                                                                                                            | Lives at                                                                                                      | Named                                                                 |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Kernel   | the lifecycle every request shares: Chat whole, and what every domain shares in Plan, Execute and QA                                                             | the Assistant's `pipeline/`                                                                                   | `assistant-pipeline`                                                  |
-| Entry    | one domain in one mode                                                                                                                                           | the Assistant's `<domain>/<mode>/`                                                                            | `<mode>-<domain>` (`plan-`, `execute-`)                               |
-| Workflow | one deliverable from planning to handoff: its steps, who does each, and which technic each step uses; Writer's holds one deliverable's rules for every operation | the Assistant's `<domain>/<destination>/<format>/`; Writer's `<destination>/<format>/` beside its `pipeline/` | `<destination>-<format>`; research and engineering: `<verb>-<object>` |
-| Technic  | how to do one step well, for every workflow or entry that has the step                                                                                           | the Assistant's `technic/<name>/`, or its private shelf; Writer's `technic/<name>/`                           | what it does (`writer-commissioning`, `x-draft-post`)                 |
-| Leaf     | one form of a hands specialist's work                                                                                                                            | the specialist's `pipeline/<subject>/<verb>/`                                                                 | `<verb>-<subject>`                                                    |
+| Kind     | Holds                                                                                                                                                            | Lives at                                                                                                      | Named                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Kernel   | the lifecycle every request shares: Chat whole, and what every domain shares in Plan, Execute and QA                                                             | the Assistant's `pipeline/`                                                                                   | `assistant-pipeline`                                                                                               |
+| Entry    | one domain in one mode                                                                                                                                           | the Assistant's `<domain>/<mode>/`                                                                            | `<mode>-<domain>` (`plan-`, `execute-`)                                                                            |
+| Workflow | one deliverable from planning to handoff: its steps, who does each, and which technic each step uses; Writer's holds one deliverable's rules for every operation | the Assistant's `<domain>/<destination>/<format>/`; Writer's `<destination>/<format>/` beside its `pipeline/` | `<destination>-<format>`; research, engineering and creative: `<verb>-<object>` (creative: `commission-<subject>`) |
+| Technic  | how to do one step well, for every workflow or entry that has the step                                                                                           | the Assistant's `technic/<name>/`, or its private shelf; Writer's `technic/<name>/`                           | what it does (`writer-commissioning`, `x-draft-post`)                                                              |
+| Leaf     | one form of a hands specialist's work                                                                                                                            | the specialist's `pipeline/<subject>/<verb>/`                                                                 | `<verb>-<subject>`                                                                                                 |
 
 - In the Assistant, a domain cut by deliverable has workflows: its kernel
   selects the workflow the index lists for the deliverable's destination and
   format, and the domain's entries serve what no workflow covers. Engineering,
-  writing and research are cut entirely by deliverable and have no entries;
-  their shared procedure is a technic (`engineering-commissioning`,
+  creative, writing and research are cut entirely by deliverable (creative by
+  hands subject) and have no entries; their shared procedure is a technic
+  (`engineering-commissioning`, `creative-commissioning`,
   `writer-commissioning`, `research-commissioning`). A deliverable no Writer
   workflow serves is written by the Assistant itself, in its own turn, under
   the section of `writer-commissioning` for it; no Writer commission applies.
-  The other domains (creative, marketing) keep their entries, which still serve
-  what no workflow covers.
+  Marketing is the one domain that keeps its entries (`plan-marketing`,
+  `execute-marketing`), which still serve what no workflow covers.
+- A creative workflow is named `commission-<subject>`: the hands' leaves are
+  `<verb>-<subject>` with the verbs create, generate, edit, source and
+  analyze, and the Assistant's workflow and a hands leaf appear in one skill
+  index, so the verb `commission` tells them apart.
 - A workflow names its technics by skill name and never copies them: finding
   a topic is a step of a workflow; knowing where one account's topics come
   from is a technic.
@@ -68,6 +73,12 @@ and one naming rule:
   on its destination. Held by each article workflow they would drift apart;
   as one technic they have one text, and a new destination adds only its own
   decisions and handoff.
+- Creative's entries held every subject's guide and commissioning in one Plan
+  file and one Execute file with a reference per subject. A workflow per hands
+  subject holds that subject's guide and commissioning together and mirrors
+  the hands' own cut, so a new subject adds one Assistant workflow and copies
+  none of the shared procedure; what the subjects share (reference research,
+  UI design, inspection, media operations) is one technic with one text.
 - Destination before format puts a destination's formats together in the
   skill index (`writing/x:`), where the Assistant chooses.
 - Writer's workflows hold the per-deliverable rules of writing, so a per-type

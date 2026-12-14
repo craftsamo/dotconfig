@@ -162,6 +162,41 @@ MARKETER_TECHNICS = (
 # The technic the Plan workflows and `review-strategy` require; every other workflow need not name it.
 MARKETER_STRATEGY_CHECK = "strategy-check"
 MARKETER_STRATEGY_REVIEW = "review-strategy"
+# Creator's workflows, the same shape: each holds one hands subject's rules for the kernel's Propose and
+# Revise procedures, at `advise/<subject>` under Creator's skills root, beside `pipeline/` (the kernel
+# alone) and an empty technic/, named `advise-<subject>`. One row per hands profile's subjects; the
+# hands profile that serves a subject is read from the hands leaves, never written here.
+CREATOR_WORKFLOW_DIRS: dict[str, str] = {
+    "advise-card": "advise/card",
+    "advise-icon": "advise/icon",
+    "advise-emoji": "advise/emoji",
+    "advise-mascot": "advise/mascot",
+    "advise-reimagine": "advise/reimagine",
+    "advise-kit": "advise/kit",
+    "advise-diagram": "advise/diagram",
+    "advise-pixel-art": "advise/pixel-art",
+    "advise-illustration": "advise/illustration",
+    "advise-clip": "advise/clip",
+    "advise-music-video": "advise/music-video",
+    "advise-ad": "advise/ad",
+    "advise-tour": "advise/tour",
+    "advise-explainer-video": "advise/explainer-video",
+    "advise-promotion": "advise/promotion",
+    "advise-master": "advise/master",
+    "advise-story": "advise/story",
+    "advise-pixel-animation": "advise/pixel-animation",
+    "advise-speech": "advise/speech",
+    "advise-sfx": "advise/sfx",
+    "advise-music": "advise/music",
+    "advise-mix": "advise/mix",
+}
+CREATOR_KERNEL_NAME = "creator-pipeline"
+# The sections the Creator kernel owns: workflow selection and one procedure per intent.
+CREATOR_KERNEL_SECTIONS = ("Workflows", "Propose", "Revise")
+# What a Creator workflow's text says of the kernel: both procedures apply, whichever one is running.
+CREATOR_KERNEL_PROCEDURES = "The kernel's `<Propose>` or `<Revise>` procedure applies"
+# The kernel's major version: the one that holds both procedures and the workflow table.
+CREATOR_PIPELINE_MAJOR = 11
 # Shelves of a worker's skills root that are not destinations: no workflow path may start there.
 WORKFLOW_RESERVED_DIRS = ("pipeline", "technic", "learned")
 SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
@@ -174,22 +209,17 @@ RESEARCHER_TECHNIC_NAME = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*-evidence)`")
 # A path, a `skill_view` call or a link that loads Gather: all end in this path.
 RESEARCHER_GATHER_PATH = re.compile(r"references/gather\.md")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
-EXPECTED_MODES = ("plan", "execute")
 ASSISTANT_ENTRY_PREFIXES = {"plan": "plan", "execute": "execute"}
 # The Assistant's entry skills, one row each: skill name -> (mode, capability).
 # A capability lists only the modes that have an entry of their own, so a row
 # is added or removed here on purpose.
 ASSISTANT_ENTRIES = {
-    "plan-creative": ("plan", "creative"),
-    "execute-creative": ("execute", "creative"),
     "plan-marketing": ("plan", "marketing"),
     "execute-marketing": ("execute", "marketing"),
 }
 # Where each entry lives under ASSISTANT_SKILLS: the one place an entry's
 # location is written.
 ASSISTANT_ENTRY_DIRS: dict[str, str] = {
-    "plan-creative": "creative/plan",
-    "execute-creative": "creative/execute",
     "plan-marketing": "marketing/plan",
     "execute-marketing": "marketing/execute",
 }
@@ -224,6 +254,28 @@ ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "change-repository": "engineering/change/repository",
     "build-product": "engineering/build/product",
     "create-repository": "engineering/create/repository",
+    "commission-card": "creative/commission/card",
+    "commission-icon": "creative/commission/icon",
+    "commission-emoji": "creative/commission/emoji",
+    "commission-mascot": "creative/commission/mascot",
+    "commission-reimagine": "creative/commission/reimagine",
+    "commission-kit": "creative/commission/kit",
+    "commission-diagram": "creative/commission/diagram",
+    "commission-pixel-art": "creative/commission/pixel-art",
+    "commission-illustration": "creative/commission/illustration",
+    "commission-clip": "creative/commission/clip",
+    "commission-music-video": "creative/commission/music-video",
+    "commission-ad": "creative/commission/ad",
+    "commission-tour": "creative/commission/tour",
+    "commission-explainer-video": "creative/commission/explainer-video",
+    "commission-promotion": "creative/commission/promotion",
+    "commission-master": "creative/commission/master",
+    "commission-story": "creative/commission/story",
+    "commission-pixel-animation": "creative/commission/pixel-animation",
+    "commission-speech": "creative/commission/speech",
+    "commission-sfx": "creative/commission/sfx",
+    "commission-music": "creative/commission/music",
+    "commission-mix": "creative/commission/mix",
 }
 # An Assistant workflow's path has three parts: its domain, destination and format.
 ASSISTANT_WORKFLOW_PATH_PARTS = 3
@@ -242,6 +294,15 @@ ASSISTANT_RESEARCH_COMMISSIONING_DIR = "technic/research-commissioning"
 # references/inspection.md holds one row per archetype, each claimed by exactly
 # one engineering workflow or kind technic.
 ASSISTANT_ENGINEERING_COMMISSIONING_DIR = "technic/engineering-commissioning"
+# Where the creative-commissioning technic lives under ASSISTANT_SKILLS: it holds the
+# Plan and Execute every creative workflow reads first, and the references they share
+# (ui-design.md is the one guide among them). The workflows link into it and it links
+# back, so link checks accept this directory beside the domains' own.
+ASSISTANT_CREATIVE_COMMISSIONING_DIR = "technic/creative-commissioning"
+# The creative workflows, one per hands subject, sit under `creative/commission/<subject>`.
+ASSISTANT_CREATIVE_WORKFLOW_ROOT = ("creative", "commission")
+# Where a creative workflow's commissioning begins; its Client guide, when it has one, comes before it.
+CREATIVE_COMMISSIONING_HEADING = re.compile(r"^## Leaves\s*$", re.MULTILINE)
 # The kind technics beside it: each declares the one archetype row it accepts against.
 ASSISTANT_ENGINEERING_KIND_TECHNICS = (
     "content-site", "stateful-webapp", "script-automation", "rendered-web-ui",
@@ -253,6 +314,11 @@ ASSISTANT_ENGINEERING_ANSWER_WORKFLOWS = ("explain-code", "survey-report", "diag
 # An engineering skill's mapping line: ``QA `<archetype>```, the line allowed to wrap after ``QA``.
 ENGINEERING_QA_KEY = re.compile(r"QA\s+`([a-z-]+)`")
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+# A fenced code block, fences included: a `#` line inside one is no heading.
+FENCED_BLOCK = re.compile(r"^(`{3,}|~{3,}).*?^\1[ \t]*$", re.S | re.M)
+# An inline code span, opened and closed by backtick runs of the same length: a link written inside one
+# is no link.
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(?:[^\n]|\n(?!\s*\n))+?(?<!`)\1(?!`)")
 # Shared lookups beside the kernel: the workspace rules, the resident-session mechanics and in-turn lookups.
 REQUIRED_KERNEL_REFERENCES = {"workspace-layout.md", "execute/resident-sessions.md", "execute/lookups.md"}
 # The kernel sections: it holds Chat whole and what every domain shares in the other modes.
@@ -274,9 +340,6 @@ REQUIRED_QA_CONTRACTS = {
         "hunt.md",
     },
 }
-# Files beside the subject references in execute-creative's references/
-# that are not hands subjects.
-COMMISSIONING_SHARED_REFERENCES = {"media-ops.md", "inspection.md"}
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -361,6 +424,31 @@ def assistant_owned_dirs(skills: Path | None = None) -> list[Path]:
     return sorted(owned)
 
 
+def assistant_creative_workflows() -> dict[str, str]:
+    """The creative workflows by hands subject, ``{subject: workflow name}``, from ``ASSISTANT_WORKFLOW_DIRS``."""
+    return {
+        rel.name: name
+        for name in ASSISTANT_WORKFLOW_DIRS
+        if (rel := assistant_workflow_rel(name)).parts[:2] == ASSISTANT_CREATIVE_WORKFLOW_ROOT
+    }
+
+
+def assistant_link_roots(skills: Path | None = None) -> list[Path]:
+    """The resolved directories a link in the pipeline's documents may point into.
+
+    The owned directories, and the creative-commissioning technic that the creative
+    workflows and the marketing entries link to; no other technic and no other domain.
+    A technic directory that resolves elsewhere (itself or an ancestor a link) is no
+    root: a link into it must not pass because of where the link leads.
+    """
+    skills = ASSISTANT_SKILLS if skills is None else skills
+    technic = skills / ASSISTANT_CREATIVE_COMMISSIONING_DIR
+    roots = [directory.resolve() for directory in assistant_owned_dirs(skills)]
+    if technic.resolve() == skills.resolve() / ASSISTANT_CREATIVE_COMMISSIONING_DIR:
+        roots.append(technic.resolve())
+    return roots
+
+
 def assistant_kernel_fallback(name: str) -> str:
     """The canonical read_file fallback to the kernel's SKILL.md, from entry or workflow ``name``."""
     kernel_skill = os.path.relpath(Path(ASSISTANT_KERNEL_DIR) / "SKILL.md", assistant_skill_rel(name))
@@ -386,12 +474,6 @@ def assistant_structure_children() -> dict[Path, set[str]]:
     members = skills | groups
     holders = sorted({Path(ASSISTANT_KERNEL_DIR), *groups})
     return {holder: {member.name for member in members if member.parent == holder} for holder in holders}
-
-
-def assistant_entry_modes(capability: str) -> tuple[str, ...]:
-    """The modes that have an entry for a capability, in ``EXPECTED_MODES`` order."""
-    present = {mode for mode, owner in ASSISTANT_ENTRIES.values() if owner == capability}
-    return tuple(mode for mode in EXPECTED_MODES if mode in present)
 
 
 def assistant_entry_dir(mode: str, capability: str, skills: Path | None = None) -> Path:
@@ -596,7 +678,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
     # Scan every document, including unexpected/nested directories, so an
     # invalid shelf cannot hide an escaping Markdown link.
     files = 0
-    resolved_owned = [directory.resolve() for directory in owned]
+    link_roots = assistant_link_roots()
     for doc in sorted({doc for directory in owned for doc in directory.rglob("*.md")}):
         files += doc.name != "SKILL.md"
         if doc.name == "SKILL.md" and doc.relative_to(ASSISTANT_SKILLS).parts not in allowed:
@@ -604,7 +686,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         if RETIRED_MODE_INDEX.search(doc.read_text(encoding="utf-8")):
             errors.append(f"retired mode index named: {rel_skills(doc)}")
         for link, target in markdown_links(doc):
-            if not any(target.is_relative_to(directory) for directory in resolved_owned):
+            if not any(target.is_relative_to(directory) for directory in link_roots):
                 errors.append(f"assistant reference link escapes the pipeline: {link} in {rel_skills(doc)}")
             elif not target.is_file():
                 errors.append(f"assistant reference link is broken: {link} in {rel_skills(doc)}")
@@ -683,6 +765,11 @@ def marketer_workflow_destinations() -> list[str]:
     return workflow_destinations(MARKETER_WORKFLOW_DIRS)
 
 
+def creator_workflow_destinations() -> list[str]:
+    """The verbs Creator's workflows sit under."""
+    return workflow_destinations(CREATOR_WORKFLOW_DIRS)
+
+
 def untracked_managed_files() -> list[str]:
     patterns = [
         "hermes/skills/pipeline/**",
@@ -695,6 +782,7 @@ def untracked_managed_files() -> list[str]:
     patterns += (f"hermes/profiles/searcher/skills/{method}/**" for method in searcher_workflow_destinations())
     patterns += (f"hermes/profiles/researcher/skills/{mode}/**" for mode in researcher_workflow_destinations())
     patterns += (f"hermes/profiles/marketer/skills/{mode}/**" for mode in marketer_workflow_destinations())
+    patterns += (f"hermes/profiles/creator/skills/{verb}/**" for verb in creator_workflow_destinations())
     patterns += (f"{relative(directory)}/**" for directory in assistant_owned_dirs())
     result = subprocess.run(
         ["git", "ls-files", "--others", "--exclude-standard", "--", *dict.fromkeys(patterns)],
@@ -1132,13 +1220,16 @@ def validate_worker(
 
     allowed = {("pipeline", "SKILL.md")}
     allowed.update(("technic", name, "SKILL.md") for name in leaves)
-    creator_entries: set[str] = set()
-    if profile == "creator" and pipeline.is_file() and (_pipeline_major_version(frontmatter(pipeline)) or 0) >= 9:
-        creator_entries = set(CREATOR_ENTRIES.values())
-        allowed.update(("pipeline", mode, "SKILL.md") for mode in CREATOR_ENTRIES)
-        for name in creator_entries & (leaves.keys() | learned.keys()):
-            errors.append(f"duplicate creator entry name: {name}")
     workflows: dict[str, Path] = {}
+    if profile == "creator":
+        validate_creator_kernel_shelf(pipeline_dir, errors)
+        workflows = validate_creator_workflows(skills, errors)
+        validate_creator_hands_parity(workflows, errors)
+        validate_creator_kernel(skills, workflows, errors)
+        validate_creator_documents(skills, leaves, workflows, errors)
+        for name in workflows.keys() & (leaves.keys() | learned.keys()):
+            errors.append(f"duplicate creator skill name: {name}")
+        allowed.update(path.relative_to(skills).parts for path in workflows.values())
     if profile == "writer":
         validate_writer_kernel_shelf(pipeline_dir, errors)
         workflows = validate_writer_workflows(skills, errors)
@@ -1186,8 +1277,6 @@ def validate_worker(
                 if f"`{name}`" not in dispatch_text:
                     errors.append(f"dispatch reference does not name {name}")
 
-    if profile == "creator":
-        validate_creator_references(pipeline_dir, errors)
     managed = [pipeline_dir, technic_dir]
     if profile == "writer":
         managed += (skills / destination for destination in writer_workflow_destinations())
@@ -1197,9 +1286,11 @@ def validate_worker(
         managed += (skills / mode for mode in researcher_workflow_destinations())
     if profile == "marketer":
         managed += (skills / mode for mode in marketer_workflow_destinations())
+    if profile == "creator":
+        managed += (skills / verb for verb in creator_workflow_destinations())
     validate_git_boundary(managed, learned_dir, errors)
     validate_profile_configs(profile, profile_root, errors)
-    return len(leaves) + len(workflows) + len(creator_entries), len(learned)
+    return len(leaves) + len(workflows), len(learned)
 
 
 def writer_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
@@ -1275,13 +1366,36 @@ def marketer_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
     )
 
 
+def creator_read_phrases(name: str, kernel_rel: str) -> tuple[str, ...]:
+    """What a Creator workflow's ``<ReadBeforeWork>`` block must say.
+
+    It names the kernel and the workflow itself, each with the path it is recovered from, and
+    keeps the kernel's rules for reuse, per-turn selection and grants. A workflow serves both of
+    the kernel's procedures, so the block names them rather than a technic.
+    """
+    return (
+        'skill_view(name="creator-pipeline")',
+        f"${{HERMES_SKILL_DIR}}/{kernel_rel}",
+        "the full `creator-pipeline` kernel",
+        "as Creator", "on each inbound turn or completion",
+        "before a change of procedure, subject or scope",
+        "current context", "reuse full-body instructions", "never a past load, preload or summary",
+        "${HERMES_SKILL_DIR}/SKILL.md",
+        "The kernel's `<Propose>` or `<Revise>` procedure",
+        "does not restart the job or grant anything",
+        "unchanged", "the earlier body is unavailable", "read_file", "next_offset",
+        "If the body remains missing, stop the affected action",
+    )
+
+
 class WorkflowShelf(NamedTuple):
     """How a worker profile lays out its workflows: skills at ``<part>/<part>`` beside the kernel.
 
     The checks below read a shelf instead of a profile name, so each profile only states how it
-    differs. ``technic_mark`` is how a workflow names a technic, with ``{name}`` for the technic;
-    ``templated_technics`` is set where a workflow names its technics by that mark and recovers them
-    all through one ``technic/<name>/SKILL.md`` path, instead of loading each with ``skill_view``.
+    differs. ``technic_mark`` is how a workflow names a technic, with ``{name}`` for the technic, and
+    is left empty where the shelf has no technics; ``templated_technics`` is set where a workflow
+    names its technics by that mark and recovers them all through one ``technic/<name>/SKILL.md``
+    path, instead of loading each with ``skill_view``.
 
     ``kernel_sections`` open and close in the kernel's ``SKILL.md``; ``build_sections`` are the lines
     every workflow's Build carries. ``technic_name`` finds the technics a workflow names in its text,
@@ -1302,7 +1416,7 @@ class WorkflowShelf(NamedTuple):
     part_names: tuple[str, str]
     operation_headings: tuple[str, ...]
     read_phrases: Callable[[str, str], tuple[str, ...]]
-    technic_mark: str
+    technic_mark: str = ""
     templated_technics: bool = False
     kernel_sections: tuple[str, ...] = ()
     build_sections: tuple[str, ...] = ()
@@ -1396,6 +1510,24 @@ def marketer_shelf() -> WorkflowShelf:
     )
 
 
+def creator_shelf() -> WorkflowShelf:
+    """Creator's shelf against the current ``CREATOR_WORKFLOW_DIRS``, never an import-time table.
+
+    It has no operation headings, technics, kernel references or helpers: the kernel's two
+    procedures are the procedures, and new capability is a hands leaf.
+    """
+    return WorkflowShelf(
+        role="creator",
+        kernel_name=CREATOR_KERNEL_NAME,
+        workflows=CREATOR_WORKFLOW_DIRS,
+        category="creative",
+        part_names=("verb", "subject"),
+        operation_headings=(),
+        read_phrases=creator_read_phrases,
+        kernel_sections=CREATOR_KERNEL_SECTIONS,
+    )
+
+
 def validate_read_contract(shelf: WorkflowShelf, name: str, path: Path, kernel_rel: str, errors: list[str]) -> None:
     """Check workflow ``name``'s ``<ReadBeforeWork>`` block.
 
@@ -1464,6 +1596,12 @@ def validate_marketer_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> Non
     validate_kernel_documents(marketer_shelf(), pipeline_dir, errors)
 
 
+def validate_creator_kernel_shelf(pipeline_dir: Path, errors: list[str]) -> None:
+    """Creator's ``pipeline/`` holds the kernel's ``SKILL.md`` only: no entry, reference or helper."""
+    validate_kernel_shelf(creator_shelf(), pipeline_dir, errors)
+    validate_kernel_documents(creator_shelf(), pipeline_dir, errors)
+
+
 def uncommented_line(line: str, in_comment: bool) -> tuple[str, bool]:
     """``line`` without its HTML comment text, and whether a comment is still open at its end."""
     kept: list[str] = []
@@ -1508,6 +1646,34 @@ def section_headings(text: str) -> list[str]:
         elif fence is None and line.startswith("## "):
             headings.append(line.rstrip())
     return headings
+
+
+def prose_text(text: str) -> str:
+    """``text`` without HTML comments, fenced code blocks and inline code spans: what a reader sees as prose.
+
+    Comments and fences are tracked in one pass as in ``section_headings``, so a ``<!--`` inside a
+    fence opens no comment and a fence marker inside a comment opens no fence. A fenced block is
+    dropped line by line, marker lines included.
+    """
+    kept: list[str] = []
+    fence: str | None = None
+    in_comment = False
+    for raw in text.splitlines():
+        if fence is None:
+            line, in_comment = uncommented_line(raw, in_comment)
+        else:
+            line = raw
+        stripped = line.strip()
+        marker = re.match(r"(`{3,}|~{3,})", stripped)
+        if fence is None and marker:
+            fence = marker.group(1)
+        elif fence is not None:
+            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence) \
+                    and stripped == marker.group(1):
+                fence = None
+        else:
+            kept.append(line)
+    return CODE_SPAN.sub("", "\n".join(kept))
 
 
 def validate_operation_headings(shelf: WorkflowShelf, path: Path, errors: list[str]) -> None:
@@ -1622,6 +1788,26 @@ def validate_marketer_workflows(skills: Path, errors: list[str]) -> dict[str, Pa
         for child in sorted(path.parent.iterdir()):
             if not child.name.startswith(".") and child.name != "SKILL.md":
                 errors.append(f"unexpected marketer workflow child: {name}/{child.name}")
+    return workflows
+
+
+def validate_creator_workflows(skills: Path, errors: list[str]) -> dict[str, Path]:
+    """Validate Creator's workflows (``CREATOR_WORKFLOW_DIRS``) under the skills root ``skills``.
+
+    Beyond the shared checks, a workflow's description starts ``Advise <subject>:``, its text says
+    the kernel's Propose or Revise procedure applies, and it holds its ``SKILL.md`` only.
+    """
+    workflows = validate_workflows(creator_shelf(), skills, errors)
+    for name, path in sorted(workflows.items()):
+        subject = path.parent.name
+        description = frontmatter(path).get("description")
+        if not isinstance(description, str) or not description.startswith(f"Advise {subject}:"):
+            errors.append(f'creator workflow description must start with "Advise {subject}:": {name}')
+        if CREATOR_KERNEL_PROCEDURES not in " ".join(skill_body(path).split()):
+            errors.append(f"creator workflow must apply the kernel's <Propose> or <Revise> procedure: {name}")
+        for child in sorted(path.parent.iterdir()):
+            if not child.name.startswith(".") and child.name != "SKILL.md":
+                errors.append(f"unexpected creator workflow child: {name}/{child.name}")
     return workflows
 
 
@@ -1826,6 +2012,30 @@ def validate_marketer_kernel(
     validate_kernel(marketer_shelf(), skills, workflows, technics, errors)
 
 
+def validate_creator_kernel(skills: Path, workflows: dict[str, Path], errors: list[str]) -> None:
+    """Check the Creator kernel is version ``CREATOR_PIPELINE_MAJOR``, owns its sections and links every workflow.
+
+    The shared check accepts the parenthesized path anywhere in the kernel's text. Here each workflow
+    must also be a Markdown link inside ``<Workflows>``, labelled with the workflow's name. Comments,
+    fences and code spans are removed from the whole kernel first, then the section is found in what
+    is left: a section hidden in one holds no link. Tags missing from the raw text are the shared
+    check's to report.
+    """
+    pipeline = skills / "pipeline" / "SKILL.md"
+    major = _pipeline_major_version(frontmatter(pipeline) if pipeline.is_file() else {})
+    if major != CREATOR_PIPELINE_MAJOR:
+        errors.append(f"creator pipeline must be version {CREATOR_PIPELINE_MAJOR}: {major}")
+    validate_kernel(creator_shelf(), skills, workflows, {}, errors)
+    raw = pipeline.read_text(encoding="utf-8") if pipeline.is_file() else ""
+    if "<Workflows>" not in raw or "</Workflows>" not in raw:
+        return  # a missing section is reported by the shared check
+    section = re.search(r"^<Workflows>[ \t]*$(.*?)^</Workflows>[ \t]*$", prose_text(raw), re.S | re.M)
+    text = section.group(1) if section else ""
+    for name in sorted(workflows):
+        if f"[{name}](../{Path(CREATOR_WORKFLOW_DIRS[name]).as_posix()}/SKILL.md)" not in text:
+            errors.append(f"creator kernel does not link workflow in <Workflows>: {name}")
+
+
 def validate_documents(
     shelf: WorkflowShelf,
     skills: Path,
@@ -1910,6 +2120,16 @@ def validate_marketer_documents(
 ) -> None:
     """Check what every Marketer skill document must keep; see ``validate_documents``."""
     validate_documents(marketer_shelf(), skills, technics, workflows, errors)
+
+
+def validate_creator_documents(
+    skills: Path,
+    technics: dict[str, Path],
+    workflows: dict[str, Path],
+    errors: list[str],
+) -> None:
+    """Check what every Creator skill document must keep; see ``validate_documents``."""
+    validate_documents(creator_shelf(), skills, technics, workflows, errors)
 
 
 # ── Creator hands (v3) ──────────────────────────────────────────────────
@@ -2028,38 +2248,46 @@ def validate_hands_subjects(
                 )
 
 
+def creative_commissioning_half(skill: Path) -> str:
+    """A creative workflow's commissioning: its text from the ``## Leaves`` heading onward, empty without one."""
+    text = skill.read_text(encoding="utf-8")
+    found = CREATIVE_COMMISSIONING_HEADING.search(text)
+    return text[found.start():] if found else ""
+
+
 def validate_hands_routing(
     hands_leaves: dict[str, dict[str, Path]], errors: list[str]
 ) -> None:
     """Every installed hands subject has exactly one Assistant commissioning
-    reference (execute-creative's references/<subject>.md) and every
-    installed leaf is named in it, so no leaf is unreachable from the
-    commissioning side; a reference for a subject no hands serves is an
-    orphan. Paths are derived from the current ASSISTANT_SKILLS global at
-    call time so tests can patch it."""
-    refs = assistant_entry_dir("execute", "creative") / "references"
+    workflow (the creative workflow ``commission-<subject>``, registered under
+    ``creative/commission/`` in ``ASSISTANT_WORKFLOW_DIRS``) and every installed
+    leaf is named in its commissioning half (from its ``## Leaves`` heading
+    onward, never its Client guide or frontmatter; a workflow without that
+    heading names no leaf), so no leaf is unreachable from the commissioning
+    side; a commissioning workflow for a subject no hands serves is an orphan. A
+    registered workflow whose SKILL.md is missing is the tree validator's to
+    report. Paths are derived from the current ASSISTANT_SKILLS global at call
+    time so tests can patch it."""
+    workflows = assistant_creative_workflows()
     subjects: dict[str, str] = {}
     for profile, leaves in hands_leaves.items():
         for name, path in leaves.items():
             subjects.setdefault(path.parent.parent.name, profile)
-    present = (
-        {p.stem for p in refs.glob("*.md") if p.name not in COMMISSIONING_SHARED_REFERENCES}
-        if refs.is_dir() else set()
-    )
-    for subject in sorted(subjects.keys() - present):
+    for subject in sorted(subjects.keys() - workflows.keys()):
         errors.append(
-            f"hands subject has no commissioning reference: {subjects[subject]}/{subject}"
+            f"hands subject has no commissioning workflow: {subjects[subject]}/{subject}"
         )
-    for subject in sorted(present - subjects.keys()):
-        errors.append(f"commissioning reference has no hands subject: {subject}.md")
+    for subject in sorted(workflows.keys() - subjects.keys()):
+        errors.append(f"commissioning workflow has no hands subject: {workflows[subject]}")
     for profile, leaves in hands_leaves.items():
         for name, path in sorted(leaves.items()):
-            ref = refs / f"{path.parent.parent.name}.md"
-            if ref.is_file() and not re.search(
-                rf"(?<![\w-]){re.escape(name)}(?![\w-])", ref.read_text(encoding="utf-8")
+            workflow = workflows.get(path.parent.parent.name)
+            skill = assistant_workflow_path(workflow) / "SKILL.md" if workflow else None
+            if skill is not None and skill.is_file() and not re.search(
+                rf"(?<![\w-]){re.escape(name)}(?![\w-])", creative_commissioning_half(skill)
             ):
                 errors.append(
-                    f"commissioning reference does not name installed leaf: {profile}: {name}"
+                    f"commissioning workflow does not name installed leaf: {profile}: {name}"
                 )
 
 
@@ -2092,12 +2320,11 @@ def validate_hands(profile: str, errors: list[str]) -> tuple[dict[str, Path], in
     return leaves, len(learned)
 
 
-# ── Creator references (v10 advisor tree) ───────────────────────────────
+# ── Creator workflows (advisor tree) ────────────────────────────────────
 #
-# Creator advises the Assistant: a kernel, two entries (propose / revise) and
-# one capability reference per served hands subject under
-# `references/<hands>/<subject>.md` (subjects read from the hands leaves on
-# disk, never hardcoded).
+# Creator advises the Assistant: a kernel holding the Propose and Revise
+# procedures and one workflow per served hands subject at `advise/<subject>`
+# (subjects read from the hands leaves on disk, never hardcoded).
 
 LOCAL_LINK = re.compile(
     r"\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
@@ -2166,128 +2393,51 @@ def markdown_links(doc: Path) -> list[tuple[str, Path]]:
     return links
 
 
-def validate_creator_reference_links(
-    doc: Path, pipeline_dir: Path, errors: list[str]
-) -> None:
-    root = pipeline_dir.resolve()
-    rel_doc = doc.relative_to(pipeline_dir)
-    for link, target in markdown_links(doc):
-        try:
-            target.relative_to(root)
-        except ValueError:
-            errors.append(
-                f"creator reference link escapes the pipeline: {link} in {rel_doc}"
-            )
+def validate_creator_hands_parity(workflows: dict[str, Path], errors: list[str]) -> None:
+    """Every hands subject has its Creator workflow, and every registered workflow a hands subject.
+
+    ``workflows`` is what ``validate_creator_workflows`` found. A workflow's H1 is
+    ``# <hands>: <subject>``, naming the hands profile that serves its subject (the first one
+    listed in ``HANDS_PROFILES`` where two do; the hands validator reports that).
+    """
+    served: dict[str, str] = {}
+    for hands, subjects in collect_hands_subjects().items():
+        for subject in sorted(subjects):
+            served.setdefault(subject, hands)
+    registered = {
+        Path(directory).name: name for name, directory in creator_shelf().workflows.items()
+    }
+    for subject in sorted(served.keys() - registered.keys()):
+        errors.append(f"hands subject has no creator workflow: {served[subject]}/{subject}")
+    for subject in sorted(registered.keys() - served.keys()):
+        errors.append(f"creator workflow has no hands subject: {registered[subject]}")
+    for name, path in sorted(workflows.items()):
+        subject = path.parent.name
+        if subject not in served:
             continue
-        if not target.is_file():
-            errors.append(f"creator reference link is broken: {link} in {rel_doc}")
-
-
-# Mode directory (pipeline/<mode>/SKILL.md) -> the entry's declared name.
-CREATOR_ENTRIES = {
-    "propose": "propose-creator",
-    "revise": "revise-creator",
-}
-CREATOR_PIPELINE_MAJOR = 10
-
-
-def validate_creator_references(pipeline_dir: Path, errors: list[str]) -> None:
-    """Validate the v10 advisor tree: the kernel links both entries and every
-    capability reference; references hold exactly one file per served hands
-    subject, flat under its hands directory, with links that stay inside the
-    pipeline."""
-    pipeline = pipeline_dir / "SKILL.md"
-    major = _pipeline_major_version(frontmatter(pipeline) if pipeline.is_file() else {})
-    if major != CREATOR_PIPELINE_MAJOR:
-        errors.append(f"creator pipeline must be version {CREATOR_PIPELINE_MAJOR}: {major}")
-        return
-    kernel_links = {target for _, target in markdown_links(pipeline)}
-    validate_creator_reference_links(pipeline, pipeline_dir, errors)
-
-    for mode, name in CREATOR_ENTRIES.items():
-        index = pipeline_dir / mode / "SKILL.md"
-        if not index.is_file():
-            errors.append(f"missing creator entry skill: {mode}/SKILL.md")
-            continue
-        validate_skill(index, name, errors, expected_category="pipeline")
-        if _pipeline_major_version(frontmatter(index)) is None:
-            errors.append(f"invalid creator entry version: {name}")
-        if not str(frontmatter(index).get("description", "")).strip():
-            errors.append(f"missing creator entry description: {name}")
-        if index.resolve() not in kernel_links:
-            errors.append(f"creator kernel does not link entry: {name}")
-        text = index.read_text(encoding="utf-8")
-        context = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
-        block = " ".join(context.group(1).split()) if context else ""
-        for required in (
-            'skill_view(name="creator-pipeline")',
-            "full body", "Reuse", "unchanged", "read_file",
-            "next_offset", "stop", "${HERMES_SKILL_DIR}/../SKILL.md",
-            "${HERMES_SKILL_DIR}/SKILL.md",
-        ):
-            if required not in block:
-                errors.append(f"creator entry ReadBeforeWork missing {required}: {name}")
-        for child in index.parent.iterdir():
-            if not child.name.startswith(".") and child.name != "SKILL.md":
-                errors.append(f"unexpected creator entry child: {mode}/{child.name}")
-        validate_creator_reference_links(index, pipeline_dir, errors)
-
-    for child in pipeline_dir.iterdir():
-        if not child.name.startswith(".") and child.name not in {
-            "SKILL.md", "references", *CREATOR_ENTRIES
-        }:
-            errors.append(f"unexpected creator pipeline child: {child.name}")
-
-    references = pipeline_dir / "references"
-    hands_subjects = collect_hands_subjects()
-    if references.is_dir():
-        for shared in sorted(references.iterdir()):
-            if shared.name.startswith("."):
-                continue
-            if not shared.is_dir() or shared.name not in HANDS_PROFILES:
-                errors.append(f"unexpected creator reference: {shared.name}")
-    for hands, expected in hands_subjects.items():
-        directory = references / hands
-        found: set[str] = set()
-        if directory.is_dir():
-            for leaf in sorted(directory.iterdir()):
-                if leaf.name.startswith("."):
-                    continue
-                rel = f"{hands}/{leaf.name}"
-                if leaf.is_dir():
-                    errors.append(f"no nesting below a creator reference hands dir: {rel}")
-                    continue
-                if leaf.suffix != ".md" or leaf.name == "SKILL.md":
-                    errors.append(f"unexpected file in creator references: {rel}")
-                    continue
-                if not leaf.read_text(encoding="utf-8").strip():
-                    errors.append(f"empty creator reference file: {rel}")
-                found.add(leaf.stem)
-                if leaf.resolve() not in kernel_links:
-                    errors.append(f"creator kernel does not link {hands}/{leaf.stem}")
-                validate_creator_reference_links(leaf, pipeline_dir, errors)
-        for missing in sorted(expected - found):
-            errors.append(f"creator references missing hands subject: {hands}/{missing}")
-        for orphan in sorted(found - expected):
-            errors.append(f"creator references have orphan hands subject: {hands}/{orphan}")
+        heading = re.search(r"^# .+$", FENCED_BLOCK.sub("", skill_body(path)), re.M)
+        if heading is None or heading.group(0) != f"# {served[subject]}: {subject}":
+            errors.append(f'creator workflow must open with "# {served[subject]}: {subject}": {name}')
 
 
 # ── Creative Client references ───────────────────────────────────────────
 #
-# The plain-language guides in plan-creative's references/ carry no
-# parity with the hands: a guide's name need not equal a hands subject, and an
-# absent guide does not mean a capability is unavailable. Paths are derived
-# from the current ASSISTANT_SKILLS global at call time so tests can patch it.
+# A creative workflow may open with a plain-language Client guide: it carries all
+# four guide headings or none, so a workflow without a guide does not mean its
+# capability is unavailable. The commissioning technic's references/ui-design.md
+# is a guide too and carries all four; its other references are not guides.
+# Paths are derived from the current ASSISTANT_SKILLS global at call time so
+# tests can patch it.
 
-# Headings every plain-language creative guide must carry verbatim;
-# reference-research.md is a cross-family reference, not a guide itself.
+# Headings every plain-language creative guide must carry verbatim.
 CREATIVE_GUIDE_HEADINGS = (
     "## Use",
     "## Client decisions",
     "## References",
     "## Acceptance",
 )
-CREATIVE_GUIDE_EXCLUDED_ROOTS = {"reference-research.md"}
+# The one guide among the creative-commissioning technic's references, under that technic.
+CREATIVE_TECHNIC_GUIDE = "references/ui-design.md"
 # Retired creative shelves/leaves: an active reference must never point
 # at them again.
 CREATIVE_RETIRED_REFERENCE_SEGMENTS = (
@@ -2303,20 +2453,22 @@ CREATIVE_RETIRED_REFERENCE_SEGMENTS = (
 CREATIVE_BACKTICK_REF = re.compile(r"`([^`\s]+)`")
 
 
-def validate_creative_new_guides(plan_dir: Path, errors: list[str]) -> None:
-    """Every plain-language guide directly under the Plan entry's references
-    (not reference-research.md) must carry the four client-facing headings
-    verbatim."""
-    for path in sorted(plan_dir.glob("*.md")):
-        if path.name in CREATIVE_GUIDE_EXCLUDED_ROOTS:
-            continue
-        text = path.read_text(encoding="utf-8")
-        for heading in CREATIVE_GUIDE_HEADINGS:
-            if not re.search(rf"^{re.escape(heading)}\s*$", text, re.MULTILINE):
-                errors.append(
-                    f"creative guide missing heading {heading!r}: "
-                    f"{rel_skills(path)}"
-                )
+def validate_creative_guide(path: Path, errors: list[str], optional: bool) -> None:
+    """A plain-language guide carries the four client-facing headings verbatim.
+
+    With ``optional`` the document may carry none of them (a creative workflow
+    without a Client guide); one that carries some reports each it lacks.
+    """
+    text = path.read_text(encoding="utf-8")
+    missing = [
+        heading
+        for heading in CREATIVE_GUIDE_HEADINGS
+        if not re.search(rf"^{re.escape(heading)}\s*$", text, re.MULTILINE)
+    ]
+    if optional and len(missing) == len(CREATIVE_GUIDE_HEADINGS):
+        return
+    for heading in missing:
+        errors.append(f"creative guide missing heading {heading!r}: {rel_skills(path)}")
 
 
 def creative_doc_references(doc: Path) -> list[tuple[str, Path]]:
@@ -2343,12 +2495,16 @@ def creative_doc_references(doc: Path) -> list[tuple[str, Path]]:
 
 
 def validate_creative_references(skills_dir: Path, errors: list[str]) -> None:
-    """Local document references across the creative entries, confined
-    to the directories the kernel and entries own and never pointing at a
+    """Local document references across the creative workflows and the
+    creative-commissioning technic, confined to the directories the kernel,
+    entries and workflows own and that technic, and never pointing at a
     retired shelf."""
-    roots = [directory.resolve() for directory in assistant_owned_dirs(skills_dir)]
-    for mode in assistant_entry_modes("creative"):
-        tree = assistant_entry_dir(mode, "creative", skills_dir)
+    roots = assistant_link_roots(skills_dir)
+    trees = [
+        *(assistant_workflow_path(name, skills_dir) for name in sorted(assistant_creative_workflows().values())),
+        skills_dir / ASSISTANT_CREATIVE_COMMISSIONING_DIR,
+    ]
+    for tree in trees:
         if not tree.is_dir():
             continue
         for doc in sorted(tree.rglob("*.md")):
@@ -2373,10 +2529,54 @@ def validate_creative_references(skills_dir: Path, errors: list[str]) -> None:
                     )
 
 
+def validate_creative_technic_shape(commissioning: Path, errors: list[str]) -> None:
+    """The creative-commissioning technic is real files only: ``SKILL.md`` and flat Markdown
+    ``references/``, each named in ``SKILL.md`` as ``references/<name>`` (the checks an entry's
+    own references get in ``validate_assistant_skill``)."""
+    if not commissioning.is_dir() and not commissioning.is_symlink():
+        return  # a missing technic is reported by the alignment
+    links = sorted(path for path in (commissioning, *commissioning.rglob("*")) if path.is_symlink())
+    for path in links:
+        errors.append(f"creative commissioning technic must not contain symlinks: {rel_skills(path)}")
+    if links:
+        return
+    skill = commissioning / "SKILL.md"
+    text = skill.read_text(encoding="utf-8") if skill.is_file() else ""
+    for child in sorted(commissioning.iterdir()):
+        if child.name.startswith("."):
+            continue
+        if child.name not in {"SKILL.md", "references"}:
+            errors.append(f"unexpected creative commissioning technic child: {rel_skills(child)}")
+    references = commissioning / "references"
+    if not references.is_dir():
+        return
+    for leaf in sorted(references.iterdir()):
+        if leaf.name.startswith("."):
+            continue
+        route = f"references/{leaf.name}"
+        if skill.is_file() and route not in text:  # a missing SKILL.md is reported once, by the alignment
+            errors.append(f"creative commissioning technic SKILL.md does not route {route}")
+        if leaf.is_dir():
+            errors.append(f"no nesting below creative commissioning technic references: {rel_skills(leaf)}")
+        elif leaf.suffix != ".md":
+            errors.append(f"non-markdown reference: {rel_skills(leaf)}")
+        elif leaf.name == "index.md":
+            errors.append(f"creative commissioning technic index must be promoted to SKILL.md: {rel_skills(leaf)}")
+
+
 def validate_creative_alignment(errors: list[str]) -> None:
-    plan_dir = assistant_entry_dir("plan", "creative") / "references"
-    if plan_dir.is_dir():
-        validate_creative_new_guides(plan_dir, errors)
+    """The technic exists and keeps its shape, the guides carry their headings and the references resolve."""
+    commissioning = ASSISTANT_SKILLS / ASSISTANT_CREATIVE_COMMISSIONING_DIR
+    if not (commissioning / "SKILL.md").is_file():
+        errors.append(f"creative commissioning technic missing: {rel_skills(commissioning / 'SKILL.md')}")
+    validate_creative_technic_shape(commissioning, errors)
+    for name in sorted(assistant_creative_workflows().values()):
+        skill = assistant_workflow_path(name) / "SKILL.md"
+        if skill.is_file():  # a missing workflow skill is reported by the tree validator
+            validate_creative_guide(skill, errors, optional=True)
+    guide = commissioning / CREATIVE_TECHNIC_GUIDE
+    if guide.is_file():
+        validate_creative_guide(guide, errors, optional=False)
     validate_creative_references(ASSISTANT_SKILLS, errors)
 
 
@@ -2833,6 +3033,7 @@ WORKER_COUNT_KINDS = {
     "searcher": "workflows and technics",
     "researcher": "workflows and technics",
     "marketer": "workflows and technics",
+    "creator": "workflows and technics",
     "writer": "workflows and technics",
 }
 

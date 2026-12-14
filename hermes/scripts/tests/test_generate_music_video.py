@@ -18,7 +18,7 @@ import hermes_yaml as yaml
 from agent import skill_utils
 from tools import skills_tool
 
-from .assistant_paths import entry
+from .assistant_paths import creative_parts
 from .skill_roots import find_all_skills
 
 
@@ -34,7 +34,8 @@ PIPELINE_DIR = (
 MUSIC_VIDEO_LEAF_DIR = PIPELINE_DIR / "music-video" / "generate"
 MUSIC_VIDEO_SKILL = MUSIC_VIDEO_LEAF_DIR / "SKILL.md"
 CREATOR_PIPELINE = VALIDATOR.HERMES_ROOT / "profiles" / "creator" / "skills" / "pipeline"
-COMMISSIONING = entry("execute-creative")
+CREATOR_ADVISOR = CREATOR_PIPELINE.parent / "advise" / "music-video" / "SKILL.md"
+COMMISSIONING = creative_parts("music-video")[1]
 
 
 class GenerateMusicVideoLeafTest(unittest.TestCase):
@@ -221,18 +222,15 @@ class MusicVideoRootAndRoutingTest(unittest.TestCase):
         text = MUSIC_VIDEO_SKILL.read_text(encoding="utf-8")
         self.assertIn("Uses video_generate, not a new API.", text)
 
-    def test_routed_in_commissioning_and_advisor_references(self) -> None:
-        commission = COMMISSIONING / "references" / "music-video.md"
-        commission_text = commission.read_text(encoding="utf-8")
-        advisor = (CREATOR_PIPELINE / "references" / "video-creator" / "music-video.md").read_text(
-            encoding="utf-8"
-        )
+    def test_routed_in_commissioning_and_advisor_workflow(self) -> None:
+        commission_text = COMMISSIONING
+        advisor = CREATOR_ADVISOR.read_text(encoding="utf-8")
         kernel = (CREATOR_PIPELINE / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("## Leaves", commission_text)
         self.assertIn("| `generate-music-video` |", commission_text)
         self.assertIn('music-video-style piece ("MV")', commission_text)
         self.assertIn("generate-music-video", advisor)
-        self.assertIn("(references/video-creator/music-video.md)", kernel)
+        self.assertIn("(../advise/music-video/SKILL.md)", kernel)
         for text in (commission_text, advisor, kernel):
             self.assertNotIn("generate-mv", text)
         for relative in (
@@ -311,13 +309,11 @@ class StaticContractLanguageTest(unittest.TestCase):
         self.assertIn("its hash identifies a preliminary proposal", text.lower())
 
     def test_commissioning_preserves_direction_and_resolves_dependencies_separately(self) -> None:
-        text = " ".join((COMMISSIONING / "references" / "music-video.md").read_text().split())
+        text = " ".join(COMMISSIONING.split())
         self.assertIn("pending-inputs", text)
         self.assertIn("music_file", text)
         self.assertIn("separate approval", text)
-        advisor = " ".join(
-            (CREATOR_PIPELINE / "references" / "video-creator" / "music-video.md").read_text().split()
-        )
+        advisor = " ".join(CREATOR_ADVISOR.read_text().split())
         self.assertIn("A supplied song is finished separately", advisor)
 
     def test_upload_consent_named_explicitly(self) -> None:
@@ -338,7 +334,7 @@ class StaticContractLanguageTest(unittest.TestCase):
         self.assertIn("intent: revise <deliver>", self.text)
 
     def test_continuous_performance_is_not_rejected_for_missing_cuts(self) -> None:
-        text = " ".join((COMMISSIONING / "references" / "music-video.md").read_text().split())
+        text = " ".join(COMMISSIONING.split())
         self.assertIn("Continuous forbids shot breaks regardless of pace", text)
         self.assertIn("turn performance into mandatory rapid editing", text)
 
@@ -349,7 +345,7 @@ class StaticContractLanguageTest(unittest.TestCase):
         )
         self.assertIn("do not inject new defaults or silently reinterpret it", self.text)
         self.assertIn("theme, pace, transition, words policy", self.text)
-        commission = " ".join((COMMISSIONING / "references" / "music-video.md").read_text().split())
+        commission = " ".join(COMMISSIONING.split())
         self.assertIn("Have the hands put tempo/boundary choices in the proposal AND actual prompt", commission)
 
     def test_prompt_length_is_measured_before_approval_and_submission(self) -> None:

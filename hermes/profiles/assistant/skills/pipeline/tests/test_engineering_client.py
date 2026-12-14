@@ -502,7 +502,8 @@ class EngineeringClientTests(unittest.TestCase):
     def test_the_kernel_routes_engineering_through_its_workflows_and_technic(self):
         kernel = read(KERNEL / "SKILL.md")
         self.assertIn("select the relevant entry from the available skills: the domain's `plan-` or `execute-` "
-                      "entry, for creative and marketing.", kernel)
+                      "entry, for marketing.", kernel)
+        self.assertNotIn("for creative and marketing", kernel)
         self.assertNotIn("`plan-`, `execute-` or `qa-` entry", kernel)
         self.assertIn("Commits, rebases and pushes on a target repository are engineering too (the "
                       "`change-repository` workflow), even when no file needs editing", kernel)

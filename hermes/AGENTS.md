@@ -280,6 +280,8 @@ skills.
   validator refuses it) or after a skill category Hermes seeds into profile
   homes: its `DESCRIPTION.md` would be written through the link into this tree
   ([docs/profiles/writer.md "Writer workflows"](docs/profiles/writer.md#writer-workflows)).
+  Creator's `advise` is such an entry: run `../install.sh` the same way after
+  adding it ([docs/profiles/creator.md](docs/profiles/creator.md)).
 - **Writing worker playbooks:** worker terminal approvals cannot prompt, so a
   flagged command just fails. Build playbooks on scripts and wrapper CLIs,
   never inline interpreters or one-liners, and keep `command_allowlist` empty
@@ -394,9 +396,10 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
   everything). A subject must be unique across all hands, because the Assistant
   and Creator read them through one `external_dirs` list; the validator enforces
   the shape.
-- Each served subject has one Assistant commissioning reference and one Creator
-  capability reference; both mirror subjects, not forms, and land with their
-  hands family, never as placeholder stubs.
+- Each served subject has one Assistant commissioning workflow
+  (`commission-<subject>`) and one Creator workflow (`advise-<subject>`); both mirror
+  subjects, not forms, and land with their hands family, never as placeholder
+  stubs.
 - Creator stays an advisor: never give it a generation toolset, a hands target,
   or a bot. New creative capability is a hands leaf, never a Creator technic.
 - An execution-environment trap goes into the Procedure of the leaf that hits

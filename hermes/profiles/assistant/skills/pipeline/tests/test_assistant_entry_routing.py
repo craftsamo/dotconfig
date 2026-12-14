@@ -7,8 +7,9 @@ import unittest
 import hermes_yaml as yaml
 
 from _entries import (
-    ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, WORKFLOW_DIRS, entry, entry_docs, kernel_docs,
-    kernel_fallback, owned_dirs, technic, workflow,
+    CREATIVE_GUIDE_HEADINGS, CREATIVE_HANDS, CREATIVE_SUBJECTS, CREATIVE_TECHNIC, CREATIVE_TECHNIC_RECOVERY,
+    CREATIVE_UNGUIDED, CREATIVE_WORKFLOWS, ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, WORKFLOW_DIRS, creative_parts,
+    entry, entry_docs, kernel_docs, kernel_fallback, owned_dirs, technic, workflow,
 )
 from _pair import private_config
 
@@ -38,7 +39,12 @@ RECOVER = {"entry": "Recover this entry and its own references from ${HERMES_SKI
 SKILLS_WITH_KIND = (*((name, "entry") for name in ENTRIES), *((name, "workflow") for name in WORKFLOW_DIRS))
 # The technic each domain's workflows load, by the domain their path starts with.
 COMMISSIONING_TECHNICS = {"writing": "writer-commissioning", "research": "research-commissioning",
-                          "engineering": "engineering-commissioning"}
+                          "engineering": "engineering-commissioning", "creative": CREATIVE_TECHNIC}
+# The hands profiles whose leaves the creative workflows commission, and where each keeps them.
+HANDS_PROFILES = ("image-creator", "video-creator", "audio-creator")
+PROFILES = SKILLS.parents[1]
+# How much of a description the skill index shows before the body is read.
+INDEX_WIDTH = 60
 ARTICLE_COMMISSIONING_CALL = 'skill_view(name="article-commissioning")'
 # The workflows that load the article technic beside the writing one.
 ARTICLE_WORKFLOWS = ("x-article", "note-article", "zenn-article", "substack-article")
@@ -74,7 +80,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
             with self.subTest(entry=name):
                 metadata, _, _ = self.document(name)
                 self.assertEqual(metadata["name"], name)
-                self.assertEqual(metadata["version"], "2.0.0" if name == "execute-creative" else "1.0.0")
+                self.assertEqual(metadata["version"], "1.0.0")
                 self.assertEqual(metadata["author"], "CraftSamo")
                 self.assertEqual(metadata["license"], "MIT")
                 self.assertEqual(metadata["metadata"]["hermes"]["category"], "pipeline")
@@ -161,11 +167,93 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 self.assertEqual(re.findall(r"skill_view\([^)]*\)", contract),
                                  ['skill_view(name="assistant-pipeline")'])
 
-    def test_creative_inspiration_is_visible_before_reading_the_body(self):
-        metadata, _, _ = self.document("plan-creative")
-        prefix = metadata["description"][:57]
+    def test_creative_intent_is_visible_before_reading_the_body(self):
+        text = (technic(CREATIVE_TECHNIC) / "SKILL.md").read_text(encoding="utf-8")
+        description = " ".join(yaml.safe_load(text.split("---\n", 2)[1])["description"].split())
+        prefix = description[:57]
         self.assertIn("media intent", prefix)
         self.assertIn("inspiration comparisons", prefix)
+
+    def test_every_creative_workflow_is_registered_under_creative_commission_and_no_creative_entry_remains(self):
+        self.assertEqual(len(CREATIVE_WORKFLOWS), 22)
+        self.assertEqual({name: WORKFLOW_DIRS[name] for name in CREATIVE_WORKFLOWS},
+                         {f"commission-{subject}": f"creative/commission/{subject}" for subject in CREATIVE_SUBJECTS})
+        self.assertEqual({name for name, rel in WORKFLOW_DIRS.items() if rel.startswith("creative/")},
+                         set(CREATIVE_WORKFLOWS))
+        self.assertEqual([name for name in ENTRIES if name.endswith("-creative")], [])
+        self.assertEqual([name for name, rel in ENTRY_DIRS.items() if rel.startswith("creative/")], [])
+        for old in ("plan", "execute"):
+            self.assertFalse((ENTRY_ROOT / "creative" / old).exists(), old)
+        self.assertEqual(sorted(path.name for path in (ENTRY_ROOT / "creative").iterdir()), ["commission"])
+
+    def installed_leaves(self):
+        """Each hands profile's subjects, with the leaf names `<verb>-<subject>` it installs."""
+        found = {}
+        for hands in HANDS_PROFILES:
+            for path in sorted((PROFILES / hands / "skills/pipeline").glob("*/*/SKILL.md")):
+                subject, verb = path.parts[-3:-1]
+                found.setdefault(hands, {}).setdefault(subject, []).append(f"{verb}-{subject}")
+        return found
+
+    def test_every_creative_workflow_names_its_hands_and_commissions_a_subject_the_hands_install(self):
+        installed = self.installed_leaves()
+        self.assertEqual({subject: hands for hands, subjects in installed.items() for subject in subjects},
+                         CREATIVE_HANDS)
+        for subject, hands in CREATIVE_HANDS.items():
+            name = f"commission-{subject}"
+            with self.subTest(workflow=name):
+                metadata, body, _ = self.document(name)
+                self.assertEqual(re.findall(r"^# .+$", body, re.M), [f"# Commission — {hands}: {subject}"])
+                self.assertTrue(metadata["description"].startswith(f"Commission {subject}"), metadata["description"])
+                _, _, contract = self.document(name)
+                self.assertIn('skill_view(name="assistant-pipeline")', contract)
+                # Every installed leaf of the subject is named by its workflow.
+                flat = " ".join(body.split())
+                for leaf in installed[hands][subject]:
+                    self.assertRegex(flat, rf"(?<![\w-]){re.escape(leaf)}(?![\w-])")
+
+    def test_every_creative_workflow_names_the_technic_by_its_call_and_its_canonical_path(self):
+        for name in CREATIVE_WORKFLOWS:
+            with self.subTest(workflow=name):
+                _, body, contract = self.document(name)
+                flat = " ".join(body.split())
+                self.assertNotIn(f'skill_view(name="{CREATIVE_TECHNIC}")', contract)
+                self.assertEqual(flat.count(f'skill_view(name="{CREATIVE_TECHNIC}")'), 1)
+                self.assertIn(f"`{CREATIVE_TECHNIC_RECOVERY}`", flat)
+                self.assertEqual(os.path.normpath(workflow(name) / CREATIVE_TECHNIC_RECOVERY.split("}/", 1)[1]),
+                                 str(technic(CREATIVE_TECHNIC) / "SKILL.md"))
+
+    def test_the_first_sixty_characters_of_every_creative_description_are_distinct_and_no_name_is_a_leaf_name(self):
+        starts = {}
+        for name in CREATIVE_WORKFLOWS:
+            description = self.document(name)[0]["description"]
+            starts.setdefault(description[:INDEX_WIDTH], []).append(name)
+        self.assertEqual([names for names in starts.values() if len(names) > 1], [])
+        # An index of every skill: no creative workflow shares a name with a hands leaf (`<verb>-<subject>`).
+        leaves = {leaf for subjects in self.installed_leaves().values() for names in subjects.values() for leaf in names}
+        self.assertEqual(set(CREATIVE_WORKFLOWS) & leaves, set())
+        others = {self.document(name)[0]["description"][:INDEX_WIDTH]
+                  for name in (*ENTRIES, *(n for n in WORKFLOW_DIRS if n not in CREATIVE_WORKFLOWS))}
+        self.assertEqual(set(starts) & others, set())
+
+    def test_exactly_fifteen_creative_workflows_carry_a_client_guide_and_seven_carry_none(self):
+        guided = {subject for subject in CREATIVE_SUBJECTS if subject not in CREATIVE_UNGUIDED}
+        self.assertEqual(len(guided), 15)
+        self.assertEqual(len(CREATIVE_UNGUIDED), 7)
+        for subject in CREATIVE_SUBJECTS:
+            with self.subTest(subject=subject):
+                text = (workflow(f"commission-{subject}") / "SKILL.md").read_text(encoding="utf-8")
+                flat = " ".join(text.split())
+                present = [heading for heading in CREATIVE_GUIDE_HEADINGS if f"\n## {heading}\n" in text]
+                guide = creative_parts(subject)[0]
+                if subject in guided:
+                    self.assertEqual(present, list(CREATIVE_GUIDE_HEADINGS))
+                    self.assertTrue(guide.startswith("## Use\n"))
+                    self.assertNotIn("It carries no Client guide", flat)
+                else:
+                    self.assertEqual(present, [])
+                    self.assertEqual(guide, "")
+                    self.assertIn("It carries no Client guide", flat)
 
     def test_writing_scripts_are_visible_before_reading_the_body(self):
         text = (technic("writer-commissioning") / "SKILL.md").read_text(encoding="utf-8")
@@ -258,10 +346,12 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         self.operating_contract_routes_chat(private_config())  # skipped without the paired checkout
 
     def test_no_document_names_a_retired_mode_index(self):
-        docs = kernel_docs() + entry_docs() + [path for name in WORKFLOW_DIRS for path in skill_docs(name)]
-        # Every entry's and workflow's SKILL.md is scanned, so a missing or moved one cannot pass silently.
+        creative = sorted(technic(CREATIVE_TECHNIC).rglob("*.md"))
+        docs = kernel_docs() + entry_docs() + [path for name in WORKFLOW_DIRS for path in skill_docs(name)] + creative
+        # Every entry's and workflow's SKILL.md, and the creative technic's, is scanned, so a missing or moved
+        # one cannot pass silently.
         self.assertEqual(sorted(p for p in docs if p.name == "SKILL.md"),
-                         sorted([KERNEL / "SKILL.md",
+                         sorted([KERNEL / "SKILL.md", technic(CREATIVE_TECHNIC) / "SKILL.md",
                                  *(skill_dir(name) / "SKILL.md" for name in (*ENTRIES, *WORKFLOW_DIRS))]))
         for mode in ("plan", "execute", "quality-assurance"):
             index = f"references/{mode}/index.md"

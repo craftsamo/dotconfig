@@ -39,7 +39,7 @@ brand rules, exclusions, inputs, references and what each is for); the producer
 designs the storyboard, which Assistant relays for the user's approval. When the
 look is open, Creator proposes named directions that travel in the form's fields
 and `note`, never a design ([creator.md](./creator.md)). Static UI images use the
-Plan entry's `plan-creative`'s `references/ui-design.md`. The hands keep
+`creative-commissioning` technic's `references/ui-design.md`. The hands keep
 their own proposal and preview approvals.
 
 ## Creative early delivery candidate
@@ -57,7 +57,7 @@ acceptance stage:
   viewable preview may be shown with them disclosed. Delivery is not acceptance;
   an early preview establishes neither final readiness nor approval.
 - A check of returned media against its brief runs only on the user's explicit
-  request, from `execute-creative` (its `references/inspection.md`), never as
+  request, from `creative-commissioning` (its `references/inspection.md`), never as
   an automatic completion step: one scoped findings pass, not a repair grant or
   a chain of reviews. An item-by-item defect inspection of videos is the
   `video-inspection` technic instead.
@@ -73,11 +73,12 @@ pipeline. Names of private accounts, businesses and people stay on the private
 technic shelf, which the entries reach by skill name only. The root owns
 lifecycle, grants and delivery policy, and Chat mode whole (its `<Chat>`
 section: Chat has no domains, so an entry of its own would hold only what
-the kernel shares). Its independent child skills are, for creative and
-marketing, the domain's `plan-` and `execute-` entries (at
+the kernel shares). Its independent child skills are, for marketing, the
+domain's `plan-marketing` and `execute-marketing` entries (at
 `<domain>/<mode>/`, beside the kernel's `pipeline/`); no domain has a `qa-`
-entry. Marketing accepts in its Execute entry; creative's Execute entry
-delivers directly and holds the explicitly requested inspection. Engineering,
+entry, and marketing is the only domain with entries. Marketing accepts in its
+Execute entry. Creative's workflows deliver directly and hold the explicitly
+requested inspection in the `creative-commissioning` technic. Engineering,
 writing and research accept in their workflows, against the technics
 `engineering-commissioning`, `writer-commissioning` and
 `research-commissioning`.
@@ -110,10 +111,29 @@ technics `content-site`, `stateful-webapp`, `script-automation` and
 `rendered-web-ui`; each building workflow and kind technic declares its
 inspection row as "QA `<archetype>`", and the validator checks that every row
 is claimed exactly once.
+Creative's sit at `creative/commission/<subject>/`, named
+`commission-<subject>`, one per hands subject: image-creator's `card`, `icon`,
+`emoji`, `mascot`, `reimagine`, `kit`, `diagram`, `pixel-art` and
+`illustration`; video-creator's `clip`, `music-video`, `ad`, `tour`,
+`explainer-video`, `promotion`, `master`, `story` and `pixel-animation`;
+audio-creator's `speech`, `sfx`, `music` and `mix`. The verb tells the
+workflow from the hands' leaf `<verb>-<subject>` in the one skill index both
+appear in. A workflow holds its subject's Client guide for Plan (use, Client
+decisions, references, acceptance; not every subject has one) and its
+commissioning for Execute (leaves, choosing and filling, transport,
+round-trip and approvals), and loads the `creative-commissioning` technic by
+name. The technic holds both modes' shared procedure under Plan and Execute
+and the cross-subject references `reference-research.md`, `ui-design.md`,
+`inspection.md` and `media-ops.md`; a creative job whose subject is not
+settled yet starts from its "Choose the conversation, not a production leaf",
+which names the workflow for each requested outcome that has a Client guide;
+its "Subject workflows" under Execute lists every subject's. Creative stays
+Plan, Execute and direct delivery, with no QA stage.
 The kernel selects a
 workflow over the domain's entries in every mode of its job, the workflow
-accepts within itself, and the entries serve what no workflow covers;
-engineering, writing and research have no entries. The Assistant writes a deliverable no Writer
+accepts within itself (a creative workflow delivers directly instead), and the
+entries serve what no workflow covers;
+engineering, creative, writing and research have no entries. The Assistant writes a deliverable no Writer
 workflow serves itself, in its own turn and under the section "When no Writer
 workflow serves the deliverable" of `writer-commissioning`; no Writer
 commission or Writer acceptance applies. A Writer job is commissioned as Writer's
@@ -133,15 +153,15 @@ generated index, new overlay/symlink install mapping or default
 Authoring rules for the tree (no profile reads them at runtime, so they live
 here and not in the kernel):
 
-- **One work category, one reference per mode that needs it.** Creative Plan
-  owns the deliverable guides and creative Execute the commissioning
-  reference for each served subject; Plan's guides are never copied into
-  Execute or QA. The tree grows lazily: a reference is added when a category
-  earns its own rules, and the owning `SKILL.md` names each direct reference.
+- **One work category, one reference per mode that needs it.** Each creative
+  workflow owns its subject's Client guide and commissioning; the guide is
+  never copied into the Execute part or the technic. The tree grows lazily: a
+  reference is added when a category earns its own rules, and the owning
+  `SKILL.md` names each direct reference.
 - **Mode discipline.** A category never repeats content across modes: `plan/`
   holds feasibility, cost, decomposition and grant judgment where the
-  Assistant owns them (creative Plan holds concrete visual intent, reference
-  analysis and acceptance criteria), `execute/` holds brief content, and
+  Assistant owns them (a creative workflow's Client guide holds concrete
+  visual intent, reference analysis and acceptance criteria), `execute/` holds brief content, and
   `quality-assurance/` holds verification contracts only.
 - **What every domain shares in a mode is the kernel's.** A rule that holds in
   one domain goes into that domain's entry. A procedure every use of an entry
@@ -160,7 +180,8 @@ here and not in the kernel):
   4. A procedure reached from more than one entry or mode, knowledge that
      must stay private, or anything that ships scripts: a technic, loaded by
      name (`cron-jobs`, `message-reply`, `account-operations`,
-     `writer-commissioning`, `research-commissioning`, `engineering-commissioning`); what a technic holds and what stays in the
+     `writer-commissioning`, `research-commissioning`, `engineering-commissioning`,
+     `creative-commissioning`); what a technic holds and what stays in the
      skill that loads it is in the
      [decision](../decisions/assistant-workflows-and-technics.md).
   5. Lookup knowledge reached from more than one entry that is no procedure:

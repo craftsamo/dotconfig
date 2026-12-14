@@ -19,6 +19,13 @@ NOT_DOMAINS = {"pipeline", "technic", "learned"}
 MODES = ("plan", "execute")
 ENGINEERING_WORKFLOWS = {"explain-code", "survey-report", "diagnose-failure", "review-change", "change-repository",
                          "build-product", "create-repository"}
+CREATIVE_WORKFLOWS = {
+    f"commission-{subject}" for subject in (
+        "card", "icon", "emoji", "mascot", "reimagine", "kit", "diagram", "pixel-art", "illustration",
+        "clip", "music-video", "ad", "tour", "explainer-video", "promotion", "master", "story", "pixel-animation",
+        "speech", "sfx", "music", "mix",
+    )
+}
 FRONTMATTER = "---\nname: {name}\ndescription: Synthetic.\n---\n# Synthetic\n"
 
 
@@ -85,6 +92,16 @@ def test_discovery_finds_exactly_the_entries_through_links(tmp_path: Path) -> No
         ENGINEERING_WORKFLOWS
     )
     assert not [name for name in VALIDATOR.ASSISTANT_ENTRIES if found[name].relative_to(root).parts[0] == "engineering"]
+    # Creative has twenty-two workflows under `creative/commission` and no entry: no `creative/<mode>` is discovered.
+    assert {name for name, path in found.items() if path.relative_to(root).parts[0] == "creative"} == (
+        CREATIVE_WORKFLOWS
+    )
+    assert {path.relative_to(root).parts[:2] for name, path in found.items() if name in CREATIVE_WORKFLOWS} == {
+        ("creative", "commission")
+    }
+    assert not [name for name in VALIDATOR.ASSISTANT_ENTRIES if found[name].relative_to(root).parts[0] == "creative"]
+    # The creative-commissioning technic is a skill of the technic shelf, never discovered as an entry or workflow.
+    assert "creative-commissioning" not in found
     assert {name: path.relative_to(root) for name, path in expected.items()} == {
         **{name: entry(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_ENTRIES},
         **{name: workflow(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS},

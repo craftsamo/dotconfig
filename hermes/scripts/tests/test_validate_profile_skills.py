@@ -128,6 +128,41 @@ class AssistantPipelineTreeTest(unittest.TestCase):
         self.assertEqual(set(engineering), {*VALIDATOR.ASSISTANT_ENGINEERING_BUILDING_WORKFLOWS,
                                             *VALIDATOR.ASSISTANT_ENGINEERING_ANSWER_WORKFLOWS})
 
+    def test_creative_is_twenty_two_workflows_and_no_entry(self) -> None:
+        """Creative has no entry: one `commission-<subject>` workflow per hands subject, over one technic."""
+        creative = {name: rel for name, rel in VALIDATOR.ASSISTANT_WORKFLOW_DIRS.items()
+                    if rel.startswith("creative/")}
+        subjects = (
+            "card", "icon", "emoji", "mascot", "reimagine", "kit", "diagram", "pixel-art", "illustration",
+            "clip", "music-video", "ad", "tour", "explainer-video", "promotion", "master", "story",
+            "pixel-animation", "speech", "sfx", "music", "mix",
+        )
+        self.assertEqual({f"commission-{subject}": f"creative/commission/{subject}" for subject in subjects}, creative)
+        self.assertEqual(22, len(creative))
+        self.assertEqual(creative, {name: VALIDATOR.assistant_workflow_rel(name).as_posix()
+                                    for name in VALIDATOR.assistant_creative_workflows().values()})
+        self.assertEqual(set(subjects), set(VALIDATOR.assistant_creative_workflows()))
+        self.assertEqual([], [name for name, rel in VALIDATOR.ASSISTANT_ENTRY_DIRS.items()
+                              if rel.startswith("creative/")])
+        self.assertEqual([], [name for name in VALIDATOR.ASSISTANT_ENTRIES if name.endswith("-creative")])
+        self.assertEqual("technic/creative-commissioning", VALIDATOR.ASSISTANT_CREATIVE_COMMISSIONING_DIR)
+        self.assertFalse(hasattr(VALIDATOR, "COMMISSIONING_SHARED_REFERENCES"))
+        with self.assertRaises(ValueError):
+            VALIDATOR.assistant_entry_dir("plan", "creative")
+
+    def test_creator_advises_every_subject_the_assistant_commissions(self) -> None:
+        """Creator has one `advise-<subject>` workflow per subject the Assistant commissions."""
+        subjects = set(VALIDATOR.assistant_creative_workflows())
+        self.assertEqual(22, len(subjects))
+        self.assertEqual(
+            {f"advise-{subject}": f"advise/{subject}" for subject in subjects}, VALIDATOR.CREATOR_WORKFLOW_DIRS
+        )
+
+    def test_repository_creative_alignment_is_valid(self) -> None:
+        errors: list[str] = []
+        VALIDATOR.validate_creative_alignment(errors)
+        self.assertEqual([], errors)
+
     def test_repository_engineering_alignment_is_valid(self) -> None:
         errors: list[str] = []
         VALIDATOR.validate_engineering_alignment(errors)
@@ -185,8 +220,8 @@ class SandboxTreeTest(unittest.TestCase):
         for path in (
             kernel_at(".DS_Store"), kernel_at("references/.DS_Store"),
             kernel_at("references/execute/.DS_Store"), kernel_at("references/.editor/state"),
-            entry_at("plan-creative", ".SKILL.md.swp"),
-            entry_at("plan-creative", "references/.DS_Store"),
+            entry_at("plan-marketing", ".SKILL.md.swp"),
+            entry_at("plan-marketing", "references/.DS_Store"),
         ):
             self.write(path, "editor metadata\n")
         self.assertEqual([], self.validate())
@@ -208,7 +243,7 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_rejects_symlinks_in_references_and_hidden_directories(self) -> None:
         self.build_minimal_tree()
-        for rel in (kernel_at(".editor"), entry_at("plan-creative", "references/linked.md")):
+        for rel in (kernel_at(".editor"), entry_at("plan-marketing", "references/linked.md")):
             with self.subTest(path=rel):
                 path = self.root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -234,7 +269,7 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_rejects_unrouted_leaf(self) -> None:
         self.build_minimal_tree()
-        self.write(entry_at("execute-creative", "references/pixel-art.md"), "# pixel\n")
+        self.write(entry_at("execute-marketing", "references/pixel-art.md"), "# pixel\n")
         errors = self.validate()
         self.assertTrue(any("does not route references/pixel-art.md" in e for e in errors), errors)
 
@@ -266,7 +301,6 @@ class SandboxTreeTest(unittest.TestCase):
         with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRIES", entries):
             self.build_minimal_tree()
             self.assertEqual([], self.validate())
-            self.assertEqual(("plan",), VALIDATOR.assistant_entry_modes("marketing"))
             self.write(entry_at("execute-marketing", "references/leftover.md"), "# Leftover\n")
             errors = self.validate()
             self.assertTrue(
@@ -282,8 +316,8 @@ class SandboxTreeTest(unittest.TestCase):
             kernel_at("plan-unknown/SKILL.md"),
             kernel_at("tests/fixtures/SKILL.md"),
             kernel_at("references/plan/SKILL.md"),
-            entry_at("plan-creative", "references/fixtures/SKILL.md"),
-            entry_at("execute-creative", "references/tests/SKILL.md"),
+            entry_at("plan-marketing", "references/fixtures/SKILL.md"),
+            entry_at("execute-marketing", "references/tests/SKILL.md"),
         ):
             with self.subTest(rel=rel):
                 self.write(rel, "---\nname: unexpected\n---\n")
@@ -302,7 +336,7 @@ class SandboxTreeTest(unittest.TestCase):
     def test_rejects_old_layout(self) -> None:
         self.build_minimal_tree()
         for rel in (kernel_at("references/chat/index.md"), kernel_at("references/plan/engineering/index.md"),
-                    entry_at("plan-creative", "references/index.md")):
+                    entry_at("plan-marketing", "references/index.md")):
             self.write(rel, "# Old index\n")
         errors = self.validate()
         self.assertTrue(any("unexpected shared reference: references/chat" in e for e in errors))
@@ -331,8 +365,8 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_structure_check_follows_a_deeper_entry_table(self) -> None:
         """An entry two levels below its domain still has every directory above it checked."""
-        domain = Path(VALIDATOR.ASSISTANT_ENTRY_DIRS["plan-creative"]).parent
-        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-creative": (domain / "deep" / "leaf").as_posix()}
+        domain = Path(VALIDATOR.ASSISTANT_ENTRY_DIRS["plan-marketing"]).parent
+        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-marketing": (domain / "deep" / "leaf").as_posix()}
         with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRY_DIRS", deep):
             self.build_minimal_tree()
             self.assertEqual([], self.validate())
@@ -399,7 +433,7 @@ class SandboxTreeTest(unittest.TestCase):
             self.build_minimal_tree()
             path = self.root / workflow_at("x-post", "SKILL.md")
             computed = VALIDATOR.assistant_kernel_fallback("x-post")
-            entry_depth = VALIDATOR.assistant_kernel_fallback("plan-creative")
+            entry_depth = VALIDATOR.assistant_kernel_fallback("plan-marketing")
             self.assertNotEqual(computed, entry_depth)
             path.write_text(path.read_text().replace(computed, entry_depth))
             self.assertIn(f"assistant workflow missing canonical fallback {computed}: x-post", self.validate())
@@ -407,17 +441,17 @@ class SandboxTreeTest(unittest.TestCase):
     def test_workflows_must_not_share_or_nest_directories_or_names(self) -> None:
         self.build_minimal_tree()
         for name, rel, diagnostic in (
-            ("x-post", "creative/plan/x/post",
+            ("x-post", "marketing/plan/x/post",
              "assistant skills must not share or nest directories: "
-             "plan-creative (creative/plan) and x-post (creative/plan/x/post)"),
-            ("x-post", "creative/plan",
+             "plan-marketing (marketing/plan) and x-post (marketing/plan/x/post)"),
+            ("x-post", "marketing/plan",
              "assistant skills must not share or nest directories: "
-             "plan-creative (creative/plan) and x-post (creative/plan)"),
+             "plan-marketing (marketing/plan) and x-post (marketing/plan)"),
             ("x-post", "pipeline/x/post",
              "assistant skills must not share or nest directories: "
              "assistant-pipeline (pipeline) and x-post (pipeline/x/post)"),
-            ("plan-creative", "writing/x/post",
-             "assistant skill registered as both entry and workflow: plan-creative"),
+            ("plan-marketing", "writing/x/post",
+             "assistant skill registered as both entry and workflow: plan-marketing"),
         ):
             with self.subTest(name=name, rel=rel), workflows({name: rel}):
                 self.write(f"{rel}/SKILL.md", skill_text(name, VALIDATOR, "X post workflow."))
@@ -432,12 +466,12 @@ class SandboxTreeTest(unittest.TestCase):
                     f"assistant skill path must not use a hidden or reserved directory: x-post ({rel})",
                     self.validate(),
                 )
-        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-creative": "technic/plan"}
+        deep = {**VALIDATOR.ASSISTANT_ENTRY_DIRS, "plan-marketing": "technic/plan"}
         with mock.patch.object(VALIDATOR, "ASSISTANT_ENTRY_DIRS", deep):
             errors: list[str] = []
             VALIDATOR.validate_assistant_registry(errors)
             self.assertEqual(
-                ["assistant skill path must not use a hidden or reserved directory: plan-creative (technic/plan)"],
+                ["assistant skill path must not use a hidden or reserved directory: plan-marketing (technic/plan)"],
                 errors,
             )
 
@@ -520,9 +554,9 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_entry_requires_the_kernel_dependency(self) -> None:
         self.build_minimal_tree()
-        path = self.root / entry_at("plan-creative", "SKILL.md")
+        path = self.root / entry_at("plan-marketing", "SKILL.md")
         path.write_text(path.read_text().replace('skill_view(name="assistant-pipeline")', ""))
-        self.assertTrue(any("missing dependency" in e and "plan-creative" in e for e in self.validate()))
+        self.assertTrue(any("missing dependency" in e and "plan-marketing" in e for e in self.validate()))
 
     def test_missing_shared_file(self) -> None:
         self.build_minimal_tree()
@@ -538,12 +572,12 @@ class SandboxTreeTest(unittest.TestCase):
         (self.root / kernel_at("references/plan/index.md")).unlink()
         (self.root / kernel_at("references/plan")).rmdir()
         self.assertEqual([], self.validate())
-        entry_skill = self.root / entry_at("execute-creative", "SKILL.md")
+        entry_skill = self.root / entry_at("execute-marketing", "SKILL.md")
         original = entry_skill.read_text()
         entry_skill.write_text(original + "Load `references/execute/index.md`.\n")
         errors = self.validate()
         self.assertTrue(
-            any(f"retired mode index named: {entry_at('execute-creative', 'SKILL.md')}" in e for e in errors), errors
+            any(f"retired mode index named: {entry_at('execute-marketing', 'SKILL.md')}" in e for e in errors), errors
         )
         entry_skill.write_text(original)
         kernel_skill = self.root / kernel_at("SKILL.md")
@@ -585,8 +619,8 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_no_creative_legacy_shelf(self) -> None:
         self.build_minimal_tree()
-        self.write(entry_at("execute-creative", "references/legacy/index.md"), "# Retired shelf\n")
-        self.assertTrue(any("no nesting below entry references" in e for e in self.validate()))
+        self.write(workflow_at("commission-card", "references/legacy/index.md"), "# Retired shelf\n")
+        self.assertTrue(any("no nesting below workflow references" in e for e in self.validate()))
 
     def test_markdown_links_are_confined_in_every_domain(self) -> None:
         self.build_minimal_tree()
@@ -605,13 +639,55 @@ class SandboxTreeTest(unittest.TestCase):
                        + '```sh\ncommand --output OUTPUT/report.md\n```\n')
         self.assertEqual([], self.validate())
 
+    def test_a_creative_workflow_s_links_are_confined_like_every_domain_s(self) -> None:
+        self.build_minimal_tree()
+        rel = workflow_at("commission-card", "SKILL.md")
+        original = (self.root / rel).read_text()
+        for link, diagnostic in (("references/missing.md", "link is broken"),
+                                 ("../../../outside.md", "link escapes the pipeline")):
+            with self.subTest(link=link):
+                self.write(rel, original + f"\n[bad]({link})\n")
+                self.assertTrue(any(diagnostic in e and rel in e for e in self.validate()))
+        self.write(rel, original)
+        self.assertEqual([], self.validate())
+
+    def test_a_link_into_the_creative_commissioning_technic_is_not_an_escape_and_no_other_technic_is_open(self) -> None:
+        self.build_minimal_tree()
+        technic = VALIDATOR.ASSISTANT_CREATIVE_COMMISSIONING_DIR
+        self.write(f"{technic}/SKILL.md", "# Technic\n")
+        self.write(f"{technic}/references/media-ops.md", "# Ops\n")
+        self.write("technic/other/SKILL.md", "# Another technic\n")
+        for rel, links in (
+            (workflow_at("commission-card", "SKILL.md"),
+             ("../../../technic/creative-commissioning/SKILL.md",
+              "../../../technic/creative-commissioning/references/media-ops.md")),
+            (entry_at("plan-marketing", "SKILL.md"), ("../../technic/creative-commissioning/SKILL.md",)),
+        ):
+            original = (self.root / rel).read_text()
+            for link in links:
+                with self.subTest(rel=rel, link=link):
+                    self.write(rel, original + f"\n[technic]({link})\n")
+                    self.assertEqual([], self.validate())
+                    gone = link.removesuffix(".md") + "-gone.md"
+                    self.write(rel, original + f"\n[technic]({gone})\n")
+                    self.assertEqual([f"assistant reference link is broken: {gone} in {rel}"], self.validate())
+            self.write(rel, original)
+        # Another technic, and a directory that only shares the technic's prefix, stay outside the pipeline.
+        rel = workflow_at("commission-card", "SKILL.md")
+        original = (self.root / rel).read_text()
+        for link in ("../../../technic/other/SKILL.md", "../../../technic/creative-commissioning-other/SKILL.md"):
+            with self.subTest(link=link):
+                self.write(rel, original + f"\n[technic]({link})\n")
+                self.assertIn(f"assistant reference link escapes the pipeline: {link} in {rel}", self.validate())
+        self.write(rel, original)
+
     def test_a_link_between_owned_directories_is_not_an_escape(self) -> None:
         self.build_minimal_tree()
         target = self.root / kernel_at("references/workspace-layout.md")
-        link = os.path.relpath(target, self.root / entry_at("plan-creative", "references"))
-        self.write(entry_at("plan-creative", "references/linked.md"), f"[layout]({link})\n")
-        self.write(entry_at("plan-creative", "SKILL.md"),
-                   entry_text("plan-creative", VALIDATOR, ["references/linked.md"]))
+        link = os.path.relpath(target, self.root / entry_at("plan-marketing", "references"))
+        self.write(entry_at("plan-marketing", "references/linked.md"), f"[layout]({link})\n")
+        self.write(entry_at("plan-marketing", "SKILL.md"),
+                   entry_text("plan-marketing", VALIDATOR, ["references/linked.md"]))
         self.assertEqual([], self.validate())
 
 
@@ -861,14 +937,18 @@ class AssistantAlignmentIsolationTest(unittest.TestCase):
         with mock.patch.object(VALIDATOR, "ASSISTANT_SKILLS", Path("candidate")):
             self.assertEqual(Path("candidate") / entry_at("execute-marketing"),
                              VALIDATOR.assistant_entry_dir("execute", "marketing"))
-            self.assertEqual(Path("explicit") / entry_at("plan-creative"),
-                             VALIDATOR.assistant_entry_dir("plan", "creative", skills=Path("explicit")))
+            self.assertEqual(Path("explicit") / entry_at("plan-marketing"),
+                             VALIDATOR.assistant_entry_dir("plan", "marketing", skills=Path("explicit")))
             self.assertEqual(Path("candidate") / kernel_at(), VALIDATOR.assistant_kernel())
             self.assertEqual(Path("explicit") / kernel_at(), VALIDATOR.assistant_kernel(Path("explicit")))
             with self.assertRaises(ValueError):
                 VALIDATOR.assistant_entry_dir("plan", "unknown")
             with self.assertRaises(ValueError):
-                VALIDATOR.assistant_entry_dir("quality-assurance", "creative")
+                VALIDATOR.assistant_entry_dir("quality-assurance", "marketing")
+            # Creative has no entry in either mode: its subjects are workflows.
+            for mode in ("plan", "execute"):
+                with self.assertRaises(ValueError):
+                    VALIDATOR.assistant_entry_dir(mode, "creative")
 
     def test_owned_dirs_hold_the_kernel_and_every_entry(self) -> None:
         skills = Path("candidate")
@@ -1148,7 +1228,7 @@ class AssistantTechnicLinkTest(unittest.TestCase):
             technic = Path(tmp).resolve() / "skills/technic"
             leaf = technic / "example"
             (leaf / "references").mkdir(parents=True)
-            entry_rel_path = VALIDATOR.assistant_entry_rel("execute-creative") / "SKILL.md"
+            entry_rel_path = VALIDATOR.assistant_entry_rel("execute-marketing") / "SKILL.md"
             entry = technic.parent / entry_rel_path
             entry.parent.mkdir(parents=True)
             entry.write_text("# entry\n", encoding="utf-8")
@@ -1156,7 +1236,7 @@ class AssistantTechnicLinkTest(unittest.TestCase):
             (leaf / "references/detail.md").write_text("[back](../SKILL.md)\n", encoding="utf-8")
             (leaf / "SKILL.md").write_text(
                 f"[entry]({entry_link}) [detail](references/detail.md) "
-                "[stale](../../pipeline/execute-creative/SKILL.md) [example](/absolute/path/after.png) "
+                "[stale](../../pipeline/execute-marketing/SKILL.md) [example](/absolute/path/after.png) "
                 "[placeholder](<name>.md)\n",
                 encoding="utf-8",
             )
@@ -1164,7 +1244,7 @@ class AssistantTechnicLinkTest(unittest.TestCase):
             VALIDATOR.validate_assistant_technic_links(technic, errors)
             self.assertEqual(
                 errors,
-                ["assistant technic link is broken: ../../pipeline/execute-creative/SKILL.md in example/SKILL.md"],
+                ["assistant technic link is broken: ../../pipeline/execute-marketing/SKILL.md in example/SKILL.md"],
             )
 
 
@@ -1241,8 +1321,8 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
     def test_names_must_be_unique_across_sources(self) -> None:
         self.leaf("example", category="anything", base=self.profile / "skills/learned")
         self.assertError("private technic name example is not unique")
-        self.leaf("plan-creative")
-        self.assertError("private technic name plan-creative is not unique")
+        self.leaf("plan-marketing")
+        self.assertError("private technic name plan-marketing is not unique")
 
     def test_names_are_unique_against_other_external_dirs(self) -> None:
         other = self.overlay / "hermes/skills"
@@ -1275,10 +1355,10 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
         self.assertError("also contains assistant-pipeline")
 
     def test_listing_an_ancestor_of_an_entry_fails(self) -> None:
-        entry_dir = VALIDATOR.assistant_entry_path("plan-creative", self.skills)
+        entry_dir = VALIDATOR.assistant_entry_path("plan-marketing", self.skills)
         entry_dir.mkdir(parents=True)
         self.write_config([str(self.technic), str(entry_dir.parent)])
-        self.assertError(f"also contains assistant entry plan-creative: {entry_dir.parent}")
+        self.assertError(f"also contains assistant entry plan-marketing: {entry_dir.parent}")
 
     def test_listing_an_ancestor_of_a_workflow_fails(self) -> None:
         with workflows():
@@ -1292,6 +1372,13 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
             self.assertEqual((1, []), self.validate())
             self.leaf("x-post")
             self.assertError("private technic name x-post is not unique")
+
+    def test_a_technic_may_not_take_a_creative_workflow_name(self) -> None:
+        name = "commission-card"
+        with workflows({name: VALIDATOR.ASSISTANT_WORKFLOW_DIRS[name]}):
+            self.assertEqual((1, []), self.validate())
+            self.leaf(name)
+            self.assertError(f"private technic name {name} is not unique")
 
 
 class AssistantDmTopicsTest(unittest.TestCase):

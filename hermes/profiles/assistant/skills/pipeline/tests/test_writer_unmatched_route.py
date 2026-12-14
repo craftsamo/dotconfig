@@ -39,7 +39,7 @@ def callers():
         "engineering-commissioning": technic("engineering-commissioning") / "SKILL.md",
         "content-site": technic("content-site") / "SKILL.md",
         "engineering inspection": technic("engineering-commissioning") / "references/inspection.md",
-        "execute-creative diagram": entry("execute-creative") / "references/diagram.md",
+        "commission-diagram": workflow("commission-diagram") / "SKILL.md",
         "video-inspection": technic("video-inspection") / "SKILL.md",
         "message-reply": technic("message-reply") / "SKILL.md",
         **{name: workflow(name) / "SKILL.md"
