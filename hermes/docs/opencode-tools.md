@@ -145,20 +145,29 @@ Assistant.
 
 Three questions, three owners:
 
-- **Mechanical defects** — OpenCode's build runs its `web_ui_check` tool
-  (`opencode/lib/custom-tools/web_ui.ts`) on every change that alters what a
-  page renders (overflow, axe violations, focus, console errors, broken images,
-  screenshots per viewport and scheme). It measures; it never grades taste. It
-  needs no command permission, and because it also bypasses OpenCode's rules it
-  enforces its own: it writes only into OpenCode's scratch directory, never the
-  worktree, loads only local or private-network pages, reads a baseline only
-  from under the Workspaces root (the [workspace layout](workspace-layout.md)'s,
-  read by `opencode/lib/workspace-layout.ts`), and runs its Node child with a
-  minimal environment.
-- **Agreement with the approved look** — given `baseline` (a
+- **Mechanical defects** — OpenCode's build runs `webui_page_read` (its
+  `check`) from `@craftsamo/web-ui-tools`, pinned in `opencode/opencode.jsonc`,
+  on every change that alters what a page renders (horizontal overflow, axe
+  WCAG violations, focus stops with no visible indicator, console and page
+  errors, failed requests, broken images, per viewport and color scheme). It
+  measures; it never grades taste. It writes nothing, loads only hosts the
+  plugin's `page_hosts` setting allows (the local machine by default), and never
+  asks permission; its report names anything that did not run, which is not a
+  pass.
+- **Agreement with the approved look** — the build saves screenshots with
+  `webui_screenshot_create`, one full-page image per page, viewport and color
+  scheme, in a new `screenshots/<time>/` folder under the plugin's `output_dir`
+  (`~/Downloads/web-ui-tools` by default) with a `screenshots.json` manifest,
+  named `<page>-<viewport>-<scheme>.png`. Given the baseline (a
   `ui-baseline/<repo>/` directory under `~/Workspaces`, outside the
-  repository), the tool writes a baseline | current | diff image per page; the
-  Assistant decides whether the approved scope explains each change.
+  repository, readable through the `image_dirs` setting), taken with the same
+  page names, viewports and schemes, `webui_screenshot_compare` pairs the
+  same-named files of `baseline_dir` and `current_dir` and writes one image per
+  changed pair into a new `comparisons/<time>/` folder with `comparison.json`;
+  a comparison with no changed pair saves nothing. The two saving tools ask
+  through the `webui_*` permission rule, which whoever drives the session
+  answers (the Assistant, in a commissioned run). The Assistant decides whether
+  the approved scope explains each change.
 - **The look itself** — the user. The Assistant asks only when no baseline exists
   yet, when a change is not explained by the approved scope, or when the approved
   change is a new look. An approved look becomes the baseline.

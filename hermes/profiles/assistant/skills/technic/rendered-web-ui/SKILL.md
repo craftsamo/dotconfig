@@ -1,6 +1,6 @@
 ---
 name: rendered-web-ui
-description: "Rendered Web UI: the Client's questions and the acceptance for a change that alters what a web page looks like (the user-approved screenshot baseline, web_ui_check evidence, look approval). Applied within an engineering workflow with the engineering-commissioning technic, never selected alone."
+description: "Rendered Web UI: the Client's questions and the acceptance for a change that alters what a web page looks like (the user-approved screenshot baseline, webui_page_read evidence, look approval). Applied within an engineering workflow with the engineering-commissioning technic, never selected alone."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -36,9 +36,10 @@ repository, canonical like any Group asset).
    become the baseline. If one does, the plan states which pages are expected
    to change and which must not.
 
-OpenCode's build checks every rendered change with its `web_ui_check` tool
-(overflow, accessibility, focus, runtime errors, broken images, screenshots and,
-given the baseline, comparison images). Neither you nor OpenCode grades taste.
+OpenCode's build checks every rendered change with `webui_page_read` (overflow,
+accessibility, focus, runtime errors, failed requests, broken images), saves
+screenshots with `webui_screenshot_create` and, given the baseline, compares
+them with `webui_screenshot_compare`. Neither you nor OpenCode grades taste.
 
 Acceptance: the section "Acceptance" below
 compares the new screenshots with the baseline and asks the user only about
@@ -51,14 +52,18 @@ judges the look when something new appears.
 
 ### Where the results are
 
-The build runs OpenCode's `web_ui_check` tool on the changed pages; ask it to
-pass `baseline` = `~/Workspaces/Projects/<Group>/assets/ui-baseline/<repo>/`
-when that directory exists. A run has no output directory of its own, so each
-check lands in a `ui-check/<timestamp>/` directory of OpenCode's scratch
-space: the tool's summary is in the run's reply, `report.json` holds the
-measurements, `screens/` the screenshots and `compare/` one baseline |
-current | diff image per page with `compare.json`. The summary's `Output:`
-line names where a check actually wrote; copy what the user is shown into the
+The build runs `webui_page_read` on the changed pages: its report (the findings
+and what did not run) is in the run's reply, and nothing is written. The build
+saves the screenshots with `webui_screenshot_create`; its files land in a new
+`screenshots/<time>/` folder under the plugin's output directory, with a
+`screenshots.json` manifest, and the run's reply names that folder. Given the
+baseline directory
+`~/Workspaces/Projects/<Group>/assets/ui-baseline/<repo>/` (readable through the
+plugin's `image_dirs` setting), the build compares with
+`webui_screenshot_compare`, passing the baseline as `baseline_dir` and the
+screenshots folder as `current_dir`. Each changed pair gets one image in a new
+`comparisons/<time>/` folder with `comparison.json`; a comparison in which
+nothing changed saves nothing and says so. Copy what the user is shown into the
 job directory. A summary that says the check could not run is not a pass.
 
 ### 1. Mechanical failures
@@ -88,8 +93,8 @@ rejects goes back to the build session as a concrete correction.
 
 ### Baseline promotion
 
-When the user approves a look, copy the approved screenshots from that check's
-`screens/` into the baseline directory, replacing same-named files, and check
-the file count. That approval is the promotion consent for these files only.
+When the user approves a look, copy the approved screenshots from that call's
+`screenshots/<time>/` folder into the baseline directory, replacing same-named
+files, and check the file count. That approval is the promotion consent for these files only.
 Never promote screenshots the user has not seen. Never open a development
 target in your own logged-in browser profile.

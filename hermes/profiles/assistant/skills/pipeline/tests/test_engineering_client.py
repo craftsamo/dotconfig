@@ -544,12 +544,13 @@ class EngineeringClientTests(unittest.TestCase):
         self.assertIn("## Client guide", text)
         self.assertIn("## Acceptance", text)
         acceptance = text.split("## Acceptance", 1)[1]
-        self.assertIn("web_ui_check", acceptance)
+        self.assertIn("webui_page_read", acceptance)
+        self.assertIn("webui_screenshot_compare", acceptance)
         self.assertIn("assets/ui-baseline/<repo>/", acceptance)
         self.assertIn("Otherwise do not ask", acceptance)
         self.assertIn("Never promote screenshots the user has not seen", acceptance)
         self.assertIn("Never open a development target in your own logged-in browser", acceptance)
-        self.assertIn("A run has no output directory of its own", acceptance)
+        self.assertIn("folder under the plugin's output directory", acceptance)
         guide = text.split("## Client guide", 1)[1].split("## Acceptance", 1)[0]
         self.assertIn("first build's screenshots will be shown for approval", guide)
 

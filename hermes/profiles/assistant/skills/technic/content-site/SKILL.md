@@ -31,7 +31,7 @@ relevant. Do not silently include a CMS, backend, hosting purchase or deployment
 LP/site/blog/portfolio are outcomes, not fixed numbers or sequences of PRs.
 
 Acceptance: the agreed pages, copy, links and interactions work at the named
-screen sizes; the build's `web_ui_check` supplies actual rendered evidence tied
+screen sizes; the build's `webui_page_read` check supplies actual rendered evidence tied
 to the changed build, and pending content is recorded. Normal repository
 delivery is a PR, not a public deployment. Issue management is only explicitly
 requested.
