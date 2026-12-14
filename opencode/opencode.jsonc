@@ -214,13 +214,13 @@
             "anthropic-credit-main/claude-haiku-5-5#low"
           ],
           "debugger": [
-            "openai/gpt-6.2-astra#high",
+            "openai/gpt-6.3-astra#high",
             "claude-agent/claude-opus-5-5#high",
             "anthropic-credit-team/claude-opus-5-5#high",
             "anthropic-credit-main/claude-opus-5-5#high"
           ],
           "reviewer-deep": [
-            "openai/gpt-6.2-astra#high",
+            "openai/gpt-6.3-astra#high",
             "claude-agent/claude-opus-5-5#high",
             "anthropic-credit-team/claude-opus-5-5#high",
             "anthropic-credit-main/claude-opus-5-5#high"
@@ -778,6 +778,29 @@
         },
         // The Astra the debugger and deep reviewer routes name, with the same
         // long-context threshold as Sol.
+        "gpt-6.3-astra": {
+          "cost": [
+            {
+              "input": 8,
+              "output": 40,
+              "cache": {
+                "read": 0.4
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 16,
+              "output": 60,
+              "cache": {
+                "read": 0.8
+              },
+            },
+          ],
+        },
+        // The previous Astra, kept priced for a session that picks it by hand.
         "gpt-6.2-astra": {
           "cost": [
             {
