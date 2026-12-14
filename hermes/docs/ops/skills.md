@@ -26,6 +26,9 @@ the `learned/` Hermes writes); every other skill lives under its profile's
 - **One root pipeline skill per worker**, `<profile>-pipeline` in `pipeline/` (lifecycle +
   capability router, auto-loaded by its operating contract). Entry and leaf
   shapes per profile are in the per-profile docs ([`../profiles/`](../profiles/)).
+  Creator's kernel carries its two procedures; its workflows sit at
+  `advise/<subject>/` beside `pipeline/`
+  ([`../profiles/creator.md`](../profiles/creator.md)).
   Researcher's, Searcher's and Marketer's kernels carry their stages or modes;
   their workflows sit at `<mode>/<deliverable>/` and `<method>/<deliverable>/`
   beside `pipeline/` and load technics (`technic/<source>-evidence`,

@@ -257,9 +257,9 @@ Three per-profile layers, kept separate:
 
 Assistant, Creator, Researcher, Searcher, Writer and Marketer expose
 their modes, phases or workflows as independent child skills of an invariant
-root kernel: Creator's entries sit below its kernel; the
-Assistant's entries, and the workflows of the Assistant, Writer, Researcher,
-Searcher and Marketer (one per deliverable), sit beside theirs. Profile docs list only
+root kernel: the Assistant's entries, and the workflows of the Assistant,
+Creator, Writer, Researcher, Searcher and Marketer (one per deliverable or
+subject), sit beside theirs. Profile docs list only
 their deltas to this shared contract:
 
 - **Selection.** Re-select the applicable entry on each user/caller, judge/resume

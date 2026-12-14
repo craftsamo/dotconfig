@@ -36,12 +36,12 @@ concrete options instead of answering a field name.
 
 Every served hands subject has exactly one document on each side, landing
 together with their hands family and never as placeholder stubs. The
-Assistant's is a workflow skill; Creator's is a plain reference:
+Assistant's is a commissioning workflow and Creator's an advising workflow:
 
 | Owner     | Path                                                                                        | Says                                                                                                                                                                                                                                                                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Assistant | `profiles/assistant/skills/creative/commission/<subject>/SKILL.md` (`commission-<subject>`) | the subject's Client guide where it has one (use, Client decisions, references, acceptance) and its commissioning: leaves, choosing and filling, transport (`inquiry` or `work`), the round-trip (for example storyboard, approval, render), how each approval is relayed, the units it depends on, subject-specific budget and consent |
-| Creator   | `profiles/creator/skills/pipeline/references/<hands>/<subject>.md`                          | what the leaf can express: range, options, boundary with neighbouring leaves, where its examples live                                                                                                                                                                                                                                   |
+| Creator   | `profiles/creator/skills/advise/<subject>/SKILL.md` (`advise-<subject>`)                    | what the subject's leaves can express: range, options, boundary with neighbouring leaves, where its examples live                                                                                                                                                                                                                       |
 
 The hands leaf's front matter remains the only form; neither side copies forms,
 option lists, provider defaults, size tables or approval hashes. The Assistant
@@ -57,10 +57,10 @@ establishes an unavailable capability.
 The validator collects subjects from the actual hands leaves and requires exact
 coverage on both sides. `validate_hands_routing` pairs each hands subject with
 its `commission-<subject>` workflow and requires each installed leaf to be named
-in that workflow. `validate_creator_references` requires exact per-hands
-coverage of Creator's references; it rejects missing, orphaned or
-nested references, broken or escaping local links, and missing kernel or
-recovery dependencies.
+in that workflow. Creator sits on the shared workflow shelf like Marketer:
+`validate_creator_hands_parity` pairs each hands subject with its
+`advise-<subject>` workflow and requires the workflow's first heading to name
+the hands profile that serves its subject.
 
 ## Approvals, budget and consent
 

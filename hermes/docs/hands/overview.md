@@ -35,7 +35,8 @@ creative execution within that form (a storyboard or MV direction, for
 example), behind its explicit proposal approval gate. A request from any other
 caller is answered with a pointer to the Assistant and nothing is produced.
 
-Creator reads the forms and option references to propose directions and
+Creator reads the forms and option references, with its `advise-<subject>`
+workflows, to propose directions and
 revisions, but never sends a handoff and never receives a report. When to
 consult it, and how a `Q<n>:` is answered: [`broker.md`](../broker.md). A stuck
 resident transport is closed with `specialist_session(action="reconcile")`

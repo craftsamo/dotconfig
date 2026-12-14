@@ -1,6 +1,6 @@
 # Creator
 
-Creator as creative advisor: what it answers, what it never does, and how it hands off to the Assistant and the hands. Read it before changing Creator's tools, entries or references. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
+Creator as creative advisor: what it answers, what it never does, and how it hands off to the Assistant and the hands. Read it before changing Creator's tools, kernel or workflows. Part of the Hermes design docs — index: [`PROFILES.md`](../../PROFILES.md).
 
 ## Creator as creative advisor
 
@@ -34,15 +34,29 @@ media files or takes several turns is a resident `kind="work"` conversation. A
 runtime specialist handoff is agent-authored; a relayed choice is the user's
 only when the Assistant says so, never inferred from message shape.
 
-### Entries
+### Kernel and workflows
 
-`creator-pipeline` is the kernel; its two independent entries sit outside
-`references/`, at `pipeline/<mode>/SKILL.md`:
+`creator-pipeline` is the kernel and holds both procedures, `<Propose>` and
+`<Revise>`; `pipeline/` holds nothing else. Its `<Workflows>` section links
+every workflow, one table row per hands profile. Each turn Creator selects the
+workflow of each subject the request concerns and applies the kernel's Propose
+or Revise procedure with it:
 
-| Entry             | Input                                                                                                                              | Returns                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `propose-creator` | settled intent: purpose, audience, destination, fixed words, exclusions, supplied inputs and what each is for; optional references | 2-3 directions and a recommendation |
-| `revise-creator`  | the artifacts (storyboard, draft, delivery, review sheets) and the user's verbatim feedback                                        | located changes                     |
+| Procedure | Input                                                                                                                              | Returns                             |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Propose   | settled intent: purpose, audience, destination, fixed words, exclusions, supplied inputs and what each is for; optional references | 2-3 directions and a recommendation |
+| Revise    | the artifacts (storyboard, draft, delivery, review sheets) and the user's verbatim feedback                                        | located changes                     |
+
+**Workflows.** One per served hands subject, `advise-<subject>`, at
+`profiles/creator/skills/advise/<subject>/SKILL.md`: the subject's leaves, what
+they can express, where directions go, the boundaries with neighbouring leaves
+and examples. A workflow serves both procedures. The verb tells it from a
+hands leaf (`<verb>-<subject>`, which Creator reads through the same skill
+index). `advise` is a top-level entry of Creator's skills root, which
+`../install.sh` links into Creator's home: run it on the merged checkout before
+the next Hermes session, or Creator's `skill_view` of a workflow finds nothing
+at read time. Loading follows the shared
+[entry loading contract](../topology.md#entry-loading-contract).
 
 **Directions.** Each direction gives what the viewer sees in plain words, the
 vocabulary names it uses and where they come from, an example that already
@@ -69,10 +83,10 @@ not reach Creator at all; the Assistant commissions it directly.
 Creator reads its vocabulary in place and never copies it:
 the shared `motion-vocabulary` skill, each leaf's form and option
 references (styles, themes, destinations), the hands' `references/craft.md` and
-the curated `media-craft-*` skills. One plain reference per served subject,
-`references/<hands>/<subject>.md`, says what that leaf can express: its range,
-its options, its boundary with neighbouring leaves and where its examples live.
-The validator requires exactly one per served subject.
+the curated `media-craft-*` skills. One workflow per served subject
+(`advise-<subject>`) says what that subject's leaves can express: their range,
+options, boundary with neighbouring leaves and where their examples live. The
+validator pairs each hands subject with its workflow.
 
 Motion is named from the vocabulary's names files, never its builds: a feel
 the client describes (なめらか, 弾む, "too stiff") is matched through the Feel
