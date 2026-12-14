@@ -128,6 +128,43 @@ describe("global shell rules", () => {
     ])
       expect([command, shell(command)]).toEqual([command, "allow"])
   })
+
+  test("keystow prints names unasked, asks before a write and refuses a value", () => {
+    for (const command of [
+      "keystow ls",
+      "keystow ls acme/ --json",
+      "keystow show acme/TOKEN",
+      "keystow check --json",
+      "keystow help get",
+      "keystow --version",
+    ])
+      expect([command, shell(command)]).toEqual([command, "allow"])
+    for (const command of [
+      "keystow set acme/TOKEN type=token",
+      "keystow edit acme/TOKEN --exposure protected",
+      "keystow mv acme/OLD acme/NEW",
+      "keystow rm acme/TOKEN",
+      "keystow link",
+      "keystow allow",
+      "keystow import .env acme/dev/",
+      "keystow restore backup.age",
+      "keystow recover",
+      "keystow open acme/TOKEN",
+      // A path or a variable before the command matches no rule, deny included.
+      "/opt/homebrew/bin/keystow get acme/TOKEN",
+      "KEYSTOW_VARIANT=production keystow export",
+    ])
+      expect([command, shell(command)]).toEqual([command, "ask"])
+    for (const command of [
+      "keystow get acme/TOKEN",
+      "keystow export",
+      "keystow export --json",
+      "keystow backup backup.age",
+      "keystow rekey",
+      "keystow run TOKEN=acme/TOKEN -- ./release.sh",
+    ])
+      expect([command, shell(command)]).toEqual([command, "deny"])
+  })
 })
 
 describe("policies", () => {
@@ -294,6 +331,18 @@ describe("agent rules over a project's catch-all", () => {
     ])
       expect([command, decide("build", "shell", command)]).toEqual([command, "ask"])
     expect(decide("plan", "shell", "nps lint")).toBe("ask")
+  })
+
+  test("build asks before a script runner has keystow reveal a value", () => {
+    for (const command of [
+      "pnpm exec keystow get acme/TOKEN",
+      "pnpm exec keystow export --json",
+      "pnpm exec keystow backup backup.age",
+      "pnpm exec keystow rekey",
+      "pnpm exec keystow run TOKEN=acme/TOKEN -- node release.js",
+    ])
+      expect([command, decide("build", "shell", command)]).toEqual([command, "ask"])
+    expect(decide("build", "shell", "pnpm exec keystow ls")).toBe("allow")
   })
 
   test("a Signal write asks in build and is denied in plan, where reads stay open", () => {
