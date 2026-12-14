@@ -650,6 +650,11 @@
         { "action": "shell", "resource": "*deploy*", "effect": "ask" },
         { "action": "shell", "resource": "*publish*", "effect": "ask" },
         { "action": "shell", "resource": "*secret*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow get*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow export*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow backup*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow rekey*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow run*", "effect": "ask" },
         { "action": "shell", "resource": "*--remote*", "effect": "ask" },
         { "action": "shell", "resource": "*--prod*", "effect": "ask" },
       ],
@@ -2493,6 +2498,34 @@
       "resource": "secret keychain master status*",
       "effect": "allow"
     },
+    // keystow: the commands that print names and fields, never a value. A
+    // write (set, edit, mv, rm, link, allow, import, restore, recover) and
+    // `open`, which starts the browser, match no rule and so ask.
+    {
+      "action": "shell",
+      "resource": "keystow ls*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow show *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow check*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow help*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow --version",
+      "effect": "allow"
+    },
     // Deny block pinned last (not overridden by allows above)
     {
       "action": "shell",
@@ -2891,6 +2924,32 @@
     {
       "action": "shell",
       "resource": "secret keychain master reveal*",
+      "effect": "deny"
+    },
+    // keystow: the commands that reveal a value or a recovery key
+    {
+      "action": "shell",
+      "resource": "keystow get*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow export*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow backup*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow rekey*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow run*",
       "effect": "deny"
     },
     // A skill's permission resource is its id, the directory holding SKILL.md
@@ -3401,6 +3460,32 @@
     {
       "action": "tool.use",
       "resource": "shell:secret keychain master reveal*",
+      "effect": "deny"
+    },
+    // keystow: the commands that reveal a value or a recovery key.
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow get*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow export*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow backup*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow rekey*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow run*",
       "effect": "deny"
     },
     // GitHub: irreversible deletion and token disclosure.
