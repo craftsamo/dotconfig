@@ -2,7 +2,6 @@ import { readFileSync } from "fs"
 import { homedir } from "os"
 import { z } from "zod"
 import { isToolSpec, type OAuthAccess, type ToolContext, type ToolSpec } from "../lib/custom-tools/define"
-import * as webUi from "../lib/custom-tools/web_ui"
 import * as x from "../lib/custom-tools/x"
 
 /**
@@ -10,9 +9,8 @@ import * as x from "../lib/custom-tools/x"
  * (`server()`, 1.18.29+ object entrypoint) and OpenCode V2 (`setup()`).
  *
  * Tool IDs keep the old `tools/<file>.ts` naming (`<file>_<export>`, e.g.
- * web_ui_check, x_search), so the per-tool
- * permission keys in opencode.jsonc and the skills that call them are
- * unchanged. Do not reintroduce a `tools/` directory: V1 would register the
+ * x_search), so the per-tool permission keys in opencode.jsonc and the skills
+ * that call them are unchanged. Do not reintroduce a `tools/` directory: V1 would register the
  * same IDs twice, and V2 no longer loads it.
  *
  * Imports stay free of @opencode-ai/plugin and @opencode/plugin; both
@@ -21,7 +19,6 @@ import * as x from "../lib/custom-tools/x"
  */
 
 const modules: Record<string, Record<string, unknown>> = {
-  web_ui: webUi,
   x,
 }
 
@@ -88,7 +85,7 @@ async function gitToplevel(directory: string): Promise<string> {
 async function setup(ctx: V2Context) {
   // V2 tool contexts carry no directory; resolve it from the calling session.
   // Fail closed instead of falling back to ctx.location: the shared server
-  // hosts many projects, and web_ui_check must keep output outside the worktree.
+  // hosts many projects.
   const worktreeFor = async (sessionID: string) => {
     let directory: string | undefined
     try {
