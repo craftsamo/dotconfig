@@ -667,7 +667,7 @@ One model with its refusals removed is served on this machine by
 `llama-server` (Homebrew `llama.cpp`, Metal) on `127.0.0.1:18080`:
 `llama-cpp/qwen4-35b-a3b`, the
 [OpenUncensored Uncensored](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF)
-Q4_K_M (36.0 GB + a 1.3 GB MTP file), with a context of 524,288 tokens.
+Q4_K_M (36.0 GB + a 1.3 GB MTP file), with a context of 393,216 tokens (384k).
 
 The Qwen4 is Qwen4-35B-A3B (Apache 2.0, released 2026-12-04), a MoE with 3B
 active. Qwen reports it ahead of the dense Qwen3.8-27B on its own benchmarks.
@@ -700,10 +700,11 @@ session picked onto it is off its route.
   prompt again. The 36 GB file holds a 14 GB embedding table that llama.cpp
   reads from disk on demand, so about 22 GB of weights stays resident. The KV
   cache is sized for the whole context when the model loads, and the preset
-  keeps it as `q8_0` (`cache-type-k`, `cache-type-v`): at 524,288 tokens it
-  takes 8.2 GB, and the process held about 30 GB with 450k tokens read. With
-  the default f16 it takes 17 GB, which no longer fits beside the weights:
-  the model loaded and then generated at 1.4 tokens/s. llama-server also
+  keeps it as `q8_0` (`cache-type-k`, `cache-type-v`): at 393,216 tokens it
+  takes about 6.2 GB. At the earlier 524,288 it took 8.2 GB, and the process
+  held about 30 GB with 450k tokens read. With the default f16 at 524,288 it
+  took 17 GB, which no longer fit beside the weights: the model loaded and
+  then generated at 1.4 tokens/s. llama-server also
   keeps the prompt states of other conversations in ordinary memory, up to
   8 GB (its default `cache-ram`); that was not measured beside a full
   context. Only one copy fits: a second `llama-server` loading the model
@@ -712,7 +713,7 @@ session picked onto it is off its route.
   downloads the quant and its MTP file (fetched through `spec-draft-hf`) into
   `~/.cache/huggingface/hub`.
 - **Settings.** `install` writes the preset and the agent from
-  `LLAMA_SERVE_CTX` (524288, the `limit.context` of the `llama-cpp` model:
+  `LLAMA_SERVE_CTX` (393216, the `limit.context` of the `llama-cpp` model:
   change them together), `LLAMA_SERVE_PORT` (also the provider's `baseURL`)
   and `LLAMA_SERVE_IDLE` (seconds before the model sleeps), so a change takes
   effect when `install` runs again with it. The model itself allows 1,048,576
@@ -738,8 +739,9 @@ session picked onto it is off its route.
   and 449.5k tokens took 17.9 minutes (about 700 tokens/s for the first 50k,
   about 400 from 150k on). Later requests reuse the cached prefix and read
   only what is new. The provider's `headerTimeout` is thirty minutes so that
-  a session near the point where compaction starts (about 418k tokens) can be
-  read again after a wake.
+  a session near the point where compaction starts (about 306k tokens, about
+  eleven minutes of reading at the rates above) can be read again after a
+  wake.
   Five passphrases placed from 3% to 97% of the 449.5k-token prompt were all
   recalled. That is a recall check, not a measure of how well the model
   reasons over that much text. The tool and refusal checks below were made
