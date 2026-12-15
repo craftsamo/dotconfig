@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import entry, technic, workflow
+from _entries import campaign_sections, technic, workflow
 
 # The sentences of the article technic that the workflow must not repeat.
 TECHNIC_SENTENCES = (
@@ -157,11 +157,12 @@ class SubstackArticleWorkflowTest(unittest.TestCase):
         self.assertIn('- Substack: the `substack_draft_create` / `substack_draft_update` tools, per '
                       '`skill_view(name="substack-tools:publishing")` (Write);', drafts.split("**Save**", 1)[1])
 
-    def test_marketing_plan_and_execute_release_a_substack_post_through_it(self):
+    def test_the_campaign_workflow_plan_and_execute_release_a_substack_post_through_it(self):
         dispatch = ("`note-article` for a note article, `zenn-article` for a Zenn article, `substack-article` "
                     "for a Substack post)")
-        for name in ("plan-marketing", "execute-marketing"):
-            self.assertIn(dispatch, text(entry(name) / "SKILL.md"), name)
+        plan, execute = campaign_sections()
+        for stage, section in (("Plan", plan), ("Execute", execute)):
+            self.assertIn(dispatch, section, stage)
 
 
 if __name__ == "__main__":

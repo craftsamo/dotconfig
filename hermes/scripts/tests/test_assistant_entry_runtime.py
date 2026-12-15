@@ -35,12 +35,8 @@ import tempfile
 import pytest
 
 
-# The entry skills this checkout's tree must expose, listed one by one: a
-# domain has only the modes with an entry of their own.
-ENTRIES = {
-    "plan-marketing", "execute-marketing",
-}
-# The workflow skills: one deliverable each, at <domain>/<destination>/<format>.
+# The workflow skills this checkout's tree must expose, listed one by one: one deliverable each, at
+# <domain>/<destination>/<format>. The Assistant has no entry skill.
 WRITING_WORKFLOWS = {"x-post", "x-article", "note-article", "zenn-article", "substack-article", "mail-message",
                      "chat-message", "github-issue", "github-pull-request"}
 RESEARCH_WORKFLOWS = {"investigate-evidence-pack", "compare-tradeoff-matrix", "verify-fact-check",
@@ -55,26 +51,37 @@ CREATIVE_WORKFLOWS = {
         "speech", "sfx", "music", "mix",
     )
 }
-WORKFLOWS = WRITING_WORKFLOWS | RESEARCH_WORKFLOWS | ENGINEERING_WORKFLOWS | CREATIVE_WORKFLOWS
+# The marketing workflows: Marketer's eight, with the same names, at marketing/<verb>/<object>.
+MARKETING_WORKFLOWS = {"plan-discovery", "plan-positioning", "plan-offer", "plan-channels", "plan-campaign",
+                       "review-strategy", "review-content", "analyze-outcomes"}
+WORKFLOWS = (WRITING_WORKFLOWS | RESEARCH_WORKFLOWS | ENGINEERING_WORKFLOWS | CREATIVE_WORKFLOWS
+             | MARKETING_WORKFLOWS)
 # The workflows that also load the article technic.
 ARTICLE_WORKFLOWS = {"x-article", "note-article", "zenn-article", "substack-article"}
-EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
+EXPECTED = WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
 # The technics the workflows load, and the contract files the first and the last of them hold.
 TECHNICS = {"writer-commissioning", "article-commissioning", "research-commissioning", "engineering-commissioning",
-            "creative-commissioning", "service-drafts"}
-# How an engineering or a creative workflow documents the path of its technic, relative to its own directory.
+            "creative-commissioning", "marketing-commissioning", "service-drafts"}
+# How an engineering, a creative or a marketing workflow documents the path of its technic, relative to its own
+# directory.
 ENGINEERING_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/engineering-commissioning/SKILL.md"
 CREATIVE_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/creative-commissioning/SKILL.md"
-SERVICE_DRAFTS_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../technic/service-drafts/SKILL.md"
+MARKETING_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/marketing-commissioning/SKILL.md"
+SERVICE_DRAFTS_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/service-drafts/SKILL.md"
 # The recovery cases: the technic, the workflows that load it and the path each documents for it.
 RECOVERY = {
     "engineering_recovery": ("engineering-commissioning", ENGINEERING_WORKFLOWS, ENGINEERING_TECHNIC_RECOVERY),
     "creative_recovery": ("creative-commissioning", CREATIVE_WORKFLOWS, CREATIVE_TECHNIC_RECOVERY),
-    "service_drafts_recovery": ("service-drafts", {"execute-marketing"}, SERVICE_DRAFTS_TECHNIC_RECOVERY),
+    "marketing_recovery": ("marketing-commissioning", MARKETING_WORKFLOWS, MARKETING_TECHNIC_RECOVERY),
+    "service_drafts_recovery": ("service-drafts", {"plan-campaign"}, SERVICE_DRAFTS_TECHNIC_RECOVERY),
 }
 # The files under a recovered technic's references/ that are read through its own name and recovered from disk.
-RECOVERY_REFERENCES = {"service-drafts": ("references/publish-ops.md",)}
+RECOVERY_REFERENCES = {
+    "marketing-commissioning": ("references/funnel.md", "references/marketing-state.md",
+                                "references/offer-channels.md"),
+    "service-drafts": ("references/publish-ops.md",),
+}
 ACCEPTANCE_FILES = ("index", "prose", "script")
 ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in ACCEPTANCE_FILES}
 RESEARCH_ACCEPTANCE_FILES = ("evidence-pack", "tradeoff-matrix", "fact-check", "guidance", "lookup", "sweep",
@@ -82,11 +89,11 @@ RESEARCH_ACCEPTANCE_FILES = ("evidence-pack", "tradeoff-matrix", "fact-check", "
 RESEARCH_ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in RESEARCH_ACCEPTANCE_FILES}
 
 
-def entry_dir(name):
-    """An entry's or a workflow's directory relative to the Assistant's skills directory."""
+def workflow_dir(name):
+    """A workflow's directory relative to the Assistant's skills directory."""
     from assistant_paths import VALIDATOR  # only the child calls this, after it imported the module
 
-    return VALIDATOR.assistant_skill_rel(name).as_posix()
+    return VALIDATOR.assistant_workflow_rel(name).as_posix()
 
 
 def workflow_destination_format(name):
@@ -107,7 +114,7 @@ ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = (
     "discovery", "entry_reads", "contained_paths", "writer_present",
     "writer_missing_skill", "writer_missing_file", "engineering_recovery", "creative_recovery",
-    "service_drafts_recovery", "dedup_reset", "proactive_prune", "index_cache", "relocation",
+    "marketing_recovery", "service_drafts_recovery", "dedup_reset", "proactive_prune", "index_cache", "relocation",
 )
 
 
@@ -170,9 +177,9 @@ def _child(case, sandbox, candidate_skills, source):
     from unittest.mock import patch
 
     from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
-    import assistant_paths  # load it before the sandbox is armed: entry_dir() reads its cached module
+    import assistant_paths  # load it before the sandbox is armed: workflow_dir() reads its cached module
 
-    # The candidate's directories that hold the kernel and the entries, never technic/.
+    # The candidate's directories that hold the kernel and the workflows, never technic/.
     owned = [candidate_skills / directory.relative_to(assistant_paths.SKILLS)
              for directory in assistant_paths.owned_dirs()]
     # Only the writer_* cases read them: the technics the writing workflows load, which those cases place
@@ -309,12 +316,9 @@ def _child(case, sandbox, candidate_skills, source):
             assert len(set(visible.values())) == COUNT
             for name, desc in visible.items():
                 assert 0 < len(desc) <= 60
-                path = tree / "SKILL.md" if name == "assistant-pipeline" else skills / entry_dir(name) / "SKILL.md"
+                path = tree / "SKILL.md" if name == "assistant-pipeline" else skills / workflow_dir(name) / "SKILL.md"
                 fm, _ = su.parse_frontmatter(path.read_text(encoding="utf-8"))
                 assert desc == su.extract_skill_description(fm)
-                if name in ENTRIES:
-                    assert name.split("-", 1)[0].lower() in desc.lower()
-                    assert name.rsplit("-", 1)[1] in desc.lower()
                 if name in WORKFLOWS:
                     destination, output_format = workflow_destination_format(name)
                     assert destination in desc.lower() and output_format in desc.lower()
@@ -357,17 +361,16 @@ def _child(case, sandbox, candidate_skills, source):
                 (sandbox / "assistant-entry-index.txt").write_text(prompt + "\n", encoding="utf-8")
                 (sandbox / "assistant-entry-cases.json").write_text(json.dumps({
                     "kind": "selection-probe-inputs-not-chat-evidence", "allow": sorted(ALLOW),
-                    "cases": [{"entry": name, "mode": name.split("-", 1)[0],
-                               "domain": name.rsplit("-", 1)[1]}
-                              for name in sorted(ENTRIES)],
+                    "cases": [{"workflow": name, "domain": workflow_dir(name).split("/", 1)[0]}
+                              for name in sorted(WORKFLOWS)],
                     "runtime_cases": list(CASES), "assistant_count": COUNT,
                 }, indent=2) + "\n", encoding="utf-8")
 
             elif case == "entry_reads":
                 # Direct child loads do not auto-load dependencies. Read them explicitly,
-                # exactly as a caller following each entry's or workflow's declared dependency calls.
-                for name in sorted(ENTRIES | WORKFLOWS):
-                    path = skills / entry_dir(name) / "SKILL.md"
+                # exactly as a caller following each workflow's declared dependency calls.
+                for name in sorted(WORKFLOWS):
+                    path = skills / workflow_dir(name) / "SKILL.md"
                     payload = json.loads(st.skill_view(name))
                     body_matches(payload, path, rendered=True)
                     assert payload["skill_dir"] == str(path.parent)
@@ -381,8 +384,8 @@ def _child(case, sandbox, candidate_skills, source):
 
             elif case == "contained_paths":
                 # Depth is not a lookup limit; the file must remain in the named skill.
-                entry_dirs = [skills / entry_dir(name) for name in ENTRIES | WORKFLOWS]
-                deep = max((p for p in tree.rglob("*.md") if not any(p.is_relative_to(e) for e in entry_dirs)),
+                workflow_dirs = [skills / workflow_dir(name) for name in WORKFLOWS]
+                deep = max((p for p in tree.rglob("*.md") if not any(p.is_relative_to(w) for w in workflow_dirs)),
                            key=lambda p: len(p.relative_to(tree).parts))
                 assert len(deep.relative_to(tree).parts) >= 3
                 relative = str(deep.relative_to(tree))
@@ -401,12 +404,12 @@ def _child(case, sandbox, candidate_skills, source):
                 # but the actual contained file_path read above must work.
                 result = json.loads(st.skill_view("assistant-pipeline", "missing/deep/doc.md"))
                 assert result.get("success") is False
-                # An entry or workflow outside the kernel's directory is not one of the kernel's files.
-                for name in sorted(ENTRIES | WORKFLOWS):
-                    entry_skill = skills / entry_dir(name) / "SKILL.md"
-                    if entry_skill.is_relative_to(tree):
+                # A workflow outside the kernel's directory is not one of the kernel's files.
+                for name in sorted(WORKFLOWS):
+                    workflow_skill = skills / workflow_dir(name) / "SKILL.md"
+                    if workflow_skill.is_relative_to(tree):
                         continue
-                    result = json.loads(st.skill_view("assistant-pipeline", os.path.relpath(entry_skill, tree)))
+                    result = json.loads(st.skill_view("assistant-pipeline", os.path.relpath(workflow_skill, tree)))
                     assert result.get("success") is False and "content" not in result
 
             elif case.startswith("writer_"):
@@ -421,10 +424,11 @@ def _child(case, sandbox, candidate_skills, source):
                 pb.clear_skills_system_prompt_cache(clear_snapshot=True)
                 for workflow in sorted(WORKFLOWS):
                     loaded = view(workflow)
-                    body_matches(loaded, skills / entry_dir(workflow) / "SKILL.md", rendered=True)
+                    body_matches(loaded, skills / workflow_dir(workflow) / "SKILL.md", rendered=True)
                     technic = ("research" if workflow in RESEARCH_WORKFLOWS
                                else "engineering" if workflow in ENGINEERING_WORKFLOWS
-                               else "creative" if workflow in CREATIVE_WORKFLOWS else "writer")
+                               else "creative" if workflow in CREATIVE_WORKFLOWS
+                               else "marketing" if workflow in MARKETING_WORKFLOWS else "writer")
                     assert f'skill_view(name="{technic}-commissioning")' in loaded["content"]
                     if workflow in ARTICLE_WORKFLOWS:
                         assert 'skill_view(name="article-commissioning")' in loaded["content"]
@@ -516,14 +520,14 @@ def _child(case, sandbox, candidate_skills, source):
 
                 def documented(workflow, template):
                     """The path ``workflow`` documents, resolved as the runtime resolves its tokens."""
-                    owner_dir = skills / entry_dir(workflow)
+                    owner_dir = skills / workflow_dir(workflow)
                     assert template in (owner_dir / "SKILL.md").read_text(encoding="utf-8")
                     return Path(substitute_template_vars(template, owner_dir, None))
 
                 commissioning_path = skills / f"technic/{technic_name}/SKILL.md"
                 for workflow in sorted(recovery_workflows):
                     task = f"{case.replace('_', '-')}-{workflow}"
-                    own_path = skills / entry_dir(workflow) / "SKILL.md"
+                    own_path = skills / workflow_dir(workflow) / "SKILL.md"
 
                     # The workflow: loaded, unchanged on repeat, recovered from its own directory.
                     body_matches(view(workflow, task=task), own_path, rendered=True)
@@ -630,8 +634,8 @@ def _child(case, sandbox, candidate_skills, source):
                 try:
                     assert set(rows(index())) == EXPECTED
                     assert {s["name"] for s in find_all_skills()} == EXPECTED
-                    for name in sorted(ENTRIES):
-                        target = moved_home / "skills" / entry_dir(name) / "SKILL.md"
+                    for name in sorted(WORKFLOWS):
+                        target = moved_home / "skills" / workflow_dir(name) / "SKILL.md"
                         result = view(name, task="moved-namespace-only")
                         body_matches(result, target, rendered=True)
                         assert result["skill_dir"] == str(target.parent)

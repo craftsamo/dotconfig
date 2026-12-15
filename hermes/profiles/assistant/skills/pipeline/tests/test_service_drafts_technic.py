@@ -4,7 +4,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import entry, technic, workflow
+from _entries import technic, workflow
 
 # The article workflows: each hands only the save to the technic, from its Consent step on.
 ARTICLE_HANDOFFS = {
@@ -77,20 +77,24 @@ class ServiceDraftsTechnicTest(unittest.TestCase):
         ops = text(directory / "references/publish-ops.md")
         self.assertIn("[Service drafts](../SKILL.md) Consent step owns the order of consent", ops)
         self.assertNotIn("step 4", ops)
-        self.assertFalse((entry("execute-marketing") / "references/publish-ops.md").exists())
+        self.assertFalse((technic("marketing-commissioning") / "references/publish-ops.md").exists())
+        self.assertFalse((workflow("plan-campaign") / "references/publish-ops.md").exists())
 
-    def test_marketing_execute_hands_the_stage_to_the_technic(self):
-        execute = text(entry("execute-marketing") / "SKILL.md")
-        self.assertIn('`service-drafts` technic, loaded with `skill_view(name="service-drafts")`', execute)
-        self.assertIn("${HERMES_SKILL_DIR}/../../technic/service-drafts/SKILL.md", execute)
+    def test_the_campaign_workflow_hands_the_stage_to_the_technic(self):
+        campaign = text(workflow("plan-campaign") / "SKILL.md")
+        self.assertIn('**Consent, save and delivery** follow the `service-drafts` technic, loaded with '
+                      '`skill_view(name="service-drafts")`', campaign)
+        self.assertIn("${HERMES_SKILL_DIR}/../../../technic/service-drafts/SKILL.md", campaign)
         for step in ("**Consent.**", "**Save**", "**Deliver.**", "](references/publish-ops.md)"):
-            self.assertNotIn(step, execute)
-        # The entry names the reference as plain text: an entry may not link into the technic.
-        self.assertIn("\"Boundaries\" in the `service-drafts` technic's `references/publish-ops.md` has the whole "
-                      "list", execute)
-        plan = text(entry("plan-marketing") / "SKILL.md")
-        self.assertIn("lives in the `service-drafts` technic's Save step", plan)
-        self.assertNotIn("step 5", plan)
+            self.assertNotIn(step, campaign)
+        self.assertIn("lives in the `service-drafts` technic's Save step", campaign)
+        self.assertNotIn("step 5", campaign)
+        # The marketing technic links the reference, which lives in the technic that owns the save.
+        marketing = text(technic("marketing-commissioning") / "SKILL.md")
+        self.assertIn("\"Boundaries\" in [service drafts](../service-drafts/references/publish-ops.md) has the "
+                      "whole list", marketing)
+        for step in ("**Consent.**", "**Save**", "**Deliver.**"):
+            self.assertNotIn(step, marketing)
 
     def test_the_trigger_is_any_accepted_package_the_user_wants_saved(self):
         raw = (technic("service-drafts") / "SKILL.md").read_text()
@@ -113,16 +117,17 @@ class ServiceDraftsTechnicTest(unittest.TestCase):
         self.assertIn("then hand it to marketing.", description)
         self.assertNotIn("service-drafts", description)
         for sentence in (
-            "Marketing Execute checks actual platform fit, facts and legal constraints (Marketer's review is "
-            "advice on these), and the `service-drafts` technic obtains exact-content remote-save approval. It "
-            "saves service drafts only; the user publishes.",
-            "X post drafts → marketing Execute unchanged, with post IDs and attachment assignments, after "
-            "writing QA.",
-            "Marketing Execute consumes accepted bodies unchanged and owns platform inspection; remote-save "
-            "consent and draft operations are the `service-drafts` technic's, and an X draft is saved through "
-            "the `x-draft-post` technic.",
+            "The `plan-campaign` workflow checks actual platform fit, facts and legal constraints (Marketer's "
+            "review is advice on these), and the `service-drafts` technic obtains exact-content remote-save "
+            "approval. It saves service drafts only; the user publishes.",
+            "X post drafts → the `plan-campaign` workflow unchanged, with post IDs and attachment assignments, "
+            "after writing QA.",
+            "The `plan-campaign` workflow consumes accepted bodies unchanged and owns platform inspection; "
+            "remote-save consent and draft operations are the `service-drafts` technic's, and an X draft is "
+            "saved through the `x-draft-post` technic.",
         ):
             self.assertIn(sentence, body)
+        self.assertNotIn("marketing execute", body.lower())
 
     def test_other_skills_point_the_save_at_the_technic(self):
         skills = technic("service-drafts").parent

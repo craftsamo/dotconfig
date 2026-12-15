@@ -124,7 +124,8 @@ technic's acceptance contract does not gate it. A Japanese text follows
 - **Marketing work** — the claims, evidence, voice and a sequence's boundaries
   and cadence come from Marketing's own records (the project's fact ledger,
   positioning record and campaign plan), and the finished text goes back to
-  Marketing's Execute unchanged; Marketing's entries own those steps.
+  the marketing job's workflow (`plan-campaign`) unchanged; Marketing's
+  workflows own those steps.
 - **Handoff** — carry the finished text unchanged to the named consumer, with
   its companion files and open items: production notes, open asset or editor
   dependencies, source gaps and unperformed checks. A missing fact or a

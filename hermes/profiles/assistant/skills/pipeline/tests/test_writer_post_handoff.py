@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from _entries import WORKFLOW_DIRS, entry, technic, workflow
+from _entries import WORKFLOW_DIRS, campaign_sections, technic, workflow
 from _writer_acceptance import acceptance_dir, acceptance_raw, acceptance_text
 
 
@@ -28,7 +28,7 @@ class WriterPostHandoffTest(unittest.TestCase):
         self.assertIn("Post text does not create an image or authorize media generation", post)
         self.assertIn("Served X post work is commissioned as Writer's `x-post` workflow (write, edit or "
                       "analyze) under this workflow.", post)
-        self.assertIn("X post drafts → marketing Execute unchanged, with post IDs and attachment "
+        self.assertIn("X post drafts → the `plan-campaign` workflow unchanged, with post IDs and attachment "
                       "assignments, after writing QA.", post)
         self.assertIn("Missing media or required unverified checks block a complete publishable-unit claim",
                       post)
@@ -50,10 +50,10 @@ class WriterPostHandoffTest(unittest.TestCase):
         self.assertNotIn("japanese-writing/scripts/", gate)
 
     def test_campaign_releases_writer_dependency_first(self):
-        campaign = text(entry("plan-marketing") / "references/campaign.md")
+        campaign = text(workflow("plan-campaign") / "SKILL.md")
         self.assertIn("You release those as Writer or hands units, or write a part yourself where no Writer "
                       "workflow serves it; independently accept or check them", campaign)
-        execute = text(entry("execute-marketing") / "SKILL.md")
+        execute = campaign_sections()[1]
         self.assertIn("findings go back to the same Writer", execute)
         self.assertIn("independent writing QA", execute)
 

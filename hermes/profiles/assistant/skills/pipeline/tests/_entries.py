@@ -8,10 +8,7 @@ Tests reach the kernel, an entry and a workflow only through this module.
 import os
 from pathlib import Path
 
-ENTRIES = {
-    "plan-marketing": ("plan", "marketing"),
-    "execute-marketing": ("execute", "marketing"),
-}
+ENTRIES = {}
 
 KERNEL = Path(__file__).resolve().parents[1]
 SKILLS = KERNEL.parent
@@ -19,10 +16,7 @@ SKILLS = KERNEL.parent
 ENTRY_ROOT = SKILLS
 # Where each entry lives under ENTRY_ROOT: the one place this suite writes an
 # entry's location (the validator keeps the same table; a test holds them equal).
-ENTRY_DIRS = {
-    "plan-marketing": "marketing/plan",
-    "execute-marketing": "marketing/execute",
-}
+ENTRY_DIRS = {}
 # Where each workflow lives under ENTRY_ROOT: the one place this suite writes a
 # workflow's location (the validator keeps the same table; a test holds them equal).
 WORKFLOW_DIRS = {
@@ -74,6 +68,14 @@ WORKFLOW_DIRS = {
     "commission-sfx": "creative/commission/sfx",
     "commission-music": "creative/commission/music",
     "commission-mix": "creative/commission/mix",
+    "plan-discovery": "marketing/plan/discovery",
+    "plan-positioning": "marketing/plan/positioning",
+    "plan-offer": "marketing/plan/offer",
+    "plan-channels": "marketing/plan/channels",
+    "plan-campaign": "marketing/plan/campaign",
+    "review-strategy": "marketing/review/strategy",
+    "review-content": "marketing/review/content",
+    "analyze-outcomes": "marketing/analyze/outcomes",
 }
 # The creative workflows' subjects by the hands profile that owns each (the validator derives them from the
 # hands leaves; a test holds the two equal), in the registry's order.
@@ -100,6 +102,10 @@ CREATIVE_REFERENCES = ("reference-research.md", "ui-design.md", "inspection.md",
 CREATIVE_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/creative-commissioning/SKILL.md"
 # What named the creative Plan and Execute entries, which no longer exist: no document may point at them.
 RETIRED_CREATIVE_ENTRIES = ("plan-creative", "execute-creative")
+# The technic every marketing workflow loads, and how a workflow documents the path of it, relative to its own
+# directory.
+MARKETING_TECHNIC = "marketing-commissioning"
+MARKETING_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/marketing-commissioning/SKILL.md"
 # The kind technics the engineering workflows name beside engineering-commissioning, each declaring one
 # archetype of its inspection reference (the validator keeps the same table; a test holds them equal).
 ENGINEERING_KIND_TECHNICS = ("content-site", "stateful-webapp", "script-automation", "rendered-web-ui")
@@ -174,6 +180,18 @@ def creative_docs():
     """Every Markdown file under the creative workflows and the creative-commissioning technic."""
     return sorted(path for directory in (*(workflow(name) for name in CREATIVE_WORKFLOWS), technic(CREATIVE_TECHNIC))
                   for path in directory.rglob("*.md"))
+
+
+def campaign_sections():
+    """The campaign workflow's `## Plan` and `## Execute` sections, whitespace-flattened."""
+    text = " ".join((workflow("plan-campaign") / "SKILL.md").read_text().split())
+    return text.split("## Plan", 1)[1].split("## Execute", 1)
+
+
+def marketing_sections():
+    """The marketing-commissioning technic's `## Plan` and `## Execute` sections, whitespace-flattened."""
+    text = " ".join((technic(MARKETING_TECHNIC) / "SKILL.md").read_text().split())
+    return text.split("## Plan", 1)[1].split("## Execute", 1)
 
 
 def kernel_fallback(name):

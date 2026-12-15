@@ -343,9 +343,10 @@ class CreativeCommissioningTests(unittest.TestCase):
 
     def test_the_kernel_routes_creative_through_its_workflows_and_technic(self):
         kernel = text(KERNEL / "SKILL.md")
-        self.assertIn("select the relevant entry from the available skills: the domain's `plan-` or `execute-` "
-                      "entry, for marketing.", kernel)
-        sentence = kernel.split("Creative has no entries either:", 1)[1].split("Re-evaluate", 1)[0]
+        self.assertIn("In every other mode, select the workflow the index lists for the deliverable", kernel)
+        for retired in ("select the relevant entry", "`plan-` or `execute-` entry", "Creative has no entries"):
+            self.assertNotIn(retired, kernel)
+        sentence = kernel.split("Creative: a creative job", 1)[1].split("Marketing:", 1)[0]
         self.assertIn("`creative-commissioning`", sentence)
         self.assertIn("`commission-card` under `creative/commission`", sentence)
         self.assertIn("\"Choose the conversation, not a production leaf\"", sentence)

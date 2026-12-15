@@ -8,7 +8,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRY_ROOT, KERNEL, SKILLS, entry, technic, workflow
+from _entries import ENTRY_ROOT, KERNEL, SKILLS, technic, workflow
 
 HEADING = "## When no Writer workflow serves the deliverable"
 POINTER = "\"When no Writer workflow serves the deliverable\""
@@ -34,8 +34,7 @@ def callers():
     """Every document that sends the Assistant to the section, as the file it lives in."""
     return {
         "kernel": KERNEL / "SKILL.md",
-        "plan-marketing": entry("plan-marketing") / "SKILL.md",
-        "execute-marketing": entry("execute-marketing") / "SKILL.md",
+        "plan-campaign": workflow("plan-campaign") / "SKILL.md",
         "engineering-commissioning": technic("engineering-commissioning") / "SKILL.md",
         "content-site": technic("content-site") / "SKILL.md",
         "engineering inspection": technic("engineering-commissioning") / "references/inspection.md",
@@ -62,10 +61,11 @@ class WriterUnmatchedRouteTest(unittest.TestCase):
         for mode in ("plan", "execute", "qa"):
             self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
         kernel = " ".join((KERNEL / "SKILL.md").read_text().split())
-        self.assertIn("Writing has no entries: a writing deliverable no Writer workflow serves is written by "
+        self.assertIn("Writing: a writing deliverable no Writer workflow serves is written by "
                       f"you, following `writer-commissioning`'s {POINTER} (`skill_view(name=\"writer-commissioning\")`; "
                       "if it returns unchanged while the body is missing, read "
                       "`${HERMES_SKILL_DIR}/../technic/writer-commissioning/SKILL.md`)", kernel)
+        self.assertNotIn("Writing has no entries", kernel)
         self.assertTrue((KERNEL / ".." / "technic" / "writer-commissioning" / "SKILL.md").is_file())
 
     def test_the_kernel_applies_no_writer_acceptance_to_it(self):
@@ -137,8 +137,10 @@ class WriterUnmatchedRouteTest(unittest.TestCase):
         for record in ("fact ledger", "positioning record", "campaign plan"):
             self.assertIn(record, item)
         self.assertIn("a sequence's boundaries and cadence", item)
-        self.assertIn("the finished text goes back to Marketing's Execute unchanged", item)
-        self.assertIn("Marketing's entries own those steps", item)
+        self.assertIn("the finished text goes back to the marketing job's workflow (`plan-campaign`) unchanged", item)
+        self.assertIn("Marketing's workflows own those steps", item)
+        self.assertNotIn("Marketing's entries", item)
+        self.assertNotIn("Marketing's Execute", item)
         self.assertLessEqual(item.count(". "), 1)
 
     def test_a_recurring_destination_and_format_is_proposed_as_a_workflow(self):

@@ -213,16 +213,10 @@ ASSISTANT_ENTRY_PREFIXES = {"plan": "plan", "execute": "execute"}
 # The Assistant's entry skills, one row each: skill name -> (mode, capability).
 # A capability lists only the modes that have an entry of their own, so a row
 # is added or removed here on purpose.
-ASSISTANT_ENTRIES = {
-    "plan-marketing": ("plan", "marketing"),
-    "execute-marketing": ("execute", "marketing"),
-}
+ASSISTANT_ENTRIES: dict[str, tuple[str, str]] = {}
 # Where each entry lives under ASSISTANT_SKILLS: the one place an entry's
 # location is written.
-ASSISTANT_ENTRY_DIRS: dict[str, str] = {
-    "plan-marketing": "marketing/plan",
-    "execute-marketing": "marketing/execute",
-}
+ASSISTANT_ENTRY_DIRS: dict[str, str] = {}
 # The Assistant's workflows: each owns one deliverable from planning to
 # handoff, at `<domain>/<destination>/<format>` and named
 # `<destination>-<format>`. Where each lives under ASSISTANT_SKILLS: the one
@@ -276,6 +270,14 @@ ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "commission-sfx": "creative/commission/sfx",
     "commission-music": "creative/commission/music",
     "commission-mix": "creative/commission/mix",
+    "plan-discovery": "marketing/plan/discovery",
+    "plan-positioning": "marketing/plan/positioning",
+    "plan-offer": "marketing/plan/offer",
+    "plan-channels": "marketing/plan/channels",
+    "plan-campaign": "marketing/plan/campaign",
+    "review-strategy": "marketing/review/strategy",
+    "review-content": "marketing/review/content",
+    "analyze-outcomes": "marketing/analyze/outcomes",
 }
 # An Assistant workflow's path has three parts: its domain, destination and format.
 ASSISTANT_WORKFLOW_PATH_PARTS = 3
@@ -299,6 +301,14 @@ ASSISTANT_ENGINEERING_COMMISSIONING_DIR = "technic/engineering-commissioning"
 # (ui-design.md is the one guide among them). The workflows link into it and it links
 # back, so link checks accept this directory beside the domains' own.
 ASSISTANT_CREATIVE_COMMISSIONING_DIR = "technic/creative-commissioning"
+# Where the marketing-commissioning technic lives under ASSISTANT_SKILLS: it holds what every
+# marketing job shares and the references (funnel, marketing-state, offer-channels) the marketing
+# workflows point at. The workflows link into it and it links back, so link checks accept this
+# directory beside the domains' own.
+ASSISTANT_MARKETING_COMMISSIONING_DIR = "technic/marketing-commissioning"
+# The domain the Assistant's marketing workflows sit under: one per Marketer workflow, at
+# `marketing/<verb>/<object>` for Marketer's `<verb>/<object>`, with the same name.
+ASSISTANT_MARKETING_DOMAIN = "marketing"
 # The creative workflows, one per hands subject, sit under `creative/commission/<subject>`.
 ASSISTANT_CREATIVE_WORKFLOW_ROOT = ("creative", "commission")
 # Where a creative workflow's commissioning begins; its Client guide, when it has one, comes before it.
@@ -437,15 +447,17 @@ def assistant_link_roots(skills: Path | None = None) -> list[Path]:
     """The resolved directories a link in the pipeline's documents may point into.
 
     The owned directories, and the creative-commissioning technic that the creative
-    workflows and the marketing entries link to; no other technic and no other domain.
+    workflows link to and the marketing-commissioning technic that the marketing
+    workflows link to; no other technic and no other domain.
     A technic directory that resolves elsewhere (itself or an ancestor a link) is no
     root: a link into it must not pass because of where the link leads.
     """
     skills = ASSISTANT_SKILLS if skills is None else skills
-    technic = skills / ASSISTANT_CREATIVE_COMMISSIONING_DIR
     roots = [directory.resolve() for directory in assistant_owned_dirs(skills)]
-    if technic.resolve() == skills.resolve() / ASSISTANT_CREATIVE_COMMISSIONING_DIR:
-        roots.append(technic.resolve())
+    for technic_dir in (ASSISTANT_CREATIVE_COMMISSIONING_DIR, ASSISTANT_MARKETING_COMMISSIONING_DIR):
+        technic = skills / technic_dir
+        if technic.resolve() == skills.resolve() / technic_dir:
+            roots.append(technic.resolve())
     return roots
 
 
@@ -2759,6 +2771,66 @@ def validate_research_alignment(errors: list[str]) -> None:
         errors.append(f"research QA contract claimed by no research workflow: {name}")
 
 
+# ── Marketing mirror ────────────────────────────────────────────────────
+#
+# The Assistant's marketing workflows mirror Marketer's one to one: the same name at
+# `marketing/<verb>/<object>` for Marketer's `<verb>/<object>`, and each one's opening
+# paragraph says "Marketer serves it through its `<name>` workflow".
+
+def opening_paragraph(skill: Path) -> str:
+    """A SKILL.md's first paragraph after its H1, whitespace-normalized; empty without an H1.
+
+    Frontmatter, HTML comments and fenced blocks (a ``#`` line inside one is no heading) are left out.
+    """
+    body = FENCED_BLOCK.sub("", skill_body(skill))
+    heading = re.search(r"^# .+$", body, re.M)
+    if heading is None:
+        return ""
+    return " ".join(re.split(r"\n\s*\n", body[heading.end():].strip(), maxsplit=1)[0].split())
+
+
+def validate_marketing_mirror(
+    assistant: dict[str, str], marketer: dict[str, str], errors: list[str]
+) -> None:
+    """Every Marketer workflow has its Assistant workflow, and every Assistant marketing workflow a Marketer one.
+
+    ``assistant`` and ``marketer`` are workflow registries (name -> directory), passed in so a test can
+    feed drifted ones. Missing (no Assistant workflow of that name), wrong-path (one at another path
+    than ``marketing/<marketer's path>``) and orphan (one under ``marketing/`` that Marketer has no
+    workflow of that name for) are reported separately. Each Assistant marketing workflow with a
+    counterpart must also say in its opening paragraph (the first after the H1) "Marketer serves it
+    through its `<name>` workflow"; a registered workflow whose SKILL.md is missing is the tree
+    validator's to report.
+    """
+    marketing = {
+        name: Path(directory)
+        for name, directory in assistant.items()
+        if Path(directory).parts[:1] == (ASSISTANT_MARKETING_DOMAIN,)
+    }
+    for name in sorted(marketer):
+        expected = Path(ASSISTANT_MARKETING_DOMAIN, marketer[name])
+        if name not in assistant:
+            errors.append(
+                f"marketing workflow has no assistant mirror: {name} (expected {expected.as_posix()})"
+            )
+        elif Path(assistant[name]) != expected:
+            errors.append(
+                f"assistant marketing workflow is not at its mirror path: {name} "
+                f"({Path(assistant[name]).as_posix()}, expected {expected.as_posix()})"
+            )
+    for name in sorted(marketing.keys() - marketer.keys()):
+        errors.append(
+            f"assistant marketing workflow has no marketer counterpart: {name} ({marketing[name].as_posix()})"
+        )
+    for name in sorted(marketing.keys() & marketer.keys()):
+        skill = ASSISTANT_SKILLS / marketing[name] / "SKILL.md"
+        attribution = f"Marketer serves it through its `{name}` workflow"
+        if skill.is_file() and attribution not in opening_paragraph(skill):
+            errors.append(
+                f'assistant marketing workflow must open by attributing it to Marketer ("{attribution}"): {name}'
+            )
+
+
 def validate_assistant_dm_topics(config: Path, errors: list[str]) -> None:
     """Pinned Telegram DM topics are skill-less surfaces (Inbox).
 
@@ -3098,6 +3170,7 @@ def main() -> int:
         validate_engineering_alignment(errors)
         validate_writing_alignment(errors)
         validate_research_alignment(errors)
+        validate_marketing_mirror(ASSISTANT_WORKFLOW_DIRS, MARKETER_WORKFLOW_DIRS, errors)
         for path in tracked_learned_files():
             errors.append(f"learned skill file must not be tracked: {path}")
         for path in untracked_managed_files():
@@ -3109,6 +3182,7 @@ def main() -> int:
             f"assistant-pipeline={refs} refs; "
             f"assistant={technics} technics/{learned} learned"
         )
+        validate_marketing_mirror(ASSISTANT_WORKFLOW_DIRS, MARKETER_WORKFLOW_DIRS, errors)
     elif args.profile in HANDS_PROFILES:
         if args.dispatch:
             parser.error("--dispatch is only valid for worker profiles")

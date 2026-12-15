@@ -8,28 +8,32 @@ import hermes_yaml as yaml
 
 from _entries import (
     CREATIVE_GUIDE_HEADINGS, CREATIVE_HANDS, CREATIVE_SUBJECTS, CREATIVE_TECHNIC, CREATIVE_TECHNIC_RECOVERY,
-    CREATIVE_UNGUIDED, CREATIVE_WORKFLOWS, ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, SKILLS, WORKFLOW_DIRS, creative_parts,
-    entry, entry_docs, kernel_docs, kernel_fallback, owned_dirs, technic, workflow,
+    CREATIVE_UNGUIDED, CREATIVE_WORKFLOWS, ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, MARKETING_TECHNIC, SKILLS,
+    WORKFLOW_DIRS, creative_parts, entry, entry_docs, kernel_docs, kernel_fallback, owned_dirs, technic, workflow,
 )
 from _pair import private_config
 
 
-# What the operating contract says of a mode that has no entry to recover through.
-CHAT_ROUTING = ("select the mode. Chat has no entry: the `assistant-pipeline` kernel's `<Chat>` "
+# What the operating contract says of the mode that loads nothing, and where its kernel is recovered from.
+CHAT_ROUTING = ("select the mode. Chat has no workflow: the `assistant-pipeline` kernel's `<Chat>` "
                 "section is all of it.",
                 "the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`")
-# What the operating contract says of a workflow that serves a deliverable, of writing no
-# workflow covers (the Assistant writes it itself) and of where a Writer job's acceptance lives.
-WORKFLOW_ROUTING = ("Where the index lists a workflow for the deliverable's destination and format",
-                    "an entry or workflow names its own canonical fallback",
+# What the operating contract says of the workflow that serves a deliverable (a marketing job's included), of
+# writing no workflow covers (the Assistant writes it itself) and of where a Writer job's acceptance lives.
+WORKFLOW_ROUTING = ("select the workflow the index lists for the deliverable (such as `x-post` or "
+                    "`plan-campaign`), in every mode of that job.",
+                    "a workflow names its own canonical fallback",
                     "the workflow that owns the deliverable",
-                    "Writing has no entries: a writing deliverable no workflow covers is yours to write in your "
+                    "A writing deliverable no workflow covers is yours to write in your "
                     "own turn, per the `writer-commissioning` technic.",
                     "the `writer-commissioning` technic "
-                    "`~/.hermes/profiles/assistant/skills/technic/writer-commissioning/SKILL.md`, and an entry or "
+                    "`~/.hermes/profiles/assistant/skills/technic/writer-commissioning/SKILL.md`, and a "
                     "workflow names its own canonical fallback",
                     "for a Writer job's prose or script, the `writer-commissioning` technic's acceptance "
                     "references")
+# What named the entries and the entry-led routing the operating contract no longer has.
+RETIRED_CONTRACT_WORDING = ("Chat has no entry", "Writing has no entries", "an entry or workflow",
+                            "`plan-` or `execute-` entry", "Where the index lists a workflow for")
 # The entry's or the workflow's own words in its ReadBeforeWork block.
 RE_EVALUATE = {"entry": "Re-evaluate the entry when the request, mode or domain changes, including within a turn.",
                "workflow": "Re-evaluate the workflow when the request, mode or deliverable changes, "
@@ -37,9 +41,11 @@ RE_EVALUATE = {"entry": "Re-evaluate the entry when the request, mode or domain 
 RECOVER = {"entry": "Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.",
            "workflow": "Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise."}
 SKILLS_WITH_KIND = (*((name, "entry") for name in ENTRIES), *((name, "workflow") for name in WORKFLOW_DIRS))
-# The technic each domain's workflows load, by the domain their path starts with.
+# The commissioning technic each domain's workflows load, by the domain their path starts with. A workflow
+# may name other technics beside it (`plan-campaign` also loads `service-drafts`, which commissions nothing).
 COMMISSIONING_TECHNICS = {"writing": "writer-commissioning", "research": "research-commissioning",
-                          "engineering": "engineering-commissioning", "creative": CREATIVE_TECHNIC}
+                          "engineering": "engineering-commissioning", "creative": CREATIVE_TECHNIC,
+                          "marketing": MARKETING_TECHNIC}
 # The hands profiles whose leaves the creative workflows commission, and where each keeps them.
 HANDS_PROFILES = ("image-creator", "video-creator", "audio-creator")
 PROFILES = SKILLS.parents[1]
@@ -127,7 +133,8 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 self.assertNotIn(call, contract)
                 flat = " ".join(body.split())
                 self.assertEqual(flat.count(call), 1)
-                relative = re.search(r"\(its file is `\$\{HERMES_SKILL_DIR\}/([^`]+)`\)", flat)
+                # The path that follows the call: a workflow may name another technic's path beside it.
+                relative = re.match(r".*?\(its file is `\$\{HERMES_SKILL_DIR\}/([^`]+)`\)", flat.split(call, 1)[1])
                 self.assertIsNotNone(relative, name)
                 self.assertEqual(os.path.normpath(workflow(name) / relative[1]),
                                  str(technic(technic_name) / "SKILL.md"))
@@ -302,7 +309,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                         self.assertNotIn(shared, " ".join(path.read_text(encoding="utf-8").split()), path)
 
     def test_the_kernel_holds_chat_whole(self):
-        """Chat has no entry: the kernel sorts the request itself, and names a
+        """Chat has no workflow: the kernel sorts the request itself, and names a
         plugin skill for no service (the skill index lists them)."""
         kernel = (KERNEL / "SKILL.md").read_text(encoding="utf-8")
         found = re.search(r"^<Chat>\n(.*?)^</Chat>$", kernel, re.S | re.M)
@@ -324,19 +331,26 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         self.assertEqual(named, [])
         self.assertFalse((KERNEL / "chat").exists())
         selection = " ".join(kernel.split())
-        self.assertIn("select the mode. Chat has no entry", selection)
-        self.assertIn("In every other mode, select the relevant entry", selection)
-        for needle in ("select that workflow instead",
-                       "a workflow `../<domain>/<destination>/<format>/SKILL.md`",
+        self.assertIn("select the mode. Chat has no workflow", selection)
+        for needle in ("In every other mode, select the workflow the index lists for the deliverable",
+                       "`plan-campaign` under `marketing/plan`",
+                       "a workflow is `../<domain>/<destination>/<format>/SKILL.md`",
                        "load the workflow that owns the deliverable"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, selection)
+        for retired in ("Entry selection", "Chat has no entry", "select the relevant entry", "`plan-` or `execute-`",
+                        "an entry is `../<domain>/<mode>/SKILL.md`"):
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, selection)
 
     def operating_contract_routes_chat(self, config):
         prompt = " ".join(config.read_text(encoding="utf-8").split())
         for needle in (*CHAT_ROUTING, *WORKFLOW_ROUTING):
             with self.subTest(needle=needle):
                 self.assertIn(needle, prompt)
+        for retired in RETIRED_CONTRACT_WORDING:
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, prompt)
         self.assertNotIn("chat-assistant", prompt)
 
     def test_the_operating_contract_routes_chat_to_the_kernel(self):

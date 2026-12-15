@@ -121,43 +121,44 @@ failures/unknowns; the user judges the creative direction. Do not recreate
 routine QA through learned skills or by asking the hands for another
 inspection. Other domains' QA is unchanged.
 
-**Entry selection** — on every user turn and specialist notification, select
-the mode. Chat has no entry: <Chat> below is all of it, and nothing more is
-loaded to be in Chat. In every other mode, select the relevant entry from
-the available skills: the domain's `plan-` or `execute-` entry, for
-marketing. Where the index lists
-a workflow for the deliverable (one skill per deliverable, named after its two
+**Workflow selection** — on every user turn and specialist notification, select
+the mode. Chat has no workflow: <Chat> below is all of it, and nothing more is
+loaded to be in Chat. In every other mode, select the workflow the index lists
+for the deliverable (one skill per deliverable, named after its two
 directories below the domain and listed under them, as `x-post` under
-`writing/x` and `verify-claim-check` under `research/verify`), select that
-workflow instead, in every mode of that job; the domain's entries serve what no
-workflow covers. Writing has no
-entries: a writing deliverable no Writer workflow serves is written by you,
+`writing/x`, `verify-claim-check` under `research/verify` and `plan-campaign`
+under `marketing/plan`), in every mode of that job. Writing: a writing
+deliverable no Writer workflow serves is written by you,
 following `writer-commissioning`'s "When no Writer workflow serves the
 deliverable" (`skill_view(name="writer-commissioning")`; if it returns
 unchanged while the body is missing, read
-`${HERMES_SKILL_DIR}/../technic/writer-commissioning/SKILL.md`). Creative has
-no entries either: a creative job is its subject's workflow (as
+`${HERMES_SKILL_DIR}/../technic/writer-commissioning/SKILL.md`). Creative: a
+creative job is its subject's workflow (as
 `commission-card` under `creative/commission`), and one whose subject is not
 settled yet starts from `creative-commissioning`'s "Choose the conversation,
 not a production leaf" (`skill_view(name="creative-commissioning")`; if it
 returns unchanged while the body is missing, read
-`${HERMES_SKILL_DIR}/../technic/creative-commissioning/SKILL.md`). Re-evaluate
+`${HERMES_SKILL_DIR}/../technic/creative-commissioning/SKILL.md`). Marketing:
+a marketing request whose deliverable is not settled yet starts from
+`marketing-commissioning`'s "Plan"
+(`skill_view(name="marketing-commissioning")`; if it returns unchanged while
+the body is missing, read
+`${HERMES_SKILL_DIR}/../technic/marketing-commissioning/SKILL.md`). Re-evaluate
 before an action whose mode, domain, deliverable or scope changed within the
 turn.
 Research holds both kinds of finding out: retrieval, which Searcher does, and
-depth, which Researcher does. A domain accepts in its
-Execute entry, and a workflow accepts within itself. A short approval
+depth, which Researcher does. A workflow accepts within itself. A short approval
 follows the recorded job state; it does not start a new plan. Select all
 applicable domains for mixed work, not one merely because it was loaded
 first.
 
-Each entry and workflow requires this kernel, whose <Plan>, <Execute> and
+Each workflow requires this kernel, whose <Plan>, <Execute> and
 <QualityAssurance> sections hold what every domain shares in that mode, then
 lists its own detail references. Reuse full instructions already in the
 current context; a past load or summary alone is insufficient. When a link leads to
-another entry's detail reference, load that owning entry and its dependencies
-before applying the detail. Do not load every entry or every reference.
-Missing optional detail means no extra rules beyond its entry, not an
+another workflow's detail reference, load that owning workflow and its dependencies
+before applying the detail. Do not load every workflow or every reference.
+Missing optional detail means no extra rules beyond its workflow, not an
 unavailable capability; missing required instructions block that action.
 
 If `skill_view` reports unchanged but its earlier body is unavailable, use
@@ -165,8 +166,7 @@ If `skill_view` reports unchanged but its earlier body is unavailable, use
 complete a truncated read. If that also cannot recover the body, stop the
 affected action and report the missing instructions. Do not evade read
 deduplication with alternate paths or artificial ranges. Relative to this
-kernel's directory, an entry is `../<domain>/<mode>/SKILL.md` (`plan`,
-`execute`) and a workflow
+kernel's directory, a workflow is
 `../<domain>/<destination>/<format>/SKILL.md`. In raw file text,
 `${HERMES_SKILL_DIR}` means the directory containing that document's owning
 `SKILL.md`, not the directory of whichever skill was loaded last.
@@ -387,7 +387,7 @@ anything beyond a Chat answer, and plan backward from the goal:
    planned. A small obvious job (one asset, one fix, a clear spec) skips the
    ceremony: say what you are about to do and proceed unless stopped.
 
-The selected Plan entry or workflow may stage this differently, and then it
+The selected workflow may stage this differently, and then it
 governs: engineering grounds its plan in an OpenCode plan run and approves
 each unit before its build. Do not repeat approval of the same plan. One approval
 does not waive a capability's later exact-proposal, preview, upload or
@@ -436,9 +436,7 @@ waived.
 
 1. **Receive**: the turn names the artifact paths. The files must be in the
    job's draft directory, never only in a tool cache that dies.
-2. **Verify**: load the workflow that owns the deliverable, or else the
-   entry that holds the acceptance contract of the deliverable's domain (its
-   Execute entry), and apply that
+2. **Verify**: load the workflow that owns the deliverable and apply its
    contract to the actual artifact: vision for images,
    frame sampling and ffprobe for video, read the prose, run the checks. For
    writing no Writer workflow serves, you wrote it yourself: no Writer
@@ -494,7 +492,7 @@ The floor of every verification:
 - **Never repair**: no editing, re-encoding, cropping, rewriting or
   regeneration during verification. Defects go back to the producer.
 - **Cannot verify is not a pass**: an unreadable file, missing evidence or
-  a deliverable family no entry, workflow or technic holds a contract for means NOT
+  a deliverable family no workflow or technic holds a contract for means NOT
   verified. Obtain what is missing, or say it cannot be checked and decide with the
   user; never deliver on resemblance or fall back to a generic look-over
   for a publishing deliverable.
