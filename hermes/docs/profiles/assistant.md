@@ -180,7 +180,7 @@ here and not in the kernel):
   4. A procedure reached from more than one entry or mode, knowledge that
      must stay private, or anything that ships scripts: a technic, loaded by
      name (`cron-jobs`, `message-reply`, `account-operations`,
-     `writer-commissioning`, `research-commissioning`, `engineering-commissioning`,
+     `service-drafts`, `writer-commissioning`, `research-commissioning`, `engineering-commissioning`,
      `creative-commissioning`); what a technic holds and what stays in the
      skill that loads it is in the
      [decision](../decisions/assistant-workflows-and-technics.md).
@@ -266,8 +266,9 @@ Marketing work is the Assistant's to execute, with Marketer as its strategy
 advisor ([marketer.md](./marketer.md)): the marketing entries consult Marketer on
 direction, reviews and results, release Writer and hands units, accept them with
 the shared writing contract and save the approved service-side draft themselves
-after exact remote-save consent. Nothing publishes, schedules or sends; the user
-publishes. Marketer's browser is never a fallback.
+through the `service-drafts` technic (exact remote-save consent first), which the
+service-bound writing workflows and creative load too. Nothing publishes,
+schedules or sends; the user publishes. Marketer's browser is never a fallback.
 
 ### Pinned Telegram topics
 

@@ -55,6 +55,10 @@ and one naming rule:
   `<destination>-<format>` workflow with the operation write, edit or analyze,
   and Writer's kernel loads that workflow
   ([Writer workflows](../profiles/writer.md#writer-workflows)).
+- Saving an approved package as an unpublished draft on a service, when the
+  user asks for one, is the technic `service-drafts`; it holds the consent, the
+  route per destination, the proof of the save and the report, and the service
+  drafts rules.
 - A Writer workflow names a technic for what its destination's formats share:
   how GitHub renders a reference is one fact for an issue and for a pull
   request. Writer loads the technic with the workflow that names it and never
@@ -69,6 +73,11 @@ and one naming rule:
 - A step recurs across deliverables (commissioning Writer, saving a draft in
   the browser). As a technic it has one text, and after a compaction it is
   reloaded by name, which a reference cannot be.
+- A save the user asks for ends deliverables of several kinds, not only a
+  marketing job's. Held by the marketing Execute entry, an article's save (note,
+  Zenn, Substack) ran through a marketing step and could be reloaded after a
+  compaction only through that entry's name; as a technic it has one text, reloaded by its own
+  name, as the bullet on recurring steps says.
 - The decisions, references and acceptance every article needs do not depend
   on its destination. Held by each article workflow they would drift apart;
   as one technic they have one text, and a new destination adds only its own

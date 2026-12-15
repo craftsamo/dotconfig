@@ -197,7 +197,7 @@ Three per-profile layers, kept separate:
   advisory + evidence floor (read-only toward every service: no posting,
   editor entry, draft saving or sending; traceable claims and no fabricated
   demand/metrics; user-owned commitments; a review is advice, never
-  acceptance); the assistant's marketing entries carry the draft floor (exact
+  acceptance); the assistant's `service-drafts` technic carries the draft floor (exact
   remote-save consent before input; no publishing, scheduling or sending;
   reopened unpublished draft verification; uncertain effects never blindly
   retried) and its creative technic carries the hands floor (Budget/spend caps,
