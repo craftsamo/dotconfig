@@ -67,7 +67,7 @@ class WriterCopyHandoffTest(unittest.TestCase):
         self.assertIn("Text you wrote yourself is checked against the same claims and evidence before consent, "
                       "and changes to it are yours.", body)
         self.assertIn("Ask only for a package that has passed your independent writing QA on Writer's text, or "
-                      "your own check of text you wrote yourself", body)
+                      "your own check of text you wrote yourself", text(technic("service-drafts") / "SKILL.md"))
         # The Assistant's own check never grants what Writer's acceptance withholds: publication stays out.
         self.assertIn("exact remote-save consent", planning())
 

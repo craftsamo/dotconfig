@@ -139,8 +139,8 @@ technic's acceptance contract does not gate it. A Japanese text follows
   structure feedback arrives mid-flight by nature. Revisit only if
   a truly templated text class (fixed format, fixed tone anchor,
   zero taste iteration) proves itself in resident use first.
-- The writer drafts; it never publishes. Service-side drafts are marketing
-  Execute's gated work; the user publishes. Committing docs into a repo is an
+- The writer drafts; it never publishes. Service-side drafts are the
+  `service-drafts` technic's gated work; the user publishes. Committing docs into a repo is an
   engineering unit consuming the QA-passed text as a part.
 
 ## Resident session
@@ -245,7 +245,7 @@ round or require another draft.
 
 ## Pitfalls
 
-- Publishing writer output anywhere: the user publishes; marketing Execute
+- Publishing writer output anywhere: the user publishes; the `service-drafts` technic
   saves approved service-side drafts only. Repo commits go through an OpenCode build.
 - Releasing a long draft with no outline unit, then paying for the
   restructure in a full rewrite.

@@ -82,8 +82,8 @@ not a new post. Required unverified constraints remain open.
 Read the actual artifact under the writing QA gate, then use accepted text
 and media as parts of the marketing job. Marketing Execute checks actual
 platform fit, facts and legal constraints (Marketer's review is advice on
-these) and obtains exact-content remote-save approval. It saves service drafts
-only; the user publishes.
+these), and the `service-drafts` technic obtains exact-content remote-save
+approval. It saves service drafts only; the user publishes.
 A Writer draft or an A2A reply grants no publication authority.
 Text defects return to Writer; consumers never rewrite the body themselves.
 
@@ -96,5 +96,6 @@ a complete publishable-unit claim; feedback returns to Writer.
 
 - X text uses Writer's `x-post` workflow (write, edit or analyze).
   Marketing Execute consumes accepted bodies unchanged
-  and owns platform inspection, remote-save consent and draft operations; an X
+  and owns platform inspection; remote-save consent and draft operations are
+  the `service-drafts` technic's, and an X
   draft is saved through the `x-draft-post` technic.

@@ -1,4 +1,4 @@
-"""A Substack article has its own workflow: Writer's source, then marketing Execute's gated save as a Substack draft."""
+"""A Substack article has its own workflow: Writer's source, then the service-drafts technic's gated save as a Substack draft."""
 
 import unittest
 
@@ -134,7 +134,7 @@ class SubstackArticleWorkflowTest(unittest.TestCase):
     def test_hand_off_saves_only_when_asked_and_the_user_releases(self):
         hand_off = section(substack_article(), "Hand off")
         for phrase in ("When the user asked for the post as a draft on Substack",
-                       "marketing Execute's gated work from its Consent step on",
+                       "the `service-drafts` technic's gated work from its Consent step on",
                        'skill_view(name="substack-tools:publishing")',
                        "into an unpublished draft of the user's publication",
                        "a request for the text alone saves nothing",
@@ -148,14 +148,14 @@ class SubstackArticleWorkflowTest(unittest.TestCase):
             self.assertIn(sentence, article)
             self.assertNotIn(sentence, body)
 
-    def test_the_step_it_hands_to_exists_in_marketing_execute(self):
-        execute = text(entry("execute-marketing") / "SKILL.md")
-        self.assertEqual(execute.count("**Consent.**"), 1)
-        self.assertLess(execute.index("**Consent.**"), execute.index("**Save**"))
+    def test_the_step_it_hands_to_exists_in_service_drafts(self):
+        drafts = text(technic("service-drafts") / "SKILL.md")
+        self.assertEqual(drafts.count("**Consent.**"), 1)
+        self.assertLess(drafts.index("**Consent.**"), drafts.index("**Save**"))
         self.assertIn("- **A tool route (note, Substack):** the tool's card",
-                      execute.split("**Consent.**", 1)[1].split("**Save**", 1)[0])
+                      drafts.split("**Consent.**", 1)[1].split("**Save**", 1)[0])
         self.assertIn('- Substack: the `substack_draft_create` / `substack_draft_update` tools, per '
-                      '`skill_view(name="substack-tools:publishing")` (Write);', execute.split("**Save**", 1)[1])
+                      '`skill_view(name="substack-tools:publishing")` (Write);', drafts.split("**Save**", 1)[1])
 
     def test_marketing_plan_and_execute_release_a_substack_post_through_it(self):
         dispatch = ("`note-article` for a note article, `zenn-article` for a Zenn article, `substack-article` "

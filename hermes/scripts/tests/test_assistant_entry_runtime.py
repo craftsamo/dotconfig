@@ -62,15 +62,19 @@ EXPECTED = ENTRIES | WORKFLOWS | {"assistant-pipeline"}
 COUNT = len(EXPECTED)
 # The technics the workflows load, and the contract files the first and the last of them hold.
 TECHNICS = {"writer-commissioning", "article-commissioning", "research-commissioning", "engineering-commissioning",
-            "creative-commissioning"}
+            "creative-commissioning", "service-drafts"}
 # How an engineering or a creative workflow documents the path of its technic, relative to its own directory.
 ENGINEERING_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/engineering-commissioning/SKILL.md"
 CREATIVE_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/creative-commissioning/SKILL.md"
+SERVICE_DRAFTS_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../technic/service-drafts/SKILL.md"
 # The recovery cases: the technic, the workflows that load it and the path each documents for it.
 RECOVERY = {
     "engineering_recovery": ("engineering-commissioning", ENGINEERING_WORKFLOWS, ENGINEERING_TECHNIC_RECOVERY),
     "creative_recovery": ("creative-commissioning", CREATIVE_WORKFLOWS, CREATIVE_TECHNIC_RECOVERY),
+    "service_drafts_recovery": ("service-drafts", {"execute-marketing"}, SERVICE_DRAFTS_TECHNIC_RECOVERY),
 }
+# The files under a recovered technic's references/ that are read through its own name and recovered from disk.
+RECOVERY_REFERENCES = {"service-drafts": ("references/publish-ops.md",)}
 ACCEPTANCE_FILES = ("index", "prose", "script")
 ACCEPTANCE_PATHS = {f"references/acceptance/{stem}.md" for stem in ACCEPTANCE_FILES}
 RESEARCH_ACCEPTANCE_FILES = ("evidence-pack", "tradeoff-matrix", "fact-check", "guidance", "lookup", "sweep",
@@ -102,8 +106,8 @@ def kernel_dir():
 ALLOW = {"skills_list", "skill_view", "read_file"}
 CASES = (
     "discovery", "entry_reads", "contained_paths", "writer_present",
-    "writer_missing_skill", "writer_missing_file", "engineering_recovery", "creative_recovery", "dedup_reset",
-    "proactive_prune", "index_cache", "relocation",
+    "writer_missing_skill", "writer_missing_file", "engineering_recovery", "creative_recovery",
+    "service_drafts_recovery", "dedup_reset", "proactive_prune", "index_cache", "relocation",
 )
 
 
@@ -463,6 +467,12 @@ def _child(case, sandbox, candidate_skills, source):
                                           research_body["content"])
                     assert view("researcher-pipeline").get("success") is False
                     assert view("searcher-pipeline").get("success") is False
+                    # The service-drafts technic reads back through its own name, and so does its reference.
+                    drafts_body = view("service-drafts")
+                    body_matches(drafts_body, skills / "technic/service-drafts/SKILL.md", rendered=True)
+                    for relative in RECOVERY_REFERENCES["service-drafts"]:
+                        assert relative in drafts_body["content"]
+                        body_matches(view("service-drafts", relative), skills / "technic/service-drafts" / relative)
                     if case == "writer_present":
                         for relative in sorted(ACCEPTANCE_PATHS):
                             target = skills / "technic/writer-commissioning" / relative
@@ -530,6 +540,13 @@ def _child(case, sandbox, candidate_skills, source):
                     assert recovered.resolve() == commissioning_path.resolve()
                     assert read_full(recovered, task).rstrip("\n") == commissioning_path.read_text(
                         encoding="utf-8").rstrip("\n")
+
+                    # Its references: read through the technic's own name, and recovered from its directory.
+                    for relative in RECOVERY_REFERENCES.get(technic_name, ()):
+                        reference = commissioning_path.parent / relative
+                        body_matches(view(technic_name, relative, task), reference)
+                        assert read_full(reference, task).rstrip("\n") == reference.read_text(
+                            encoding="utf-8").rstrip("\n")
                 tracking._read_tracker.clear()
 
             elif case in {"dedup_reset", "proactive_prune"}:

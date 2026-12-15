@@ -68,7 +68,7 @@ evidence of conversion performance, factual truth or legal clearance.
 Is the agreed audience/promise/action legible in the actual output, with
 approved copy and disclosures preserved? Treat local previews, claim evidence
 and platform performance as separate questions. Neither content-plan approval
-nor a finished ad supplies marketing Execute's remote-save consent. The user publishes.
+nor a finished ad supplies the `service-drafts` technic's remote-save consent. The user publishes.
 
 ## Leaves
 

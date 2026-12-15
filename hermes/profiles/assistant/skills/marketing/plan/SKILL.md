@@ -75,7 +75,7 @@ Turn the agreed direction into released units:
 You save every destination yourself after exact consent: X posts, X Articles
 and Zenn in your own browser, Substack and note through their tools and
 cards. The route per destination lives in
-[Execute](../execute/SKILL.md) step 5; plan only which
+the `service-drafts` technic's Save step; plan only which
 destination and target. Never use Marketer's browser or another login profile. Exact remote-save
 approval precedes input/autosave. No publishing, scheduling, sending or shared
 preview links, regardless of any old Publish/P1 grant.

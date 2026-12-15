@@ -74,53 +74,14 @@ step.
    `review-content` workflow on the accepted package: fit, claims, platform and legal triage.
    Read it as step 1 says. Its findings are advice; a defect goes back to its
    producer through you, and a clean review is not acceptance.
-4. **Consent.** Ask only for a package that has passed your independent
-   writing QA on Writer's text, or your own check of text you wrote yourself
-   (step 2; load `writer-commissioning` when its body is not in
-   context) and has the media, factual and legal evidence it needs; a change
-   goes back to the producer responsible, never a local rewrite. Marketer's
-   review findings that you did not resolve go to the user with the consent
-   request, not dropped. Load the destination's route skill from step 5 before
-   you ask: it owns what consent on that route must name, what its card or
-   editor does, and what comes before the user sees the text (note's format
-   check, X's account-risk disclosure). Then, before any editor entry or
-   tool write, present the exact content/assets, account/service and
-   create/update target with acceptance evidence, and get the user's
-   explicit approval; approval of an outline or a local file is not
-   remote-save consent. The last gate depends on the route:
-   - **A tool route (note, Substack):** the tool's card, or a standing
-     answer where its skill allows one for that action.
-   - **Zenn:** confirm once more with `clarify` right before opening the
-     editor, quoting the account, the target and the content's first line.
-   - **X:** no second confirmation when, in this conversation, the user
-     already agreed in chat to the exact text and media, the account, and
-     whether it is a new draft or replaces a named one, and nothing of that
-     changed since. Otherwise (anything not agreed, changed or ambiguous),
-     confirm with `clarify`. This spares a repeated question only, never
-     the risk decision the X skills ask for.
-5. **Save** through the destination's route and the rules in
-   [service drafts](references/publish-ops.md):
-   - X post or thread: `skill_view(name="x-draft-post")`;
-   - X Article: `skill_view(name="x-draft-article")`, into a draft the user
-     created, named as that skill says;
-   - Substack: the `substack_draft_create` / `substack_draft_update` tools,
-     per `skill_view(name="substack-tools:publishing")` (Write);
-   - note: the `note` tool, per `skill_view(name="note-access:draft")` (Save);
-   - Zenn: `skill_view(name="zenn-dev")`.
-   Then prove the save as the route's skill and "Verification" in service
-   drafts say. Use your own authenticated profile. Never use Marketer's
-   browser or another login profile.
-6. **Deliver.** Report the actual private draft identity, the evidence
-   "Verification" in service drafts asks for and the remaining limitations. A
-   local file alone does not fulfill a service-draft request, and a saved
-   draft is not a published post or a marketing success: the user publishes,
-   and a later public URL or measurement is observed, never inferred. When the
-   job follows a Marketer plan, pass the saved identity back to the same
-   Marketer conversation for its record.
+4. **Consent, save and delivery** follow the `service-drafts` technic, loaded
+   with `skill_view(name="service-drafts")`; if that returns unchanged while
+   the body is missing, read
+   `${HERMES_SKILL_DIR}/../../technic/service-drafts/SKILL.md`.
 
 No Publish/P1 grant, publishing, scheduling, sending/test-send or sharing-link
 generation belongs to a marketing job, even where a tool could do it;
-"Boundaries" in service drafts has the whole list. The user publishes; what
+"Boundaries" in the `service-drafts` technic's `references/publish-ops.md` has the whole list. The user publishes; what
 Chat's "A Substack release" does on a separate request is never a step
 here. An outcome you do not know is handled as "Uncertainty and incidents"
 there says. Results questions go to Marketer's

@@ -1,8 +1,8 @@
-"""A note article has its own workflow: Writer's source draft, then marketing Execute's gated save on note."""
+"""A note article has its own workflow: Writer's source draft, then the service-drafts technic's gated save on note."""
 
 import unittest
 
-from _entries import entry, technic, workflow
+from _entries import technic, workflow
 
 # The sentences of the article technic that the workflow must not repeat.
 TECHNIC_SENTENCES = (
@@ -89,7 +89,7 @@ class NoteArticleWorkflowTest(unittest.TestCase):
     def test_hand_off_saves_only_when_asked_and_the_user_publishes(self):
         hand_off = section(note_article(), "Hand off")
         for phrase in ("When the user asked for the article as a draft on note",
-                       "marketing Execute's gated work from its Consent step on",
+                       "the `service-drafts` technic's gated work from its Consent step on",
                        'skill_view(name="note-access:draft")', "main note account",
                        "a request for the text alone saves nothing", "the user publishes in the browser"):
             self.assertIn(phrase, hand_off)
@@ -101,11 +101,11 @@ class NoteArticleWorkflowTest(unittest.TestCase):
             self.assertIn(sentence, article)
             self.assertNotIn(sentence, body)
 
-    def test_the_step_it_hands_to_exists_in_marketing_execute(self):
+    def test_the_step_it_hands_to_exists_in_service_drafts(self):
         # The note route itself is pinned by test_note_routing; this pins the step the workflow names.
-        execute = text(entry("execute-marketing") / "SKILL.md")
-        self.assertEqual(execute.count("**Consent.**"), 1)
-        self.assertLess(execute.index("**Consent.**"), execute.index("**Save**"))
+        drafts = text(technic("service-drafts") / "SKILL.md")
+        self.assertEqual(drafts.count("**Consent.**"), 1)
+        self.assertLess(drafts.index("**Consent.**"), drafts.index("**Save**"))
 
 
 if __name__ == "__main__":

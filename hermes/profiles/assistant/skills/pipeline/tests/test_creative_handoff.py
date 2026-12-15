@@ -159,7 +159,7 @@ class CreativeHandoffTest(unittest.TestCase):
         plan = creative_section("plan")
         self.assertIn("never opens a duplicate job for the same unit", plan)
         self.assertIn("passed unchanged", plan)
-        self.assertIn("Keep service-side drafts with marketing Execute", plan)
+        self.assertIn("Keep service-side drafts with the `service-drafts` technic", plan)
         explainer = flat(guide("explainer-video"))
         self.assertIn("does not mean \"no character\"", explainer)
         self.assertIn("do not duplicate their requests", explainer)
