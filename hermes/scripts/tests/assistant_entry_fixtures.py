@@ -1,7 +1,7 @@
 """Synthetic post-migration trees, laid out below the validator's ``ASSISTANT_SKILLS``.
 
-Every kernel, entry and workflow path comes from the validator's tables, so a
-move of any changes those tables, not these fixtures.
+Every kernel and workflow path comes from the validator's tables, so a move of
+either changes those tables, not these fixtures.
 """
 
 from pathlib import PurePosixPath
@@ -9,17 +9,9 @@ from pathlib import PurePosixPath
 import hermes_yaml as yaml
 
 
-PHASES = {"plan": "plan", "execute": "execute"}
-
-
 def kernel_rel(validator, rel=""):
     """A path inside the kernel, relative to the skills root (the kernel's directory when ``rel`` is empty)."""
     return str(PurePosixPath(validator.ASSISTANT_KERNEL_DIR, rel))
-
-
-def entry_rel(validator, name, rel=""):
-    """A path inside an entry, relative to the skills root (the entry's directory when ``rel`` is empty)."""
-    return str(PurePosixPath(validator.assistant_entry_rel(name).as_posix(), rel))
 
 
 def workflow_rel(validator, name, rel=""):
@@ -28,7 +20,7 @@ def workflow_rel(validator, name, rel=""):
 
 
 def skill_text(name, validator, description, routes=(), extra=""):
-    """A valid entry or workflow SKILL.md: ``description`` and ``extra`` body text around the fixed read block."""
+    """A valid workflow SKILL.md: ``description`` and ``extra`` body text around the fixed read block."""
     data = {
         "name": name,
         "description": description,
@@ -45,12 +37,6 @@ def skill_text(name, validator, description, routes=(), extra=""):
     body += validator.assistant_kernel_fallback(name)
     body += "\n</ReadBeforeWork>\n" + "\n".join(routes) + "\n" + extra
     return "---\n" + yaml.safe_dump(data, sort_keys=False) + "---\n" + body
-
-
-def entry_text(name, validator, routes=()):
-    phase = PHASES[name.split("-", 1)[0]]
-    domain = " " + name.rsplit("-", 1)[1]
-    return skill_text(name, validator, phase.replace("-", " ").title() + domain + " entry.", routes)
 
 
 def workflow_text(name, validator, routes=()):
@@ -75,12 +61,6 @@ def build_assistant_tree(write, validator):
     write(kernel_rel(validator, "references/workspace-layout.md"), "# Layout\n")
     write(kernel_rel(validator, "references/execute/resident-sessions.md"), "# Common\n")
     write(kernel_rel(validator, "references/execute/lookups.md"), "# Lookups\n")
-    for phase in PHASES.values():
-        names = sorted(
-            name for name, (mode, _) in validator.ASSISTANT_ENTRIES.items() if mode == phase
-        )
-        for name in names:
-            write(entry_rel(validator, name, "SKILL.md"), entry_text(name, validator))
     for name in sorted(validator.ASSISTANT_WORKFLOW_DIRS):
         write(workflow_rel(validator, name, "SKILL.md"), workflow_text(name, validator))
     for technic, contracts in validator.REQUIRED_QA_CONTRACTS.items():

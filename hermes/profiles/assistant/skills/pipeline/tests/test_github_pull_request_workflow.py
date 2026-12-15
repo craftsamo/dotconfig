@@ -3,7 +3,7 @@
 import unittest
 
 from _entries import (
-    ENTRY_ROOT, KERNEL, engineering_reference as reference, engineering_section as section, technic, workflow,
+    KERNEL, SKILLS, engineering_reference as reference, engineering_section as section, technic, workflow,
 )
 from _writer_acceptance import acceptance_dir
 
@@ -148,7 +148,7 @@ class GithubPullRequestWorkflowTest(unittest.TestCase):
 
     def test_writing_has_no_entry_to_hold_the_pull_request_row(self):
         for mode in ("plan", "execute", "qa"):
-            self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
+            self.assertFalse((SKILLS / "writing" / mode).exists(), mode)
 
 
 if __name__ == "__main__":

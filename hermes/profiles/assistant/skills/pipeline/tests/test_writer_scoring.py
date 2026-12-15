@@ -7,7 +7,7 @@ instead of re-accumulating a second copy, and that writing has no entries of its
 
 import unittest
 
-from _entries import ENTRIES, ENTRY_ROOT, technic
+from _entries import SKILLS, technic
 from _writer_acceptance import ACCEPTANCE_REL, ACCEPTANCE_STEMS, acceptance_raw, acceptance_text
 
 
@@ -18,8 +18,7 @@ def text(path):
 class WriterScoringTest(unittest.TestCase):
     def test_scoring_has_one_definition_inside_existing_gate(self):
         for mode in ("plan", "execute", "qa"):
-            self.assertNotIn(f"{mode}-writing", ENTRIES)
-            self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
+            self.assertFalse((SKILLS / "writing" / mode).exists(), mode)
         self.assertTrue((technic("writer-commissioning") / "SKILL.md").is_file())
         rubric = acceptance_text("index.md")
         for axis in ("Naturalness", "Density and concision", "Function and navigation",

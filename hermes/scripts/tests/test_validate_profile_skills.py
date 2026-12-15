@@ -92,9 +92,11 @@ class AssistantPipelineTreeTest(unittest.TestCase):
         self.assertEqual(in_tree.ENGINEERING_KIND_TECHNICS, VALIDATOR.ASSISTANT_ENGINEERING_KIND_TECHNICS)
 
     def test_the_assistant_has_no_entry_at_all(self) -> None:
-        """Every domain is workflows over a technic: no `plan-<domain>` or `execute-<domain>` entry is registered."""
-        self.assertEqual({}, VALIDATOR.ASSISTANT_ENTRIES)
-        self.assertEqual({}, VALIDATOR.ASSISTANT_ENTRY_DIRS)
+        """Every domain is workflows over a technic: each registered skill is a `<domain>/<destination>/<format>`
+        workflow, never a `<domain>/<mode>` entry."""
+        self.assertEqual(
+            {3}, {len(Path(rel).parts) for rel in VALIDATOR.ASSISTANT_WORKFLOW_DIRS.values()}
+        )
 
     def test_engineering_is_seven_workflows(self) -> None:
         """Engineering's workflows are named verb-object and the technic holds the inspection rows."""
@@ -386,7 +388,7 @@ class SandboxTreeTest(unittest.TestCase):
             self.build_minimal_tree()
             self.assertEqual([], self.validate())
             self.assertEqual(fallback, VALIDATOR.assistant_kernel_fallback("x-post"))
-            self.assertEqual(Path(X_POST["x-post"]), VALIDATOR.assistant_skill_rel("x-post"))
+            self.assertEqual(Path(X_POST["x-post"]), VALIDATOR.assistant_workflow_rel("x-post"))
             self.assertIn(fallback, (self.root / workflow_at("x-post", "SKILL.md")).read_text())
             children = VALIDATOR.assistant_structure_children()
             self.assertEqual({"x"}, children[Path("writing")])
@@ -397,7 +399,7 @@ class SandboxTreeTest(unittest.TestCase):
 
     def test_an_unknown_skill_has_no_directory(self) -> None:
         with self.assertRaises(KeyError):
-            VALIDATOR.assistant_skill_rel("x-unknown")
+            VALIDATOR.assistant_workflow_rel("x-unknown")
 
     def test_an_unregistered_workflow_directory_is_refused(self) -> None:
         with workflows():

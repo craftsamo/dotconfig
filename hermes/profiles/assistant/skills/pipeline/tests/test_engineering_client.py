@@ -4,7 +4,7 @@ import unittest
 import hermes_yaml as yaml
 
 from _entries import (
-    ENGINEERING_KIND_TECHNICS, ENTRIES, KERNEL, RETIRED_WRITING_POINTERS, SKILLS, WORKFLOW_DIRS,
+    ENGINEERING_KIND_TECHNICS, KERNEL, RETIRED_WRITING_POINTERS, SKILLS, WORKFLOW_DIRS,
     engineering_reference as reference, engineering_section as section, technic, workflow,
 )
 
@@ -108,7 +108,6 @@ class EngineeringClientTests(unittest.TestCase):
             for name in RETIRED_ENGINEERING_ENTRIES:
                 with self.subTest(path=path.relative_to(ASSISTANT_SKILLS).as_posix(), entry=name):
                     self.assertNotIn(name, text)
-        self.assertEqual([name for name in ENTRIES if name.endswith("-engineering")], [])
         for old in ("plan", "execute", "qa"):
             self.assertFalse((ASSISTANT_SKILLS / "engineering" / old).exists(), old)
 

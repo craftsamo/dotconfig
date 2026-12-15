@@ -1,23 +1,14 @@
-"""The Assistant's entry and workflow skills as the pipeline tests expect them on disk.
+"""The Assistant's workflow skills as the pipeline tests expect them on disk.
 
-One row each: skill name -> (mode, capability). A capability has only the
-modes with an entry of their own, so a row is added or removed on purpose.
-Tests reach the kernel, an entry and a workflow only through this module.
+Tests reach the kernel and a workflow only through this module.
 """
 
 import os
 from pathlib import Path
 
-ENTRIES = {}
-
 KERNEL = Path(__file__).resolve().parents[1]
 SKILLS = KERNEL.parent
-# The directory ENTRY_DIRS is relative to.
-ENTRY_ROOT = SKILLS
-# Where each entry lives under ENTRY_ROOT: the one place this suite writes an
-# entry's location (the validator keeps the same table; a test holds them equal).
-ENTRY_DIRS = {}
-# Where each workflow lives under ENTRY_ROOT: the one place this suite writes a
+# Where each workflow lives under SKILLS: the one place this suite writes a
 # workflow's location (the validator keeps the same table; a test holds them equal).
 WORKFLOW_DIRS = {
     "github-issue": "writing/github/issue",
@@ -115,14 +106,9 @@ RETIRED_WRITING_POINTERS = tuple(
 )
 
 
-def entry(name):
-    """The entry's directory."""
-    return ENTRY_ROOT / ENTRY_DIRS[name]
-
-
 def workflow(name):
     """The workflow's directory."""
-    return ENTRY_ROOT / WORKFLOW_DIRS[name]
+    return SKILLS / WORKFLOW_DIRS[name]
 
 
 def technic(name):
@@ -195,23 +181,15 @@ def marketing_sections():
 
 
 def kernel_fallback(name):
-    """The kernel's SKILL.md as the entry's or workflow's `${HERMES_SKILL_DIR}`-relative path."""
-    skill = workflow(name) if name in WORKFLOW_DIRS else entry(name)
-    return Path(os.path.relpath(KERNEL / "SKILL.md", skill)).as_posix()
+    """The kernel's SKILL.md as the workflow's `${HERMES_SKILL_DIR}`-relative path."""
+    return Path(os.path.relpath(KERNEL / "SKILL.md", workflow(name))).as_posix()
 
 
 def owned_dirs():
-    """The kernel's directory and the first directory of every entry's and workflow's path."""
-    rels = [*ENTRY_DIRS.values(), *WORKFLOW_DIRS.values()]
-    return sorted({KERNEL, *(ENTRY_ROOT / Path(rel).parts[0] for rel in rels)})
+    """The kernel's directory and the first directory of every workflow's path."""
+    return sorted({KERNEL, *(SKILLS / Path(rel).parts[0] for rel in WORKFLOW_DIRS.values())})
 
 
 def kernel_docs():
     """The kernel's SKILL.md and every Markdown file under its references/."""
     return sorted([KERNEL / "SKILL.md", *(KERNEL / "references").rglob("*.md")])
-
-
-def entry_docs(names=None):
-    """Every Markdown file under the named entries (all entries when None)."""
-    names = ENTRIES if names is None else names
-    return sorted(path for name in names for path in entry(name).rglob("*.md"))

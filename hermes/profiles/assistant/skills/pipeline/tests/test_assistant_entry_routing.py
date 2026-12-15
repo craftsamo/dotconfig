@@ -1,4 +1,4 @@
-"""Assert real entry documents and dependencies, not runtime routing behavior."""
+"""Assert real workflow documents and dependencies, not runtime routing behavior."""
 
 import os
 import re
@@ -8,8 +8,8 @@ import hermes_yaml as yaml
 
 from _entries import (
     CREATIVE_GUIDE_HEADINGS, CREATIVE_HANDS, CREATIVE_SUBJECTS, CREATIVE_TECHNIC, CREATIVE_TECHNIC_RECOVERY,
-    CREATIVE_UNGUIDED, CREATIVE_WORKFLOWS, ENTRIES, ENTRY_DIRS, ENTRY_ROOT, KERNEL, MARKETING_TECHNIC, SKILLS,
-    WORKFLOW_DIRS, creative_parts, entry, entry_docs, kernel_docs, kernel_fallback, owned_dirs, technic, workflow,
+    CREATIVE_UNGUIDED, CREATIVE_WORKFLOWS, KERNEL, MARKETING_TECHNIC, SKILLS, WORKFLOW_DIRS, creative_parts,
+    kernel_docs, kernel_fallback, owned_dirs, technic, workflow,
 )
 from _pair import private_config
 
@@ -34,13 +34,10 @@ WORKFLOW_ROUTING = ("select the workflow the index lists for the deliverable (su
 # What named the entries and the entry-led routing the operating contract no longer has.
 RETIRED_CONTRACT_WORDING = ("Chat has no entry", "Writing has no entries", "an entry or workflow",
                             "`plan-` or `execute-` entry", "Where the index lists a workflow for")
-# The entry's or the workflow's own words in its ReadBeforeWork block.
-RE_EVALUATE = {"entry": "Re-evaluate the entry when the request, mode or domain changes, including within a turn.",
-               "workflow": "Re-evaluate the workflow when the request, mode or deliverable changes, "
-                           "including within a turn."}
-RECOVER = {"entry": "Recover this entry and its own references from ${HERMES_SKILL_DIR} likewise.",
-           "workflow": "Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise."}
-SKILLS_WITH_KIND = (*((name, "entry") for name in ENTRIES), *((name, "workflow") for name in WORKFLOW_DIRS))
+# The workflow's own words in its ReadBeforeWork block.
+RE_EVALUATE = ("Re-evaluate the workflow when the request, mode or deliverable changes, "
+               "including within a turn.")
+RECOVER = "Recover this workflow and its own references from ${HERMES_SKILL_DIR} likewise."
 # The commissioning technic each domain's workflows load, by the domain their path starts with. A workflow
 # may name other technics beside it (`plan-campaign` also loads `service-drafts`, which commissions nothing).
 COMMISSIONING_TECHNICS = {"writing": "writer-commissioning", "research": "research-commissioning",
@@ -56,53 +53,29 @@ ARTICLE_COMMISSIONING_CALL = 'skill_view(name="article-commissioning")'
 ARTICLE_WORKFLOWS = ("x-article", "note-article", "zenn-article", "substack-article")
 
 
-def skill_dir(name):
-    """The directory of an entry or a workflow."""
-    return workflow(name) if name in WORKFLOW_DIRS else entry(name)
-
-
 def skill_docs(name):
-    """Every Markdown file under an entry or a workflow."""
-    return sorted(skill_dir(name).rglob("*.md"))
+    """Every Markdown file under a workflow."""
+    return sorted(workflow(name).rglob("*.md"))
 
 
 class AssistantEntryRoutingTest(unittest.TestCase):
     def document(self, name):
-        text = (skill_dir(name) / "SKILL.md").read_text(encoding="utf-8")
+        text = (workflow(name) / "SKILL.md").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("---\n"), name)
         _, frontmatter, body = text.split("---\n", 2)
         blocks = re.findall(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", body, re.S)
         self.assertEqual(len(blocks), 1, name)
         return yaml.safe_load(frontmatter), body, " ".join(blocks[0].split())
 
-    def test_every_entry_has_actual_discovery_metadata(self):
-        self.assertEqual({p.parent.relative_to(ENTRY_ROOT).as_posix()
+    def test_the_owned_directories_hold_exactly_the_registered_workflows(self):
+        self.assertEqual({p.parent.relative_to(SKILLS).as_posix()
                           for directory in owned_dirs()
                           for p in directory.rglob("SKILL.md")
                           if p != KERNEL / "SKILL.md" and not p.is_relative_to(KERNEL / "tests")},
-                         {*ENTRY_DIRS.values(), *WORKFLOW_DIRS.values()})
-        prefixes = set()
-        for name, (mode, capability) in ENTRIES.items():
-            with self.subTest(entry=name):
-                metadata, _, _ = self.document(name)
-                self.assertEqual(metadata["name"], name)
-                self.assertEqual(metadata["version"], "1.0.0")
-                self.assertEqual(metadata["author"], "CraftSamo")
-                self.assertEqual(metadata["license"], "MIT")
-                self.assertEqual(metadata["metadata"]["hermes"]["category"], "pipeline")
-                self.assertEqual(metadata["metadata"]["hermes"]["tags"],
-                                 [mode, capability])
-                description = metadata["description"]
-                self.assertIsInstance(description, str)
-                expected = f"{mode.capitalize()} {capability}: "
-                self.assertTrue(description.startswith(expected), description)
-                self.assertGreater(len(description), len(expected))
-                self.assertLessEqual(len(description), 1024)
-                self.assertNotIn(description[:60], prefixes)
-                prefixes.add(description[:60])
+                         set(WORKFLOW_DIRS.values()))
 
     def test_every_workflow_has_actual_discovery_metadata(self):
-        prefixes = {self.document(name)[0]["description"][:60] for name in ENTRIES}
+        prefixes = set()
         for name, rel in WORKFLOW_DIRS.items():
             with self.subTest(workflow=name):
                 domain, destination, output_format = rel.split("/")
@@ -165,9 +138,9 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                 self.assertEqual(os.path.normpath(workflow(name) / relative[1]), str(technic_skill))
         self.assertEqual(sorted(naming), sorted(ARTICLE_WORKFLOWS))
 
-    def test_every_entry_and_workflow_depends_on_the_kernel_alone(self):
-        for name, kind in SKILLS_WITH_KIND:
-            with self.subTest(**{kind: name}):
+    def test_every_workflow_depends_on_the_kernel_alone(self):
+        for name in WORKFLOW_DIRS:
+            with self.subTest(workflow=name):
                 _, _, contract = self.document(name)
                 self.assertIn("When the kernel body is missing, load:", contract)
                 self.assertNotIn("common mode procedure", contract)
@@ -187,11 +160,9 @@ class AssistantEntryRoutingTest(unittest.TestCase):
                          {f"commission-{subject}": f"creative/commission/{subject}" for subject in CREATIVE_SUBJECTS})
         self.assertEqual({name for name, rel in WORKFLOW_DIRS.items() if rel.startswith("creative/")},
                          set(CREATIVE_WORKFLOWS))
-        self.assertEqual([name for name in ENTRIES if name.endswith("-creative")], [])
-        self.assertEqual([name for name, rel in ENTRY_DIRS.items() if rel.startswith("creative/")], [])
         for old in ("plan", "execute"):
-            self.assertFalse((ENTRY_ROOT / "creative" / old).exists(), old)
-        self.assertEqual(sorted(path.name for path in (ENTRY_ROOT / "creative").iterdir()), ["commission"])
+            self.assertFalse((SKILLS / "creative" / old).exists(), old)
+        self.assertEqual(sorted(path.name for path in (SKILLS / "creative").iterdir()), ["commission"])
 
     def installed_leaves(self):
         """Each hands profile's subjects, with the leaf names `<verb>-<subject>` it installs."""
@@ -240,7 +211,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         leaves = {leaf for subjects in self.installed_leaves().values() for names in subjects.values() for leaf in names}
         self.assertEqual(set(CREATIVE_WORKFLOWS) & leaves, set())
         others = {self.document(name)[0]["description"][:INDEX_WIDTH]
-                  for name in (*ENTRIES, *(n for n in WORKFLOW_DIRS if n not in CREATIVE_WORKFLOWS))}
+                  for name in WORKFLOW_DIRS if name not in CREATIVE_WORKFLOWS}
         self.assertEqual(set(starts) & others, set())
 
     def test_exactly_fifteen_creative_workflows_carry_a_client_guide_and_seven_carry_none(self):
@@ -272,29 +243,29 @@ class AssistantEntryRoutingTest(unittest.TestCase):
         self.assertNotIn("copy", prefix)
 
     def test_reuse_requires_current_full_body_not_a_summary(self):
-        for name, kind in SKILLS_WITH_KIND:
-            with self.subTest(**{kind: name}):
+        for name in WORKFLOW_DIRS:
+            with self.subTest(workflow=name):
                 _, _, contract = self.document(name)
                 self.assertIn("Reuse full-body instructions only while present in the current context, "
                               "not a past load or summary.", contract)
-                self.assertIn(RE_EVALUATE[kind], contract)
+                self.assertIn(RE_EVALUATE, contract)
                 self.assertIn("These dependencies also apply to direct entry.", contract)
                 self.assertIn("Loading does not restart an approved plan or expand a grant.", contract)
 
     def test_missing_instructions_recover_or_stop_never_infer_a_pass(self):
-        for name, kind in SKILLS_WITH_KIND:
-            with self.subTest(**{kind: name}):
+        for name in WORKFLOW_DIRS:
+            with self.subTest(workflow=name):
                 _, _, contract = self.document(name)
                 fallback = "`${HERMES_SKILL_DIR}/" + kernel_fallback(name) + "`"
                 self.assertIn("If a tool returns unchanged while the earlier body is unavailable, "
                               "use read_file on " + fallback + ".", contract)
-                self.assertIn(RECOVER[kind], contract)
+                self.assertIn(RECOVER, contract)
                 self.assertIn("Follow next_offset until the whole required document is available; "
                               "do not invent alternate paths or ranges to evade dedup.", contract)
                 self.assertIn("If the required instructions remain missing, stop the affected action "
                               "and report it, never infer a pass.", contract)
 
-    def test_entries_reference_shared_bodies_without_copying_them(self):
+    def test_workflows_reference_shared_bodies_without_copying_them(self):
         kernel = (KERNEL / "SKILL.md").read_text(encoding="utf-8")
         sections = {}
         for tag in ("Chat", "Plan", "Execute", "QualityAssurance"):
@@ -302,7 +273,7 @@ class AssistantEntryRoutingTest(unittest.TestCase):
             self.assertIsNotNone(found, tag)
             sections[tag] = " ".join(found.group(1).split())
             self.assertTrue(sections[tag], tag)
-        for name in (*ENTRIES, *WORKFLOW_DIRS):
+        for name in WORKFLOW_DIRS:
             for tag, shared in sections.items():
                 with self.subTest(skill=name, section=tag):
                     for path in skill_docs(name):
@@ -361,12 +332,12 @@ class AssistantEntryRoutingTest(unittest.TestCase):
 
     def test_no_document_names_a_retired_mode_index(self):
         creative = sorted(technic(CREATIVE_TECHNIC).rglob("*.md"))
-        docs = kernel_docs() + entry_docs() + [path for name in WORKFLOW_DIRS for path in skill_docs(name)] + creative
-        # Every entry's and workflow's SKILL.md, and the creative technic's, is scanned, so a missing or moved
+        docs = kernel_docs() + [path for name in WORKFLOW_DIRS for path in skill_docs(name)] + creative
+        # Every workflow's SKILL.md, and the creative technic's, is scanned, so a missing or moved
         # one cannot pass silently.
         self.assertEqual(sorted(p for p in docs if p.name == "SKILL.md"),
                          sorted([KERNEL / "SKILL.md", technic(CREATIVE_TECHNIC) / "SKILL.md",
-                                 *(skill_dir(name) / "SKILL.md" for name in (*ENTRIES, *WORKFLOW_DIRS))]))
+                                 *(workflow(name) / "SKILL.md" for name in WORKFLOW_DIRS)]))
         for mode in ("plan", "execute", "quality-assurance"):
             index = f"references/{mode}/index.md"
             self.assertFalse((KERNEL / index).exists(), index)

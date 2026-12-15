@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 from _entries import (
-    CREATIVE_REFERENCES, CREATIVE_SUBJECTS, CREATIVE_TECHNIC, ENTRIES, KERNEL, RETIRED_CREATIVE_ENTRIES, SKILLS,
+    CREATIVE_REFERENCES, CREATIVE_SUBJECTS, CREATIVE_TECHNIC, KERNEL, RETIRED_CREATIVE_ENTRIES, SKILLS,
     creative_docs, creative_parts, creative_reference, creative_section, technic, workflow,
 )
 from _pair import PUBLIC_ROOT
@@ -368,7 +368,6 @@ class CreativeCommissioningTests(unittest.TestCase):
             for name in RETIRED_CREATIVE_ENTRIES:
                 with self.subTest(path=path.relative_to(SKILLS).as_posix(), entry=name):
                     self.assertNotIn(name, body)
-        self.assertEqual([name for name in ENTRIES if name.endswith("-creative")], [])
         for old in ("plan", "execute"):
             self.assertFalse((SKILLS / "creative" / old).exists(), old)
 

@@ -5,7 +5,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRIES, ENTRY_ROOT, KERNEL, WORKFLOW_DIRS, entry_docs, technic, workflow
+from _entries import KERNEL, SKILLS, WORKFLOW_DIRS, technic, workflow
 from _pair import PUBLIC_ROOT, private_config
 
 
@@ -120,7 +120,6 @@ class ResearchSearchHandoffTest(unittest.TestCase):
     def test_seven_caller_contracts_match_all_public_modes(self):
         self.assertEqual(sum(map(len, UNITS.values())), 7)
         every_unit = {unit for units in UNITS.values() for unit in units}
-        self.assertNotIn("qa-research", ENTRIES)
         self.assertEqual({p.stem for p in ACCEPTANCE.glob("*.md")}, every_unit)
         technic_text = text(COMMISSIONING_SKILL)
         for role, units in UNITS.items():
@@ -297,7 +296,6 @@ class ResearchSearchHandoffTest(unittest.TestCase):
         self.assertIn("Assistant must not reconstruct it from the original purpose", research)
 
     def test_research_accepts_in_execute(self):
-        self.assertNotIn("qa-research", ENTRIES)
         technic_text = text(COMMISSIONING_SKILL)
         acceptance = technic_text.split("## Acceptance", 1)[1].split("## Long retrievals", 1)[0]
         for phrase in ("agreed proposal or explicitly released settled brief",
@@ -329,18 +327,12 @@ class ResearchSearchHandoffTest(unittest.TestCase):
         self.assertEqual(research_workflows(), specialist_workflows)
         for name in specialist_workflows:
             with self.subTest(workflow=name):
-                self.assertEqual(workflow(name), ENTRY_ROOT / RESEARCH_DOMAIN / workflow_dir(name))
+                self.assertEqual(workflow(name), SKILLS / RESEARCH_DOMAIN / workflow_dir(name))
                 self.assertTrue((workflow(name) / "SKILL.md").is_file())
                 loaded = set(re.findall(r'skill_view\(name="([^"]+)"',
                                         (workflow(name) / "SKILL.md").read_text(encoding="utf-8")))
                 self.assertTrue(loaded <= LOADED_BY_WORKFLOW, loaded)
-        entries = [path for path in entry_docs() if path.name == "SKILL.md"]
-        self.assertEqual(len(entries), len(ENTRIES))
-        declared = {re.search(r"^name:\s*(\S+)", p.read_text(encoding="utf-8"), re.M).group(1)
-                    for p in entries}
-        self.assertEqual(len(declared), len(ENTRIES))
-        self.assertTrue(phases.isdisjoint(declared | set(WORKFLOW_DIRS)))
-        self.assertTrue(declared.isdisjoint(specialist_workflows))
+        self.assertTrue(phases.isdisjoint(WORKFLOW_DIRS))
         kernel = text(KERNEL / "SKILL.md")
         viewed = set(re.findall(r'skill_view\(name="([^"]+)"', kernel))
         self.assertFalse(viewed & {*phases, *(f"{role}-pipeline" for role in UNITS)})

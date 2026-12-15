@@ -8,7 +8,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRY_ROOT, KERNEL, SKILLS, technic, workflow
+from _entries import KERNEL, SKILLS, technic, workflow
 
 HEADING = "## When no Writer workflow serves the deliverable"
 POINTER = "\"When no Writer workflow serves the deliverable\""
@@ -59,7 +59,7 @@ class WriterUnmatchedRouteTest(unittest.TestCase):
 
     def test_writing_has_no_entries_and_the_kernel_points_at_the_section(self):
         for mode in ("plan", "execute", "qa"):
-            self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
+            self.assertFalse((SKILLS / "writing" / mode).exists(), mode)
         kernel = " ".join((KERNEL / "SKILL.md").read_text().split())
         self.assertIn("Writing: a writing deliverable no Writer workflow serves is written by "
                       f"you, following `writer-commissioning`'s {POINTER} (`skill_view(name=\"writer-commissioning\")`; "

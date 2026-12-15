@@ -5,7 +5,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRIES, KERNEL, technic, workflow
+from _entries import KERNEL, technic, workflow
 from _pair import PUBLIC_ROOT
 
 
@@ -61,7 +61,6 @@ class NoteRouting(unittest.TestCase):
         self.assertTrue((public_root() / "hermes/profiles/assistant/skills/technic/zenn-dev/SKILL.md").is_file())
 
     def test_marketing_accepts_in_the_technics_execute(self):
-        self.assertNotIn("qa-marketing", ENTRIES)
         marketing = " ".join((technic("marketing-commissioning") / "SKILL.md").read_text().split())
         execute = marketing.split("## Execute", 1)[1]
         for phrase in ("its acceptance is your own",
