@@ -143,8 +143,7 @@ Agreement, specialist self-check and caller acceptance remain distinct gates.
 
 default follows the assistant's workflow for what it does itself: its thin
 `default-pipeline` adapter reads the Assistant's skills at
-`~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, marketing
-entries in `<domain>/<mode>/`, workflows in
+`~/.hermes/profiles/assistant/skills/` (kernel in `pipeline/`, workflows in
 `<domain>/<destination>/<format>/`) for
 conversation, lookups and inline work. It reaches no
 specialist: it is no `specialist_call` caller, and
@@ -157,13 +156,13 @@ voice/character stays out — and lacks the assistant-only surface skills
 (ccc-course-production, codebase-fact-finding). Keep default's `cron/` empty
 and run no bots on it; bots and scheduled automation belong in named profiles.
 
-For Assistant entry routing, default discovers the same child names via a
+For Assistant workflow routing, default discovers the same child names via a
 bounded filesystem listing under that known root (the Assistant's skills
 directory), reads the root common contract at `pipeline/SKILL.md`
 and selected child `SKILL.md` with `read_file`, then relevant
 details. It translates dependency names/file paths to canonical files even when
 Assistant names are hidden from CLI `skill_view`; no generated index or extra
-`skills.external_dirs` entry is needed. The Assistant's entries and workflows
+`skills.external_dirs` entry is needed. The Assistant's workflows
 and Writer's workflows are not imposed on default's menu or its
 clones. In raw content,
 `${HERMES_SKILL_DIR}` is the owning child's directory, never the adapter's or
@@ -213,7 +212,7 @@ Three per-profile layers, kept separate:
   `learned/` creates and the `learned/` → `technic/` promotion:
   [ops/skills.md](ops/skills.md) "Skill placement" and "Skills". Every profile's root skill
   (`<profile>-pipeline`) is one tracked `pipeline/` directory (the
-  Assistant's entries and workflows sit beside it in tracked `<domain>/`
+  Assistant's workflows sit beside it in tracked `<domain>/`
   directories); a
   worker adds
   tracked, directly selectable `technic/` leaves, the assistant reads private
@@ -257,7 +256,7 @@ Three per-profile layers, kept separate:
 
 Assistant, Creator, Researcher, Searcher, Writer and Marketer expose
 their modes, phases or workflows as independent child skills of an invariant
-root kernel: the Assistant's entries, and the workflows of the Assistant,
+root kernel: the workflows of the Assistant,
 Creator, Writer, Researcher, Searcher and Marketer (one per deliverable or
 subject), sit beside theirs. Profile docs list only
 their deltas to this shared contract:

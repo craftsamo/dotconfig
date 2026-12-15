@@ -80,7 +80,7 @@ missing baseline stays unverified: Assistant requests it through that primary,
 never reconstructs acceptance from purpose alone and never continues the
 Researcher handle itself. When calling directly, Assistant owns the conversation
 and agrees the baseline directly. The Assistant has one research workflow per specialist
-workflow ([assistant.md](./assistant.md) "Assistant entry routing"); each
+workflow ([assistant.md](./assistant.md) "Assistant workflow routing"); each
 names the specialist workflow for the brief and declares one of seven units
 (`evidence-pack`, `tradeoff-matrix`, `fact-check`, `guidance`; `lookup`,
 `sweep`, `hunt`) as its QA contract. The contracts live in the technic

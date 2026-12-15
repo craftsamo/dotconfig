@@ -54,7 +54,7 @@ skills.
   `Leads`) and opaque labels. The overlay installs local commit and push hooks that refuse
   known names; a refusal is fixed by rewording, never by `--no-verify`. The
   Assistant pipeline is tracked here too: what it must know about a private
-  account, business or person goes on the private technic shelf, and the entry
+  account, business or person goes on the private technic shelf, and the workflow
   names that technic only.
 - **`config.yaml` is rewritten by Hermes on load.** Match its output format
   (block style, key order) and keep diffs minimal; never hand-reformat or
@@ -282,6 +282,10 @@ skills.
   ([docs/profiles/writer.md "Writer workflows"](docs/profiles/writer.md#writer-workflows)).
   Creator's `advise` is such an entry: run `../install.sh` the same way after
   adding it ([docs/profiles/creator.md](docs/profiles/creator.md)).
+- **Each Marketer workflow has exactly one Assistant marketing workflow of the
+  same name** at `profiles/assistant/skills/marketing/<verb>/<object>/`; add or
+  retire them together (the validator checks the pairs; see
+  [docs/profiles/assistant.md "Assistant workflow routing"](docs/profiles/assistant.md#assistant-workflow-routing)).
 - **Writing worker playbooks:** worker terminal approvals cannot prompt, so a
   flagged command just fails. Build playbooks on scripts and wrapper CLIs,
   never inline interpreters or one-liners, and keep `command_allowlist` empty
@@ -406,7 +410,7 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
   it, not into a shared rule.
 - Tests that read the design text: `test_ad_routing.py` and
   `test_audio_creator_routing.py` read `docs/`; after media-craft changes also
-  run `test_media_craft_routing.py` with the hands/entry tests.
+  run `test_media_craft_routing.py` with the hands/workflow tests.
 
 ## Media and engines
 

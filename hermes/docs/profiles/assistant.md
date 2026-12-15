@@ -1,8 +1,8 @@
 # Assistant
 
-Front-door Client: quality gate, visual design, creative early delivery, entry
-routing, tiers and pinned topics. Read it before changing the Assistant's
-entries, gate or topics. Part of the Hermes design docs — index:
+Front-door Client: quality gate, visual design, creative early delivery,
+workflow routing, tiers and pinned topics. Read it before changing the
+Assistant's workflows, gate or topics. Part of the Hermes design docs — index:
 [`PROFILES.md`](../../PROFILES.md).
 
 ## Assistant quality gate
@@ -10,9 +10,9 @@ entries, gate or topics. Part of the Hermes design docs — index:
 For non-creative work, the assistant is the quality gate. Every specialist
 deliverable (a resident session reply) is a candidate until the assistant has
 verified the actual artifact per its acceptance contract under
-`profiles/assistant/skills/` (the workflow that owns the deliverable, else the
-domain's Execute entry, where acceptance is part of execution) and the floor
-in the kernel's `<QualityAssurance>` section. Engineering accepts within its
+`profiles/assistant/skills/` (the workflow that owns the deliverable, against
+its domain's technic) and the floor in the kernel's `<QualityAssurance>`
+section. Engineering accepts within its
 workflow, through the `engineering-commissioning` technic's Quality assurance
 section; a building workflow also applies its `references/inspection.md` row
 for the job's archetype, and an answer-only workflow is accepted for the
@@ -66,24 +66,23 @@ acceptance stage:
   idea returns to interpretation, not polish. Samples keep their approval and
   spending rules.
 
-## Assistant entry routing
+## Assistant workflow routing
 
 The `assistant-pipeline` root is tracked in this repository like every other
 pipeline. Names of private accounts, businesses and people stay on the private
-technic shelf, which the entries reach by skill name only. The root owns
+technic shelf, which the workflows reach by skill name only. The root owns
 lifecycle, grants and delivery policy, and Chat mode whole (its `<Chat>`
-section: Chat has no domains, so an entry of its own would hold only what
-the kernel shares). Its independent child skills are, for marketing, the
-domain's `plan-marketing` and `execute-marketing` entries (at
-`<domain>/<mode>/`, beside the kernel's `pipeline/`); no domain has a `qa-`
-entry, and marketing is the only domain with entries. Marketing accepts in its
-Execute entry. Creative's workflows deliver directly and hold the explicitly
-requested inspection in the `creative-commissioning` technic. Engineering,
-writing and research accept in their workflows, against the technics
-`engineering-commissioning`, `writer-commissioning` and
-`research-commissioning`.
-A domain cut by deliverable has workflows instead, one skill per destination and
-format at `<domain>/<destination>/<format>/`, named `<destination>-<format>`
+section: Chat has no domains, so a skill of its own would hold only what
+the kernel shares). Its independent child skills are the workflows of every
+domain, one skill per deliverable beside the kernel's `pipeline/`; no domain
+has a `qa-` skill. Creative's workflows deliver directly and hold the
+explicitly requested inspection in the `creative-commissioning` technic.
+Engineering, writing, research and marketing accept in their workflows,
+against the technics `engineering-commissioning`, `writer-commissioning`,
+`research-commissioning` and `marketing-commissioning` (marketing's campaign
+parts are accepted in `plan-campaign`).
+A workflow is one skill per deliverable. Writing's sit at
+`<domain>/<destination>/<format>/`, named `<destination>-<format>`
 (writing's `x-post`, `x-article`, `note-article`, `zenn-article`,
 `substack-article`, `mail-message`, `chat-message`, `github-issue` and
 `github-pull-request`). Research's sit at `research/<mode>/<deliverable>/`,
@@ -129,19 +128,33 @@ settled yet starts from its "Choose the conversation, not a production leaf",
 which names the workflow for each requested outcome that has a Client guide;
 its "Subject workflows" under Execute lists every subject's. Creative stays
 Plan, Execute and direct delivery, with no QA stage.
+Marketing's sit at `marketing/<verb>/<object>/`, named `<verb>-<object>`, and
+mirror Marketer's eight workflows one to one with the same names: `plan-discovery`,
+`plan-positioning`, `plan-offer`, `plan-channels`, `plan-campaign`,
+`review-strategy`, `review-content` and `analyze-outcomes`
+([marketer.md](./marketer.md)). Each names the Marketer workflow it pairs
+with, and the validator checks that every Marketer workflow has exactly one
+Assistant workflow of the same name and that none is an orphan. `plan-campaign`
+holds the campaign job: the released Writer, hands and own-text parts, their
+acceptance, the optional review and the save through the `service-drafts`
+technic. `review-content`, `plan-positioning` and `analyze-outcomes` hold the
+rules of their deliverables, and the other four open with which Marketer
+workflow serves them. The shared text is the `marketing-commissioning`
+technic: its Plan (the role split and how to consult Marketer) and its Execute
+(one Marketer conversation per job, reading its answers, the job's boundaries),
+and the references `funnel.md`, `marketing-state.md` and `offer-channels.md`; a
+marketing request whose deliverable is not settled yet starts from its "Plan".
 The kernel selects a
-workflow over the domain's entries in every mode of its job, the workflow
-accepts within itself (a creative workflow delivers directly instead), and the
-entries serve what no workflow covers;
-engineering, creative, writing and research have no entries. The Assistant writes a deliverable no Writer
+workflow in every mode of its job, and the workflow accepts within itself (a
+creative workflow delivers directly instead). The Assistant writes a deliverable no Writer
 workflow serves itself, in its own turn and under the section "When no Writer
 workflow serves the deliverable" of `writer-commissioning`; no Writer
 commission or Writer acceptance applies. A Writer job is commissioned as Writer's
 `<workflow>` workflow with the operation write, edit or analyze. The validator
-lists workflows in a table of their own beside the entries'
+lists workflows in a table of their own
 ([decision](../decisions/assistant-workflows-and-technics.md)).
-A domain directory only groups its entries and workflows (a destination
-directory only its formats); each child's `SKILL.md` owns its index. No entry
+A domain directory only groups its workflows (a destination
+directory only its formats); each child's `SKILL.md` owns its index. No workflow
 lives inside the kernel's directory, whose `references/` holds only the
 shared lookups `workspace-layout.md`, `execute/resident-sessions.md` and
 `execute/lookups.md`; what every domain shares in a mode is the kernel's
@@ -164,27 +177,27 @@ here and not in the kernel):
   visual intent, reference analysis and acceptance criteria), `execute/` holds brief content, and
   `quality-assurance/` holds verification contracts only.
 - **What every domain shares in a mode is the kernel's.** A rule that holds in
-  one domain goes into that domain's entry. A procedure every use of an entry
-  needs is never a `references/` file: a session can skip a reference, and
-  after a compaction only a skill can be named for reloading. `references/`
-  holds what applies by case (a subject, a deliverable type), and the entry
-  says which case requires which file.
+  one domain goes into that domain's technic or workflow. A procedure every
+  use of a workflow needs is never a `references/` file: a session can skip a
+  reference, and after a compaction only a skill can be named for reloading.
+  `references/` holds what applies by case (a subject, a deliverable type),
+  and the workflow says which case requires which file.
 - **Placement, asked in this order.** A piece of runtime text goes to the
   first home that fits:
   1. How a tool is called, which every holder of the tool needs: the tool's
      plugin skill.
   2. What every domain needs on every use of a mode, and how Chat sorts a
      request: the kernel.
-  3. What one domain entry reads by case (a subject, a deliverable type):
-     that entry's `references/`.
-  4. A procedure reached from more than one entry or mode, knowledge that
+  3. What one domain workflow reads by case (a subject, a deliverable type):
+     that workflow's `references/`.
+  4. A procedure reached from more than one workflow or mode, knowledge that
      must stay private, or anything that ships scripts: a technic, loaded by
      name (`cron-jobs`, `message-reply`, `account-operations`,
      `service-drafts`, `writer-commissioning`, `research-commissioning`, `engineering-commissioning`,
-     `creative-commissioning`); what a technic holds and what stays in the
+     `creative-commissioning`, `marketing-commissioning`); what a technic holds and what stays in the
      skill that loads it is in the
      [decision](../decisions/assistant-workflows-and-technics.md).
-  5. Lookup knowledge reached from more than one entry that is no procedure:
+  5. Lookup knowledge reached from more than one workflow that is no procedure:
      the kernel's shared `references/` (`workspace-layout.md`,
      `execute/lookups.md`). A technic's description is read on every turn,
      so a short lookup does not earn one.
@@ -197,7 +210,7 @@ here and not in the kernel):
   skill can be chosen.
 
 Loading follows the shared [entry loading contract](../topology.md#entry-loading-contract),
-with one delta: a turn selects its mode, and Chat, having no entry, needs the
+with one delta: a turn selects its mode, and Chat, having no workflow, needs the
 kernel alone (the operating contract names the kernel's path for recovery);
 an approval-only reply follows existing job state and scope and never restarts
 planning or widens a grant. Default's CLI adapter reads the same tree (see
@@ -263,11 +276,11 @@ around a call, in any mode, is the technic `account-operations`
 | This Mac's audio (Discord app)                            | `screen_listen`               | one allowed app's output: minutes transcribed, or a session kept as a file; no account, no API, no card                                                                                                                                                                         | [screen-listen.md](../screen-listen.md)       |
 
 Marketing work is the Assistant's to execute, with Marketer as its strategy
-advisor ([marketer.md](./marketer.md)): the marketing entries consult Marketer on
-direction, reviews and results, release Writer and hands units, accept them with
-the shared writing contract and save the approved service-side draft themselves
-through the `service-drafts` technic (exact remote-save consent first), which the
-service-bound writing workflows and creative load too. Nothing publishes,
+advisor ([marketer.md](./marketer.md)); its workflows are under
+[Assistant workflow routing](#assistant-workflow-routing). An approved
+service-side draft, whether a campaign's part, a service-bound writing
+workflow's or creative's, is saved by the Assistant itself through the
+`service-drafts` technic, exact remote-save consent first. Nothing publishes,
 schedules or sends; the user publishes. Marketer's browser is never a fallback.
 
 ### Pinned Telegram topics
