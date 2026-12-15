@@ -18,7 +18,7 @@
 # OpenCode's `llama-cpp` provider (opencode/opencode.jsonc) points at it; its
 # model is the preset name below, and its context limit matches
 # LLAMA_SERVE_CTX's default.
-# Settings, read by install and run: LLAMA_SERVE_CTX (393216),
+# Settings, read by install and run: LLAMA_SERVE_CTX (262144),
 # LLAMA_SERVE_PORT (18080), LLAMA_SERVE_IDLE (1800).
 set -euo pipefail
 
@@ -34,7 +34,7 @@ RUN_PRESET="$STATE/run.ini"
 AGENT_PORT_FILE="$STATE/agent-port"
 
 MODEL=qwen4-35b-a3b
-CTX="${LLAMA_SERVE_CTX:-393216}"
+CTX="${LLAMA_SERVE_CTX:-262144}"
 PORT="${LLAMA_SERVE_PORT:-18080}"
 IDLE="${LLAMA_SERVE_IDLE:-1800}"
 URL="http://127.0.0.1:$PORT"
@@ -60,8 +60,9 @@ server_bin() {
 # vision projector stays off: OpenCode sends the model text only.
 # The KV cache is kept as q8_0: at 524288 tokens the default f16 took 17 GB,
 # which with the weights no longer fit 48 GB (1.4 tokens/s), and q8_0 takes
-# half (about 6 GB at 393216). It reads a prompt about a quarter slower than
-# f16, which a context of 262144 or less can use instead.
+# half (about 4 GB at 262144). It reads a prompt about a quarter slower than
+# f16, which would fit at 262144 (about 8.5 GB), but q8_0 already left the
+# machine swapping at 393216.
 write_preset() {
   mkdir -p "$STATE"
   cat > "$1" <<EOF
