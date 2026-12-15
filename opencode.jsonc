@@ -29,6 +29,80 @@
       "repository": "anomalyco/opencode",
       "description": "OpenCode source (default branch dev, which V2 releases are cut from), for V2 behavior and the anomalyco/opencode issues cited in comments. A cached clone: read only.",
     },
+    // The craft-agent tool packages, one reference per repository: a
+    // reference names one repository, not an owner. Each is a cached clone of
+    // main, so it can run ahead of what this setup pins: OpenCode loads the
+    // @craftsamo/* releases in opencode/opencode.jsonc, Hermes the commits in
+    // hermes/scripts/external-plugins.json. A new repository needs its own
+    // entry here.
+    "craft-agent-cloudflare-tools": {
+      "repository": "craft-agent/cloudflare-tools",
+      "description": "Source of @craftsamo/cloudflare-tools (Cloudflare zones, DNS, analytics, Workers, Pages, storage, tunnels). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-discord-tools": {
+      "repository": "craft-agent/discord-tools",
+      "description": "Source of @craftsamo/discord-tools (Discord chats, messages, search, inbox, files, sends, roles). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-git-tools": {
+      "repository": "craft-agent/git-tools",
+      "description": "Source of @craftsamo/git-tools (git state, commits, rebases and stacks, worktrees, pushes). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-github-tools": {
+      "repository": "craft-agent/github-tools",
+      "description": "Source of @craftsamo/github-tools (GitHub issues, boards, pull requests, repositories, releases, Actions). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-google-tools": {
+      "repository": "craft-agent/google-tools",
+      "description": "Source of @craftsamo/google-tools (Sheets, Gmail, Drive, Google Cloud). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-media-tools": {
+      "repository": "craft-agent/media-tools",
+      "description": "Source of @craftsamo/media-tools (image, video and audio measurements, edits, craft skills). Not installed by this setup. A cached clone of main: read only.",
+    },
+    "craft-agent-opencode-model-fallback": {
+      "repository": "craft-agent/opencode-model-fallback",
+      "description": "Source of @craftsamo/opencode-model-fallback (moves an agent to the next model on a limit). OpenCode runs a pinned release. A cached clone of main: read only.",
+    },
+    "craft-agent-opencode-tools": {
+      "repository": "craft-agent/opencode-tools",
+      "description": "Source of @craftsamo/opencode-tools (start, follow, steer and answer OpenCode sessions from another harness). Hermes runs a pinned release. A cached clone of main: read only.",
+    },
+    "craft-agent-plugins": {
+      "repository": "craft-agent/plugins",
+      "description": "The craft-agent plugin marketplace for Claude Code and Codex, listing every tool package at its latest release. Not installed by this setup. A cached clone of main: read only.",
+    },
+    "craft-agent-signal-tools": {
+      "repository": "craft-agent/signal-tools",
+      "description": "Source of @craftsamo/signal-tools (Signal chats, messages, contacts, received files, sends). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-substack-tools": {
+      "repository": "craft-agent/substack-tools",
+      "description": "Source of @craftsamo/substack-tools (Substack posts, inbox, stats, drafts, publishing, Notes). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-telegram-tools": {
+      "repository": "craft-agent/telegram-tools",
+      "description": "Source of @craftsamo/telegram-tools (Telegram chats, messages, received files, sends). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-web-ui-tools": {
+      "repository": "craft-agent/web-ui-tools",
+      "description": "Source of @craftsamo/web-ui-tools (rendered-page checks, image measurements, design skills). OpenCode runs a pinned release. A cached clone of main: read only.",
+    },
+    "craft-agent-web3-tools": {
+      "repository": "craft-agent/web3-tools",
+      "description": "Source of @craftsamo/web3-tools (EVM and Solana reads, wallets and sends, Hyperliquid). Not installed by this setup. A cached clone of main: read only.",
+    },
+    "craft-agent-whatsapp-tools": {
+      "repository": "craft-agent/whatsapp-tools",
+      "description": "Source of @craftsamo/whatsapp-tools (WhatsApp chats, contacts, history, received files, sends, actions). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-writing-tools": {
+      "repository": "craft-agent/writing-tools",
+      "description": "Source of @craftsamo/writing-tools (the Japanese writing inspector and its skill). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
+    "craft-agent-x-tools": {
+      "repository": "craft-agent/x-tools",
+      "description": "Source of @craftsamo/x-tools (read-only X posts and profiles, post media). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
+    },
   },
   "permissions": [
     // References grant nothing: reading outside the Location asks unless
@@ -54,10 +128,15 @@
       "resource": "~/ghq/github.com/craftsamo/private-dotconfig/*",
       "effect": "allow",
     },
-    // The opencode clone is shared and reset on each refresh.
+    // The cached clones are shared and reset on each refresh.
     {
       "action": "external_directory",
       "resource": "~/.local/share/opencode/repos/github.com/anomalyco/opencode/*",
+      "effect": "allow",
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.local/share/opencode/repos/github.com/craft-agent/*",
       "effect": "allow",
     },
     {
