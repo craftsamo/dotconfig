@@ -35,9 +35,10 @@
 # author.
 set -e
 
-# ~/.config/bin first (Keychain shims, hermes-python); Hermes prepends its own PM tool and
-# dependency dirs inside the process.
-export PATH="$HOME/.config/bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# keystow's links first, so that a command the gateway starts by name (opencode, node, ...)
+# receives what keystow's configuration gives it; then ~/.config/bin (the launchers,
+# hermes-python). Hermes prepends its own PM tool and dependency dirs inside the process.
+export PATH="$HOME/.local/share/keystow/shims:$HOME/.config/bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export HERMES_SUPERVISED_CHILD=1
 # computer_use: Hermes' PM pins its own cua-driver copy, but the daemon it reaches is whatever
 # LaunchServices resolves for com.trycua.driver — the /Applications bundle, which the person
