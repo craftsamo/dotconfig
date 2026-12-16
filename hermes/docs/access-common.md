@@ -93,8 +93,9 @@ was changed.
   [substack-tools.md](substack-tools.md)). A write
   inside a mandate (Hyperliquid) has no card to answer and runs also unattended; the mandate's bounds, checked at the
   write, take the card's place. A mandate is stored by the one shared store
-  (`plugins/_shared/mandate_store.py`) and its MAC key is a Keychain item under a
-  scope of the plugin's own, which no profile receives.
+  (`plugins/_shared/mandate_store.py`) and its MAC key is the keystow item
+  `hermes/<folder>/<key_prefix><PROFILE>` (the folder is the plugin's own),
+  exposure `explicit`, which no launch receives.
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.

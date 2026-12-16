@@ -30,7 +30,7 @@ KIND = "demo-use"
 WINDOW = 3600
 LIMIT = 3
 USED_UP = mandate_ledger.UsedUp(LIMIT)
-STORE = mandate_store.Store(state="demo-access", key_prefix="DEMO_MANDATE_KEY_", scope="demo-access",
+STORE = mandate_store.Store(state="demo-access", key_prefix="DEMO_MANDATE_KEY_", folder="demo-access",
                             mac_kind="demo-mandate", key_note="demo-access mandate MAC key", error=OSError)
 M1, M2 = "m1a2b3c4d", "m5e6f7a8b"
 
