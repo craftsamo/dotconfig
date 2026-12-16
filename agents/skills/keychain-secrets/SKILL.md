@@ -35,8 +35,6 @@ mode (read it with `ls -l ~/.config/bin`):
   then), and execs the real command, skipping itself and keystow's links.
 - `secret-shim-plain` (`pip`, `pip3`): no secrets, mise pin only; keystow does
   not wrap these.
-- `secret-shim` and `secret-shim-project` are injecting modes that remain in the
-  file; no command links to them.
 
 Bridge: where `PATH` does not lead through keystow (a shell opened before the
 switch, a job whose own `PATH` has `~/.config/bin` first), the
@@ -311,8 +309,8 @@ wins over both.
 - `~/.config/keystow/config.toml`: the wrapped commands and what each receives
 - `keystow help`: the tool's own reference
 - `~/.config/bin/secret-shim`: the launchers
-- `~/.config/zsh/tests/secret-shim-keystow-selftest.zsh` and
-  `secret-shim-selftest.zsh`: behavior specs
+- `~/.config/zsh/tests/secret-shim-keystow-selftest.zsh`: the launchers'
+  behavior spec
 - `~/.config/zsh/functions/secret.md`: the older store's CLI and mechanism
 
 </References>

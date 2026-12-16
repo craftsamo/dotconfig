@@ -233,8 +233,8 @@ _secret_check_stage() {
 
 # One layer per stage whatever the spelling: the frameworks say production
 # and development (NODE_ENV, .env.production), the shell says prod and dev.
-# The short form names the layer; every command and the shim go through
-# here, so `--stage production` and `SECRET_STAGE=prod` meet in @prod.
+# The short form names the layer; every command goes through here, so
+# `--stage production` and `SECRET_STAGE=prod` meet in @prod.
 _secret_canon_stage() {        # $1 stage -> its canonical spelling on stdout
   case $1 in
     production)  print -r -- prod ;;
@@ -404,8 +404,8 @@ _secret_norm_kind() {          # $1 raw kind -> canonical kind on stdout
 }
 
 # The ENV setting lives in the item's type attribute, a four-character code
-# ("type", -C): envn — the item never appears in `secret env`, so no shell,
-# shim or helper that injects a layer ever receives it (get still reads it);
+# ("type", -C): envn — the item never appears in `secret env`, so no shell
+# or helper that injects a layer ever receives it (get still reads it);
 # envy or unset — emitted, the historical behaviour. A type can be rewritten
 # but never cleared, hence the explicit envy. Items written before the type
 # carried env=no in the generic attribute; that marker is still honoured
@@ -2475,7 +2475,7 @@ COMMANDS
         (most specific wins; other stages are never emitted), skipping
         items set --no-env, e.g.:
           eval "$(secret env)"
-          SECRET_STAGE=test npm test        # through the shim
+          eval "$(secret env --stage test)"
   rm NAME [-p proj] [LAYER] [-f]   delete a secret
   link [NAME|--unset] [--scope X|--unset-scope]
         map this repository to project NAME (git config secret.project);
@@ -2555,24 +2555,24 @@ SCOPES
 STAGES
   A stage is a per-environment layer on top of scopes: prod, test,
   staging, ... Store the same NAME once per stage (`secret set
-  DATABASE_URL --stage prod`), and `secret env --stage prod` / the shims
-  under SECRET_STAGE=prod emit that value; names a stage does not hold
-  fall back to the stage-less layers, so environment-neutral values are
-  stored once. A stage layer always beats a stage-less one (shared <
-  scoped < shared@stage < scoped@stage) and other stages are never
-  emitted. Without --stage and SECRET_STAGE nothing staged is emitted:
-  prod only ever leaves the keychain when asked for by name. Tool-mode
-  shims (opencode, claude, ...) never receive a stage. Stage names are
-  letters, digits, '_' and '-'; production and development are spellings
-  of prod and dev (one layer each, @prod / @dev), other stages are stored
-  as typed. A set or import into a stage the project has no item in yet
-  is noted on stderr with the stages in use, so a typo (prd) is noticed.
-  Project and scope names may not contain '@' (the service is
+  DATABASE_URL --stage prod`), and `secret env --stage prod`, or
+  `secret env` under SECRET_STAGE=prod, emits that value; names a stage
+  does not hold fall back to the stage-less layers, so
+  environment-neutral values are stored once. A stage layer always beats
+  a stage-less one (shared < scoped < shared@stage < scoped@stage) and
+  other stages are never emitted. Without --stage and SECRET_STAGE
+  nothing staged is emitted: prod only ever leaves the keychain when
+  asked for by name. Stage names are letters, digits, '_' and '-';
+  production and development are spellings of prod and dev (one layer
+  each, @prod / @dev), other stages are stored as typed. A set or import
+  into a stage the project has no item in yet is noted on stderr with
+  the stages in use, so a typo (prd) is noticed. Project and scope names
+  may not contain '@' (the service is
   "secret.<project>[/<scope>]@<stage>").
 
 ENV
-  Every item is emitted by `secret env` — and so injected by every shell,
-  shim or helper built on it — unless it is set --no-env: then only
+  Every item is emitted by `secret env` — and so injected by every shell
+  or helper built on it — unless it is set --no-env: then only
   `get` (and export/import, which carry the setting) ever reads it. Use it
   for what no process environment should hold, such as a wallet's seed
   phrase. Stored in the item's type attribute as the four-character code
