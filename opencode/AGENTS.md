@@ -412,8 +412,11 @@ not a reason to stop delegating.
 <SecretsPolicy>
 <StorageModel>
 
-Secrets on this machine are injected from the macOS Keychain by PATH shims
-(`~/.config/bin/*` -> `secret-shim`), never from committed files.
+Secrets on this machine are passed by keystow, from its store in the macOS
+Keychain, to the commands its configuration wraps
+(`~/.config/keystow/config.toml`; its links in `~/.local/share/keystow/shims`
+come first on `PATH`), never from committed files. The older `secret` store
+stays beside it while Hermes still reads it.
 
 </StorageModel>
 
@@ -430,23 +433,37 @@ Secrets on this machine are injected from the macOS Keychain by PATH shims
   `process.env.X`, `os.environ["X"]`, or `$X` inside the program. Passing
   `cmd --key=$X` from the shell, or baking `$X` into a script run with
   `bash`/`sh`, yields empty or leaked values.
-- Project secrets auto-inject only into these commands, inside a git repo:
-  `node npm pnpm bun bunx yarn npx python python3 uv docker docker-compose`.
-  Values stored under a stage (`NAME@prod` in `secret ls`) are injected only
-  when `SECRET_STAGE` names that stage; never set `SECRET_STAGE=prod` on your
-  own initiative.
+- A repository's secrets reach only these commands:
+  `node npm pnpm bun bunx yarn npx python python3 uv docker docker-compose`,
+  and only in a repository whose `keystow.toml` names their folders and the
+  person has allowed (`keystow allow`, which you cannot run; a launch says on
+  stderr when a declaration is not allowed). A repository without that file
+  receives nothing.
+  A variant's values (`[variants.prod]` in that file) are passed only when
+  `KEYSTOW_VARIANT` names the variant; never set `KEYSTOW_VARIANT=prod` on
+  your own initiative. Set it on the one command (`KEYSTOW_VARIANT=dev pnpm
+  test`), never exported: a wrapped command whose declaration lacks the
+  variant, an AI CLI included, refuses to start (exit status 125).
+  `SECRET_STAGE` is not read any more.
   Other launchers (`cargo`, `go`, `make`, `pytest`, `ruby`, `php`, `deno`,
-  `./script.sh`) get no project secrets. Route the work through an allowlisted
-  command, or wrap the tool.
-- Use the `secret` CLI directly for metadata, for example `secret ls` or
-  `secret show NAME`; the `[scope/]NAME[@stage]` token `ls` prints is
-  accepted as NAME. A launcher in `~/.config/bin` makes it callable here.
-  Reads are auto-approved; `get`, `rm`, `export`, and `import` are blocked.
-  A bare `secret` opens an interactive wizard: never run it from here.
-  Prefer storing new secrets in the Keychain (`secret set NAME -p <project>`, or
-  `-S` for repo scope) over writing plaintext `.env` files. `secret show NAME`
-  and `secret ls --meta KEY[=VALUE]` expose an item's `--meta` fields (`url=`,
+  `./script.sh`) get no repository secrets. Route the work through a wrapped
+  command, or ask the person to wrap the tool.
+- For what a launch receives, read keystow: `keystow ls [folder/]`,
+  `keystow show NAME` (an item's fields, never its value) and `keystow check`
+  are auto-approved; `get`, `export`, `run`, `backup`, `rekey`, `rm`,
+  `import`, `restore` and `allow` are blocked.
+- The `secret` CLI reads the older store: `secret ls` or `secret show NAME`;
+  the `[scope/]NAME[@stage]` token `ls` prints is accepted as NAME. A launcher
+  in `~/.config/bin` makes it callable here. Reads are auto-approved; `get`,
+  `rm`, `export`, and `import` are blocked. A bare `secret` opens an
+  interactive wizard: never run it from here. `secret show NAME` and
+  `secret ls --meta KEY[=VALUE]` expose an item's `--meta` fields (`url=`,
   `account=`, ...) without its value.
+- A new or changed secret goes into the `secret` store
+  (`secret set NAME -p <project>`, or `-S` for repo scope), never into a
+  plaintext `.env` file, and the person then copies it into keystow. Say so
+  when you add or change one: launches read keystow, so until it is copied
+  they do not see it.
 
 </Rules>
 

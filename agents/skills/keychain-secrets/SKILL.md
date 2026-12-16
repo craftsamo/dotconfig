@@ -1,6 +1,6 @@
 ---
 name: keychain-secrets
-description: Use when handling secrets, API keys, tokens, credentials, environment variables, .env files, or "missing"/unset env vars on this machine — secrets are injected from the macOS Keychain via ~/.config/bin PATH shims. Covers tool vs project injection modes and the command allowlist, why injected values are invisible to the parent shell, adding/listing/getting secrets with the `secret` CLI, wrapping new tools, name-collision pitfalls, and debugging missing injection.
+description: Use when handling secrets, API keys, tokens, credentials, environment variables, .env files, or "missing"/unset env vars on this machine — keystow passes secrets from the macOS Keychain to the commands it wraps. Covers which commands receive what (AI CLIs, and repository commands through keystow.toml), variants, why passed values are invisible to the parent shell, reading names with `keystow` and the older `secret` CLI, wrapping new tools, name collisions, and debugging a missing variable.
 author: CraftSamo
 license: MIT
 ---
@@ -8,66 +8,118 @@ license: MIT
 <Goal>
 
 Handle local development secrets safely. Secrets live in the macOS Keychain,
-not in committed files, and are injected as environment variables by PATH-based
-command shims when a process launches.
+not in committed files, and keystow passes them as environment variables when a
+wrapped command launches.
 
 </Goal>
 
 <Implementation>
 
-Authoritative docs: `~/.config/zsh/functions/secret.md`.
-Implementation: `~/.config/bin/secret-shim` and
-`~/.config/zsh/functions/secret.zsh`.
+Configuration: `~/.config/keystow/config.toml` (tracked as
+`keystow/config.toml`). Launchers: `~/.config/bin/secret-shim`. The older
+store's docs: `~/.config/zsh/functions/secret.md`.
 
-`~/.config/zsh/env.zsh` puts `~/.config/bin` first on `PATH`. That directory
-holds one symlink per wrapped command, all pointing at `secret-shim`. Every
-launch goes through the shim, which reads values via `secret env`
-(`security find-generic-password`), exports them, then `exec`s the real binary
-resolved further down `PATH`, skipping the shim itself.
+Each `[commands.<name>]` entry wraps a command. `keystow link` (run by the
+person) makes one link per entry in `~/.local/share/keystow/shims`;
+`~/.config/zsh/env.zsh` puts that directory first on `PATH` (`config.zsh`
+re-asserts it after mise's hooks). A wrapped command started by name starts
+through its link. That is a launch: keystow passes the secrets as environment
+variables and replaces itself with the next command of that name in `PATH`.
+
+That next command is the launcher in `~/.config/bin`; the link target picks its
+mode (read it with `ls -l ~/.config/bin`):
+
+- `secret-shim-keystow` (the 18 wrapped commands): passes no secret itself; pins
+  mise's directories, keeps the `opencode serve` guard (it needs
+  `OPENCODE_PASSWORD` or `OPENCODE_SERVER_PASSWORD`, which keystow has passed by
+  then), and execs the real command, skipping itself and keystow's links.
+- `secret-shim-plain` (`pip`, `pip3`): no secrets, mise pin only; keystow does
+  not wrap these.
+- `secret-shim` and `secret-shim-project` are injecting modes that remain in the
+  file; no command links to them.
+
+Bridge: where `PATH` does not lead through keystow (a shell opened before the
+switch, a job whose own `PATH` has `~/.config/bin` first), the
+`secret-shim-keystow` launcher starts keystow's link itself, once, so the
+command still receives its secrets.
+
+Limitation: `~/.config/bin/<cmd>` called by absolute path, in an environment
+where keystow's links are first on `PATH`, passes nothing. Call the command by
+name, or through `~/.local/share/keystow/shims/<cmd>`.
+
+Two stores exist side by side. keystow's store (in the macOS Keychain) is what
+every launch reads. The older `secret` store is still read directly by Hermes
+(its gateway and plugins call `secret env` / `secret get`) and by the `secret`
+CLI. Until Hermes reads keystow too, a new or changed secret goes into the
+`secret` store first and the person then copies it into keystow; a launch does
+not see it before that.
 
 </Implementation>
 
-<InjectionModes>
+<WhoReceivesWhat>
 
-The mode is chosen by the launcher a command's symlink points at — read it
-with `ls -l ~/.config/bin`; there is no name table.
+| Commands | Receive |
+| --- | --- |
+| `opencode`, `claude`, `codex`, `copilot`, `grok`, `hermes` | their entry says `repository = false`: the items directly inside `global/`, plus `opencode/` for opencode and `hermes/` for hermes (a later folder wins over an earlier one); never a repository's declaration, never a variant |
+| `node npm npx pnpm bun bunx yarn python python3 uv docker docker-compose` | empty entries: what the repository they run in declares in `keystow.toml` at its root, once the person has allowed that file with `keystow allow` (agents cannot run it; any change to the file needs it again) |
 
-| Mode | Link target | Commands (today) | Injects |
-| --- | --- | --- | --- |
-| tool | `secret-shim` | `opencode`, `claude`, `codex`, `copilot`, `grok`, `hermes` | shared layers only: `global`, then `<command>`; tool layer overrides global; never a repository scope |
-| project | `secret-shim-project` | `node npm pnpm bun bunx yarn npx python python3 uv docker docker-compose` | `secret env` for the current git repo's project + scope, in the stage `SECRET_STAGE` names (none by default); only inside a git repo |
-| plain | `secret-shim-plain` | `pip pip3` | nothing; wrapped only for the mise pin |
+A `keystow.toml` that is not allowed is left out, and the launch says so on
+stderr:
 
-Precedence in the injecting modes:
-`exported env > .env files (project mode) > Keychain` — where "exported"
-means by the user, not by a shim (see NameCollisionRule).
+```text
+keystow: <path>/keystow.toml is not allowed, so it is left out; run keystow allow to allow it
+```
 
-Stages: an item may exist once per environment (`secret set DATABASE_URL -S
---stage prod`). Project mode injects the stage named by `SECRET_STAGE` on top
-of the stage-less layers (`SECRET_STAGE=test npm test`); with no stage,
-nothing staged is injected, so a prod value never leaves the keychain unless
-asked for by name. Tool mode never receives a stage: your own environment
-holds stage-less values only. A nested launch in another stage swaps the
-values the outer shim injected for the new stage's (never a mix of two
-stages) and prints `secret-shim: stage <project>@ -> <project>@prod
-(N injected)`; values you exported by hand are left alone. A launch with
-`SECRET_STAGE=prod` prints `secret-shim: stage=prod (...)` on stderr; both
-lines are expected, not errors. `production` and `development` are
-spellings of `prod` and `dev` (one layer each); other stage names are stored
-as typed, and `secret set --stage X` into a stage the project does not hold
-yet prints `note: 'X' is a new stage ... (in use: ...)` — read it as a typo
-check, not an error.
+A repository with no `keystow.toml` receives nothing.
 
-Every mode also exports `MISE_DATA_DIR`, `MISE_CONFIG_DIR`, `MISE_STATE_DIR`
-and `MISE_CACHE_DIR`, pinned to the account's real home (inherited values
-win), so a wrapped command launched under a swapped `HOME` still uses the
-real mise installs. Seeing these in a child's environment is expected.
+A declaration looks like `folders = ["acme/", "acme/web/"]`, optionally with
+`[variants.prod]` holding `folders = ["acme/web/prod/"]`. Each item directly
+inside a named folder becomes a variable named after the last part of its name
+(`acme/web/API_KEY` becomes `API_KEY`); when two folders give one variable, the
+later folder wins.
 
-</InjectionModes>
+Only items whose exposure is `inject` reach a launch. An item whose exposure is
+`explicit` (wallet keys and seed phrases, for example) never does, even when a
+declaration names its folder; that is deliberate, not a bug to fix. The person
+uses one with `keystow run VAR=item -- command`.
+
+Precedence: a value already in the environment wins. Names that `.env` or
+`.env.local` hold, in the repository's root or in the working directory, are
+left out too (only the names are read, never values; other `.env.*` files and
+sub-directories are not looked at). A launch inside a launch adds only what is
+missing; a runtime that an AI CLI starts is the one exception
+(NameCollisionRule).
+
+Variants: `KEYSTOW_VARIANT=<name>` alone asks for a variant
+(`KEYSTOW_VARIANT=dev pnpm test`); the launch that applies it prints
+`keystow: variant <name>` on stderr, and launches inside it keep to it. With no variant,
+nothing from a `[variants.*]` table is passed, so a prod value never leaves the
+store unless asked for by name. A variant that no declaration in play has is
+refused with exit status 125 (unless nothing is declared there at all); inside
+a launch, asking for another variant is refused with 125. An AI CLI's own
+folders have no variants, so one started with `KEYSTOW_VARIANT` set is refused
+the same way. Set the variant on the command that needs it, inside the AI CLI
+too, and do not export it in a shell: every wrapped command started there
+whose declaration lacks the variant would stop. `SECRET_STAGE` is not read any
+more; the launcher says so, once for a launch and for what that launch starts:
+
+```text
+secret-shim: SECRET_STAGE is not read any more; ask for the variant with KEYSTOW_VARIANT=<name>
+```
+
+Never set `KEYSTOW_VARIANT=prod` on your own initiative.
+
+Every launcher mode also exports `MISE_DATA_DIR`, `MISE_CONFIG_DIR`,
+`MISE_STATE_DIR` and `MISE_CACHE_DIR`, pinned to the account's real home
+(inherited values win), so a wrapped command launched under a swapped `HOME`
+still uses the real mise installs. Seeing these in a child's environment is
+expected.
+
+</WhoReceivesWhat>
 
 <ShellExpansionRule>
 
-Injection delivers variables into the launched process's environment. It does
+Passing delivers variables into the launched process's environment. It does
 not populate the parent shell.
 
 - Works: `node app.js` reading `process.env.DATABASE_URL`.
@@ -75,12 +127,12 @@ not populate the parent shell.
 - Fails: `some-cmd --token=$API_KEY` typed at the shell, because the parent
   shell expands `$API_KEY` before the command runs.
 - Fails: a generated `deploy.sh` containing `curl -H "Authorization: Bearer
-  $TOKEN"` run via `bash deploy.sh`, because `bash` is not shimmed and `$TOKEN`
+  $TOKEN"` run via `bash deploy.sh`, because `bash` is not wrapped and `$TOKEN`
   is expanded by a shell without that variable.
 
-Rule: reference secrets by name and read them at runtime inside an allowlisted
+Rule: reference secrets by name and read them at runtime inside a wrapped
 program. Write programs that read `process.env` or `os.environ`. If a shell
-script is unavoidable, run its secret-dependent steps through an allowlisted
+script is unavoidable, run its secret-dependent steps through a wrapped
 launcher such as a `node` or `python` entry, or an `npm` script, not bare
 `bash`/`sh`.
 
@@ -88,44 +140,71 @@ launcher such as a `node` or `python` entry, or an `npm` script, not bare
 
 <AgentProcessEnvironment>
 
-Every AI CLI here (opencode, claude, codex, copilot, grok) launches through
-the tool-mode shim, so your own process environment contains the global layer
-plus your own tool layer only, for example `MCP_GITHUB_TOKEN` or
-`TAVILY_API_KEY`. It never contains project secrets. Project secret values
-materialize only inside an allowlisted child process. Do not echo, log, or
-commit any global-layer value visible to you.
+Every AI CLI here (opencode, claude, codex, copilot, grok, hermes) launches
+through keystow, so your own process environment contains `global/` plus its
+own folder only, for example `MCP_GITHUB_TOKEN` or `TAVILY_API_KEY`. It never
+contains a repository's secrets; those appear only inside a wrapped child
+process. Do not echo, log, or commit any `global/` value visible to you.
+
+An AI CLI (and OpenCode's background service) keeps the environment it was
+started with: after a secret changes, it must be restarted to see the new
+value.
 
 </AgentProcessEnvironment>
 
-<NonAllowlistedLaunchers>
+<UnwrappedLaunchers>
 
 `cargo`, `go`, `make`, `pytest`, `ruby`, `rails`, `php`, `deno`, `dotnet`,
-`bundle`, `psql`, bare scripts, and compiled binaries receive no project
-injection.
+`bundle`, `psql`, bare scripts, and compiled binaries receive nothing.
 
 Options:
 
-1. Inject for one command by loading the repo's secrets into a subshell, then
-   running the launcher there:
+1. Run the work through a wrapped command: `npm run <script>`,
+   `python -m pytest`, `uv run ...`.
+2. Ask the person to load the repository's variables for one command:
 
    ```sh
-   ( eval "$(secret env)" && pytest )
+   ( eval "$(keystow export)" && pytest )
    ```
 
-   `secret env` with no `-p` resolves the current repo's project + scope. The
-   subshell keeps the values out of later commands and out of the transcript.
-   This works for any launcher. opencode denies a bare `secret env` (it would
-   print values); confirm the subshell form with the user before running it.
-2. Invoke the work through an allowlisted command, for example `npm run <script>`.
-3. Permanently wrap the tool.
+   `keystow export` prints values, so it is blocked for agents and is the
+   person's to run. The subshell keeps the values out of later commands.
+3. Ask the person to wrap the tool for good (see WrappingTools).
 
-</NonAllowlistedLaunchers>
+</UnwrappedLaunchers>
+
+<KeystowCli>
+
+Safe for agents, auto-approved in OpenCode:
+
+```sh
+keystow ls                # names, one per line
+keystow ls acme/web/      # a folder and its sub-folders
+keystow ls --json         # names with type, exposure and fields, no values
+keystow show NAME         # one item's fields, never its value
+keystow check             # missing references, expired or unreadable items;
+                          # names the store and whether it is unlocked
+keystow help [command]
+keystow --version
+```
+
+Blocked for agents: `get`, `export`, `run`, `backup`, `rekey`, `rm`, `import`,
+`restore`, `allow`. Other writes (`set`, `edit`, `mv`, `link`) ask the person
+each time.
+
+Names are paths: the tool folders `global/`, `opencode/`, `hermes/`; a
+repository's folder is named as GitHub names the repository,
+`<owner>/<repository>/`, with `<owner>/` for what several repositories of one
+owner share and `<owner>/<repository>/<variant>/` for a variant.
+
+</KeystowCli>
 
 <SecretCli>
 
-`secret` is available directly via the `~/.config/bin/secret` launcher. It loads
-the function for non-interactive shells; it is not a `secret-shim` symlink and
-injects nothing.
+`secret` reads the older store. Hermes still reads that store directly; a
+launch does not. It is available via the `~/.config/bin/secret` launcher, which
+loads the function for non-interactive shells; it is not a `secret-shim`
+symlink and passes nothing.
 
 ```sh
 secret ls                 # one "[scope/]NAME[@stage]" token per item, no values
@@ -153,23 +232,19 @@ reveal` are destructive or exfiltrating — never run them unprompted. opencode
 enforces these tiers as permission rules; other CLIs rely on you to honor
 them.
 
-Need a value injected for a command? Use `( eval "$(secret env)" && ... )`, not
-`secret get`.
-
 Adding a secret writes to the Keychain. Prefer asking the user to run
 `secret set NAME -p <project>` (add `-S` for this repository's scope, or
-`--scope NAME` for a named one) interactively;
-that keeps the value out of argv and the transcript. `.env` files are
-gitignored. Project mode reads only their variable names to avoid shadowing the
-app's own loader, never their values.
+`--scope NAME` for a named one) interactively; that keeps the value out of argv
+and the transcript. The person then copies the item into keystow. `.env` files
+are gitignored.
 
-An item stored with `--no-env` (`no` in the ENV column of `secret ls --long`, type code
-`envn` in Keychain Access) is never emitted by `secret env`, so no shim or
-helper injects it; only `get` reads it. That is deliberate — a wallet seed
-phrase, say — so a "missing" variable that shows `ENV no` is not a bug to fix:
-never lift it with `update --env` unless the user asks. `secret migrate` only
-moves a pre-type `env=no` marker into the type code; it is a one-off the user
-runs, not something to run unprompted.
+An item stored with `--no-env` (`no` in the ENV column of `secret ls --long`,
+type code `envn` in Keychain Access) is never emitted by `secret env`; only
+`get` reads it. That is deliberate — a wallet seed phrase, say — so a "missing"
+variable that shows `ENV no` is not a bug to fix: never lift it with `update
+--env` unless the user asks. `secret migrate` only moves a pre-type `env=no`
+marker into the type code; it is a one-off the user runs, not something to run
+unprompted.
 
 Items may carry structured fields (`--meta KEY=VALUE`: `url=`, `account=`,
 `purpose=`, `from=` and `index=` for a key derived from a mnemonic, `path=` for
@@ -183,59 +258,61 @@ the item, so confirm with the user like any `set`.
 
 <WrappingTools>
 
-```sh
-ln -s secret-shim ~/.config/bin/<command>           # tool mode (global + <command> layers)
-ln -s secret-shim-project ~/.config/bin/<command>   # project mode (the repo's secrets)
-ln -s secret-shim-plain ~/.config/bin/<command>     # no secrets, mise pin only
-```
+Wrapping a tool is the person's change: it edits tracked configuration and runs
+`keystow link`.
 
-The link target is the whole declaration; nothing in `secret-shim` lists
-command names; a link to such a link is followed too.
+- Add `[commands.<name>]` to `keystow/config.toml`: empty to take the
+  repository's declaration, or `repository = false` with `folders = [...]` for
+  a tool that stands outside repositories.
+- Run `keystow link`.
+- When the command should also get the mise pin, add
+  `ln -s secret-shim-keystow ~/.config/bin/<command>`.
 
 </WrappingTools>
 
 <NameCollisionRule>
 
-Project mode never overrides a name the user exported by hand. What your own
-tool shim injected (the `global` and `<command>` layers, listed in
-`_SECRET_SHIM_TOOL_NAMES`) is not that: a project-mode command you launch in
-a repository replaces those values with the repository's own where both hold
-a name, keeps a tool value the repository has no counterpart for, and adds
-the repository's other names. So a child `node`/`npm` sees the same secrets
-a human would in a fresh shell of that repository. A name you exported
-yourself that the tool never injected still wins over both; re-exporting a
-name the tool did inject does not (the shim cannot tell it from the
-injection), so use another name for such an override.
+An AI CLI stands outside repositories: keystow records the names it passed to
+it in `KEYSTOW_PASSED`. A runtime the AI CLI starts inside a repository is
+treated as an outermost launch there: where the repository's declaration maps
+a name the AI CLI was passed, the repository's value takes its place; a name
+the repository does not map keeps the AI CLI's value; and `KEYSTOW_VARIANT` is
+honoured. So a child `node`/`npm` sees what a person would see in a fresh shell
+of that repository. A name exported by hand (not in `KEYSTOW_PASSED`) still
+wins over both.
 
 </NameCollisionRule>
 
 <Debugging>
 
-1. `which -a <cmd>`: does it resolve to `~/.config/bin/<cmd>` first?
-2. Is `~/.config/bin` first on `PATH`? Use `print -l -- $path | head` in an
-   interactive zsh.
-3. Project mode: are you inside a git repo, and is the command allowlisted?
-4. Is the Keychain unlocked and does the password match? `secret keychain master status`
-   shows whether each stored password still unlocks its keychain (`MISMATCH` means
-   the master in login is wrong: re-run `master set` with the keychains' current
-   password) and reads lock state without a dialog.
-5. Does the value exist? `secret env -p <project>` lists it and prompts.
-6. Is the name already in env, causing a collision skip, or present as a `.env`
-   name, causing dotenv skip? Under `SECRET_STAGE=S` only `.env`, `.env.local`
-   and `.env.S{,.local}` cause that skip (`prod` reads `.env.production`,
-   `dev` `.env.development`);
-   with no stage, every `.env.{development,production,test}{,.local}` does.
-7. Is the value stored under a stage (an `@stage` group in `secret ls --long`, or
-   `NAME@stage` in `secret ls`) while `SECRET_STAGE` is unset or names another
-   stage? Staged values are injected only for their own stage.
+1. `which -a <cmd>`: is `~/.local/share/keystow/shims/<cmd>` first, then
+   `~/.config/bin/<cmd>`? A missing link means the person runs `keystow link`.
+2. Is the command wrapped at all (`[commands.<name>]` in
+   `~/.config/keystow/config.toml`)?
+3. In a repository: is there a `keystow.toml` at the root, and did the launch
+   print that it is not allowed? Does it name the folder that holds the item
+   (`keystow ls <folder>/`)?
+4. Is the item's exposure `inject` (`keystow ls --json`)? An `explicit` item is
+   not passed on purpose.
+5. Is the name already in the environment, or named in `.env` / `.env.local` at
+   the repository's root or the working directory? Then it is left out.
+6. Is the item under a variant's folder while `KEYSTOW_VARIANT` is unset or
+   names another variant? Is the caller still setting `SECRET_STAGE`?
+7. Was the secret added with `secret set` and not copied into keystow yet? Ask
+   the person.
+8. Was the AI CLI (or OpenCode's service) started before the secret changed? It
+   keeps its old environment until restarted.
+9. `keystow check` for a store that cannot be read.
 
 </Debugging>
 
 <References>
 
-- `~/.config/zsh/functions/secret.md`: full CLI and mechanism reference
-- `~/.config/bin/secret-shim`: injector implementation
-- `~/.config/zsh/tests/secret-shim-selftest.zsh` and `secret-selftest.zsh`:
-  behavior specs
+- `~/.config/keystow/config.toml`: the wrapped commands and what each receives
+- `keystow help`: the tool's own reference
+- `~/.config/bin/secret-shim`: the launchers
+- `~/.config/zsh/tests/secret-shim-keystow-selftest.zsh` and
+  `secret-shim-selftest.zsh`: behavior specs
+- `~/.config/zsh/functions/secret.md`: the older store's CLI and mechanism
 
 </References>

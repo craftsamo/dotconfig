@@ -44,11 +44,12 @@ through `grok update` (or the CLI's own auto-updater).
 
 ## Secrets
 
-`~/.config/bin/grok` routes launches through `secret-shim` (tool mode:
-Keychain layers `global` → `grok`). Interactive auth is `grok login` (browser
-OAuth; token in `~/.grok/auth.json`, never in the repo). For headless/CI use,
-add an API key with `secret set XAI_API_KEY -p grok` — the shim injects it
-only into grok's process.
+`grok` starts through keystow, which passes it the items of the `global/`
+folder ([`keystow/config.toml`](../keystow/config.toml)). Interactive auth is
+`grok login` (browser OAuth; token in `~/.grok/auth.json`, never in the repo).
+For headless/CI use, keep an API key (`XAI_API_KEY`) in a `grok/` folder of
+keystow's store and add that folder to grok's entry, so that only grok's
+process receives it.
 
 ## Intentionally untracked
 
