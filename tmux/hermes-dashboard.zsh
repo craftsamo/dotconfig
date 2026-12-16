@@ -8,8 +8,9 @@
 #
 #   ~/.config/tmux/hermes-dashboard.zsh
 #
-# The dashboard is authenticated (Basic provider). bin/hermes injects
-# HERMES_DASHBOARD_BASIC_AUTH_{PASSWORD,SECRET} from the Keychain; config.yaml
+# The dashboard is authenticated (Basic provider). keystow passes
+# HERMES_DASHBOARD_BASIC_AUTH_{PASSWORD,SECRET} to hermes, which starts
+# through keystow's link; config.yaml
 # supplies the username. Tailscale encrypts the transport, so the
 # plaintext-HTTP bind to the tailnet IP is safe within the VPN — nothing is
 # exposed on 0.0.0.0 or the LAN.
@@ -72,7 +73,7 @@ fi
 #    run builds the web UI (npm), so the warm-up poll below is generous.
 started=0
 if ! tmux has-session -t "$session" 2>/dev/null; then
-  command="exec \"$HOME/.config/bin/hermes\" dashboard --host $ts_ip --port $port --no-open >\"$log\" 2>&1"
+  command="exec \"$HOME/.local/share/keystow/shims/hermes\" dashboard --host $ts_ip --port $port --no-open >\"$log\" 2>&1"
   if tmux new-session -d -s "$session" -c "$HOME" "$command" 2>/dev/null; then
     started=1
   else

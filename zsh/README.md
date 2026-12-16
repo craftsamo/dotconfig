@@ -14,8 +14,9 @@ exec zsh
 
 `env.zsh` runs for _every_ zsh — including non-interactive `zsh -c`
 (opencode's bash tool, tmux launchers, scripts). It builds `PATH`:
-`~/.config/bin` (secret-shim launchers — see
-[secret.md](./functions/secret.md)), `~/.local/bin`, `~/bin`, Docker,
+keystow's links (`~/.local/share/keystow/shims`, through which the wrapped
+commands receive their secrets), `~/.config/bin` (the launchers behind them,
+[`bin/secret-shim`](../bin/secret-shim)), `~/.local/bin`, `~/bin`, Docker,
 mise shims (node / pnpm / ...), then the Homebrew prefix. It also exports
 mise's directories (`MISE_DATA_DIR`, `MISE_CONFIG_DIR`, `MISE_STATE_DIR`,
 `MISE_CACHE_DIR`) as absolute paths, keeping an inherited value. A child

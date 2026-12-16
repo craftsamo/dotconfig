@@ -33,20 +33,23 @@ symlink or setup step needed.
 | `prefix g`               | lazygit popup (80% x 80%)                                                                                                                                                           |
 | `prefix o`               | opencode popup — one detached TUI session per directory, connected to OpenCode's shared background service                                                                          |
 | `prefix O` (Shift+o)     | reload OpenCode configuration for every loaded project after confirmation                                                                                                           |
-| `prefix H` (Shift+h)     | hermes popup (modern TUI) — one detached session per directory, launched via `bin/hermes --tui` (secret-shim); also starts the shared, tailnet-only web dashboard in the background |
+| `prefix H` (Shift+h)     | hermes popup (modern TUI) — one detached session per directory, launched with `hermes --tui`, through keystow; also starts the shared, tailnet-only web dashboard in the background |
 
 ## OpenCode
 
 OpenCode 2 runs one shared background service per user (`127.0.0.1:49374`).
 The first `opencode` client starts it, it survives closing every TUI, and
 every directory's TUI talks to it. `prefix o` only keeps one detached tmux
-session per directory running `opencode <path>` through the secret shim;
+session per directory running `opencode <path>` through keystow's link;
 there is no server of its own to start. Existing directory sessions are not
-replaced while they are running.
+replaced while they are running. `prefix o`, `prefix O` and `prefix H` start
+`opencode` and `hermes` by the path of keystow's links
+(`~/.local/share/keystow/shims`, keystow's default data directory), so they
+need `keystow link` to have run.
 
-The service inherits the environment of the client that started it, so
-Keychain secrets come from the shim at that moment. After changing a secret,
-restart it with `opencode service restart`, which also runs through the shim.
+The service inherits the environment of the client that started it, so its
+secrets are the ones keystow passed at that moment. After changing a secret,
+restart it with `opencode service restart`, which also starts through keystow.
 
 `prefix O` runs `opencode reload`: the service rebuilds configuration for
 every project it has loaded, not just the pane's. Pending permission prompts

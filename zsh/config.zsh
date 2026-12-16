@@ -49,17 +49,20 @@ load_files_in_directory "$HOME/.config/zsh" "zsh"
 # Private overlay shell config (craftsamo/private-dotconfig); no-op when absent
 load_files_in_directory "$HOME/ghq/github.com/craftsamo/private-dotconfig/zsh" "zsh"
 
-# Keep ~/.config/bin (secret-shim launchers) ahead of mise/brew install dirs.
-# `mise activate` (and `brew shellenv`) prepend their own bin dirs to PATH on
-# startup and again via mise's precmd/chpwd hooks, which would otherwise
-# shadow the secret-shim launchers in ~/.config/bin and bypass Keychain env
-# injection for node/npx/pnpm/... in interactive shells. Re-assert the user
-# bins after mise's hooks — on precmd (every prompt) and chpwd (so a compound
-# `cd sub && node ...` still hits the shim) — so the shims win (env.zsh
-# documents that ~/.config/bin "must come first"). `path` is `typeset -U`, so
-# this just moves them to the front and dedupes.
+# Keep keystow's links and ~/.config/bin (the launchers) ahead of mise/brew
+# install dirs. `mise activate` (and `brew shellenv`) prepend their own bin
+# dirs to PATH on startup and again via mise's precmd/chpwd hooks, which
+# would otherwise shadow keystow's links and leave node/npx/pnpm/... without
+# their secrets in interactive shells. Re-assert them after mise's hooks — on
+# precmd (every prompt) and chpwd (so a compound `cd sub && node ...` still
+# starts through keystow) — in env.zsh's order: keystow's links first, then
+# the user bins. `path` is `typeset -U`, so this just moves them to the front
+# and dedupes.
 _prioritize_user_bins() {
-  path=($HOME/.config/bin $HOME/.local/bin $HOME/bin $HOME/.docker/bin $path)
+  local data=$HOME/.local/share
+  [[ ${XDG_DATA_HOME:-} == /* ]] && data=$XDG_DATA_HOME
+  path=($data/keystow/shims
+        $HOME/.config/bin $HOME/.local/bin $HOME/bin $HOME/.docker/bin $path)
 }
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _prioritize_user_bins
