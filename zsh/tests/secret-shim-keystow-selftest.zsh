@@ -1,5 +1,7 @@
 #!/usr/bin/env zsh
-# Self-test for the keystow mode of the bin/secret-shim launchers.
+# Self-test for the bin/secret-shim launchers: keystow mode, plain mode, and
+# what every launch does whatever its mode (the mise pin, the `opencode serve`
+# guard, the mode from the link chain, the exec of the real command).
 #
 # Needs no keychain, no `secret` library, no real keystow and no network:
 # keystow is a stand-in script, and everything lives in one temporary
@@ -84,10 +86,18 @@ for c in fakecmd opencode outer; do
   ln -s "${SHIM:h}/secret-shim-keystow" "$TD/bin/$c"
 done
 ln -s "${SHIM:h}/secret-shim-plain" "$TD/bin/plaincmd"
+# a launcher with no real command behind it, and no link of keystow's
+ln -s "${SHIM:h}/secret-shim-keystow" "$TD/bin/missing"
+# a link to a launcher's link (a bin elsewhere pointing at ~/.config/bin/node)
+mkdir -p "$TD/bin2" "$TD/broken"
+ln -s "$TD/bin/fakecmd" "$TD/bin2/fakecmd"
+printf '#!/bin/sh\nexit 1\n' > "$TD/broken/readlink"
+chmod +x "$TD/broken/readlink"
 
 NEWP="$TD/data/keystow/shims:$TD/bin:$TD/real:/usr/bin:/bin"   # new environment
 OLDP="$TD/bin:$TD/real:/usr/bin:/bin"                          # old environment
 RH=$(setopt no_nomatch; print -r -- ${~:-"~$USERNAME"})        # the user database's home
+[[ $OSTYPE == darwin* ]] && RCACHE=$RH/Library/Caches/mise || RCACHE=$RH/.cache/mise
 
 # launch [NAME=value ...] -- command args...
 # Runs in a clean environment under an alarm; sets OUT, ERR, RC (the exit
@@ -168,8 +178,8 @@ launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- outer
 ck "keystow: nested launches run keystow once per command" $?
 
 # --- 10. mise pin ------------------------------------------------------------
-launch PATH=$NEWP SHOW=MISE_DATA_DIR -- fakecmd x
-[[ $OUT == *"MISE_DATA_DIR=$RH/.local/share/mise" ]]
+launch PATH=$NEWP SHOW="MISE_DATA_DIR MISE_CONFIG_DIR MISE_STATE_DIR MISE_CACHE_DIR" -- fakecmd x
+[[ $OUT == *"MISE_DATA_DIR=$RH/.local/share/mise"$'\n'"MISE_CONFIG_DIR=$RH/.config/mise"$'\n'"MISE_STATE_DIR=$RH/.local/state/mise"$'\n'"MISE_CACHE_DIR=$RCACHE" ]]
 ck "keystow: mise dirs pinned to the real home under a swapped HOME" $?
 
 # --- 11. serve guard after keystow -------------------------------------------
@@ -181,9 +191,11 @@ launch PATH=$OLDP XDG_DATA_HOME=$TD/data FAKE_KEYSTOW_SETS=OPENCODE_SERVER_PASSW
 ck "keystow: opencode serve runs when keystow supplied the password" $?
 
 # --- 12. stage notice --------------------------------------------------------
-launch PATH=$OLDP XDG_DATA_HOME=$TD/data SECRET_STAGE=production -- fakecmd x
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SECRET_STAGE=production SHOW=SECRET_STAGE -- fakecmd x
 [[ $(nerrlines) == 1 && $ERR == *KEYSTOW_VARIANT=prod* ]]
 ck "keystow: SECRET_STAGE without KEYSTOW_VARIANT says so once" $?
+[[ $OUT == *'SECRET_STAGE=production' ]]
+ck "keystow: SECRET_STAGE itself still reaches the command" $?
 launch PATH=$OLDP XDG_DATA_HOME=$TD/data SECRET_STAGE=production KEYSTOW_VARIANT=prod -- fakecmd x
 [[ $ERR != *KEYSTOW_VARIANT=* && $(nreal) == 1 ]]
 ck "keystow: no notice when KEYSTOW_VARIANT is set" $?
@@ -229,11 +241,49 @@ launch PATH=$NEWP -- renamed x
 [[ $(nreal) == 1 && $KN == 1 ]]
 ck "keystow: renamed keystow, temporary HOME, no XDG_DATA_HOME: link recognised by its directory" $?
 
-# --- 14. the mode link -------------------------------------------------------
+# --- 19. mise pin: an inherited directory wins --------------------------------
+launch PATH=$NEWP MISE_DATA_DIR=/inherited SHOW="MISE_DATA_DIR MISE_CONFIG_DIR" -- fakecmd x
+[[ $OUT == *$'MISE_DATA_DIR=/inherited\n'"MISE_CONFIG_DIR=$RH/.config/mise" ]]
+ck "mise: an inherited directory wins, the others are still pinned" $?
+
+# --- 20. plain mode, a link of keystow's within reach -------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SHOW=MISE_CACHE_DIR -- plaincmd x
+[[ $(nreal) == 1 && $KN == 0 ]]
+ck "plain: the launcher does not start keystow's link itself" $?
+[[ $OUT == *"MISE_CACHE_DIR=$RCACHE" ]]
+ck "plain: mise dirs are pinned" $?
+
+# --- 21. serve guard: what it lets through ------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- opencode tui
+[[ $RC == 0 && $(nreal) == 1 && $OUT == *'REAL opencode tui'* ]]
+ck "guard: opencode without serve needs no password" $?
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data OPENCODE_PASSWORD=x -- opencode serve
+[[ $RC == 0 && $(nreal) == 1 ]]
+ck "guard: opencode serve accepts OPENCODE_PASSWORD" $?
+
+# --- 22. the mode comes from the link chain -----------------------------------
+launch PATH="$TD/bin2:$TD/real:/usr/bin:/bin" XDG_DATA_HOME=$TD/data -- fakecmd x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "mode: a link to a link still lands on its mode" $?
+launch PATH="$TD/broken:$OLDP" XDG_DATA_HOME=$TD/data -- fakecmd x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "mode: chosen without a readlink found through PATH" $?
+
+# --- 23. no real command -------------------------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- missing x
+[[ $RC == 127 && $ERR == *"real 'missing' not found"* && $KN == 0 ]]
+ck "exec: 127 when no real command of that name exists" $?
+
+# --- 14. the mode links ------------------------------------------------------
 if [[ -L ${SHIM:h}/secret-shim-keystow && ${SHIM:h}/secret-shim-keystow -ef $SHIM ]]; then
   ok "keystow: secret-shim-keystow is a link to secret-shim"
 else
   bad "keystow: secret-shim-keystow is a link to secret-shim"
+fi
+if [[ -L ${SHIM:h}/secret-shim-plain && ${SHIM:h}/secret-shim-plain -ef $SHIM ]]; then
+  ok "plain: secret-shim-plain is a link to secret-shim"
+else
+  bad "plain: secret-shim-plain is a link to secret-shim"
 fi
 
 print ''
