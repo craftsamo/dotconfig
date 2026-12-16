@@ -69,7 +69,7 @@ exit $?
 EOF
 chmod +x "$TD/real.sh" "$TD/outer.sh"
 
-for c in fakecmd opencode outer plaincmd; do
+for c in fakecmd opencode outer plaincmd directcmd; do
   ln -s "$TD/kbin/keystow" "$TD/data/keystow/shims/$c"
 done
 # keystow installed under another name (standard layout: data/keystow/shims)
@@ -86,6 +86,19 @@ for c in fakecmd opencode outer; do
   ln -s "${SHIM:h}/secret-shim-keystow" "$TD/bin/$c"
 done
 ln -s "${SHIM:h}/secret-shim-plain" "$TD/bin/plaincmd"
+# a command linked to secret-shim itself, not to a mode's launcher
+cp "$TD/real.sh" "$TD/real/directcmd"
+ln -s "$SHIM" "$TD/bin/directcmd"
+# The older store's library, where a launcher that read secrets itself would
+# source it (every launch below runs with HOME=$TD/fakehome). It is a trap:
+# sourcing it leaves a line in $TD/legacy.log, and its `secret env` would
+# hand LEGACY_INJECTED to the command.
+mkdir -p "$TD/fakehome/.config/zsh/functions"
+cat > "$TD/fakehome/.config/zsh/functions/secret.zsh" <<EOF
+print -r -- sourced >> "$TD/legacy.log"
+secret() { print -r -- 'export LEGACY_INJECTED=1' }
+_secret_resolve_project() { print -r -- legacy }
+EOF
 # a launcher with no real command behind it, and no link of keystow's
 ln -s "${SHIM:h}/secret-shim-keystow" "$TD/bin/missing"
 # a link to a launcher's link (a bin elsewhere pointing at ~/.config/bin/node)
@@ -252,6 +265,9 @@ launch PATH=$OLDP XDG_DATA_HOME=$TD/data SHOW=MISE_CACHE_DIR -- plaincmd x
 ck "plain: the launcher does not start keystow's link itself" $?
 [[ $OUT == *"MISE_CACHE_DIR=$RCACHE" ]]
 ck "plain: mise dirs are pinned" $?
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SHOW="LEGACY_INJECTED MISE_CACHE_DIR" -- directcmd x
+[[ $(nreal) == 1 && $KN == 0 && $OUT == *$'LEGACY_INJECTED=<unset>\n'"MISE_CACHE_DIR=$RCACHE" ]]
+ck "plain: a link to secret-shim itself is plain mode" $?
 
 # --- 21. serve guard: what it lets through ------------------------------------
 launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- opencode tui
@@ -273,6 +289,13 @@ ck "mode: chosen without a readlink found through PATH" $?
 launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- missing x
 [[ $RC == 127 && $ERR == *"real 'missing' not found"* && $KN == 0 ]]
 ck "exec: 127 when no real command of that name exists" $?
+
+# --- 24. the older store ------------------------------------------------------
+if [[ ! -e $TD/legacy.log ]]; then
+  ok "no launch above read the older store's library"
+else
+  bad "no launch above read the older store's library"
+fi
 
 # --- 14. the mode links ------------------------------------------------------
 if [[ -L ${SHIM:h}/secret-shim-keystow && ${SHIM:h}/secret-shim-keystow -ef $SHIM ]]; then
