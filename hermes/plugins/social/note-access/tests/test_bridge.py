@@ -1,7 +1,6 @@
 import importlib.util
 import io
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -15,12 +14,14 @@ bridge = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bridge)
 
 VALUE = "0123456789abcdef0123456789abcdef"
+ITEM_ARGV = ["get", "hermes/note-session/NOTE_SESSION"]
 
 
-def fake_secret(path: Path, value: str | None = f"_note_session_v5={VALUE}") -> Path:
+def fake_keystow(path: Path, value: str | None = f"_note_session_v5={VALUE}", code: int = 4) -> Path:
+    """A keystow that answers only `get hermes/note-session/NOTE_SESSION`: the value, or `code` when value is None."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    body = f"#!/bin/sh\necho '{value}'\n" if value is not None else "#!/bin/sh\nexit 1\n"
-    path.write_text(body)
+    answer = f"echo '{value}'" if value is not None else f"exit {code}"
+    path.write_text(f"#!/bin/sh\n[ \"$*\" = \"{' '.join(ITEM_ARGV)}\" ] || exit 2\n{answer}\n")
     path.chmod(0o700)
     return path
 
@@ -40,7 +41,7 @@ class Reply(io.BytesIO):
 @pytest.fixture
 def net(tmp_path, monkeypatch):
     """note.com as a table of path -> (status, JSON); records each request."""
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path / "secret"))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path / "keystow"))
     monkeypatch.setattr(bridge, "OUTBOX", tmp_path / "outbox")
     bridge.SECRETS.clear()
     routes, sent = {}, []
@@ -62,22 +63,44 @@ def run(req):
     return bridge.main({"deadline": 30, **req})
 
 
-def test_the_cookie_comes_from_the_keychain_scope_and_is_masked(tmp_path, monkeypatch):
-    secret = fake_secret(tmp_path / "secret")
+def test_the_cookie_comes_from_the_keystow_item_and_is_masked(tmp_path, monkeypatch):
+    keystow = fake_keystow(tmp_path / "keystow")
     calls = tmp_path / "args"
-    secret.write_text(f"#!/bin/sh\necho \"$@\" > {calls}\necho '_note_session_v5={VALUE}'\n")
-    monkeypatch.setattr(bridge, "SECRET", secret)
+    keystow.write_text(f"#!/bin/sh\necho \"$@\" > {calls}\necho '_note_session_v5={VALUE}'\n")
+    monkeypatch.setattr(bridge, "KEYSTOW", keystow)
     header, fingerprint = bridge.read_cookie()
     assert header == f"_note_session_v5={VALUE}" and len(fingerprint) == 12
-    assert calls.read_text().split() == ["get", "NOTE_SESSION", "-p", "hermes", "--scope", "note-session"]
+    assert calls.read_text().split() == ITEM_ARGV
     assert bridge.mask(f"x {VALUE} y") == "x … y"
 
 
 @pytest.mark.parametrize("value, message", [(None, "no note session"), ("not a cookie!", "not a _note_session_v5")])
 def test_a_missing_or_malformed_cookie_is_a_setup_problem(tmp_path, monkeypatch, value, message):
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path / "secret", value))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path / "keystow", value))
     reply = run({"op": "me"})
     assert reply["ok"] is False and reply["kind"] == "setup" and message in reply["error"] and reply["requests"] == 0
+
+
+def test_no_item_names_the_command_that_stores_it(tmp_path, monkeypatch):
+    for value, code in ((None, 4), ("", 0)):
+        monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path / "keystow", value, code))
+        error = run({"op": "me"})["error"]
+        assert "no note session" in error and f"stores it with `{bridge.COOKIE_SET}`" in error
+
+
+@pytest.mark.parametrize("code", [7, 8, 2])
+def test_an_unreadable_item_is_not_reported_as_missing(tmp_path, monkeypatch, code):
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path / "keystow", None, code))
+    reply = run({"op": "me"})
+    assert reply["kind"] == "setup" and reply["requests"] == 0
+    assert "could not be read" in reply["error"] and f"ended with {code}" in reply["error"]
+    assert "no note session" not in reply["error"] and bridge.COOKIE_SET not in reply["error"]
+
+
+def test_a_missing_keystow_cli_is_a_setup_problem(tmp_path, monkeypatch):
+    monkeypatch.setattr(bridge, "KEYSTOW", tmp_path / "absent" / "keystow")
+    reply = run({"op": "me"})
+    assert reply["kind"] == "setup" and "the keystow CLI is missing" in reply["error"]
 
 
 def test_check_reads_the_cookie_but_never_note(net):
@@ -183,13 +206,13 @@ def test_a_redirect_is_not_followed(tmp_path, monkeypatch):
 
 def test_the_bridge_process_answers_one_json_line(tmp_path):
     home = tmp_path / "home"
-    fake_secret(home / ".config" / "bin" / "secret")
-    env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8"}
+    bin_dir = tmp_path / "bin"
+    fake_keystow(bin_dir / "keystow")
+    env = {"HOME": str(home), "PATH": f"{bin_dir}:/usr/bin:/bin", "LANG": "en_US.UTF-8"}
     proc = subprocess.run([sys.executable, "-I", str(ROOT / "bridge.py")], input=json.dumps({"op": "check"}),
                           capture_output=True, text=True, env=env, timeout=30)
     reply = json.loads(proc.stdout)
     assert reply["ok"] is True and reply["requests"] == 0 and VALUE not in proc.stdout + proc.stderr
-    os.remove(home / ".config" / "bin" / "secret")
     proc = subprocess.run([sys.executable, "-I", str(ROOT / "bridge.py")], input="[]", capture_output=True,
                           text=True, env=env, timeout=30)
     assert json.loads(proc.stdout)["ok"] is False

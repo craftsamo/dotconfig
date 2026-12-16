@@ -6,8 +6,8 @@ reads one JSON reply from stdout. Public reads never come here: they go out from
 without any cookie.
 
 The session cookie (``_note_session_v5`` of the user's main account) is read from the Keychain at
-start (``secret get NOTE_SESSION -p hermes --scope note-session``, a scope no Hermes profile
-receives) and lives only in this short-lived process; it is masked in every string that leaves,
+start (``keystow get hermes/note-session/NOTE_SESSION``, an item no launch receives) and lives only
+in this short-lived process; it is masked in every string that leaves,
 and the account's e-mail address is removed from every reply. Only a fixed set of operations on
 note.com exists here — reads of the user's own drafts and stats, creating and saving a draft,
 asking for an image upload slot and setting a cover image. Nothing publishes, deletes, likes,
@@ -24,6 +24,7 @@ import http.client
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -32,11 +33,19 @@ import urllib.parse
 import urllib.request
 import uuid
 
-SECRET = Path.home() / ".config" / "bin" / "secret"
-COOKIE_NAME, COOKIE_PROJECT, COOKIE_SCOPE = "NOTE_SESSION", "hermes", "note-session"
-COOKIE_SET = f"secret set {COOKIE_NAME} -p {COOKIE_PROJECT} --scope {COOKIE_SCOPE} -D COOKIE"
+
+def _keystow_cli() -> Path:
+    """keystow by PATH, else where Homebrew puts it: the engine gives this process system directories only."""
+    places = ("/opt/homebrew/bin/keystow", "/usr/local/bin/keystow")
+    return Path(shutil.which("keystow") or next((p for p in places if Path(p).exists()), places[0]))
+
+
+KEYSTOW = _keystow_cli()
+COOKIE_ITEM = "hermes/note-session/NOTE_SESSION"
+COOKIE_SET = f"keystow set {COOKIE_ITEM} type=token --exposure explicit --replace"
 SESSION = "_note_session_v5"
-SECRET_TIMEOUT = 20
+KEYSTOW_TIMEOUT = 20
+KEYSTOW_NO_ITEM = 4  # keystow's exit status for a name that holds no item
 BASE = "https://note.com"
 EDITOR = "https://editor.note.com"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -93,21 +102,23 @@ def scrub(value):
 
 def read_cookie() -> tuple[str, str]:
     """(Cookie header value, fingerprint); raises Setup with the fix."""
-    if not SECRET.exists():
-        raise Setup(f"the secret CLI is missing at {SECRET}")
+    if not KEYSTOW.exists():
+        raise Setup(f"the keystow CLI is missing at {KEYSTOW}")
     try:
-        proc = subprocess.run([str(SECRET), "get", COOKIE_NAME, "-p", COOKIE_PROJECT, "--scope", COOKIE_SCOPE],
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=SECRET_TIMEOUT)
+        proc = subprocess.run([str(KEYSTOW), "get", COOKIE_ITEM],
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=KEYSTOW_TIMEOUT)
     except subprocess.TimeoutExpired as exc:
         raise Setup("reading the note session from the Keychain timed out") from exc
     raw = proc.stdout.strip()
-    if proc.returncode != 0 or not raw:
-        raise Setup(f"no note session in the Keychain ({COOKIE_NAME}, project {COOKIE_PROJECT}, scope "
-                    f"{COOKIE_SCOPE}); the user stores it with `{COOKIE_SET}`")
+    if proc.returncode == KEYSTOW_NO_ITEM or (proc.returncode == 0 and not raw):
+        raise Setup(f"no note session in the Keychain ({COOKIE_ITEM}); the user stores it with `{COOKIE_SET}`")
+    if proc.returncode != 0:
+        raise Setup(f"the note session ({COOKIE_ITEM}) could not be read from the Keychain "
+                    f"(keystow get ended with {proc.returncode}); nothing was sent")
     value = raw.split("=", 1)[1].strip() if raw.startswith(SESSION + "=") else raw
     value = value.split(";", 1)[0].strip()
     if not re.fullmatch(r"[A-Za-z0-9%._~+/=-]{16,512}", value):
-        raise Setup(f"{COOKIE_NAME} is not a {SESSION} value; store it as '{SESSION}=…'")
+        raise Setup(f"{COOKIE_ITEM} is not a {SESSION} value; store it as '{SESSION}=…'")
     SECRETS.extend([raw, value])
     return f"{SESSION}={value}", hashlib.sha256(value.encode()).hexdigest()[:12]
 

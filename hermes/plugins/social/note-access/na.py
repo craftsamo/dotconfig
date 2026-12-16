@@ -63,7 +63,7 @@ ACTIONS = READS + OFFLINE + WRITES
 
 BRIDGE = HERE / "bridge.py"
 STORE = Path.home() / ".note-access"
-COOKIE_SET = "secret set NOTE_SESSION -p hermes --scope note-session -D COOKIE"
+COOKIE_SET = "keystow set hermes/note-session/NOTE_SESSION type=token --exposure explicit --replace"
 BRIDGE_PATH = "/usr/bin:/bin"
 BASE = "https://note.com"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
