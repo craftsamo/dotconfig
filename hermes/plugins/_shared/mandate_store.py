@@ -9,8 +9,8 @@ the plugin's guard blocks file and terminal access):
   <HERMES_HOME>/<state>/head.json            the ids in force, MAC'd: only the head decides
   <HERMES_HOME>/<state>/mandates.jsonl       made / revoked history, for the record only
 
-The MAC key is a random key in the Keychain (``<key_prefix><PROFILE>``, project hermes, the store's
-scope, a scope no profile receives), made with the first mandate and read afresh every time. Without
+The MAC key is a random key in keystow (the item ``hermes/<folder>/<key_prefix><PROFILE>``, exposure
+``explicit``, which no launch receives), made with the first mandate and read afresh every time. Without
 a readable key no mandate is in force. Each plugin describes itself with a ``Store``; the functions
 take it first. A mandate and the head are MAC'd under the store's ``mac_kind`` (the head under
 ``<mac_kind>-head``), so one store's files never verify as another's.
@@ -30,14 +30,23 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import threading
 import time
 from typing import Callable, NamedTuple, Optional
 
-SECRET = Path.home() / ".config" / "bin" / "secret"
-VAULT_PROJECT = "hermes"
-SECRET_TIMEOUT = 20
+
+def _keystow_cli() -> Path:
+    """keystow by PATH, else where Homebrew puts it."""
+    places = ("/opt/homebrew/bin/keystow", "/usr/local/bin/keystow")
+    return Path(shutil.which("keystow") or next((p for p in places if Path(p).exists()), places[0]))
+
+
+KEYSTOW = _keystow_cli()
+VAULT_FOLDER = "hermes"
+KEYSTOW_TIMEOUT = 20
+KEYSTOW_NO_ITEM = 4     # keystow's exit status for a name that holds no item
 DAY = 86400         # seconds
 KEY_HEX = re.compile(r"[0-9a-f]{64}")
 ID_DIGITS = 8   # hex digits after the prefix
@@ -52,8 +61,8 @@ class Store(NamedTuple):
     """How one plugin keeps its mandates."""
 
     state: str          # directory name under the profile home, e.g. "example-access"
-    key_prefix: str     # Keychain item name prefix, e.g. "EXAMPLE_MANDATE_KEY_"
-    scope: str          # Keychain scope, e.g. "example-access"
+    key_prefix: str     # keystow item name prefix, e.g. "EXAMPLE_MANDATE_KEY_"
+    folder: str         # the folder under hermes/ that holds the key, e.g. "example-access"; no launch reads it
     mac_kind: str       # what a mandate is MAC'd as, e.g. "example-mandate"; the head adds "-head"
     key_note: str       # the description stored with the key
     error: type         # raised for storage problems
@@ -75,10 +84,15 @@ def state_dir(store: Store, home) -> Path:
 
 
 def vault_name(store: Store, home) -> str:
-    """The Keychain item of the profile at ``home``: the prefix and the profile's name, upper-cased."""
+    """The keystow item's own name for the profile at ``home``: the prefix and the profile's name, upper-cased."""
     home = Path(os.path.expanduser(str(home)))
     name = "default" if home == Path.home() / ".hermes" else home.name
     return store.key_prefix + (re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_") or "DEFAULT")
+
+
+def item_name(store: Store, home) -> str:
+    """The full keystow name of the profile's key: ``hermes/<folder>/<vault_name>``."""
+    return f"{VAULT_FOLDER}/{store.folder}/{vault_name(store, home)}"
 
 
 def valid_id(store: Store, text) -> bool:
@@ -102,18 +116,16 @@ def locked(store: Store, home):
 
 # --- the key --------------------------------------------------------------------------------------
 
-def call_secret(store: Store, home, command: str, extra: tuple = (), value: Optional[str] = None,
-                cli: Optional[Path] = None, timeout: Optional[int] = None) -> subprocess.CompletedProcess:
-    """One call of the secret CLI on the profile's key (``cli`` and ``timeout`` default to the
-    module's ``SECRET`` and ``SECRET_TIMEOUT``, read now)."""
-    cli = SECRET if cli is None else cli
-    timeout = SECRET_TIMEOUT if timeout is None else timeout
+def call_keystow(store: Store, home, command: str, extra: tuple = (), value: Optional[str] = None,
+                 cli: Optional[Path] = None, timeout: Optional[int] = None) -> subprocess.CompletedProcess:
+    """One call of the keystow CLI on the profile's key (``cli`` and ``timeout`` default to the
+    module's ``KEYSTOW`` and ``KEYSTOW_TIMEOUT``, read now); a value goes in on standard input."""
+    cli = KEYSTOW if cli is None else cli
+    timeout = KEYSTOW_TIMEOUT if timeout is None else timeout
     if not os.access(cli, os.X_OK):
-        raise store.error(f"the secret CLI is missing at {cli}")
-    argv = [str(cli), command, vault_name(store, home), "-p", VAULT_PROJECT, "--scope", store.scope, *extra]
+        raise store.error(f"the keystow CLI is missing at {cli}")
+    argv = [str(cli), command, item_name(store, home), *extra]
     feed = {"input": value + "\n"} if value is not None else {"stdin": subprocess.DEVNULL}
-    if value is not None:
-        argv.append("--stdin")
     folder = state_dir(store, home)
     try:
         return subprocess.run(argv, capture_output=True, text=True, timeout=timeout,
@@ -123,10 +135,10 @@ def call_secret(store: Store, home, command: str, extra: tuple = (), value: Opti
 
 
 def key(store: Store, home, create: bool = False, run: Optional[RunCli] = None) -> Optional[bytes]:
-    """The MAC key, read from the Keychain every time (never cached: a removed or replaced key takes
+    """The MAC key, read from keystow every time (never cached: a removed or replaced key takes
     effect at once); None when there is none (and ``create`` is off) or it cannot be read. ``run``
-    makes the CLI calls as ``run(home, command, extra, value=)`` (default: ``call_secret`` on the store)."""
-    run = run or (lambda h, command, extra=(), value=None: call_secret(store, h, command, extra, value))
+    makes the CLI calls as ``run(home, command, extra, value=)`` (default: ``call_keystow`` on the store)."""
+    run = run or (lambda h, command, extra=(), value=None: call_keystow(store, h, command, extra, value))
     try:
         proc = run(home, "get")
     except store.error:
@@ -134,12 +146,14 @@ def key(store: Store, home, create: bool = False, run: Optional[RunCli] = None) 
     value = proc.stdout.strip()
     if proc.returncode == 0 and KEY_HEX.fullmatch(value):
         return bytes.fromhex(value)
-    if not create or run(home, "show").returncode == 0:
-        return None  # absent, or present but unreadable: never written over
+    if not create or run(home, "show").returncode != KEYSTOW_NO_ITEM:
+        return None  # not asked to make one; or it is there, or the store cannot be read: nothing is written
     made = secrets.token_hex(32)
-    proc = run(home, "set", ("-D", "key", "-j", store.key_note), value=made)
+    proc = run(home, "set", (f"description={store.key_note}", "--exposure", "explicit"), value=made)
     if proc.returncode != 0:
-        raise store.error(f"could not store {vault_name(store, home)} in the Keychain: {proc.stderr.strip()[:200]}")
+        # the status alone: what the CLI wrote is not repeated, whatever it holds
+        raise store.error(f"could not store {item_name(store, home)} in keystow "
+                          f"(keystow set ended with {proc.returncode})")
     return key(store, home, run=run)
 
 
@@ -224,7 +238,8 @@ def create(store: Store, home, fields: dict, expires: int, key_of: Optional[KeyO
         secret = key_of(home, create=True) if key_of else key(store, home, create=True)
         if secret is None:
             raise store.error(
-                f"{vault_name(store, home)} is in the Keychain but could not be read; nothing was made")
+                f"the MAC key {item_name(store, home)} could not be read or made (it is there but unreadable, or "
+                "keystow's store cannot be read); nothing was made")
         now = int(time.time())
         if expires <= now:
             raise store.error("the mandate's end on its card has already passed; nothing was made")
