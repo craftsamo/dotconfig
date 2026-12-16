@@ -22,7 +22,7 @@ tool reads it from there without further wiring.
 | lazygit                                   | `lazygit/`     | XDG native                                                                                                                                                                     |
 | mise                                      | `mise/`        | XDG native; declares language runtimes + global npm CLIs                                                                                                                       |
 | [opencode](./opencode/README.md)          | `opencode/`    | XDG native; `~/.config/opencode` and its `skills/` are real dirs linked per entry (OpenCode and `hyperframes skills` write beside them); `cli.json` seeded, not linked         |
-| Keychain shims                            | `bin/`         | `~/.config/bin` on PATH (see below)                                                                                                                                            |
+| Launchers                                 | `bin/`         | `~/.config/bin` on PATH (see below)                                                                                                                                            |
 | keystow                                   | `keystow/`     | XDG native; the commands [keystow](https://github.com/craftsamo/keystow) wraps and what each receives. Nothing starts through it until its links come first on PATH            |
 | [Shared agent skills](./agents/README.md) | `agents/`      | not linked into `~/.config`; `agents/skills/` is linked per skill into the machine-local `~/.agents/skills` root (installer-writable), and each into `~/.claude/skills`        |
 | Git                                       | `git/`         | XDG; identity and personal settings go in `~/.gitconfig`, seeded once from `git/gitconfig.example`; `git/credentials` ignored; `git/ignore` is the global ignore list          |
@@ -31,7 +31,7 @@ tool reads it from there without further wiring.
 | [Gemini CLI](./gemini/README.md)          | `gemini/`      | 3 symlinks in `~/.gemini/`                                                                                                                                                     |
 | [GitHub Copilot](./copilot/README.md)     | `copilot/`     | 3 symlinks in `~/.copilot/` (`skills/` is machine-local; `config.json` is app-managed; auth dir `github-copilot/` git-ignored)                                                 |
 | [Grok Build](./grok/README.md)            | `grok/`        | `AGENTS.md` symlinked, `config.toml` seeded (CLI-owned); state/auth stay in `~/.grok/`; installed via official installer, not brew                                             |
-| [Hermes Agent](./hermes/README.md)        | `hermes/`      | `~/.hermes/` (+ per profile) are real dirs holding links per tracked entry (skill roots, plugin groups); `scripts/` copied; skills via `external_dirs`; keys via Keychain shim |
+| [Hermes Agent](./hermes/README.md)        | `hermes/`      | `~/.hermes/` (+ per profile) are real dirs holding links per tracked entry (skill roots, plugin groups); `scripts/` copied; skills via `external_dirs`; keys passed by keystow |
 
 State and secrets (`~/.codex/auth.json`, sqlite logs, `~/.claude/history.jsonl`,
 transcripts, ...) stay in the tool directories and are never tracked.

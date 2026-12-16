@@ -784,11 +784,11 @@ session picked onto it is off its route.
   (see the provider in `opencode.jsonc`). A subscription limit reaches the
   model fallback as a quota error with its reset only from the OpenCode
   release after 2.5.0 (anomalyco/opencode#69369); on an older OpenCode a
-  limit stops the session instead of moving it. `claude` starts through the
-  secret shim, so the Keychain layers it gets (`global`, `opencode`,
-  `claude`) must hold no `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
-  `ANTHROPIC_BASE_URL` or `CLAUDE_CONFIG_DIR`: each would move it off the
-  subscription login.
+  limit stops the session instead of moving it. `claude` runs inside
+  OpenCode's environment, so the keystow folders whose items reach it
+  (`global/`, `opencode/`) must hold no `ANTHROPIC_API_KEY`,
+  `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL` or `CLAUDE_CONFIG_DIR`: each
+  would move it off the subscription login.
 - **Anthropic Console credit lanes**: the monthly API credits that Max plans
   grant (one Console org per plan, spent before any purchased balance and lost
   at the end of the billing cycle). They work only through an API key, never

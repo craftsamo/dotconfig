@@ -60,9 +60,8 @@ One keychain item per secret — fully visible and editable in Keychain Access:
 
 ### Keeping an item out of every environment (`--no-env`)
 
-Every item is emitted by `secret env` — and so injected by the launcher
-shims below and by any helper built on `secret env` — unless it is stored
-with `--no-env`. Such an item is read only by `get` (and carried by
+Every item is emitted by `secret env` — and so reaches any helper built on
+`secret env` — unless it is stored with `--no-env`. Such an item is read only by `get` (and carried by
 export/import); use it for what no process environment may hold, such as a
 wallet's seed phrase. `ls --long` and `show` display the setting (`ENV`
 column, `Env:` line).
@@ -190,7 +189,7 @@ secret set DATABASE_URL -S --stage test
 secret set LOG_LEVEL                             # environment-neutral: stored once
 secret env                                       # DATABASE_URL = dev, LOG_LEVEL
 secret env --stage prod                          # DATABASE_URL = prod, LOG_LEVEL
-SECRET_STAGE=test npm test                       # through the shim
+SECRET_STAGE=test secret env                     # the stage from the environment
 secret ls --long                                 # @stage groups; ls prints [scope/]NAME[@stage]
 secret ls --stage prod                           # that stage's layers only
 ```
@@ -220,8 +219,9 @@ the label `[<scope>/]NAME@<stage>`, both visible in Keychain Access.
 All custom keychains share one password, kept in a password manager. A copy
 lives in the login keychain so everything unlocks silently. One `secret`
 invocation looks the password up and unlocks each keychain it touches once
-(`env` and `export` read every value on that one unlock), so a tool
-launched through the shim waits about half a second for twenty secrets:
+(`env` and `export` read every value on that one unlock), so a program
+that takes its environment from `secret env` waits about half a second for
+twenty secrets:
 
 ```
 macOS login password
@@ -250,30 +250,36 @@ keychain, `secret` prints a warning naming the keychain and pointing to
 | `secret keychain unlock`             | inventory and lifecycle                                                                   |
 | `secret keychain rm`                 | inventory and lifecycle                                                                   |
 
-## Launcher shims — env injection without .env files
+## Launchers
 
-[`bin/secret-shim`](../../bin/secret-shim) wraps commands that read
-configuration from the environment. `bin/` holds one symlink per command and
-comes first in `PATH` ([`config.zsh`](../config.zsh)), so every launch —
-interactive shell or the tmux `prefix o` popup — goes through the shim,
-which injects Keychain secrets and execs the real binary (resolved from
-`PATH`, skipping itself, so e.g. the Claude Code self-updater in
-`~/.local/bin` keeps working). The launcher a symlink points at selects
-one of three modes — there is no name table, `ls -l ~/.config/bin` is the
-truth:
+The commands that receive secrets get them from
+[keystow](https://github.com/craftsamo/keystow), out of its own store, as
+[`keystow/config.toml`](../../keystow/config.toml) and each repository's
+`keystow.toml` declare; the [README](../../README.md) and the
+[`keychain-secrets` skill](../../agents/skills/keychain-secrets/SKILL.md)
+describe that. This store and `secret env` stay for what reads them
+directly. Until those readers use keystow too, a new or changed secret goes
+in here first and is then copied into keystow: a launch does not see it
+before that.
 
-| Mode    | Link target           | Commands (today)                                                                                           | Injects                                                                                                                                                  |
-| ------- | --------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| tool    | `secret-shim`         | `opencode`, `claude`, `codex`, `copilot`, `grok`, `hermes`                                                 | the shared, stage-less layers of `global`, then `<command>` (tool wins); never a repository scope or a stage                                             |
-| project | `secret-shim-project` | `npm`, `pnpm`, `node`, `bun`, `bunx`, `yarn`, `npx`, `python`, `python3`, `uv`, `docker`, `docker-compose` | `secret env` — the ambient project + repository scope of the CWD, in the stage `$SECRET_STAGE` names (none by default); nothing outside a git repository |
-| plain   | `secret-shim-plain`   | `pip`, `pip3`                                                                                              | nothing — wrapped only for the mise pin below                                                                                                            |
+[`bin/secret-shim`](../../bin/secret-shim) is the launcher that stands in
+front of those commands. `bin/` holds one symlink per command and comes
+right behind keystow's links in `PATH` ([`env.zsh`](../env.zsh)), so keystow
+starts the launcher as the command. The launcher passes no secret itself: it
+pins mise's directories, guards `opencode serve`, and execs the real binary
+(resolved from `PATH`, skipping itself and keystow's links, so e.g. the
+Claude Code self-updater in `~/.local/bin` keeps working). The launcher a
+symlink points at selects one of two modes — there is no name table,
+`ls -l ~/.config/bin` is the truth:
 
-`secret-shim-project` and `secret-shim-plain` are themselves links to
-`secret-shim`; a command links to one of the three (a link to such a link
-is followed too).
+| Mode    | Link target           | Commands (today)                                                                                                                                                                                    | What the mode adds                                                                                                                                                                                                |
+| ------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| keystow | `secret-shim-keystow` | every command keystow wraps: `opencode`, `claude`, `codex`, `copilot`, `grok`, `hermes`, `npm`, `pnpm`, `node`, `bun`, `bunx`, `yarn`, `npx`, `python`, `python3`, `uv`, `docker`, `docker-compose` | where keystow has a link for the command and `PATH` did not lead through it (a shell from before the links came first, a job with `~/.config/bin` first in a `PATH` of its own), it starts that link itself, once |
+| plain   | `secret-shim-plain`   | `pip`, `pip3`                                                                                                                                                                                       | nothing: it never starts keystow's link, and is there only for the mise pin below                                                                                                                                 |
 
-Both injecting modes go through `secret env`, so items stored `--no-env`
-never reach a wrapped command.
+`secret-shim-keystow` and `secret-shim-plain` are themselves links to
+`secret-shim` (a link to such a link is followed too); a command linked to
+`secret-shim` itself runs in plain mode.
 
 Every mode also pins mise's directories (`MISE_DATA_DIR`, `MISE_CONFIG_DIR`,
 `MISE_STATE_DIR`, `MISE_CACHE_DIR`) to the account's home from the user
@@ -284,92 +290,46 @@ environment from an allowlist) still lands on these launchers first; without
 the pin, the mise shim behind them would see no installed tool and resolve,
 and install, every `latest` tool from the network on each call.
 
-Effective precedence in both modes:
+keystow takes the variant from `KEYSTOW_VARIANT` alone. A launch in keystow
+mode that finds `SECRET_STAGE` set without it says so on stderr, once for the
+launch and for what that launch starts:
 
+```text
+secret-shim: SECRET_STAGE is not read any more; ask for the variant with KEYSTOW_VARIANT=<name>
 ```
-explicitly exported environment  >  .env files (project mode)  >  Keychain
-```
 
-What a shim injected does not count as "explicitly exported". A project
-launch under a tool — opencode running `npm run dev` in a repository —
-replaces the tool's values with the repository's own where both hold a
-name (the tool shim lists what it injected in `_SECRET_SHIM_TOOL_NAMES`):
-the more specific layer wins, as between shared and scoped. A tool value
-the repository has no counterpart for stays, and a value exported by hand
-— one the tool never injected, or one set before the tool started — wins
-as always (a name the tool injected and the user re-exports inside the
-tool cannot be told from the injection, so the repository's value takes
-it). A tool under a tool adds its names to the list, so an outer tool's
-values stay replaceable. A stage swap under a tool retracts the names the
-first project launch injected, including one that had replaced a tool
-value: if the new stage's layers do not hold it, the name is gone rather
-than the tool's. So a `BOT_TOKEN` stored for the `hermes` tool and another
-for a bot repository's scope gives that bot its own token when Hermes runs
-it, not Hermes's.
+OpenCode 2's shared background service is spawned by the first client and
+inherits its environment, so it sees the secrets that client was started
+with; restart it (`opencode service restart`) after changing one. The service
+keeps its own generated password.
 
-Project mode never shadows an application's own dotenv loading: it collects
-variable _names_ (values are never read) from `.env`, `.env.local` and
-`.env.{development,production,test}{,.local}` — in every directory from the
-CWD up to the git toplevel plus the subtree below the CWD (`node_modules`
-pruned, depth-limited) — and skips those names. Monorepo package files like
-`apps/web/.env` are therefore respected when launching from the workspace
-root; run inside `apps/api` for per-package precision. Templates
-(`.env.example`, ...) are ignored. Under `SECRET_STAGE` only `.env`,
-`.env.local` and the stage's own `.env.<stage>{,.local}` count (`prod` and
-`production` name `.env.production`, `dev` and `development`
-`.env.development`): a name in another stage's file — a `DATABASE_URL` in
-`.env.test` while launching with `SECRET_STAGE=prod` — no longer keeps the
-asked-for stage's keychain value out. With no stage every file counts, as
-the application may read any of them. Nested launches (npm scripts calling npm)
-skip re-injection via the `_SECRET_SHIM_PROJ` (`project@stage`) /
-`_SECRET_SHIM_TOOL` sentinels. A nested project launch in another stage (or
-project) first retracts what the outer shim injected — the names travel in
-`_SECRET_SHIM_NAMES` — then injects the new layers, so the environment holds
-one stage's values and never a mix (a prod-only name disappears when the
-stage is dropped, a dev value is replaced when prod is entered); it says so
-on stderr (`secret-shim: stage <project>@ -> <project>@prod (N injected)`;
-`0 injected` means the keychain gave nothing, so the child has no secrets
-of either stage).
-Values the user exported by hand are not in that list and keep winning, as
-the inherited-environment rule above says. A project launch under
-`SECRET_STAGE=prod` (or `production`) announces itself on stderr
-(`secret-shim: stage=prod (<project>)`), so a shell left in prod is noticed.
-
-OpenCode clients run in tool mode. OpenCode 2's shared background service is
-spawned by the first client and inherits its environment, so it sees the same
-Keychain secrets; restart it (`opencode service restart`) after changing one.
-The service keeps its own generated password.
+Wrapping another command takes an entry in
+[`keystow/config.toml`](../../keystow/config.toml), keystow's link for it,
+and a launcher for the pin:
 
 ```sh
-secret set OPENAI_API_KEY -p global        # every AI tool
-secret set CONTEXT7_API_KEY -p opencode    # one tool (overrides global)
-secret set DATABASE_URL -S                 # this repo — `npm run dev` sees it
-secret set DATABASE_URL -S --stage prod    # `SECRET_STAGE=prod npm run migrate` sees this one
-ln -s secret-shim ~/.config/bin/gemini     # wrap another tool (tool mode)
-ln -s secret-shim-project ~/.config/bin/deno   # a runtime that reads the repo's secrets
+# after adding [commands.deno] to keystow/config.toml
+keystow link
+ln -s secret-shim-keystow ~/.config/bin/deno
 ```
 
-Containers: `docker` / `docker compose` run through the shim too. Declare
-names **without values** under `environment:` and make `env_file` optional —
+Containers: `docker` / `docker compose` are wrapped too. Declare names
+**without values** under `environment:` and make `env_file` optional —
 Compose then prefers the `env_file` entry when the variable is absent from
-the shell, and falls back to the injected (Keychain) value otherwise
-(verified against Compose v5):
+the shell, and takes the value keystow passed otherwise (verified against
+Compose v5):
 
 ```yaml
 env_file:
   - path: ./apps/api/.env
     required: false # works with or without the file
 environment:
-  - STRIPE_SECRET_KEY # value-less: shell (= injected) when set
+  - STRIPE_SECRET_KEY # value-less: shell (= passed) when set
 ```
 
-If the keychain cannot be unlocked, the shim normally starts the command
-without injection. `opencode serve` is the fail-closed exception: it exits
-unless `OPENCODE_PASSWORD` or `OPENCODE_SERVER_PASSWORD` was inherited or
-injected. Test hooks:
-`SECRET_SHIM_MODE` forces the mode, `SECRET_SHIM_BASE` replaces `global` as
-the tool-mode base, `SECRET_SHIM_LIB` points at the `secret.zsh` to source
-(a candidate checkout).
+`opencode serve` is the one launch a launcher refuses: it exits unless
+`OPENCODE_PASSWORD` or `OPENCODE_SERVER_PASSWORD` is set by then, inherited
+or passed by keystow, so the server never starts unauthenticated.
 
 [`bin/secret`](../../bin/secret) is a launcher too, but **not** a shim: it is a
 small wrapper that `source`s `secret.zsh` and dispatches, so the `secret` CLI is
@@ -479,25 +439,18 @@ only uses throwaway `secret-selftest*` projects/keychains, isolates the
 master machinery via the `SECRET_MASTER_ACCOUNT` / `SECRET_TEST_ONLY_KC`
 hooks, and cleans up after itself — safe to run on a machine with real data.
 
-[`zsh/tests/secret-shim-selftest.zsh`](../tests/secret-shim-selftest.zsh) —
-69 assertions for the launcher shims: the mode from the link target
-(`secret-shim-project` for any name, `secret-shim` for tool mode whatever
-the name, the two launchers as links, a link to a link, no readlink on
-PATH), layer injection and override order, a project launch under a tool
-(the repository's value replaces the tool's, a tool leftover stays, a
-hand-exported value wins, the real tool → project chain),
-inherited-environment precedence, dotenv name skipping (monorepo union from
-the root vs per-package precision, `.env.example` exclusion, `export NAME=`
-lines, the stage's own file vs another stage's under `SECRET_STAGE`, the
-`production` alias), sentinels, stages (`SECRET_STAGE` in project mode, the stage-carrying
-sentinel, the prod announcement, no stage in tool mode, the swap of a nested
-launch in another stage: replaced, dropped and hand-exported values, the
-recorded names, the stderr line), the mise pin under a
-swapped `HOME` and plain mode, exec passthrough (arguments, exit codes,
-missing binaries). Same isolation and cleanup guarantees. It tests the
-`secret.zsh` beside the shim under test (`SECRET_SHIM_UNDER_TEST`).
+[`zsh/tests/secret-shim-keystow-selftest.zsh`](../tests/secret-shim-keystow-selftest.zsh)
+— the launchers, with a stand-in for keystow and no keychain: the handover
+to keystow's link (once, from a `PATH` that does not lead through it, by
+absolute path, nested, under a temporary `HOME`), the mode from the link
+target (plain mode, `secret-shim` itself, a link to a link, no readlink on
+`PATH`), the mise pin under a swapped `HOME`, the `opencode serve` guard,
+the `SECRET_STAGE` notice, exec passthrough (arguments, exit codes, missing
+binaries). Every launch runs in a clean environment, inside one temporary
+directory. It tests the launcher at `~/.config/bin`, or the one
+`SECRET_SHIM_UNDER_TEST` names.
 
 ```sh
 zsh -f ~/.config/zsh/tests/secret-selftest.zsh
-zsh -f ~/.config/zsh/tests/secret-shim-selftest.zsh
+zsh -f ~/.config/zsh/tests/secret-shim-keystow-selftest.zsh
 ```
