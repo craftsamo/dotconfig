@@ -37,15 +37,18 @@ LIMIT=10
 mkdir -p "$TD/kbin" "$TD/data/keystow/shims" "$TD/bin" "$TD/real" "$TD/fakehome" "$TD/emptydata"
 cat > "$TD/kbin/keystow" <<'EOF'
 #!/bin/zsh -f
-name=${0:t}
-print -r -- $name >> $KEYSTOW_LOG
-for kv in ${=FAKE_KEYSTOW_SETS:-}; do
-  export "${kv%%=*}=${kv#*=}"
+# Like keystow, it leaves the caller's variables as they came. zsh holds a
+# variable it took from the environment as exported, so what the stand-in
+# keeps for itself is named _fk_*: a plain `name` would reach the command.
+_fk_name=${0:t}
+print -r -- $_fk_name >> $KEYSTOW_LOG
+for _fk_kv in ${=FAKE_KEYSTOW_SETS:-}; do
+  export "${_fk_kv%%=*}=${_fk_kv#*=}"
 done
-for d in ${(s.:.)PATH}; do
-  c=$d/$name
-  [[ -x $c && -f $c && ${c:A} != ${0:A} ]] || continue
-  exec $c "$@"
+for _fk_d in ${(s.:.)PATH}; do
+  _fk_c=$_fk_d/$_fk_name
+  [[ -x $_fk_c && -f $_fk_c && ${_fk_c:A} != ${0:A} ]] || continue
+  exec $_fk_c "$@"
 done
 exit 127
 EOF
@@ -289,6 +292,27 @@ ck "mode: chosen without a readlink found through PATH" $?
 launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- missing x
 [[ $RC == 127 && $ERR == *"real 'missing' not found"* && $KN == 0 ]]
 ck "exec: 127 when no real command of that name exists" $?
+
+# --- 25. the caller's variables -----------------------------------------------
+# zsh holds a variable it took from the environment as exported. A launcher
+# that kept its own state under one of these names would hand that to the
+# command in place of the caller's value, or drop the variable where it
+# unsets its own.
+typeset -a cvars cenvs cwant
+cvars=(name mode self real c h lib base _p _t _i _mark _first _data _stage)
+for cv in $cvars; do cenvs+=("$cv=caller-$cv"); cwant+=("$cv=caller-$cv"); done
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SECRET_STAGE=dev "${cenvs[@]}" SHOW="$cvars" -- fakecmd x
+[[ $(nreal) == 1 && $KN == 1 && $OUT == *"${(F)cwant}" ]]
+ck "env: the caller's variables reach the command as they came, through the handover" $?
+launch PATH=$P5 XDG_DATA_HOME=$TD/data "${cenvs[@]}" SHOW="$cvars" -- "$TD/bin/fakecmd" x
+[[ $(nreal) == 1 && $KN == 1 && $OUT == *"${(F)cwant}" ]]
+ck "env: the caller's variables reach the command as they came, on the absolute-path route" $?
+launch PATH=$NEWP XDG_DATA_HOME=$TD/data "${cenvs[@]}" SHOW="$cvars" -- fakecmd x
+[[ $(nreal) == 1 && $KN == 1 && $OUT == *"${(F)cwant}" ]]
+ck "env: the caller's variables reach the command as they came, with keystow first in PATH" $?
+launch PATH=$NEWP XDG_DATA_HOME=$TD/data "${cenvs[@]}" SHOW="$cvars" -- plaincmd x
+[[ $(nreal) == 1 && $OUT == *"${(F)cwant}" ]]
+ck "env: the caller's variables reach the command as they came, in plain mode" $?
 
 # --- 24. the older store ------------------------------------------------------
 if [[ ! -e $TD/legacy.log ]]; then
