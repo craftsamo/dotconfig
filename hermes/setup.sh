@@ -18,7 +18,7 @@
 # PM owns the interpreter (Python 3.14) and the dependency generation; there is no
 # in-tree venv/. Helpers that need Hermes' Python run through `hermes-python`.
 # The config/SOUL/mcp symlinks into ~/.hermes/ are created separately by
-# ../install.sh. Secrets come from the macOS Keychain via bin/hermes (secret-shim).
+# ../install.sh. Secrets come from the macOS Keychain: keystow passes them to hermes.
 #
 # Deliberately NOT the full upstream installer: it edits shell rc files (~/.zshrc
 # is a symlink into this repo), seeds bundled skills and runs interactive stages.

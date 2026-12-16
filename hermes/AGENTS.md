@@ -41,8 +41,9 @@ skills.
   Nothing Hermes writes lands in this tree: `~/.hermes` and the profile homes
   are real directories, and links point from there into the repo, never the
   other way ([README "Symlinks"](README.md#symlinks)).
-- **No secrets, no `.env`.** Keys live in the macOS Keychain and are injected
-  by the `bin/hermes` shim (see the `keychain-secrets` skill). Private data —
+- **No secrets, no `.env`.** Keys live in the macOS Keychain: keystow passes
+  them to `hermes`, and the gateway's launcher reads them itself (see the
+  `keychain-secrets` skill). Private data —
   reference voices, the Irodori lexicon, manifest paths, Telegram ids, the
   names of the user's businesses, clients, messaging accounts, spreadsheets
   and tabs, and this machine's account layout (which Claude account or
@@ -142,8 +143,10 @@ skills.
 - **Never put `BU_CDP_URL` / `BU_CDP_WS` in a layer the gateway launcher
   evals** — under multiplex one process-env value pre-empts real-profile
   browsing for every profile, silently ([docs/ops/browser.md](docs/ops/browser.md)).
-- **Hermes gets shared secret layers only.** `profile-secrets.sh` and the
-  tool-mode `bin/secret-shim` pin `--scope <project>`; without it `secret env`
+- **Hermes gets shared secret layers only.** `profile-secrets.sh` pins
+  `--scope <project>`, and keystow's entry for `hermes` takes no repository's
+  declaration and names the folders `global/` and `hermes/` alone, whose
+  sub-folders it never reads; without the pin `secret env`
   adds the scope named after the working directory's repository, and the
   account credentials of the access plugins (kept in the `hermes` keychain
   under their own scopes) would reach every profile. Each scope is named in its
@@ -168,8 +171,9 @@ skills.
   ([decision](docs/decisions/hyperliquid-mandates.md)). Never widen the kinds it reads,
   loosen that name rule, or pass a wallet secret through a process
   environment — a project's own deployer key would start signing. Hermes
-  wallets are stored `--no-env` so `secret env` (the helper and the shims)
-  never injects them; keep `secret env` honouring that flag. On the
+  wallets are stored `--no-env` so `secret env` (the helper and the gateway's
+  launcher) never emits them, and their copies in keystow are `explicit`,
+  which no launch receives; keep `secret env` honouring that flag. On the
   Assistant the web3 tools' hook blocks terminal `secret get/env/set/rm`,
   `security …-generic-password` and the keystow commands that reach a value
   or change an item for the same reason ([docs/web3.md](docs/web3.md)).

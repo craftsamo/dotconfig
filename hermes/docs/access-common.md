@@ -24,9 +24,10 @@ run yt-dlp and are not.
 
 ## Secret scoping
 
-Hermes receives only shared secret layers: `profile-secrets.sh` and the
-tool-mode `secret-shim` pin `--scope <project>`, because without it `secret
-env` adds the scope named after the working directory's repository. A
+Hermes receives only shared secret layers: `profile-secrets.sh` pins
+`--scope <project>`, because without it `secret env` adds the scope named after
+the working directory's repository, and keystow passes `hermes` the items
+directly inside `global/` and `hermes/`, never a sub-folder's. A
 credential kept in the `hermes` keychain sits under a scope of its own (each
 doc names the item and scope; WhatsApp, Signal, Telegram and Discord keep
 their sessions in the engine's own store instead), so it never enters any profile's secret scope or a

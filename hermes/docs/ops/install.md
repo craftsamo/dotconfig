@@ -51,11 +51,11 @@ profile and why the helper gets one shot are in
 rules for editing the helper are in [`../../AGENTS.md`](../../AGENTS.md)
 "Secrets, auth and accounts".
 
-- **No `.env` files.** Keys live in the macOS Keychain; the
-  [`bin/hermes`](../../../bin/secret-shim) secret-shim injects the `global` and
-  `hermes` layers at launch (`secret env -p global`, then `-p hermes`) for every
-  `hermes` invocation, including every profile alias.
-- **The shim does not isolate profiles.** Isolation happens in the multiplex
+- **No `.env` files.** Keys live in the macOS Keychain; keystow passes the
+  items of its `global/` and `hermes/` folders at launch
+  ([`keystow/config.toml`](../../../keystow/config.toml)) to every `hermes`
+  invocation, including every profile alias.
+- **That launch does not isolate profiles.** Isolation happens in the multiplex
   gateway: each served profile's `secrets.command` runs
   `scripts/profile-secrets.sh <profile>`, because multiplex secret scopes never
   read the process env.
@@ -80,16 +80,29 @@ non-loopback bind. It uses the bundled Basic provider:
 
 - `dashboard.basic_auth.username` in `config.yaml` — the non-secret username.
 - `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` / `HERMES_DASHBOARD_BASIC_AUTH_SECRET`
-  — in the `hermes` Keychain layer, injected by `bin/hermes` at launch. The
-  stable `SECRET` keeps sessions signed-in across restarts.
+  — in keystow's `hermes/` folder, from which keystow passes them to
+  `hermes dashboard` at launch, and in the `hermes` layer of the `secret`
+  store, which the gateway reads. The stable `SECRET` keeps sessions signed-in
+  across restarts.
 
-Provision both Keychain values once on a new machine. The password prompt does
-not echo, and the signing secret goes directly from `openssl` to the Keychain:
+Provision both values once on a new machine, in the `secret` store first. The
+password prompt does not echo, and the signing secret goes directly from
+`openssl` to the Keychain:
 
 ```sh
 secret set HERMES_DASHBOARD_BASIC_AUTH_PASSWORD -p hermes
 openssl rand -base64 32 | \
   secret set HERMES_DASHBOARD_BASIC_AUTH_SECRET -p hermes --stdin
+```
+
+Then give keystow the same two values, from one store to the other without
+showing them:
+
+```sh
+secret get HERMES_DASHBOARD_BASIC_AUTH_PASSWORD -p hermes | \
+  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+secret get HERMES_DASHBOARD_BASIC_AUTH_SECRET -p hermes | \
+  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_SECRET
 ```
 
 Browse `http://<tailnet-ip>:9119` from any tailnet device and sign in once. The
@@ -153,7 +166,10 @@ hermes/launchd/searxng-launchctl.sh status
 Without it the cascade still answers through the vendors and `ddgs`; it only
 loses its most reliable layer. Design: [`web-search.md`](./web-search.md).
 
-**API keys** — stored in the Keychain; the shim injects them. Run these
+**API keys** — stored in the Keychain. The gateway and each profile read the
+`secret` store; the `hermes` command receives the same keys from keystow's
+`hermes/` folder, so a key that both need is kept in both
+(`secret get NAME -p hermes | keystow set hermes/NAME` copies one). Run these
 yourself (the value is read from a no-echo prompt, never argv):
 
 ```sh
