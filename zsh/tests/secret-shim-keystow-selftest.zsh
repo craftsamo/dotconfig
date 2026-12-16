@@ -1,0 +1,245 @@
+#!/usr/bin/env zsh
+# Self-test for the keystow mode of the bin/secret-shim launchers.
+#
+# Needs no keychain, no `secret` library, no real keystow and no network:
+# keystow is a stand-in script, and everything lives in one temporary
+# directory that a trap removes on EXIT. Every launch runs in a clean
+# environment (env -i) with a PATH built from the temporary directories plus
+# /usr/bin:/bin, under an alarm, so an endless exec loop fails its case
+# instead of hanging.
+#
+#   zsh -f zsh/tests/secret-shim-keystow-selftest.zsh
+#   SECRET_SHIM_UNDER_TEST=<worktree>/bin/secret-shim zsh -f ...   (a candidate launcher)
+emulate -L zsh
+setopt pipefail
+SHIM=${SECRET_SHIM_UNDER_TEST:-$HOME/.config/bin/secret-shim}
+unset SECRET_STAGE KEYSTOW_VARIANT _SECRET_SHIM_KEYSTOW _SECRET_SHIM_STAGE_SAID XDG_DATA_HOME
+unset OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD
+
+typeset -i fails=0 TO=0 RC=0 KN=0
+ok()  { print -r -- "ok   - $1"; }
+bad() { print -r -- "FAIL - $1"; (( fails++ )); }
+
+TD=$(mktemp -d)
+trap 'rm -rf "$TD"' EXIT
+KLOG=$TD/keystow.log
+LIMIT=10
+
+# --- fixtures ---------------------------------------------------------------
+# $TD/kbin/keystow   stand-in: logs the command name, exports FAKE_KEYSTOW_SETS,
+#                    execs the first command of that name in PATH that is not
+#                    a link of keystow's
+# $TD/data/keystow/shims/<cmd>   keystow's links (XDG_DATA_HOME=$TD/data)
+# $TD/bin/<cmd>      the launcher under test, in keystow (or plain) mode
+# $TD/real/<cmd>     the real commands
+mkdir -p "$TD/kbin" "$TD/data/keystow/shims" "$TD/bin" "$TD/real" "$TD/fakehome" "$TD/emptydata"
+cat > "$TD/kbin/keystow" <<'EOF'
+#!/bin/zsh -f
+name=${0:t}
+print -r -- $name >> $KEYSTOW_LOG
+for kv in ${=FAKE_KEYSTOW_SETS:-}; do
+  export "${kv%%=*}=${kv#*=}"
+done
+for d in ${(s.:.)PATH}; do
+  c=$d/$name
+  [[ -x $c && -f $c && ${c:A} != ${0:A} ]] || continue
+  exec $c "$@"
+done
+exit 127
+EOF
+chmod +x "$TD/kbin/keystow"
+
+cat > "$TD/real.sh" <<'EOF'
+#!/bin/sh
+echo "REAL ${0##*/} $*"
+echo "ARGC=$#"
+for a in "$@"; do echo "ARG=<$a>"; done
+for v in $SHOW; do
+  if [ -n "$(eval "echo \${$v+set}")" ]; then eval "echo \"$v=\$$v\""; else echo "$v=<unset>"; fi
+done
+exit ${REAL_EXIT:-0}
+EOF
+cat > "$TD/outer.sh" <<'EOF'
+#!/bin/sh
+echo "REAL outer $*"
+fakecmd inner
+exit $?
+EOF
+chmod +x "$TD/real.sh" "$TD/outer.sh"
+
+for c in fakecmd opencode outer plaincmd; do
+  ln -s "$TD/kbin/keystow" "$TD/data/keystow/shims/$c"
+done
+# keystow installed under another name (standard layout: data/keystow/shims)
+mkdir -p "$TD/kbin2"
+cp "$TD/kbin/keystow" "$TD/kbin2/keystow-1.2.3"
+ln -s "$TD/kbin2/keystow-1.2.3" "$TD/data/keystow/shims/renamed"
+for c in fakecmd opencode renamed; do
+  cp "$TD/real.sh" "$TD/real/$c"
+done
+ln -s "${SHIM:h}/secret-shim-keystow" "$TD/bin/renamed"
+cp "$TD/outer.sh" "$TD/real/outer"
+cp "$TD/real.sh" "$TD/real/plaincmd"
+for c in fakecmd opencode outer; do
+  ln -s "${SHIM:h}/secret-shim-keystow" "$TD/bin/$c"
+done
+ln -s "${SHIM:h}/secret-shim-plain" "$TD/bin/plaincmd"
+
+NEWP="$TD/data/keystow/shims:$TD/bin:$TD/real:/usr/bin:/bin"   # new environment
+OLDP="$TD/bin:$TD/real:/usr/bin:/bin"                          # old environment
+RH=$(setopt no_nomatch; print -r -- ${~:-"~$USERNAME"})        # the user database's home
+
+# launch [NAME=value ...] -- command args...
+# Runs in a clean environment under an alarm; sets OUT, ERR, RC (the exit
+# status), TO (1 when the alarm killed it) and KN (lines in a fresh keystow log).
+launch() {
+  local -a envs
+  while [[ $1 != -- ]]; do envs+=("$1"); shift; done
+  shift
+  : > "$KLOG"
+  /usr/bin/env -i HOME="$TD/fakehome" KEYSTOW_LOG="$KLOG" "${envs[@]}" \
+    /usr/bin/perl -e 'alarm shift; exec @ARGV' $LIMIT "$@" >"$TD/out" 2>"$TD/err"
+  RC=$?
+  TO=0; (( RC == 142 )) && TO=1
+  OUT=$(<"$TD/out"); ERR=$(<"$TD/err")
+  KN=$(wc -l < "$KLOG")
+}
+nreal() { print -r -- ${#${(M)${(f)OUT}:#REAL *}}; }
+nerrlines() { local -a l; l=("${(@f)ERR}"); [[ -z $ERR ]] && l=(); print -r -- $#l; }
+# ck <name> <status of the case's condition>: a timeout always fails
+ck() {
+  if (( $2 == 0 && TO == 0 )); then
+    ok "$1"
+  else
+    bad "$1"
+    (( TO )) && print -r -- "       killed by the alarm (endless loop?)"
+    print -r -- "       rc=$RC keystow-runs=$KN"
+    print -r -- "       stdout: ${OUT//$'\n'/ | }"
+    print -r -- "       stderr: ${ERR//$'\n'/ | }"
+  fi
+}
+
+# --- 1. new environment ------------------------------------------------------
+launch PATH=$NEWP XDG_DATA_HOME=$TD/data SHOW=_SECRET_SHIM_KEYSTOW -- fakecmd a "b c"
+[[ $(nreal) == 1 && $KN == 1 && $OUT == *'REAL fakecmd a b c'* && $OUT == *'ARGC=2'* \
+   && $OUT == *$'ARG=<a>\nARG=<b c>'* && $OUT == *'_SECRET_SHIM_KEYSTOW=<unset>'* ]]
+ck "keystow: new environment runs keystow once and the real command once, arguments intact" $?
+
+# --- 2. old environment ------------------------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SHOW="_SECRET_SHIM_KEYSTOW FROM_K" FAKE_KEYSTOW_SETS=FROM_K=1 -- fakecmd x
+[[ $(nreal) == 1 && $KN == 1 && $OUT == *'_SECRET_SHIM_KEYSTOW=<unset>'* && $OUT == *'FROM_K=1'* ]]
+ck "keystow: old environment hands over to keystow once; its variables reach the command" $?
+
+# --- 3. exit status ----------------------------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data REAL_EXIT=7 -- fakecmd x
+[[ $RC == 7 && $(nreal) == 1 ]]
+ck "keystow: the real command's exit status comes back through the handover" $?
+
+# --- 4. stale mark from a parent ---------------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data _SECRET_SHIM_KEYSTOW=fakecmd:1 -- fakecmd x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: a stale mark from a parent does not skip keystow" $?
+
+# --- 5. launcher called by absolute path, its directory not in PATH ----------
+P5="$TD/real:/usr/bin:/bin"
+launch PATH=$P5 XDG_DATA_HOME=$TD/data SHOW="_SECRET_SHIM_KEYSTOW PATH" -- "$TD/bin/fakecmd" x
+[[ $(nreal) == 1 && $KN == 1 && $OUT == *'_SECRET_SHIM_KEYSTOW=<unset>'* \
+   && ${${(f)OUT}[(Ie)PATH=$P5]} != 0 && $OUT != *"$TD/bin"* ]]
+ck "keystow: absolute-path call with the launcher's directory out of PATH ends; mark and PATH restored" $?
+
+# --- 6. no link of keystow's -------------------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/emptydata -- fakecmd x
+[[ $(nreal) == 1 && $KN == 0 ]]
+ck "keystow: no link of keystow's: the command starts, keystow never runs" $?
+
+# --- 7. temporary HOME, no XDG_DATA_HOME, old PATH ---------------------------
+launch PATH=$OLDP -- fakecmd x
+[[ $(nreal) == 1 && $KN == 0 && -z $ERR ]]
+ck "keystow: temporary HOME without a link: the command starts silently" $?
+
+# --- 8. temporary HOME, new PATH ---------------------------------------------
+launch PATH=$NEWP -- fakecmd x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: temporary HOME with keystow first in PATH: one keystow run, no second handover" $?
+
+# --- 9. nested launches, old environment -------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- outer
+[[ $(nreal) == 2 && $KN == 2 && $OUT == *'REAL outer'* && $OUT == *'REAL fakecmd inner'* ]]
+ck "keystow: nested launches run keystow once per command" $?
+
+# --- 10. mise pin ------------------------------------------------------------
+launch PATH=$NEWP SHOW=MISE_DATA_DIR -- fakecmd x
+[[ $OUT == *"MISE_DATA_DIR=$RH/.local/share/mise" ]]
+ck "keystow: mise dirs pinned to the real home under a swapped HOME" $?
+
+# --- 11. serve guard after keystow -------------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- opencode serve
+[[ $RC == 1 && $ERR == *OPENCODE_SERVER_PASSWORD* && $(nreal) == 0 ]]
+ck "keystow: opencode serve without a password exits 1 and does not run" $?
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data FAKE_KEYSTOW_SETS=OPENCODE_SERVER_PASSWORD=x -- opencode serve
+[[ $RC == 0 && $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: opencode serve runs when keystow supplied the password" $?
+
+# --- 12. stage notice --------------------------------------------------------
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SECRET_STAGE=production -- fakecmd x
+[[ $(nerrlines) == 1 && $ERR == *KEYSTOW_VARIANT=prod* ]]
+ck "keystow: SECRET_STAGE without KEYSTOW_VARIANT says so once" $?
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SECRET_STAGE=production KEYSTOW_VARIANT=prod -- fakecmd x
+[[ $ERR != *KEYSTOW_VARIANT=* && $(nreal) == 1 ]]
+ck "keystow: no notice when KEYSTOW_VARIANT is set" $?
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data SECRET_STAGE=dev -- outer
+[[ $(nerrlines) == 1 && $ERR == *KEYSTOW_VARIANT=dev* && $(nreal) == 2 ]]
+ck "keystow: the stage notice appears once across nested launches" $?
+
+# --- 13. a command in another mode, keystow's link in PATH -------------------
+launch PATH=$NEWP -- plaincmd x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: plain-mode command behind keystow's link ends" $?
+launch PATH=$NEWP -- "$TD/bin/plaincmd" x
+[[ $(nreal) == 1 && $KN == 0 ]]
+ck "keystow: plain-mode launcher skips keystow's link when it looks for the real command" $?
+
+# --- 15. serve guard on the absolute-path route ------------------------------
+launch PATH=$P5 XDG_DATA_HOME=$TD/data -- "$TD/bin/opencode" serve
+[[ $RC == 1 && $ERR == *OPENCODE_SERVER_PASSWORD* && $(nreal) == 0 ]]
+ck "keystow: absolute-path opencode serve without a password exits 1 and does not run" $?
+launch PATH=$P5 XDG_DATA_HOME=$TD/data FAKE_KEYSTOW_SETS=OPENCODE_SERVER_PASSWORD=x -- "$TD/bin/opencode" serve
+[[ $RC == 0 && $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: absolute-path opencode serve runs when keystow supplied the password" $?
+
+# --- 16. launcher behind the real command in PATH ----------------------------
+P6="$TD/real:$TD/bin:/usr/bin:/bin"
+launch PATH=$P6 XDG_DATA_HOME=$TD/data SHOW="_SECRET_SHIM_KEYSTOW PATH" -- "$TD/bin/fakecmd" z
+[[ $(nreal) == 1 && $KN == 1 && $OUT == *'_SECRET_SHIM_KEYSTOW=<unset>'* && ${${(f)OUT}[(Ie)PATH=$P6]} != 0 ]]
+ck "keystow: launcher behind the real command in PATH: one run each, mark unset, PATH restored" $?
+
+# --- 17. mise pin on the absolute-path route ---------------------------------
+launch PATH=$P5 XDG_DATA_HOME=$TD/data SHOW=MISE_DATA_DIR -- "$TD/bin/fakecmd" x
+[[ $OUT == *"MISE_DATA_DIR=$RH/.local/share/mise" && $KN == 1 && $(nreal) == 1 ]]
+ck "keystow: mise dirs pinned on the absolute-path route, keystow ran once" $?
+
+# --- 18. keystow installed under another name --------------------------------
+launch PATH=$NEWP XDG_DATA_HOME=$TD/data -- renamed x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: renamed keystow, new environment: one run each" $?
+launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- renamed x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: renamed keystow, old environment: one run each" $?
+launch PATH=$NEWP -- renamed x
+[[ $(nreal) == 1 && $KN == 1 ]]
+ck "keystow: renamed keystow, temporary HOME, no XDG_DATA_HOME: link recognised by its directory" $?
+
+# --- 14. the mode link -------------------------------------------------------
+if [[ -L ${SHIM:h}/secret-shim-keystow && ${SHIM:h}/secret-shim-keystow -ef $SHIM ]]; then
+  ok "keystow: secret-shim-keystow is a link to secret-shim"
+else
+  bad "keystow: secret-shim-keystow is a link to secret-shim"
+fi
+
+print ''
+if (( fails == 0 )); then
+  print -r -- "ALL TESTS PASSED"
+else
+  print -r -- "$fails TEST(S) FAILED"
+fi
+exit $fails
