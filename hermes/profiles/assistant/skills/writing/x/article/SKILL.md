@@ -54,6 +54,6 @@ workflow.
 
 ## Hand off
 
-Finishing the draft in X's editor is marketing Execute's gated work, through
+Finishing the draft in X's editor is the `service-drafts` technic's gated work, through
 the `x-draft-article` technic into a draft the user created; the user
 publishes.

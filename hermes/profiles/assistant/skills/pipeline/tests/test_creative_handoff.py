@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 from _entries import (
-    CREATIVE_REFERENCES, CREATIVE_SUBJECTS, CREATIVE_TECHNIC, ENTRIES, KERNEL, RETIRED_CREATIVE_ENTRIES, SKILLS,
+    CREATIVE_REFERENCES, CREATIVE_SUBJECTS, CREATIVE_TECHNIC, KERNEL, RETIRED_CREATIVE_ENTRIES, SKILLS,
     creative_docs, creative_parts, creative_reference, creative_section, technic, workflow,
 )
 from _pair import PUBLIC_ROOT
@@ -159,7 +159,7 @@ class CreativeHandoffTest(unittest.TestCase):
         plan = creative_section("plan")
         self.assertIn("never opens a duplicate job for the same unit", plan)
         self.assertIn("passed unchanged", plan)
-        self.assertIn("Keep service-side drafts with marketing Execute", plan)
+        self.assertIn("Keep service-side drafts with the `service-drafts` technic", plan)
         explainer = flat(guide("explainer-video"))
         self.assertIn("does not mean \"no character\"", explainer)
         self.assertIn("do not duplicate their requests", explainer)
@@ -343,9 +343,10 @@ class CreativeCommissioningTests(unittest.TestCase):
 
     def test_the_kernel_routes_creative_through_its_workflows_and_technic(self):
         kernel = text(KERNEL / "SKILL.md")
-        self.assertIn("select the relevant entry from the available skills: the domain's `plan-` or `execute-` "
-                      "entry, for marketing.", kernel)
-        sentence = kernel.split("Creative has no entries either:", 1)[1].split("Re-evaluate", 1)[0]
+        self.assertIn("In every other mode, select the workflow the index lists for the deliverable", kernel)
+        for retired in ("select the relevant entry", "`plan-` or `execute-` entry", "Creative has no entries"):
+            self.assertNotIn(retired, kernel)
+        sentence = kernel.split("Creative: a creative job", 1)[1].split("Marketing:", 1)[0]
         self.assertIn("`creative-commissioning`", sentence)
         self.assertIn("`commission-card` under `creative/commission`", sentence)
         self.assertIn("\"Choose the conversation, not a production leaf\"", sentence)
@@ -367,7 +368,6 @@ class CreativeCommissioningTests(unittest.TestCase):
             for name in RETIRED_CREATIVE_ENTRIES:
                 with self.subTest(path=path.relative_to(SKILLS).as_posix(), entry=name):
                     self.assertNotIn(name, body)
-        self.assertEqual([name for name in ENTRIES if name.endswith("-creative")], [])
         for old in ("plan", "execute"):
             self.assertFalse((SKILLS / "creative" / old).exists(), old)
 

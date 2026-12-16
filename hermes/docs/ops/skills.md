@@ -68,21 +68,21 @@ skills=` in its summary) and `skills list` does not show them;
   that call a service's command line. The kernel requires it before the first
   account call in any mode. It restates no plugin skill and is no table of
   which one to load: it tells the Assistant to load the skill the index lists
-  for the work, and the kernel keeps no list of examples beside it (an entry
+  for the work, and the kernel keeps no list of examples beside it (a workflow
   still names a plugin skill its own step requires). A rule every holder of
   a tool needs goes into that tool's plugin skill instead.
 - **Which home an Assistant text gets** (a technic such as `cron-jobs` or
-  `message-reply`, an entry reference, the kernel or a plugin skill) follows
+  `message-reply`, a workflow reference, the kernel or a plugin skill) follows
   the order in [`../profiles/assistant.md`](../profiles/assistant.md)
-  "Assistant entry routing".
+  "Assistant workflow routing".
 - **The Assistant's `assistant-pipeline`** is tracked here like every other
   pipeline: the kernel, its shared lookups (including the workspace layout)
-  and its tests live in `pipeline/`, its entries (marketing only)
-  beside it at `<domain>/<mode>/` and its workflows at
+  and its tests live in `pipeline/`, its workflows beside it at
   `<domain>/<destination>/<format>/` (research's at
   `research/<mode>/<deliverable>/`, engineering's at
   `engineering/<verb>/<object>/`, creative's at
-  `creative/commission/<subject>/`). Only the private technic
+  `creative/commission/<subject>/`, marketing's at
+  `marketing/<verb>/<object>/`). Only the private technic
   shelf, `config.yaml` and `SOUL.md` live in the overlay (see
   [`tracking.md`](./tracking.md) "Tracked vs ignored"). Its pinned Telegram topics bind no skill; their contracts are
   `channel_prompts` entries. Its tests
@@ -94,7 +94,7 @@ skills=` in its summary) and `skills list` does not show them;
   leaf shape as `technic/`), read through one `skills.external_dirs` entry in
   its private `config.yaml`. Never link it into the public `technic/` (its
   names would show in `git status`) and never use an ancestor that also
-  contains the kernel or any entry directory (that indexes it twice; the
+  contains the kernel or any workflow directory (that indexes it twice; the
   validator checks both). The runtime index
   groups such a leaf under its own name rather than `technic`; loading by name
   is unchanged. The validator checks its shape, its `external_dirs` entry and

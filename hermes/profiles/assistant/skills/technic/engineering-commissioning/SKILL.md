@@ -89,7 +89,7 @@ Not OpenCode's: writing goes to its workflow (an issue body is the
 `github-pull-request` workflow), or, where no Writer workflow serves it,
 yours to write per `writer-commissioning`'s "When no Writer workflow serves
 the deliverable"; creative work, research and Hermes operations (cron,
-messaging, secrets) go to their own entries. The Hermes configuration repo
+messaging, secrets) go to their own workflows and technics. The Hermes configuration repo
 (`~/ghq/github.com/craftsamo/dotconfig`; `~/.config` and `~/.hermes` link into
 it) is live: plan there read-only, build only in the worktree
 `opencode_worktree_enter` gives the session (a write run in the live checkout

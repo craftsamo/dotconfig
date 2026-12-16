@@ -2,7 +2,7 @@
 
 Every marketing save ends at an unpublished draft on the service, saved by
 you and reopened. Each route's skill owns its mechanics, what consent there
-must name and what its card covers; [Execute](../SKILL.md) step 4 owns the
+must name and what its card covers; [Service drafts](../SKILL.md) Consent step owns the
 order of consent and each route's last gate. These rules hold across routes.
 
 ## Record and updates

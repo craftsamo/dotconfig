@@ -1,22 +1,31 @@
-"""The CLI adapter's entry discovery rule, run on an installed-shape skills root.
+"""The CLI adapter's workflow discovery rule, run on an installed-shape skills root.
 
 ``hermes/skills/pipeline/SKILL.md`` tells the default profile how to find the
-Assistant's entries under a live root: list the root's children, look inside
+Assistant's workflows under a live root: list the root's children, look inside
 each domain link, and keep the non-hidden children other than ``pipeline``,
-``technic`` and ``learned`` that hold a mode's ``SKILL.md`` or a workflow's
+``technic`` and ``learned`` that hold a workflow's
 ``<destination>/<format>/SKILL.md``. This test builds that root (links into a
-checkout, beside what Hermes writes there) and holds the rule to the entry and
-workflow tables.
+checkout, beside what Hermes writes there) and holds the rule to the workflow
+table.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from .assistant_paths import SKILLS, VALIDATOR, entry, owned_dirs, workflow
+from .assistant_paths import SKILLS, VALIDATOR, owned_dirs, workflow
 
 NOT_DOMAINS = {"pipeline", "technic", "learned"}
-MODES = ("plan", "execute")
+MARKETING_WORKFLOWS = {
+    "plan-discovery": "marketing/plan/discovery",
+    "plan-positioning": "marketing/plan/positioning",
+    "plan-offer": "marketing/plan/offer",
+    "plan-channels": "marketing/plan/channels",
+    "plan-campaign": "marketing/plan/campaign",
+    "review-strategy": "marketing/review/strategy",
+    "review-content": "marketing/review/content",
+    "analyze-outcomes": "marketing/analyze/outcomes",
+}
 ENGINEERING_WORKFLOWS = {"explain-code", "survey-report", "diagnose-failure", "review-change", "change-repository",
                          "build-product", "create-repository"}
 CREATIVE_WORKFLOWS = {
@@ -42,17 +51,13 @@ def frontmatter_name(skill: Path) -> str:
 
 
 def discover(root: Path) -> dict[str, Path]:
-    """The adapter's rule: entry or workflow name -> its directory, by listing the root's children."""
+    """The adapter's rule: workflow name -> its directory, by listing the root's children."""
     found: dict[str, Path] = {}
     for domain in sorted(root.iterdir()):
         if domain.name.startswith(".") or domain.name in NOT_DOMAINS or not domain.is_dir():
             continue
-        for mode in MODES:
-            skill = domain / mode / "SKILL.md"
-            if skill.is_file() and frontmatter_name(skill) == f"{mode}-{domain.name}":
-                found[f"{mode}-{domain.name}"] = skill.parent
         for destination in sorted(domain.iterdir()):
-            if destination.name in MODES or destination.name.startswith(".") or not destination.is_dir():
+            if destination.name.startswith(".") or not destination.is_dir():
                 continue
             for output_format in sorted(destination.iterdir()):
                 skill = output_format / "SKILL.md"
@@ -62,7 +67,7 @@ def discover(root: Path) -> dict[str, Path]:
     return found
 
 
-def test_discovery_finds_exactly_the_entries_through_links(tmp_path: Path) -> None:
+def test_discovery_finds_exactly_the_workflows_through_links(tmp_path: Path) -> None:
     checkout = tmp_path / "checkout"
     root = tmp_path / "skills"
     root.mkdir()
@@ -81,28 +86,26 @@ def test_discovery_finds_exactly_the_entries_through_links(tmp_path: Path) -> No
     (root / ".hub").mkdir()
     (root / ".usage.json").write_text("{}\n", encoding="utf-8")
 
-    expected = {
-        **{name: root / VALIDATOR.assistant_entry_rel(name) for name in VALIDATOR.ASSISTANT_ENTRIES},
-        **{name: root / VALIDATOR.assistant_workflow_rel(name) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS},
-    }
+    expected = {name: root / VALIDATOR.assistant_workflow_rel(name) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS}
     found = discover(root)
     assert found == expected
-    # Engineering has seven workflows and no entry: no `engineering/<mode>` directory is discovered.
     assert {name for name, path in found.items() if path.relative_to(root).parts[0] == "engineering"} == (
         ENGINEERING_WORKFLOWS
     )
-    assert not [name for name in VALIDATOR.ASSISTANT_ENTRIES if found[name].relative_to(root).parts[0] == "engineering"]
-    # Creative has twenty-two workflows under `creative/commission` and no entry: no `creative/<mode>` is discovered.
+    # Creative has twenty-two workflows under `creative/commission`.
     assert {name for name, path in found.items() if path.relative_to(root).parts[0] == "creative"} == (
         CREATIVE_WORKFLOWS
     )
     assert {path.relative_to(root).parts[:2] for name, path in found.items() if name in CREATIVE_WORKFLOWS} == {
         ("creative", "commission")
     }
-    assert not [name for name in VALIDATOR.ASSISTANT_ENTRIES if found[name].relative_to(root).parts[0] == "creative"]
-    # The creative-commissioning technic is a skill of the technic shelf, never discovered as an entry or workflow.
+    # Marketing has eight workflows, `marketing/plan/*` among them: `plan` is a destination like any other.
+    assert {name: path.relative_to(root).as_posix() for name, path in found.items()
+            if path.relative_to(root).parts[0] == "marketing"} == MARKETING_WORKFLOWS
+    # The commissioning technics are skills of the technic shelf, never discovered as a workflow.
     assert "creative-commissioning" not in found
+    assert "marketing-commissioning" not in found
+    assert "service-drafts" not in found
     assert {name: path.relative_to(root) for name, path in expected.items()} == {
-        **{name: entry(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_ENTRIES},
-        **{name: workflow(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS},
+        name: workflow(name).relative_to(SKILLS) for name in VALIDATOR.ASSISTANT_WORKFLOW_DIRS
     }

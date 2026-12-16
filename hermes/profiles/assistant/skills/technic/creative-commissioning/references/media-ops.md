@@ -30,7 +30,7 @@ failed attempts and earlier consumption survive revisions and resumes.
 - Present the actual artifact or requested findings, plus relevant limits and
   spend. User acceptance of the requested result closes the job; approval of
   a preliminary proposal does not. Respect existing Review/sign-off gates.
-- Marketing Execute saves approved service-side drafts; public posting is the user's action.
+- The `service-drafts` technic saves approved service-side drafts; public posting is the user's action.
 
 ## Retention
 

@@ -67,7 +67,7 @@ class WriterArticleHandoffTest(unittest.TestCase):
                       "unresolved asset/editor dependencies intact.", article)
 
     def test_x_article_workflow_hands_off_finishing_to_x_draft_article(self):
-        self.assertIn("Finishing the draft in X's editor is marketing Execute's gated work, through the "
+        self.assertIn("Finishing the draft in X's editor is the `service-drafts` technic's gated work, through the "
                       "`x-draft-article` technic into a draft the user created; the user publishes.",
                       x_article())
 

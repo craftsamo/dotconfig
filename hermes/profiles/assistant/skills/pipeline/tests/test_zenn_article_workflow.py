@@ -1,8 +1,8 @@
-"""A Zenn article has its own workflow: Writer's source draft, then marketing Execute's gated save on Zenn."""
+"""A Zenn article has its own workflow: Writer's source draft, then the service-drafts technic's gated save on Zenn."""
 
 import unittest
 
-from _entries import entry, technic, workflow
+from _entries import campaign_sections, technic, workflow
 
 # The sentences of the article technic that the workflow must not repeat.
 TECHNIC_SENTENCES = (
@@ -105,7 +105,7 @@ class ZennArticleWorkflowTest(unittest.TestCase):
     def test_hand_off_saves_only_when_asked_and_the_user_publishes(self):
         hand_off = section(zenn_article(), "Hand off")
         for phrase in ("When the user asked for the article as a draft on Zenn",
-                       "marketing Execute's gated work from its Consent step on",
+                       "the `service-drafts` technic's gated work from its Consent step on",
                        'skill_view(name="zenn-dev")', "unpublished personal Article of the user's Zenn account",
                        "a request for the text alone saves nothing", "the user publishes in the browser"):
             self.assertIn(phrase, hand_off)
@@ -117,19 +117,20 @@ class ZennArticleWorkflowTest(unittest.TestCase):
             self.assertIn(sentence, article)
             self.assertNotIn(sentence, body)
 
-    def test_the_step_it_hands_to_exists_in_marketing_execute(self):
-        execute = text(entry("execute-marketing") / "SKILL.md")
-        self.assertEqual(execute.count("**Consent.**"), 1)
-        self.assertLess(execute.index("**Consent.**"), execute.index("**Save**"))
+    def test_the_step_it_hands_to_exists_in_service_drafts(self):
+        drafts = text(technic("service-drafts") / "SKILL.md")
+        self.assertEqual(drafts.count("**Consent.**"), 1)
+        self.assertLess(drafts.index("**Consent.**"), drafts.index("**Save**"))
         self.assertIn("- **Zenn:** confirm once more with `clarify` right before opening the editor",
-                      execute.split("**Consent.**", 1)[1].split("**Save**", 1)[0])
-        self.assertIn('- Zenn: `skill_view(name="zenn-dev")`.', execute.split("**Save**", 1)[1])
+                      drafts.split("**Consent.**", 1)[1].split("**Save**", 1)[0])
+        self.assertIn('- Zenn: `skill_view(name="zenn-dev")`.', drafts.split("**Save**", 1)[1])
 
-    def test_marketing_plan_and_execute_release_a_zenn_article_through_it(self):
+    def test_the_campaign_workflow_plan_and_execute_release_a_zenn_article_through_it(self):
         dispatch = ("(`x-post` for an X post or thread, `x-article` for an X Article, `note-article` for a "
                     "note article, `zenn-article` for a Zenn article, `substack-article` for a Substack post)")
-        for name in ("plan-marketing", "execute-marketing"):
-            self.assertIn(dispatch, text(entry(name) / "SKILL.md"), name)
+        plan, execute = campaign_sections()
+        for stage, section in (("Plan", plan), ("Execute", execute)):
+            self.assertIn(dispatch, section, stage)
 
 
 if __name__ == "__main__":

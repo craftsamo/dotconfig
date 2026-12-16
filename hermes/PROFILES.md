@@ -20,7 +20,7 @@ stable, so a pointer such as `docs/topology.md "Toolsets"` keeps resolving.
 | [Topology](./docs/topology.md)                                                               | gateway and A2A graph, the profile roster, toolsets, how entry skills load, candidate rollout and cutover     |
 | [Specialist calls](./docs/profiles/specialist-calls.md)                                      | `specialist_call` / `specialist_session`: completion, deadlines, ownership, work continuity, failure handling |
 | [OpenCode tools](./docs/opencode-tools.md)                                                   | who runs code work, the opencode-tools plugin and its settings, rendered-UI checks                            |
-| [Assistant](./docs/profiles/assistant.md)                                                    | quality gate, visual design, creative early delivery, entry routing, pinned Telegram topics                   |
+| [Assistant](./docs/profiles/assistant.md)                                                    | quality gate, visual design, creative early delivery, workflow routing, pinned Telegram topics                |
 | [Researcher and Searcher](./docs/profiles/research.md)                                       | research and search dialogue, entries and status                                                              |
 | [Writer](./docs/profiles/writer.md)                                                          | the writing kernel and workflows, craft and independent editorial QA, the Japanese inspector                  |
 | [Creator](./docs/profiles/creator.md)                                                        | Creator as creative advisor: kernel, workflows, boundaries, model                                             |

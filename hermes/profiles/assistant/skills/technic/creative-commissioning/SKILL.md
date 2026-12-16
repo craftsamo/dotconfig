@@ -144,7 +144,7 @@ what is still needed; Execute releases each as its own unit (a script through
 Writer's script workflow for its kind, audio through audio-creator) and never
 opens a duplicate job for the same unit.
 An independently commissioned Writer result keeps its writing acceptance
-gate and is passed unchanged. Keep service-side drafts with marketing Execute
+gate and is passed unchanged. Keep service-side drafts with the `service-drafts` technic
 and its remote-save consent; finished media is not authorization to upload or publish.
 The user performs publication.
 

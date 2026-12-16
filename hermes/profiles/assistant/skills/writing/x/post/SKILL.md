@@ -80,14 +80,14 @@ post IDs, media mapping and applicable criterion evidence as checked / unmet
 not a new post. Required unverified constraints remain open.
 
 Read the actual artifact under the writing QA gate, then use accepted text
-and media as parts of the marketing job. Marketing Execute checks actual
+and media as parts of the marketing job. The `plan-campaign` workflow checks actual
 platform fit, facts and legal constraints (Marketer's review is advice on
-these) and obtains exact-content remote-save approval. It saves service drafts
-only; the user publishes.
+these), and the `service-drafts` technic obtains exact-content remote-save
+approval. It saves service drafts only; the user publishes.
 A Writer draft or an A2A reply grants no publication authority.
 Text defects return to Writer; consumers never rewrite the body themselves.
 
-X post drafts → marketing Execute unchanged, with post IDs and
+X post drafts → the `plan-campaign` workflow unchanged, with post IDs and
 attachment assignments, after writing QA. Analyze results are decision input, never
 publishable post text. Missing media or required unverified checks block
 a complete publishable-unit claim; feedback returns to Writer.
@@ -95,6 +95,7 @@ a complete publishable-unit claim; feedback returns to Writer.
 ## Boundaries
 
 - X text uses Writer's `x-post` workflow (write, edit or analyze).
-  Marketing Execute consumes accepted bodies unchanged
-  and owns platform inspection, remote-save consent and draft operations; an X
+  The `plan-campaign` workflow consumes accepted bodies unchanged
+  and owns platform inspection; remote-save consent and draft operations are
+  the `service-drafts` technic's, and an X
   draft is saved through the `x-draft-post` technic.

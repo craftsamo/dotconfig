@@ -6,8 +6,8 @@ import re
 import unittest
 
 from _entries import (
-    ENTRIES, KERNEL, WORKFLOW_DIRS, engineering_reference as reference, engineering_section as section, entry,
-    entry_docs, kernel_docs, technic, workflow,
+    KERNEL, WORKFLOW_DIRS, engineering_reference as reference, engineering_section as section, kernel_docs,
+    technic, workflow,
 )
 from _pair import PUBLIC_ROOT, private_config
 
@@ -27,13 +27,13 @@ def flat(path: Path) -> str:
 
 
 def pipeline_docs() -> list[Path]:
-    """The kernel's, every entry's, every engineering workflow's and the commissioning technic's Markdown,
+    """The kernel's, every engineering workflow's and the commissioning technic's Markdown,
     after proving each SKILL.md is among them."""
     engineering = [name for name, rel in WORKFLOW_DIRS.items() if rel.startswith("engineering/")]
-    docs = [*kernel_docs(), *entry_docs(), *(path for name in engineering for path in workflow(name).rglob("*.md")),
+    docs = [*kernel_docs(), *(path for name in engineering for path in workflow(name).rglob("*.md")),
             *technic("engineering-commissioning").rglob("*.md")]
     skills = {path for path in docs if path.name == "SKILL.md"}
-    assert skills == {KERNEL / "SKILL.md", *(entry(name) / "SKILL.md" for name in ENTRIES),
+    assert skills == {KERNEL / "SKILL.md",
                       *(workflow(name) / "SKILL.md" for name in engineering),
                       technic("engineering-commissioning") / "SKILL.md"}, skills
     return docs

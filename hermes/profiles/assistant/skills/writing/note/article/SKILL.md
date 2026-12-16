@@ -100,7 +100,7 @@ the check. A passed check is a format verdict, not how the saved page reads.
 ## Hand off
 
 When the user asked for the article as a draft on note, saving the accepted
-source is marketing Execute's gated work from its Consent step on, through
+source is the `service-drafts` technic's gated work from its Consent step on, through
 `skill_view(name="note-access:draft")`, into a draft of the user's main note
 account; a request for the text alone saves nothing. Nothing is published;
 the user publishes in the browser.

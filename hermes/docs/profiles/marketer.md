@@ -9,7 +9,9 @@ Marketer answers marketing questions; it does not execute. It owns strategy
 findings on content, drafts and posts, the interpretation of results and the
 private strategy record. Its clients own execution: the Assistant commissions
 Writer and the media hands, accepts their work and saves service-side drafts
-([assistant.md](./assistant.md)); the user decides commitments and publishes.
+([assistant.md](./assistant.md)); each of Marketer's workflows has an
+Assistant workflow of the same name there. The user decides commitments and
+publishes.
 
 The client is the Assistant through `specialist_call`, and the human directly
 in a CLI session (`hermes -p marketer`); Marketer runs no bot. A bounded

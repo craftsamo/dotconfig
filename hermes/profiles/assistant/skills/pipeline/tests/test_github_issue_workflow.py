@@ -2,7 +2,7 @@
 
 import unittest
 
-from _entries import ENTRY_ROOT, engineering_reference as reference, engineering_section as section, workflow
+from _entries import SKILLS, engineering_reference as reference, engineering_section as section, workflow
 from _writer_acceptance import acceptance_dir
 
 
@@ -73,7 +73,7 @@ class GithubIssueWorkflowTest(unittest.TestCase):
 
     def test_writing_has_no_entry_to_hold_the_issue_row(self):
         for mode in ("plan", "execute", "qa"):
-            self.assertFalse((ENTRY_ROOT / "writing" / mode).exists(), mode)
+            self.assertFalse((SKILLS / "writing" / mode).exists(), mode)
 
     def test_github_ops_names_the_workflow_and_no_longer_spells_the_pass_out(self):
         ops = reference("github-ops.md")

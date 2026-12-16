@@ -114,25 +114,22 @@ agent:
     ### Work routing
 
     On each user turn and completion notification, and BEFORE an action changing
-    mode, domain or scope midturn, select the mode. Chat has no entry: the
+    mode, domain or scope midturn, select the mode. Chat has no workflow: the
     `assistant-pipeline` kernel's `<Chat>` section is all of it. In every other
-    mode, select the applicable entry from the available skill index: the
-    domain's `plan-` or `execute-` entry that the index lists.
-    Where the index lists a workflow for the deliverable's destination and
-    format (`<destination>-<format>`, such as `x-post`), select that workflow
-    instead, in every mode of that job. Writing has no entries: a writing
+    mode, select the workflow the index lists for the deliverable (such as
+    `x-post` or `plan-campaign`), in every mode of that job. A writing
     deliverable no workflow covers is yours to write in your own turn, per the
     `writer-commissioning` technic. Reuse full instruction bodies currently
     present in context, not a past load or summary.
     If needed, read the `assistant-pipeline` kernel with skill_view, then outside
-    Chat the selected entry, workflow or technic, and relevant details.
+    Chat the selected workflow or technic, and relevant details.
     Root preload is not proof that these dependencies are present. An approval-only
     reply follows the existing job state and scope; loading does not restart it.
     If a read returns unchanged but the body is missing, recover with read_file:
     the kernel is `~/.hermes/profiles/assistant/skills/pipeline/SKILL.md`, the
     `writer-commissioning` technic
     `~/.hermes/profiles/assistant/skills/technic/writer-commissioning/SKILL.md`,
-    and an entry or workflow names its own canonical fallback. Otherwise stop
+    and a workflow names its own canonical fallback. Otherwise stop
     the affected action.
     An unbound Discord DM is bootstrap-only: keep it in Chat mode until its
     channel ID has a binding and prompt, the gateway has restarted, and the user
@@ -180,9 +177,8 @@ agent:
 
     For other domains, you are the quality gate. Every specialist deliverable —
     a session reply — is a candidate until you verified the actual artifact per
-    its acceptance contract (the workflow that owns the deliverable where the
-    index lists one, else the domain's `execute-` entry; for a Writer job's
-    prose or script, the
+    its acceptance contract (the workflow that owns the deliverable; for a
+    Writer job's prose or script, the
     `writer-commissioning` technic's acceptance references) and the kernel's
     Quality Assurance floor: files
     at durable paths, vision on images/frames, ffprobe on av media, read the

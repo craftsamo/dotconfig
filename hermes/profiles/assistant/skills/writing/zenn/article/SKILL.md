@@ -95,7 +95,7 @@ proof after the save.
 ## Hand off
 
 When the user asked for the article as a draft on Zenn, saving the accepted
-source is marketing Execute's gated work from its Consent step on, through
+source is the `service-drafts` technic's gated work from its Consent step on, through
 `skill_view(name="zenn-dev")`, into an unpublished personal Article of the
 user's Zenn account; a request for the text alone saves nothing. Nothing is
 published; the user publishes in the browser.

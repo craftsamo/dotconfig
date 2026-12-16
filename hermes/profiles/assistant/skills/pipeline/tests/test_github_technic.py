@@ -8,7 +8,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRIES, KERNEL, entry, entry_docs, kernel_docs
+from _entries import KERNEL, kernel_docs
 from _pair import PUBLIC_ROOT
 
 
@@ -91,10 +91,9 @@ class GithubTechnic(unittest.TestCase):
         git_terminal = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(git_terminal)
         self.assertTrue(git_terminal.blocked("git worktree remove task"))
-        pipeline = kernel_docs() + entry_docs()
-        # Every entry's SKILL.md is scanned, so a missing or moved entry cannot pass silently.
-        self.assertEqual({path for path in pipeline if path.name == "SKILL.md"},
-                         {KERNEL / "SKILL.md", *(entry(name) / "SKILL.md" for name in ENTRIES)})
+        pipeline = kernel_docs()
+        # The kernel's SKILL.md is scanned, so a missing or moved kernel cannot pass silently.
+        self.assertEqual({path for path in pipeline if path.name == "SKILL.md"}, {KERNEL / "SKILL.md"})
         technic = sorted((SKILL_ROOT / "technic").rglob("*.md"))
         self.assertTrue(technic)
         for path in pipeline + technic:

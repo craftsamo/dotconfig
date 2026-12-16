@@ -5,7 +5,7 @@ import unittest
 
 import hermes_yaml as yaml
 
-from _entries import ENTRIES, KERNEL, entry
+from _entries import KERNEL, technic, workflow
 from _pair import PUBLIC_ROOT
 
 
@@ -37,41 +37,48 @@ class NoteRouting(unittest.TestCase):
         self.assertIn("`note-access:read`", draft)
         self.assertIn("`note-access:check-format`; load both before saving", draft)
 
-    def test_marketing_saves_every_destination_itself(self):
-        execute = " ".join((entry("execute-marketing") / "SKILL.md").read_text().split())
+    def test_service_drafts_saves_every_destination_itself(self):
+        drafts = " ".join((technic("service-drafts") / "SKILL.md").read_text().split())
         for route in ('skill_view(name="x-draft-post")',
                       'skill_view(name="x-draft-article")',
                       'skill_view(name="substack-tools:publishing")',
                       'skill_view(name="note-access:draft")', 'skill_view(name="zenn-dev")'):
-            self.assertIn(route, execute)
-        self.assertNotIn("save-package", execute)
-        self.assertNotIn("files[].sha256", execute)
-        self.assertIn("Never use Marketer's browser or another login profile", execute)
-        plan = " ".join((entry("plan-marketing") / "SKILL.md").read_text().split())
+            self.assertIn(route, drafts)
+        self.assertIn("Never use Marketer's browser or another login profile", drafts)
+        campaign = " ".join((workflow("plan-campaign") / "SKILL.md").read_text().split())
+        marketing = " ".join((technic("marketing-commissioning") / "SKILL.md").read_text().split())
+        for body in (drafts, campaign, marketing):
+            self.assertNotIn("save-package", body)
+            self.assertNotIn("files[].sha256", body)
+        self.assertIn('`service-drafts` technic, loaded with `skill_view(name="service-drafts")`', campaign)
+        plan = marketing.split("## Plan", 1)[1].split("## Execute", 1)[0]
         self.assertIn("Marketer is the strategy advisor", plan)
         self.assertIn("You own the execution plan", plan)
-        self.assertNotIn("Marketer operates its existing browser profile", plan)
+        for body in (campaign, marketing):
+            self.assertNotIn("Marketer operates its existing browser profile", body)
         self.assertTrue((public_root() / "hermes/profiles/assistant/skills/technic/x-draft-post/SKILL.md").is_file())
         self.assertTrue((public_root() / "hermes/profiles/assistant/skills/technic/x-draft-article/SKILL.md").is_file())
         self.assertTrue((public_root() / "hermes/profiles/assistant/skills/technic/zenn-dev/SKILL.md").is_file())
 
-    def test_marketing_accepts_in_execute(self):
-        self.assertNotIn("qa-marketing", ENTRIES)
-        execute = " ".join((entry("execute-marketing") / "SKILL.md").read_text().split())
+    def test_marketing_accepts_in_the_technics_execute(self):
+        marketing = " ".join((technic("marketing-commissioning") / "SKILL.md").read_text().split())
+        execute = marketing.split("## Execute", 1)[1]
         for phrase in ("its acceptance is your own",
-                       "a strategy here or a review in step 3",
-                       "Approval of a proposal does not prove demand",
-                       "a saved draft is not a published post or a marketing success",
-                       "observed, never inferred"):
+                       "a strategy here or a review in `review-content`",
+                       "Approval of a proposal does not prove demand"):
             self.assertIn(phrase, execute)
+        drafts = " ".join((technic("service-drafts") / "SKILL.md").read_text().split())
+        for phrase in ("a saved draft is not a published post or a marketing success",
+                       "observed, never inferred"):
+            self.assertIn(phrase, drafts)
         # The package rule sits in the consent step, before the request it governs.
-        consent = execute.split("4. **Consent.**", 1)[1].split("5. **Save**", 1)[0]
+        consent = drafts.split("1. **Consent.**", 1)[1].split("2. **Save**", 1)[0]
         for phrase in ("passed your independent writing QA",
                        "the media, factual and legal evidence it needs",
                        "never a local rewrite",
                        "go to the user with the consent request, not dropped"):
             self.assertIn(phrase, consent)
-        ops = " ".join((entry("execute-marketing") / "references/publish-ops.md").read_text().split())
+        ops = " ".join((technic("service-drafts") / "references/publish-ops.md").read_text().split())
         verification = ops.split("## Verification", 1)[1].split("## Uncertainty and incidents", 1)[0]
         for phrase in ("Reopen the same object, by the private identity",
                        "every other attachment",

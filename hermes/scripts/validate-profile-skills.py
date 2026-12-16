@@ -5,17 +5,15 @@
 # ///
 """Validate Hermes skill topology, metadata, routing, and Git ownership.
 
-The assistant profile owns a kernel, the selectable entry skills listed in
-`ASSISTANT_ENTRIES` and the workflows listed in `ASSISTANT_WORKFLOW_DIRS`,
-under its skills directory (`ASSISTANT_SKILLS`, the one root). The kernel
-sits at `ASSISTANT_KERNEL_DIR`, each entry at its `ASSISTANT_ENTRY_DIRS` row
-and each workflow at its `ASSISTANT_WORKFLOW_DIRS` row, all relative to that
-root; the directories that hold them (`assistant_owned_dirs`) are what the
-structure, link and Git checks walk. Each entry and workflow owns its
-references; the kernel holds Chat mode and what the other modes share, and
-only shared lookups remain beside it. The
+The assistant profile owns a kernel and the workflows listed in
+`ASSISTANT_WORKFLOW_DIRS`, under its skills directory (`ASSISTANT_SKILLS`, the
+one root). The kernel sits at `ASSISTANT_KERNEL_DIR` and each workflow at its
+`ASSISTANT_WORKFLOW_DIRS` row, both relative to that root; the directories that
+hold them (`assistant_owned_dirs`) are what the structure, link and Git checks
+walk. Each workflow owns its references; the kernel holds Chat mode and what
+the other modes share, and only shared lookups remain beside it. The
 `default-pipeline` skill in the shared skills/ dir is a thin CLI adapter
-over that tree. This validator checks the tree topology, entry reference
+over that tree. This validator checks the tree topology, workflow reference
 routing completeness, worker pipeline/technic topology, plugin enablement,
 and Git ownership boundaries.
 """
@@ -42,7 +40,7 @@ REPO_ROOT = HERMES_ROOT.parent
 # Where Hermes runs: real directories holding links into this tree, and the
 # skills it writes itself (learned/) beside them — never inside the repository.
 HERMES_HOME_ROOT = Path.home() / ".hermes"
-# The Assistant's skills directory: the root its kernel, entries, workflows and
+# The Assistant's skills directory: the root its kernel, workflows and
 # technics are located from, and the one global tests patch.
 ASSISTANT_SKILLS = HERMES_ROOT / "profiles" / "assistant" / "skills"
 # Where the kernel lives under ASSISTANT_SKILLS.
@@ -209,20 +207,6 @@ RESEARCHER_TECHNIC_NAME = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*-evidence)`")
 # A path, a `skill_view` call or a link that loads Gather: all end in this path.
 RESEARCHER_GATHER_PATH = re.compile(r"references/gather\.md")
 ALL_PROFILES = ("assistant", *WORKER_PROFILES, *HANDS_PROFILES)
-ASSISTANT_ENTRY_PREFIXES = {"plan": "plan", "execute": "execute"}
-# The Assistant's entry skills, one row each: skill name -> (mode, capability).
-# A capability lists only the modes that have an entry of their own, so a row
-# is added or removed here on purpose.
-ASSISTANT_ENTRIES = {
-    "plan-marketing": ("plan", "marketing"),
-    "execute-marketing": ("execute", "marketing"),
-}
-# Where each entry lives under ASSISTANT_SKILLS: the one place an entry's
-# location is written.
-ASSISTANT_ENTRY_DIRS: dict[str, str] = {
-    "plan-marketing": "marketing/plan",
-    "execute-marketing": "marketing/execute",
-}
 # The Assistant's workflows: each owns one deliverable from planning to
 # handoff, at `<domain>/<destination>/<format>` and named
 # `<destination>-<format>`. Where each lives under ASSISTANT_SKILLS: the one
@@ -276,10 +260,18 @@ ASSISTANT_WORKFLOW_DIRS: dict[str, str] = {
     "commission-sfx": "creative/commission/sfx",
     "commission-music": "creative/commission/music",
     "commission-mix": "creative/commission/mix",
+    "plan-discovery": "marketing/plan/discovery",
+    "plan-positioning": "marketing/plan/positioning",
+    "plan-offer": "marketing/plan/offer",
+    "plan-channels": "marketing/plan/channels",
+    "plan-campaign": "marketing/plan/campaign",
+    "review-strategy": "marketing/review/strategy",
+    "review-content": "marketing/review/content",
+    "analyze-outcomes": "marketing/analyze/outcomes",
 }
 # An Assistant workflow's path has three parts: its domain, destination and format.
 ASSISTANT_WORKFLOW_PATH_PARTS = 3
-# Shelves beside the kernel that are not skill domains: no entry or workflow
+# Shelves beside the kernel that are not skill domains: no workflow
 # may start its path there.
 ASSISTANT_RESERVED_DIRS = ("technic", "learned")
 # Where the writer-commissioning technic lives under ASSISTANT_SKILLS: it holds
@@ -299,6 +291,14 @@ ASSISTANT_ENGINEERING_COMMISSIONING_DIR = "technic/engineering-commissioning"
 # (ui-design.md is the one guide among them). The workflows link into it and it links
 # back, so link checks accept this directory beside the domains' own.
 ASSISTANT_CREATIVE_COMMISSIONING_DIR = "technic/creative-commissioning"
+# Where the marketing-commissioning technic lives under ASSISTANT_SKILLS: it holds what every
+# marketing job shares and the references (funnel, marketing-state, offer-channels) the marketing
+# workflows point at. The workflows link into it and it links back, so link checks accept this
+# directory beside the domains' own.
+ASSISTANT_MARKETING_COMMISSIONING_DIR = "technic/marketing-commissioning"
+# The domain the Assistant's marketing workflows sit under: one per Marketer workflow, at
+# `marketing/<verb>/<object>` for Marketer's `<verb>/<object>`, with the same name.
+ASSISTANT_MARKETING_DOMAIN = "marketing"
 # The creative workflows, one per hands subject, sit under `creative/commission/<subject>`.
 ASSISTANT_CREATIVE_WORKFLOW_ROOT = ("creative", "commission")
 # Where a creative workflow's commissioning begins; its Client guide, when it has one, comes before it.
@@ -381,16 +381,6 @@ def assistant_kernel(skills: Path | None = None) -> Path:
     return (ASSISTANT_SKILLS if skills is None else skills) / ASSISTANT_KERNEL_DIR
 
 
-def assistant_entry_rel(name: str) -> Path:
-    """Where an entry lives under ``ASSISTANT_SKILLS``, from ``ASSISTANT_ENTRY_DIRS``."""
-    return Path(ASSISTANT_ENTRY_DIRS[name])
-
-
-def assistant_entry_path(name: str, skills: Path | None = None) -> Path:
-    """An entry's directory against the current root, never an import-time path."""
-    return (ASSISTANT_SKILLS if skills is None else skills) / assistant_entry_rel(name)
-
-
 def assistant_workflow_rel(name: str) -> Path:
     """Where a workflow lives under ``ASSISTANT_SKILLS``, from ``ASSISTANT_WORKFLOW_DIRS``."""
     return Path(ASSISTANT_WORKFLOW_DIRS[name])
@@ -401,23 +391,13 @@ def assistant_workflow_path(name: str, skills: Path | None = None) -> Path:
     return (ASSISTANT_SKILLS if skills is None else skills) / assistant_workflow_rel(name)
 
 
-def assistant_skill_rel(name: str) -> Path:
-    """Where an entry or a workflow lives under ``ASSISTANT_SKILLS``; ``KeyError`` for an unknown name."""
-    if name in ASSISTANT_ENTRY_DIRS:
-        return assistant_entry_rel(name)
-    return assistant_workflow_rel(name)
-
-
 def assistant_skill_rels() -> list[Path]:
-    """The directory of every entry and workflow under ``ASSISTANT_SKILLS``, entries first."""
-    return [
-        *(assistant_entry_rel(name) for name in ASSISTANT_ENTRIES),
-        *(assistant_workflow_rel(name) for name in ASSISTANT_WORKFLOW_DIRS),
-    ]
+    """The directory of every workflow under ``ASSISTANT_SKILLS``."""
+    return [assistant_workflow_rel(name) for name in ASSISTANT_WORKFLOW_DIRS]
 
 
 def assistant_owned_dirs(skills: Path | None = None) -> list[Path]:
-    """The kernel's directory and the first directory of every entry's and workflow's path."""
+    """The kernel's directory and the first directory of every workflow's path."""
     skills = ASSISTANT_SKILLS if skills is None else skills
     owned = {assistant_kernel(skills)}
     owned.update(skills / rel.parts[0] for rel in assistant_skill_rels())
@@ -437,37 +417,39 @@ def assistant_link_roots(skills: Path | None = None) -> list[Path]:
     """The resolved directories a link in the pipeline's documents may point into.
 
     The owned directories, and the creative-commissioning technic that the creative
-    workflows and the marketing entries link to; no other technic and no other domain.
+    workflows link to and the marketing-commissioning technic that the marketing
+    workflows link to; no other technic and no other domain.
     A technic directory that resolves elsewhere (itself or an ancestor a link) is no
     root: a link into it must not pass because of where the link leads.
     """
     skills = ASSISTANT_SKILLS if skills is None else skills
-    technic = skills / ASSISTANT_CREATIVE_COMMISSIONING_DIR
     roots = [directory.resolve() for directory in assistant_owned_dirs(skills)]
-    if technic.resolve() == skills.resolve() / ASSISTANT_CREATIVE_COMMISSIONING_DIR:
-        roots.append(technic.resolve())
+    for technic_dir in (ASSISTANT_CREATIVE_COMMISSIONING_DIR, ASSISTANT_MARKETING_COMMISSIONING_DIR):
+        technic = skills / technic_dir
+        if technic.resolve() == skills.resolve() / technic_dir:
+            roots.append(technic.resolve())
     return roots
 
 
 def assistant_kernel_fallback(name: str) -> str:
-    """The canonical read_file fallback to the kernel's SKILL.md, from entry or workflow ``name``."""
-    kernel_skill = os.path.relpath(Path(ASSISTANT_KERNEL_DIR) / "SKILL.md", assistant_skill_rel(name))
+    """The canonical read_file fallback to the kernel's SKILL.md, from workflow ``name``."""
+    kernel_skill = os.path.relpath(Path(ASSISTANT_KERNEL_DIR) / "SKILL.md", assistant_workflow_rel(name))
     return f"${{HERMES_SKILL_DIR}}/{Path(kernel_skill).as_posix()}"
 
 
 def assistant_allowed_skill_roots() -> set[tuple[str, ...]]:
-    """The SKILL.md paths (relative to ``ASSISTANT_SKILLS``) the kernel, entries and workflows own."""
+    """The SKILL.md paths (relative to ``ASSISTANT_SKILLS``) the kernel and workflows own."""
     return {(ASSISTANT_KERNEL_DIR, "SKILL.md")} | {
         (*rel.parts, "SKILL.md") for rel in assistant_skill_rels()
     }
 
 
 def assistant_structure_children() -> dict[Path, set[str]]:
-    """Directories that hold only entries, workflows and the directories leading to them.
+    """Directories that hold only workflows and the directories leading to them.
 
     Maps each such directory (relative to ``ASSISTANT_SKILLS``) to the names it
-    may hold: the entry and workflow directories and the directories leading
-    to one of them or more. The kernel's directory is always listed.
+    may hold: the workflow directories and the directories leading to one of
+    them or more. The kernel's directory is always listed.
     """
     skills = set(assistant_skill_rels())
     groups = {parent for skill in skills for parent in skill.parents if parent != Path(".")} - skills
@@ -476,27 +458,14 @@ def assistant_structure_children() -> dict[Path, set[str]]:
     return {holder: {member.name for member in members if member.parent == holder} for holder in holders}
 
 
-def assistant_entry_dir(mode: str, capability: str, skills: Path | None = None) -> Path:
-    """Resolve an entry against the current root, never an import-time path."""
-    name = f"{ASSISTANT_ENTRY_PREFIXES.get(mode)}-{capability}"
-    if name not in ASSISTANT_ENTRIES:
-        raise ValueError(f"unknown assistant entry: {mode}/{capability}")
-    return assistant_entry_path(name, skills)
-
-
 def assistant_acceptance_dir(technic: str) -> Path:
     """A technic's acceptance contracts against the current root, never an import-time path."""
     return ASSISTANT_SKILLS / technic / "references" / "acceptance"
 
 
 def validate_assistant_registry(errors: list[str]) -> None:
-    """Refuse a name in both skill tables, a hidden or reserved path, and registered skills that share or nest directories."""
-    for name in sorted(set(ASSISTANT_ENTRIES) & set(ASSISTANT_WORKFLOW_DIRS)):
-        errors.append(f"assistant skill registered as both entry and workflow: {name}")
-    skills = [
-        *((name, assistant_entry_rel(name)) for name in ASSISTANT_ENTRIES),
-        *((name, assistant_workflow_rel(name)) for name in ASSISTANT_WORKFLOW_DIRS),
-    ]
+    """Refuse a hidden or reserved path, and registered skills that share or nest directories."""
+    skills = [(name, assistant_workflow_rel(name)) for name in ASSISTANT_WORKFLOW_DIRS]
     for name, rel in skills:
         if rel.parts[0] in ASSISTANT_RESERVED_DIRS or any(part.startswith(".") for part in rel.parts):
             errors.append(
@@ -513,36 +482,35 @@ def validate_assistant_registry(errors: list[str]) -> None:
 
 
 def validate_assistant_skill(
-    kind: str,
     name: str,
     directory: Path,
     prefix: str,
     prefix_pattern: str,
     errors: list[str],
 ) -> None:
-    """Validate one entry or workflow (``kind``) in ``directory``.
+    """Validate one workflow in ``directory``.
 
     The description must match ``prefix_pattern`` from its start; ``prefix``
     names what it must frontload in the error.
     """
     skill = directory / "SKILL.md"
     if not skill.is_file():
-        errors.append(f"missing assistant {kind} skill: {rel_skills(skill)}")
+        errors.append(f"missing assistant workflow skill: {rel_skills(skill)}")
         return
     validate_skill(skill, name, errors, expected_category="pipeline")
     data = frontmatter(skill)
     version = data.get("version")
     if not isinstance(version, str) or not version.strip():
-        errors.append(f"assistant {kind} version must be a nonempty string: {name}")
+        errors.append(f"assistant workflow version must be a nonempty string: {name}")
     description = data.get("description", "")
     if not isinstance(description, str) or not re.match(
         rf"^{prefix_pattern}\b", description, re.I
     ):
-        errors.append(f"assistant {kind} description must frontload {prefix}: {name}")
+        errors.append(f"assistant workflow description must frontload {prefix}: {name}")
     text = skill.read_text(encoding="utf-8").split("\n---\n", 1)[-1]
     dependency = 'skill_view(name="assistant-pipeline")'
     if dependency not in text:
-        errors.append(f"assistant {kind} missing dependency {dependency}: {name}")
+        errors.append(f"assistant workflow missing dependency {dependency}: {name}")
     read_before = re.search(r"<ReadBeforeWork>(.*?)</ReadBeforeWork>", text, re.S)
     block = " ".join(read_before.group(1).split()) if read_before else ""
     for label, pattern in (
@@ -556,15 +524,15 @@ def validate_assistant_skill(
         ("stop if unavailable", r"\bstop\b"),
     ):
         if not re.search(pattern, block, re.I):
-            errors.append(f"assistant {kind} ReadBeforeWork missing {label}: {name}")
+            errors.append(f"assistant workflow ReadBeforeWork missing {label}: {name}")
     canonical = assistant_kernel_fallback(name)
     if canonical not in block:
-        errors.append(f"assistant {kind} missing canonical fallback {canonical}: {name}")
+        errors.append(f"assistant workflow missing canonical fallback {canonical}: {name}")
     for child in sorted(directory.iterdir()):
         if child.name.startswith("."):
             continue
         if child.name not in {"SKILL.md", "references"}:
-            errors.append(f"unexpected assistant {kind} child: {rel_skills(child)}")
+            errors.append(f"unexpected assistant workflow child: {rel_skills(child)}")
     own_refs = directory / "references"
     if own_refs.is_dir():
         for leaf in sorted(own_refs.iterdir()):
@@ -572,17 +540,17 @@ def validate_assistant_skill(
                 continue
             route = f"references/{leaf.name}" + ("/index.md" if leaf.is_dir() else "")
             if route not in text:
-                errors.append(f"{kind} SKILL.md does not route {route}: {name}")
+                errors.append(f"workflow SKILL.md does not route {route}: {name}")
             if leaf.is_dir():
-                errors.append(f"no nesting below {kind} references: {rel_skills(leaf)}")
+                errors.append(f"no nesting below workflow references: {rel_skills(leaf)}")
             elif leaf.suffix != ".md":
                 errors.append(f"non-markdown reference: {rel_skills(leaf)}")
             elif leaf.name == "index.md":
-                errors.append(f"{kind} index must be promoted to SKILL.md: {name}")
+                errors.append(f"workflow index must be promoted to SKILL.md: {name}")
 
 
 def validate_assistant_pipeline(errors: list[str]) -> int:
-    """Validate the kernel, exhaustive entry and workflow sets and owned reference trees.
+    """Validate the kernel, the exhaustive workflow set and owned reference trees.
 
     Returns the markdown reference file count.
     """
@@ -620,7 +588,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         directory = ASSISTANT_SKILLS / holder
         if not directory.is_dir():
             continue
-        # A directory leading to entries only groups them; nothing else lives there.
+        # A directory leading to workflows only groups them; nothing else lives there.
         for child in sorted(directory.iterdir()):
             if child.name.startswith("."):
                 continue
@@ -652,11 +620,6 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
                 continue
             errors.append(f"unexpected shared reference: references/{rel}")
 
-    for name, (mode, capability) in sorted(ASSISTANT_ENTRIES.items()):
-        prefix = f"{mode} {capability}"
-        prefix_pattern = re.escape(prefix).replace(r"\ ", r"[\s:-]+")
-        validate_assistant_skill("entry", name, assistant_entry_path(name), prefix, prefix_pattern, errors)
-
     for name in sorted(ASSISTANT_WORKFLOW_DIRS):
         parts = assistant_workflow_rel(name).parts
         if len(parts) != ASSISTANT_WORKFLOW_PATH_PARTS:
@@ -672,7 +635,7 @@ def validate_assistant_pipeline(errors: list[str]) -> int:
         prefix = f"{destination} {output_format}"
         prefix_pattern = re.escape(prefix).replace(r"\ ", r"[\s:-]+")
         validate_assistant_skill(
-            "workflow", name, assistant_workflow_path(name), prefix, prefix_pattern, errors
+            name, assistant_workflow_path(name), prefix, prefix_pattern, errors
         )
 
     # Scan every document, including unexpected/nested directories, so an
@@ -2496,8 +2459,8 @@ def creative_doc_references(doc: Path) -> list[tuple[str, Path]]:
 
 def validate_creative_references(skills_dir: Path, errors: list[str]) -> None:
     """Local document references across the creative workflows and the
-    creative-commissioning technic, confined to the directories the kernel,
-    entries and workflows own and that technic, and never pointing at a
+    creative-commissioning technic, confined to the directories the kernel
+    and workflows own and that technic, and never pointing at a
     retired shelf."""
     roots = assistant_link_roots(skills_dir)
     trees = [
@@ -2531,7 +2494,7 @@ def validate_creative_references(skills_dir: Path, errors: list[str]) -> None:
 
 def validate_creative_technic_shape(commissioning: Path, errors: list[str]) -> None:
     """The creative-commissioning technic is real files only: ``SKILL.md`` and flat Markdown
-    ``references/``, each named in ``SKILL.md`` as ``references/<name>`` (the checks an entry's
+    ``references/``, each named in ``SKILL.md`` as ``references/<name>`` (the checks a workflow's
     own references get in ``validate_assistant_skill``)."""
     if not commissioning.is_dir() and not commissioning.is_symlink():
         return  # a missing technic is reported by the alignment
@@ -2759,6 +2722,66 @@ def validate_research_alignment(errors: list[str]) -> None:
         errors.append(f"research QA contract claimed by no research workflow: {name}")
 
 
+# ── Marketing mirror ────────────────────────────────────────────────────
+#
+# The Assistant's marketing workflows mirror Marketer's one to one: the same name at
+# `marketing/<verb>/<object>` for Marketer's `<verb>/<object>`, and each one's opening
+# paragraph says "Marketer serves it through its `<name>` workflow".
+
+def opening_paragraph(skill: Path) -> str:
+    """A SKILL.md's first paragraph after its H1, whitespace-normalized; empty without an H1.
+
+    Frontmatter, HTML comments and fenced blocks (a ``#`` line inside one is no heading) are left out.
+    """
+    body = FENCED_BLOCK.sub("", skill_body(skill))
+    heading = re.search(r"^# .+$", body, re.M)
+    if heading is None:
+        return ""
+    return " ".join(re.split(r"\n\s*\n", body[heading.end():].strip(), maxsplit=1)[0].split())
+
+
+def validate_marketing_mirror(
+    assistant: dict[str, str], marketer: dict[str, str], errors: list[str]
+) -> None:
+    """Every Marketer workflow has its Assistant workflow, and every Assistant marketing workflow a Marketer one.
+
+    ``assistant`` and ``marketer`` are workflow registries (name -> directory), passed in so a test can
+    feed drifted ones. Missing (no Assistant workflow of that name), wrong-path (one at another path
+    than ``marketing/<marketer's path>``) and orphan (one under ``marketing/`` that Marketer has no
+    workflow of that name for) are reported separately. Each Assistant marketing workflow with a
+    counterpart must also say in its opening paragraph (the first after the H1) "Marketer serves it
+    through its `<name>` workflow"; a registered workflow whose SKILL.md is missing is the tree
+    validator's to report.
+    """
+    marketing = {
+        name: Path(directory)
+        for name, directory in assistant.items()
+        if Path(directory).parts[:1] == (ASSISTANT_MARKETING_DOMAIN,)
+    }
+    for name in sorted(marketer):
+        expected = Path(ASSISTANT_MARKETING_DOMAIN, marketer[name])
+        if name not in assistant:
+            errors.append(
+                f"marketing workflow has no assistant mirror: {name} (expected {expected.as_posix()})"
+            )
+        elif Path(assistant[name]) != expected:
+            errors.append(
+                f"assistant marketing workflow is not at its mirror path: {name} "
+                f"({Path(assistant[name]).as_posix()}, expected {expected.as_posix()})"
+            )
+    for name in sorted(marketing.keys() - marketer.keys()):
+        errors.append(
+            f"assistant marketing workflow has no marketer counterpart: {name} ({marketing[name].as_posix()})"
+        )
+    for name in sorted(marketing.keys() & marketer.keys()):
+        skill = ASSISTANT_SKILLS / marketing[name] / "SKILL.md"
+        attribution = f"Marketer serves it through its `{name}` workflow"
+        if skill.is_file() and attribution not in opening_paragraph(skill):
+            errors.append(
+                f'assistant marketing workflow must open by attributing it to Marketer ("{attribution}"): {name}'
+            )
+
+
 def validate_assistant_dm_topics(config: Path, errors: list[str]) -> None:
     """Pinned Telegram DM topics are skill-less surfaces (Inbox).
 
@@ -2800,7 +2823,7 @@ def validate_assistant_dm_topics(config: Path, errors: list[str]) -> None:
 
 def validate_assistant_technic_links(technic_dir: Path, errors: list[str]) -> None:
     """Every inline link to a Markdown file in the Assistant's tracked technics
-    names a file that exists; a link into the pipeline goes stale when an entry
+    names a file that exists; a link into the pipeline goes stale when a workflow
     moves. Anchors, directories and reference-style links are not checked."""
     for doc in sorted(technic_dir.rglob("*.md")):
         for link, target in markdown_links(doc):
@@ -2915,14 +2938,9 @@ def validate_assistant_private_technics(
     ``skills/`` beside ``config``. Returns the leaf count.
     """
     external = _configured_external_dirs(config)
-    # Listing an ancestor would index the kernel, the entries and the workflows a second time.
+    # Listing an ancestor would index the kernel and the workflows a second time.
     kernel = assistant_kernel()
     kernel_resolved = kernel.resolve() if kernel.exists() else None
-    entry_resolved = {
-        name: path.resolve()
-        for name in ASSISTANT_ENTRIES
-        if (path := assistant_entry_path(name)).exists()
-    }
     workflow_resolved = {
         name: path.resolve()
         for name in ASSISTANT_WORKFLOW_DIRS
@@ -2933,11 +2951,6 @@ def validate_assistant_private_technics(
             errors.append(
                 f"external_dirs entry also contains assistant-pipeline: {directory}"
             )
-        for name, resolved_entry in entry_resolved.items():
-            if resolved_entry.is_relative_to(directory):
-                errors.append(
-                    f"external_dirs entry also contains assistant entry {name}: {directory}"
-                )
         for name, resolved_workflow in workflow_resolved.items():
             if resolved_workflow.is_relative_to(directory):
                 errors.append(
@@ -2988,8 +3001,6 @@ def validate_assistant_private_technics(
         for name, path in _skill_dir_names(source).items():
             others.setdefault(name, path)
     others.setdefault("assistant-pipeline", kernel)
-    for name in ASSISTANT_ENTRIES:
-        others.setdefault(name, assistant_entry_path(name))
     for name in ASSISTANT_WORKFLOW_DIRS:
         others.setdefault(name, assistant_workflow_path(name))
     for name, path in sorted(leaves.items()):
@@ -3098,6 +3109,7 @@ def main() -> int:
         validate_engineering_alignment(errors)
         validate_writing_alignment(errors)
         validate_research_alignment(errors)
+        validate_marketing_mirror(ASSISTANT_WORKFLOW_DIRS, MARKETER_WORKFLOW_DIRS, errors)
         for path in tracked_learned_files():
             errors.append(f"learned skill file must not be tracked: {path}")
         for path in untracked_managed_files():
@@ -3109,6 +3121,7 @@ def main() -> int:
             f"assistant-pipeline={refs} refs; "
             f"assistant={technics} technics/{learned} learned"
         )
+        validate_marketing_mirror(ASSISTANT_WORKFLOW_DIRS, MARKETER_WORKFLOW_DIRS, errors)
     elif args.profile in HANDS_PROFILES:
         if args.dispatch:
             parser.error("--dispatch is only valid for worker profiles")

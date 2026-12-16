@@ -185,7 +185,7 @@ can be trusted is a Researcher question on top of it.
   (`../../pipeline/references/execute/lookups.md`). Research units exist for supervised
   depth and for durable, supervised retrieval.
 - Searcher reads social platforms; it never posts, replies, likes, or DMs.
-  Approved service drafts are saved through marketing Execute; the user publishes.
+  Approved service drafts are saved through the `service-drafts` technic; the user publishes.
 
 ## Execute
 

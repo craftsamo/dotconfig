@@ -1,29 +1,14 @@
-"""The Assistant's entry and workflow skills as the pipeline tests expect them on disk.
+"""The Assistant's workflow skills as the pipeline tests expect them on disk.
 
-One row each: skill name -> (mode, capability). A capability has only the
-modes with an entry of their own, so a row is added or removed on purpose.
-Tests reach the kernel, an entry and a workflow only through this module.
+Tests reach the kernel and a workflow only through this module.
 """
 
 import os
 from pathlib import Path
 
-ENTRIES = {
-    "plan-marketing": ("plan", "marketing"),
-    "execute-marketing": ("execute", "marketing"),
-}
-
 KERNEL = Path(__file__).resolve().parents[1]
 SKILLS = KERNEL.parent
-# The directory ENTRY_DIRS is relative to.
-ENTRY_ROOT = SKILLS
-# Where each entry lives under ENTRY_ROOT: the one place this suite writes an
-# entry's location (the validator keeps the same table; a test holds them equal).
-ENTRY_DIRS = {
-    "plan-marketing": "marketing/plan",
-    "execute-marketing": "marketing/execute",
-}
-# Where each workflow lives under ENTRY_ROOT: the one place this suite writes a
+# Where each workflow lives under SKILLS: the one place this suite writes a
 # workflow's location (the validator keeps the same table; a test holds them equal).
 WORKFLOW_DIRS = {
     "github-issue": "writing/github/issue",
@@ -74,6 +59,14 @@ WORKFLOW_DIRS = {
     "commission-sfx": "creative/commission/sfx",
     "commission-music": "creative/commission/music",
     "commission-mix": "creative/commission/mix",
+    "plan-discovery": "marketing/plan/discovery",
+    "plan-positioning": "marketing/plan/positioning",
+    "plan-offer": "marketing/plan/offer",
+    "plan-channels": "marketing/plan/channels",
+    "plan-campaign": "marketing/plan/campaign",
+    "review-strategy": "marketing/review/strategy",
+    "review-content": "marketing/review/content",
+    "analyze-outcomes": "marketing/analyze/outcomes",
 }
 # The creative workflows' subjects by the hands profile that owns each (the validator derives them from the
 # hands leaves; a test holds the two equal), in the registry's order.
@@ -100,6 +93,10 @@ CREATIVE_REFERENCES = ("reference-research.md", "ui-design.md", "inspection.md",
 CREATIVE_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/creative-commissioning/SKILL.md"
 # What named the creative Plan and Execute entries, which no longer exist: no document may point at them.
 RETIRED_CREATIVE_ENTRIES = ("plan-creative", "execute-creative")
+# The technic every marketing workflow loads, and how a workflow documents the path of it, relative to its own
+# directory.
+MARKETING_TECHNIC = "marketing-commissioning"
+MARKETING_TECHNIC_RECOVERY = "${HERMES_SKILL_DIR}/../../../technic/marketing-commissioning/SKILL.md"
 # The kind technics the engineering workflows name beside engineering-commissioning, each declaring one
 # archetype of its inspection reference (the validator keeps the same table; a test holds them equal).
 ENGINEERING_KIND_TECHNICS = ("content-site", "stateful-webapp", "script-automation", "rendered-web-ui")
@@ -109,14 +106,9 @@ RETIRED_WRITING_POINTERS = tuple(
 )
 
 
-def entry(name):
-    """The entry's directory."""
-    return ENTRY_ROOT / ENTRY_DIRS[name]
-
-
 def workflow(name):
     """The workflow's directory."""
-    return ENTRY_ROOT / WORKFLOW_DIRS[name]
+    return SKILLS / WORKFLOW_DIRS[name]
 
 
 def technic(name):
@@ -176,24 +168,28 @@ def creative_docs():
                   for path in directory.rglob("*.md"))
 
 
+def campaign_sections():
+    """The campaign workflow's `## Plan` and `## Execute` sections, whitespace-flattened."""
+    text = " ".join((workflow("plan-campaign") / "SKILL.md").read_text().split())
+    return text.split("## Plan", 1)[1].split("## Execute", 1)
+
+
+def marketing_sections():
+    """The marketing-commissioning technic's `## Plan` and `## Execute` sections, whitespace-flattened."""
+    text = " ".join((technic(MARKETING_TECHNIC) / "SKILL.md").read_text().split())
+    return text.split("## Plan", 1)[1].split("## Execute", 1)
+
+
 def kernel_fallback(name):
-    """The kernel's SKILL.md as the entry's or workflow's `${HERMES_SKILL_DIR}`-relative path."""
-    skill = workflow(name) if name in WORKFLOW_DIRS else entry(name)
-    return Path(os.path.relpath(KERNEL / "SKILL.md", skill)).as_posix()
+    """The kernel's SKILL.md as the workflow's `${HERMES_SKILL_DIR}`-relative path."""
+    return Path(os.path.relpath(KERNEL / "SKILL.md", workflow(name))).as_posix()
 
 
 def owned_dirs():
-    """The kernel's directory and the first directory of every entry's and workflow's path."""
-    rels = [*ENTRY_DIRS.values(), *WORKFLOW_DIRS.values()]
-    return sorted({KERNEL, *(ENTRY_ROOT / Path(rel).parts[0] for rel in rels)})
+    """The kernel's directory and the first directory of every workflow's path."""
+    return sorted({KERNEL, *(SKILLS / Path(rel).parts[0] for rel in WORKFLOW_DIRS.values())})
 
 
 def kernel_docs():
     """The kernel's SKILL.md and every Markdown file under its references/."""
     return sorted([KERNEL / "SKILL.md", *(KERNEL / "references").rglob("*.md")])
-
-
-def entry_docs(names=None):
-    """Every Markdown file under the named entries (all entries when None)."""
-    names = ENTRIES if names is None else names
-    return sorted(path for name in names for path in entry(name).rglob("*.md"))

@@ -55,6 +55,6 @@ invent perceived differences from meters. Record the version and reported choice
    crop, resynthesize or re-encode it yourself. Return findings and caveats through
    [media ops](media-ops.md).
 
-Service-side drafts are saved through marketing Execute under separate
+Service-side drafts are saved through the `service-drafts` technic under separate
 remote-save consent; publication is the user's action, not a producer grant.
 Neither successful media QA nor the user's preview approval authorizes a post.

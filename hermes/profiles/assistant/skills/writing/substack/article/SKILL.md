@@ -104,7 +104,7 @@ is reported as unverified.
 ## Hand off
 
 When the user asked for the post as a draft on Substack, saving the accepted
-source is marketing Execute's gated work from its Consent step on, through
+source is the `service-drafts` technic's gated work from its Consent step on, through
 `skill_view(name="substack-tools:publishing")`, into an unpublished draft of
 the user's publication; a request for the text alone saves nothing. Nothing
 is published, scheduled or emailed; the user releases it.
