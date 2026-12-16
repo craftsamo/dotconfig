@@ -35,13 +35,15 @@ tool reads it from there without further wiring.
 
 State and secrets (`~/.codex/auth.json`, sqlite logs, `~/.claude/history.jsonl`,
 transcripts, ...) stay in the tool directories and are never tracked.
-Development secrets (API keys, tokens) live in the macOS Keychain, managed
-from the terminal by [`secret`](./zsh/functions/secret.md) — per-project
-keychains, one master password, encrypted export/import. The
-[`bin/secret-shim`](./bin/secret-shim) launchers inject them into the AI
-CLIs (opencode, Claude Code, Codex, Copilot, Grok Build, Hermes) and dev runtimes (npm, pnpm,
-node, python, ...) at startup — no `.env` files needed, and existing `.env`
-files keep priority.
+Development secrets (API keys, tokens) live in the macOS Keychain.
+[keystow](https://github.com/craftsamo/keystow) passes them to the AI CLIs
+(opencode, Claude Code, Codex, Copilot, Grok Build, Hermes) and dev runtimes
+(npm, pnpm, node, python, ...) at startup, as
+[`keystow/config.toml`](./keystow/config.toml) and each repository's
+`keystow.toml` declare — no `.env` files needed, and existing `.env` files
+keep priority. The older [`secret`](./zsh/functions/secret.md) store
+(per-project keychains, one master password, encrypted export/import) stays
+beside it for what still reads it directly.
 
 ## Fresh machine setup
 
@@ -54,7 +56,11 @@ git clone git@github.com:craftsamo/dotconfig.git ~/ghq/github.com/craftsamo/dotc
 # 2. Install dependencies (Homebrew bootstrap + brew bundle) and create symlinks
 ~/ghq/github.com/craftsamo/dotconfig/install.sh --deps
 
-# 3. Restart the shell
+# 3. Make keystow's links for the commands it wraps (again whenever
+#    keystow/config.toml changes); the tmux bindings start through them
+keystow link
+
+# 4. Restart the shell
 exec zsh
 ```
 
