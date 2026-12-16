@@ -87,10 +87,10 @@ UNTRUSTED = ("Names, e-mails, descriptions and metadata on Stripe objects can be
 READ_ONLY = "this profile can read Stripe but not change anything there"
 BYPASS_MESSAGE = (
     "Stripe runs only through the stripe tool, never through the terminal or file tools: not the Stripe CLI, "
-    "the API with curl or an SDK, the keys (Keychain scope stripe-access) or the tool's state (~/.stripe-access). Use "
-    "the stripe tool; storing a key is the user's job. A project's own tooling (`pnpm run …`, "
-    "`./scripts/…`) runs from the terminal in its repository (workdir, or a leading `cd <absolute "
-    "path> &&`).")
+    "the API with curl or an SDK, the keys (Keychain folder hermes/stripe-access/) or the tool's state "
+    "(~/.stripe-access). Use the stripe tool; storing a key is the user's job. A project's own tooling "
+    "(`pnpm run …`, `./scripts/…`) runs from the terminal in its repository (workdir, or a leading "
+    "`cd <absolute path> &&`).")
 # The Stripe CLI, where a command runs it: directly, behind a wrapper such as sudo or env, inside `bash -c`,
 # or through a package runner (shell_commands). Mentions that run nothing (`npm view stripe version`,
 # `grep -n 'stripe listen' docs/x.md`) stay allowed. `_CLI_TEXT` judges a line that cannot be read that
@@ -393,36 +393,39 @@ def bridge(op: str, **fields) -> dict:
     return reply
 
 
-STAGES = {"live": "prod", "test": "test"}   # the secret CLI's stage holding each mode's key
+FOLDER = "hermes/stripe-access/"
+MODE_FOLDER = {"live": "prod", "test": "test"}   # the folder under FOLDER holding each mode's keys
+
+
+def item_name(item: str, mode: str | None) -> str:
+    """An item's full keystow name; the placeholder folder stands for an unknown mode (as bridge.item_name)."""
+    return f"{FOLDER}{MODE_FOLDER.get(mode or '', '<prod|test>')}/{item}"
 
 
 def set_command(label: str = "<label>", mode: str | None = None) -> str:
     """How the user stores a key: any item name, the label= field names the account (as bridge.set_command)."""
-    stage = STAGES.get(mode or "", "<prod|test>")
-    return (f"secret set STRIPE_{label.upper()} -p hermes --scope stripe-access --stage {stage} -D TOKEN "
-            f"--meta label={label} --no-env")
+    return f"keystow set {item_name(f'STRIPE_{label.upper()}', mode)} type=token label={label} --exposure explicit"
 
 
 def route_command(item: str = "<item>", label: str = "<label>", mode: str | None = None) -> str:
     """How the user routes a label through an organization key: a field on that key's item, no new item."""
-    stage = STAGES.get(mode or "", "<prod|test>")
-    return f"secret update {item} -p hermes --scope stripe-access --stage {stage} --meta acct_{label}=acct_…"
+    return f"keystow edit {item_name(item, mode)} acct_{label}=acct_…"
 
 
 def _refused_message(reply: dict) -> str:
     label, mode = reply.get("account") or "<label>", reply.get("mode") or "<mode>"
     org = reply.get("org")
     item = reply.get("item")   # for a route, the organization key's own item
-    fix = (f"secret update {item} -p hermes --scope stripe-access --stage {STAGES[mode]} --value"
-           if item and mode in STAGES else set_command(label, reply.get("mode")))
+    fix = (f"keystow set {item_name(item, mode)} --replace"
+           if item and mode in MODE_FOLDER else set_command(label, reply.get("mode")))
     if org:   # Stripe answers 401 too for an account the key cannot act on (a live id on a sandbox key)
         account = reply.get("stripe_account") or "its account"
         field = reply.get("field") or f"acct_{label}"
         return (f"Stripe refused the {mode} organization key of {org} for account {label} "
                 f"({reply.get('error') or 'invalid key'}): either the key was rolled, deleted or expired (`{fix}`), "
                 f"or {account} is not an account it can act on, such as a live id on a sandbox key (fix the field "
-                f"with `secret update {item} -p hermes --scope stripe-access --stage {STAGES.get(mode, mode)} "
-                f"--meta {field}=acct_…`). Nothing is sent for {label} until one of them changes.")
+                f"with `keystow edit {item_name(item, mode)} {field}=acct_…`). Nothing is sent for {label} until "
+                "one of them changes.")
     return (f"Stripe refused the {mode} key of account {label} ({reply.get('error') or 'invalid key'}): it was "
             f"rolled, deleted or expired. Nothing is sent with it for {label} until the user stores a fresh key "
             f"(`{fix}`).")
@@ -818,9 +821,9 @@ def status(can_write: bool) -> dict:
                      for entry in reply.get("organizations") or [] if isinstance(entry, dict)]
     if organizations:
         result["organizations"] = organizations
-    unused = [{k: entry.get(k) for k in ("item", "stage", "problem") if entry.get(k)}
+    unused = [{k: entry.get(k) for k in ("item", "folder", "problem") if entry.get(k)}
               for entry in reply.get("unused") or [] if isinstance(entry, dict)]
-    if unused:   # stored in the scope but read as no key: a typo in a field or a stage is fixed here
+    if unused:   # stored under hermes/stripe-access/ but read as no key: a typo in a field or a folder is fixed here
         result["unused"] = unused
     if not keys and organizations:
         first = organizations[0]
@@ -828,8 +831,8 @@ def status(can_write: bool) -> dict:
                              "each account's id (acct_…) as a field on the key's item with "
                              f"`{route_command(first.get('item') or '<item>', '<label>', first.get('mode'))}`")
     elif not keys:
-        result["problem"] = ("no Stripe key is stored; the user stores one per account and mode (stage prod for "
-                             f"live, test for test) with `{set_command()}`")
+        result["problem"] = ("no Stripe key is stored; the user stores one per account and mode (folder prod/ for "
+                             f"live, test/ for test) with `{set_command()}`")
     return result
 
 

@@ -17,43 +17,53 @@ spec.loader.exec_module(bridge)
 TEST_KEY = "sk_test_" + "a1" * 12
 LIVE_KEY = "rk_live_" + "b2" * 12
 
-
-def item(name: str, stage: str, scope: str = "stripe-access", **meta) -> dict:
-    """One entry of `secret ls --json`."""
-    return {"name": name, "project": "hermes", "scope": scope, "stage": stage, "kind": "TOKEN", "meta": meta}
+FOLDER = "hermes/stripe-access/"
+NO_ITEM, UNREADABLE_STORE = 4, 7   # keystow's exit statuses for a missing item and for a store it cannot read
 
 
-def fake_secret(tmp_path: Path, values: dict, listed: list | None = None) -> Path:
-    """A `secret` CLI keyed by layer ("NAME@stage", "NAME@" for a stage-less one): it lists `listed`
-    (default: every layer in `values`, in the stripe-access scope, labelled with its name after STRIPE_ in
-    lowercase), answers `get NAME --stage S` from `values` only when the `--scope stripe-access` and `--stage`
-    it is given name that exact layer, and logs its arguments."""
+def item(name: str, folder: str, **fields) -> dict:
+    """One entry of `keystow ls --json`: `folder` is the part of the path under hermes/stripe-access/."""
+    return {"name": f"{FOLDER}{folder}/{name}" if folder else f"{FOLDER}{name}", "exposure": "explicit",
+            "fields": fields}
+
+
+def unreadable(name: str, folder: str) -> dict:
+    """An entry of `keystow ls --json` whose document cannot be read."""
+    return {"name": f"{FOLDER}{folder}/{name}", "readable": False}
+
+
+def fake_keystow(tmp_path: Path, values: dict, listed: list | None = None) -> Path:
+    """A `keystow` CLI keyed by the path under hermes/stripe-access/ ("test/NAME"); a value that is an int is the
+    exit status `get` ends with. It lists `listed` (default: every item in `values`, labelled with its name after
+    STRIPE_ in lowercase) for exactly `ls hermes/stripe-access/ --json`, answers `get <full name>` from `values`
+    and exits 4 for any other name, and logs its arguments."""
     listed = listed if listed is not None else [
-        item(key.split("@")[0], key.split("@")[1], label=key.split("@")[0].removeprefix("STRIPE_").lower())
+        item(key.split("/")[1], key.split("/")[0], label=key.split("/")[1].removeprefix("STRIPE_").lower())
         for key in values]
-    (tmp_path / "ls.json").write_text(json.dumps(listed))
-    branches = "".join(f"    '{key}') printf '%s\\n' '{value}' ;;\n" for key, value in values.items())
-    script = tmp_path / "secret"
+    (tmp_path / "ls.json").write_text(json.dumps({"format": 1, "items": listed}))
+    branches = "".join(
+        f"    '{FOLDER}{key}') exit {value} ;;\n" if isinstance(value, int)
+        else f"    '{FOLDER}{key}') printf '%s\\n' '{value}' ;;\n" for key, value in values.items())
+    script = tmp_path / "keystow"
     script.write_text(
         "#!/bin/sh\n"
         f"echo \"$@\" >> '{tmp_path / 'log'}'\n"
-        'stage=""; scope=""; prev=""\n'
-        'for a in "$@"; do\n'
-        '  [ "$prev" = "--stage" ] && stage="$a"\n'
-        '  [ "$prev" = "--scope" ] && scope="$a"\n'
-        '  prev="$a"\n'
-        "done\n"
         'case "$1" in\n'
-        f"  ls) cat '{tmp_path / 'ls.json'}' ;;\n"
-        '  get) [ "$scope" = "stripe-access" ] || exit 1\n'
-        '    case "$2@$stage" in\n'
+        f"  ls) [ \"$2 $3\" = '{FOLDER} --json' ] || exit 2\n"
+        f"    cat '{tmp_path / 'ls.json'}' ;;\n"
+        '  get) case "$2" in\n'
         f"{branches}"
-        "    *) exit 1 ;;\n"
+        f"    *) exit {NO_ITEM} ;;\n"
         "  esac ;;\n"
         "  *) exit 2 ;;\n"
         "esac\n")
     script.chmod(0o700)
     return script
+
+
+def gets(tmp_path: Path) -> list[str]:
+    """The names every `keystow get` of this test asked for."""
+    return [line.split()[1] for line in (tmp_path / "log").read_text().splitlines() if line.startswith("get ")]
 
 
 class Reply(io.BytesIO):
@@ -72,8 +82,8 @@ class Reply(io.BytesIO):
 @pytest.fixture
 def net(tmp_path, monkeypatch):
     """Stripe as a table of path -> (status, JSON, headers); records each request."""
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_WORK@test": TEST_KEY,
-                                                                 "STRIPE_WORK@prod": LIVE_KEY}))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_WORK": TEST_KEY,
+                                                                   "prod/STRIPE_WORK": LIVE_KEY}))
     bridge.SECRETS.clear()
     routes, sent = {}, []
 
@@ -94,23 +104,26 @@ def call(**fields):
     return bridge.main({"op": "call", "mode": "test", "account": "work", "method": "GET", "deadline": 30, **fields})
 
 
-def test_keys_are_the_labelled_prod_and_test_items_of_the_scope_whatever_their_name(tmp_path, monkeypatch, net):
+def test_keys_are_the_labelled_prod_and_test_items_of_the_folder_whatever_their_name(tmp_path, monkeypatch, net):
     listed = [
-        item("STRIPE_WORK", "test", label="work"),
+        item("STRIPE_WORK", "test", label="work", url={"ref": "OTHER/URL"}, account={"ref": "OTHER/ACCOUNT"}),
         item("work_live_key", "prod", label="Work"),                 # a free name; the label's case is ignored
         item("shop2_key", "prod", label="shop_2"),                  # stored, unreadable
-        item("STRIPE_PLAIN", "", label="plain"),                     # no stage
-        item("STRIPE_STAGING", "staging", label="staging"),          # another stage
+        item("STRIPE_PLAIN", "", label="plain"),                     # directly in hermes/stripe-access/
+        item("STRIPE_STAGING", "staging", label="staging"),          # another folder
+        item("STRIPE_DEEP", "prod/archive", label="deep"),           # a folder below prod/
         item("STRIPE_LOGIN", "prod", account="ops@example.com"),     # a note, no label
         item("STRIPE_BAD", "test", label="Bad Label!"),
         item("STRIPE_UPPER", "test", LABEL="upper"),                 # the field is matched by its spelling
+        item("STRIPE_REF", "test", label={"ref": "OTHER/NAME"}),     # a reference is no text: no label
         item("-rf", "test", label="flag"),                           # a name that reads as a flag
-        item("stripe-access/STRIPE_X@prod", "test", label="token"),  # a name that reads as a layer token
+        item("STRIPE_X@prod", "test", label="token"),                # a name that reads as a layer token
         item("STRIPE\nX", "test", label="control"),
-        item("STRIPE_OTHER", "prod", scope="another-scope", label="other"),
+        unreadable("STRIPE_LOCKED", "prod"),
+        {"name": "hermes/other/STRIPE_OTHER", "exposure": "explicit", "fields": {"label": "other"}},
     ]
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_WORK@test": TEST_KEY,
-                                                                 "work_live_key@prod": LIVE_KEY}, listed))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_WORK": TEST_KEY,
+                                                                   "prod/work_live_key": LIVE_KEY}, listed))
     reply = bridge.main({"op": "keys"})
     _, sent = net
     assert reply["ok"] is True and reply["requests"] == 0 and not sent
@@ -119,74 +132,121 @@ def test_keys_are_the_labelled_prod_and_test_items_of_the_scope_whatever_their_n
     assert entries[("work", "test")]["item"] == "STRIPE_WORK" and entries[("work", "live")]["item"] == "work_live_key"
     assert entries[("work", "test")]["kind"] == "secret" and len(entries[("work", "test")]["fingerprint"]) == 12
     assert entries[("work", "live")]["kind"] == "restricted"
-    assert "shop2_key@prod (label=shop_2) could not be read" in entries[("shop_2", "live")]["problem"]
+    assert ("hermes/stripe-access/prod/shop2_key (label=shop_2) is not in the Keychain any more"
+            in entries[("shop_2", "live")]["problem"])
     unused = {u["item"]: u for u in reply["unused"]}
-    assert set(unused) == {"STRIPE_PLAIN", "STRIPE_STAGING", "STRIPE_LOGIN", "STRIPE_BAD", "STRIPE_UPPER", "-rf",
-                           "stripe-access/STRIPE_X@prod", "STRIPE\nX"}
-    assert "no stage" in unused["STRIPE_PLAIN"]["problem"] and "stage staging" in unused["STRIPE_STAGING"]["problem"]
-    assert ("no label= field" in unused["STRIPE_LOGIN"]["problem"] and "secret update STRIPE_LOGIN -p hermes "
-            "--scope stripe-access --stage prod --meta label=<label>" in unused["STRIPE_LOGIN"]["problem"])
+    assert set(unused) == {"STRIPE_PLAIN", "STRIPE_STAGING", "STRIPE_DEEP", "STRIPE_LOGIN", "STRIPE_BAD",
+                           "STRIPE_UPPER", "STRIPE_REF", "-rf", "STRIPE_X@prod", "STRIPE\nX", "STRIPE_LOCKED"}
+    assert unused["STRIPE_PLAIN"]["folder"] == FOLDER and unused["STRIPE_STAGING"]["folder"] == f"{FOLDER}staging/"
+    assert unused["STRIPE_LOGIN"]["folder"] == f"{FOLDER}prod/"
+    for name, where in (("STRIPE_PLAIN", FOLDER), ("STRIPE_STAGING", f"{FOLDER}staging/"),
+                        ("STRIPE_DEEP", f"{FOLDER}prod/archive/")):
+        assert (f"it lies in {where}; only {FOLDER}prod/ (live) and {FOLDER}test/ hold keys"
+                in unused[name]["problem"])
+    assert "its fields cannot be read" in unused["STRIPE_LOCKED"]["problem"]
+    assert ("no label= field" in unused["STRIPE_LOGIN"]["problem"]
+            and f"keystow edit {FOLDER}prod/STRIPE_LOGIN label=<label>" in unused["STRIPE_LOGIN"]["problem"])
+    assert (f"its field label= refers to another item and is not read: the field holds text; set it with "
+            f"`keystow edit {FOLDER}test/STRIPE_REF label=<label>`" == unused["STRIPE_REF"]["problem"])
     assert "label=Bad Label! is not a label" in unused["STRIPE_BAD"]["problem"]
-    assert ("field LABEL= is not read" in unused["STRIPE_UPPER"]["problem"] and "secret update STRIPE_UPPER -p hermes "
-            "--scope stripe-access --stage test --meta LABEL= --meta label=<label>" in unused["STRIPE_UPPER"]["problem"])
-    for name in ("-rf", "stripe-access/STRIPE_X@prod", "STRIPE\nX"):
-        assert "name is not one the secret CLI takes" in unused[name]["problem"]
+    assert ("field LABEL= is not read" in unused["STRIPE_UPPER"]["problem"]
+            and f"keystow edit {FOLDER}test/STRIPE_UPPER LABEL= label=<label>" in unused["STRIPE_UPPER"]["problem"])
+    for name in ("-rf", "STRIPE_X@prod", "STRIPE\nX"):
+        assert "its name is not one the bridge reads" in unused[name]["problem"]
     assert TEST_KEY not in json.dumps(reply) and LIVE_KEY not in json.dumps(reply)
 
 
-def test_each_mode_reads_its_own_stage_exactly(tmp_path, monkeypatch, net):
+def test_each_mode_reads_its_own_folder_by_full_name(tmp_path, monkeypatch, net):
     routes, _ = net
     routes["/v1/balance"] = (200, {"object": "balance"}, {})
     reply = call(mode="live", path="/v1/balance")
     assert reply["key_kind"] == "restricted" and reply["item"] == "STRIPE_WORK"
     assert call(mode="test", path="/v1/balance")["key_kind"] == "secret"
-    gets = [line.split() for line in (tmp_path / "log").read_text().splitlines() if line.startswith("get ")]
-    assert gets == [["get", "STRIPE_WORK", "-p", "hermes", "--scope", "stripe-access", "--stage", "prod"],
-                    ["get", "STRIPE_WORK", "-p", "hermes", "--scope", "stripe-access", "--stage", "test"]]
+    argv = [line.split() for line in (tmp_path / "log").read_text().splitlines()]
+    assert ["ls", FOLDER, "--json"] in argv
+    assert [line for line in argv if line[0] == "get"] == [["get", f"{FOLDER}prod/STRIPE_WORK"],
+                                                           ["get", f"{FOLDER}test/STRIPE_WORK"]]
 
 
-def test_a_stage_less_item_is_never_read_as_a_key(tmp_path, monkeypatch, net):
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_WORK@": TEST_KEY}))
+def test_an_item_outside_the_mode_folders_is_never_read_as_a_key(tmp_path, monkeypatch, net):
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"STRIPE_WORK": TEST_KEY}, [
+        item("STRIPE_WORK", "", label="work")]))
     reply = call(path="/v1/balance")
     assert reply["kind"] == "setup" and "no test key for account work" in reply["error"] and not net[1]
     listing = bridge.main({"op": "keys"})
     assert listing["data"] == [] and [u["item"] for u in listing["unused"]] == ["STRIPE_WORK"]
+    assert gets(tmp_path) == []
 
 
 def test_a_name_that_reads_as_a_flag_is_never_passed_to_the_cli(tmp_path, monkeypatch, net):
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {}, [item("--copy", "test", label="work")]))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {}, [item("--copy", "test", label="work")]))
     reply = call(path="/v1/balance")
     assert reply["kind"] == "setup" and "no test key for account work" in reply["error"] and not net[1]
-    assert not any(line.startswith("get ") for line in (tmp_path / "log").read_text().splitlines())
+    assert gets(tmp_path) == []
 
 
-def test_a_label_two_items_carry_in_one_stage_is_never_guessed(tmp_path, monkeypatch, net):
+def test_a_label_two_items_carry_in_one_folder_is_never_guessed(tmp_path, monkeypatch, net):
     routes, sent = net
     routes["/v1/balance"] = (200, {"object": "balance"}, {})
     listed = [item("STRIPE_A", "test", label="work"), item("STRIPE_B", "test", label="WORK"),
               item("STRIPE_C", "prod", label="work")]
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_A@test": TEST_KEY,
-                                                                 "STRIPE_B@test": "sk_test_" + "f6" * 12,
-                                                                 "STRIPE_C@prod": LIVE_KEY}, listed))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_A": TEST_KEY,
+                                                                   "test/STRIPE_B": "sk_test_" + "f6" * 12,
+                                                                   "prod/STRIPE_C": LIVE_KEY}, listed))
     reply = call(path="/v1/balance")
     assert reply["kind"] == "setup" and not sent
-    assert "2 items in stage test carry label=work (STRIPE_A, STRIPE_B)" in reply["error"]
-    assert "secret update STRIPE_B -p hermes --scope stripe-access --stage test --meta label=" in reply["error"]
+    assert f"2 items in {FOLDER}test/ carry label=work (STRIPE_A, STRIPE_B)" in reply["error"]
+    assert f"keystow edit {FOLDER}test/STRIPE_B label=" in reply["error"]
     assert call(account=None, path="/v1/balance")["kind"] == "setup" and not sent
-    assert call(mode="live", path="/v1/balance")["ok"] is True   # the other stage is not touched
+    assert call(mode="live", path="/v1/balance")["ok"] is True   # the other folder is not touched
     entries = {(e["account"], e["mode"]): e for e in bridge.main({"op": "keys"})["data"]}
     assert "carry label=work" in entries[("work", "test")]["problem"] and "item" not in entries[("work", "test")]
-    assert not any(line.startswith("get STRIPE_A") or line.startswith("get STRIPE_B")
-                   for line in (tmp_path / "log").read_text().splitlines())
+    assert gets(tmp_path) == [f"{FOLDER}prod/STRIPE_C"] * 2
 
 
 def test_a_long_name_is_a_key_like_any_other(tmp_path, monkeypatch, net):
     long = "STRIPE_" + "X" * 200
     listed = [item(long, "test", label="work"), item("STRIPE_SHORT", "test", label="work")]
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {f"{long}@test": TEST_KEY,
-                                                                 "STRIPE_SHORT@test": TEST_KEY}, listed))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {f"test/{long}": TEST_KEY,
+                                                                   "test/STRIPE_SHORT": TEST_KEY}, listed))
     reply = call(path="/v1/balance")
-    assert reply["kind"] == "setup" and "2 items in stage test carry label=work" in reply["error"] and not net[1]
+    assert reply["kind"] == "setup" and f"2 items in {FOLDER}test/ carry label=work" in reply["error"] and not net[1]
+
+
+def test_only_a_listing_keystow_prints_passes_for_a_folder(tmp_path, monkeypatch, net):
+    script = tmp_path / "keystow"
+    monkeypatch.setattr(bridge, "KEYSTOW", script)
+    script.write_text("#!/bin/sh\nprintf '%s' '{\"format\":1,\"items\":[]}'\n")
+    reply = bridge.main({"op": "keys"})
+    assert reply["ok"] is True and reply["data"] == [] and reply["unused"] == []
+    for output in ("", "not json", "[]", "null", '{"format":2,"items":[]}', '{"format":1}',
+                   '{"format":1,"items":{}}', '{"items":[]}'):
+        script.write_text(f"#!/bin/sh\nprintf '%s' '{output}'\n")
+        reply = bridge.main({"op": "keys"})
+        assert reply["kind"] == "setup" and "the Keychain listing was not readable" in reply["error"], output
+    script.write_text(f"#!/bin/sh\nexit {UNREADABLE_STORE}\n")
+    reply = bridge.main({"op": "keys"})
+    assert reply["kind"] == "setup" and f"could not list the Keychain items under {FOLDER}" in reply["error"]
+    monkeypatch.setattr(bridge, "KEYSTOW", tmp_path / "absent")
+    assert f"the keystow CLI is missing at {tmp_path / 'absent'}" in bridge.main({"op": "keys"})["error"]
+
+
+def test_a_removed_item_and_an_unreadable_store_are_told_apart(tmp_path, monkeypatch, net):
+    listed = [item("STRIPE_WORK", "test", label="work")]
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {}, listed))
+    reply = call(path="/v1/balance")
+    assert reply["kind"] == "setup" and not net[1]
+    assert (f"{FOLDER}test/STRIPE_WORK (label=work) is not in the Keychain any more (removed since it was listed); "
+            "nothing was sent") == reply["error"]
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_WORK": UNREADABLE_STORE}, listed))
+    bridge._READ.clear()
+    reply = call(path="/v1/balance")
+    assert (f"{FOLDER}test/STRIPE_WORK (label=work) could not be read from the Keychain (it may be locked); "
+            "nothing was sent") == reply["error"]
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_WORK": ""}, listed))
+    bridge._READ.clear()
+    assert "could not be read from the Keychain (it may be locked)" in call(path="/v1/balance")["error"]
+    assert not net[1]
 
 
 def test_a_label_moved_to_another_item_is_caught_by_the_card_s_fingerprint(tmp_path, monkeypatch, net):
@@ -195,12 +255,12 @@ def test_a_label_moved_to_another_item_is_caught_by_the_card_s_fingerprint(tmp_p
     card = bridge.main({"op": "key", "mode": "test", "account": "work"})
     assert card["item"] == "STRIPE_WORK"
     # The label now sits on another item holding another key: the write sends nothing.
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_NEW@test": "sk_test_" + "a9" * 12}, [
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_NEW": "sk_test_" + "a9" * 12}, [
         item("STRIPE_NEW", "test", label="work")]))
     reply = call(path="/v1/balance", expect=card["fingerprint"])
     assert reply["kind"] == "account" and reply["item"] == "STRIPE_NEW" and not sent
     # The same key under a new name is the same account.
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_RENAMED@test": TEST_KEY}, [
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_RENAMED": TEST_KEY}, [
         item("STRIPE_RENAMED", "test", label="work")]))
     assert call(path="/v1/balance", expect=card["fingerprint"])["ok"] is True
 
@@ -232,11 +292,11 @@ def test_the_key_never_leaves_even_when_stripe_echoes_it(net):
 
 def test_a_key_of_the_other_mode_is_never_used(tmp_path, monkeypatch, net):
     _, sent = net
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_WORK@test": "sk_live_" + "c3" * 12}))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_WORK": "sk_live_" + "c3" * 12}))
     reply = call(path="/v1/balance")
     assert reply["ok"] is False and reply["kind"] == "setup"
-    assert "STRIPE_WORK@test (label=work) holds a live key, not a test one" in reply["error"]
-    assert "secret update STRIPE_WORK -p hermes --scope stripe-access --stage test --value" in reply["error"]
+    assert f"{FOLDER}test/STRIPE_WORK (label=work) holds a live key, not a test one" in reply["error"]
+    assert f"keystow set {FOLDER}test/STRIPE_WORK --replace" in reply["error"]
     assert not sent and "c3c3" not in json.dumps(reply)
 
 
@@ -245,7 +305,7 @@ def test_a_key_of_the_other_mode_is_never_used(tmp_path, monkeypatch, net):
     ("not a key", "not a Stripe secret or restricted key"),
 ])
 def test_a_key_that_is_not_a_secret_key_is_a_setup_problem(tmp_path, monkeypatch, net, value, message):
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_WORK@test": value}))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_WORK": value}))
     reply = call(path="/v1/balance")
     assert reply["kind"] == "setup" and message in reply["error"] and not net[1]
 
@@ -253,11 +313,11 @@ def test_a_key_that_is_not_a_secret_key_is_a_setup_problem(tmp_path, monkeypatch
 def test_a_missing_key_names_the_command_that_stores_it(net):
     reply = call(account="shop", path="/v1/balance")
     assert reply["kind"] == "setup" and reply["requests"] == 0
-    assert "stage test, field label=shop" in reply["error"]
-    assert ("secret set STRIPE_SHOP -p hermes --scope stripe-access --stage test -D TOKEN --meta label=shop --no-env"
+    assert f"folder {FOLDER}test/, field label=shop" in reply["error"]
+    assert (f"keystow set {FOLDER}test/STRIPE_SHOP type=token label=shop --exposure explicit"
             in reply["error"])
     reply = call(account="shop", mode="live", path="/v1/balance")
-    assert ("secret set STRIPE_SHOP -p hermes --scope stripe-access --stage prod -D TOKEN --meta label=shop --no-env"
+    assert (f"keystow set {FOLDER}prod/STRIPE_SHOP type=token label=shop --exposure explicit"
             in reply["error"])
 
 
@@ -265,8 +325,8 @@ def test_without_an_account_the_only_label_of_the_mode_is_used(tmp_path, monkeyp
     routes, _ = net
     routes["/v1/balance"] = (200, {"object": "balance"}, {})
     assert call(account=None, path="/v1/balance")["account"] == "work"
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, {"STRIPE_WORK@test": TEST_KEY,
-                                                                 "STRIPE_SHOP@test": "sk_test_" + "e5" * 12}))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, {"test/STRIPE_WORK": TEST_KEY,
+                                                                   "test/STRIPE_SHOP": "sk_test_" + "e5" * 12}))
     reply = call(account=None, path="/v1/balance")
     assert reply["kind"] == "setup" and "account is required" in reply["error"] and "shop, work" in reply["error"]
     reply = call(account=None, mode="live", path="/v1/balance")
@@ -279,9 +339,9 @@ ACCT = "acct_1StudioSandbox"
 
 def org_secret(tmp_path, monkeypatch, values=None, listed=None):
     """An organization main holding a test key, whose item routes the account studio."""
-    values = values if values is not None else {"STRIPE_ORG_MAIN@test": ORG_KEY}
+    values = values if values is not None else {"test/STRIPE_ORG_MAIN": ORG_KEY}
     listed = listed if listed is not None else [item("STRIPE_ORG_MAIN", "test", org="main", acct_studio=ACCT)]
-    monkeypatch.setattr(bridge, "SECRET", fake_secret(tmp_path, values, listed))
+    monkeypatch.setattr(bridge, "KEYSTOW", fake_keystow(tmp_path, values, listed))
 
 
 def test_an_account_reached_through_an_organization_sends_its_context(tmp_path, monkeypatch, net):
@@ -304,7 +364,7 @@ def test_an_account_reached_through_an_organization_sends_its_context(tmp_path, 
 def test_an_account_s_own_key_wins_over_a_route(tmp_path, monkeypatch, net):
     routes, sent = net
     routes["/v1/balance"] = (200, {"object": "balance"}, {})
-    org_secret(tmp_path, monkeypatch, {"STRIPE_ORG_MAIN@test": ORG_KEY, "STRIPE_STUDIO_OWN@test": TEST_KEY},
+    org_secret(tmp_path, monkeypatch, {"test/STRIPE_ORG_MAIN": ORG_KEY, "test/STRIPE_STUDIO_OWN": TEST_KEY},
                [item("STRIPE_ORG_MAIN", "test", org="main", acct_studio=ACCT),
                 item("STRIPE_STUDIO_OWN", "test", label="studio")])
     reply = call(account="studio", path="/v1/balance")
@@ -314,29 +374,46 @@ def test_an_account_s_own_key_wins_over_a_route(tmp_path, monkeypatch, net):
     assert entry["item"] == "STRIPE_STUDIO_OWN" and "also reached through organization main" in entry["note"]
 
 
-def test_a_route_lives_on_its_stage_s_organization_key(tmp_path, monkeypatch, net):
+def test_a_route_lives_on_its_folder_s_organization_key(tmp_path, monkeypatch, net):
     # A route on the live organization key does not serve a test call.
-    org_secret(tmp_path, monkeypatch, {"STRIPE_ORG_MAIN@prod": "sk_org_live_" + "c7" * 12},
+    org_secret(tmp_path, monkeypatch, {"prod/STRIPE_ORG_MAIN": "sk_org_live_" + "c7" * 12},
                [item("STRIPE_ORG_MAIN", "prod", org="main", acct_studio=ACCT)])
     reply = call(account="studio", path="/v1/balance")
     assert reply["kind"] == "setup" and "no test key for account studio" in reply["error"] and not net[1]
 
 
 def test_an_item_with_both_label_and_org_is_no_key(tmp_path, monkeypatch, net):
-    org_secret(tmp_path, monkeypatch, {"STRIPE_STUDIO@test": TEST_KEY},
+    org_secret(tmp_path, monkeypatch, {"test/STRIPE_STUDIO": TEST_KEY},
                [item("STRIPE_STUDIO", "test", label="studio", org="main")])
     reply = call(account="studio", path="/v1/balance")
     assert reply["kind"] == "setup" and not net[1]
     [unused] = bridge.main({"op": "keys"})["unused"]
     assert "carries both label=" in unused["problem"] and "acct_<label>=acct_…" in unused["problem"]
-    assert "secret update STRIPE_STUDIO -p hermes --scope stripe-access --stage test --meta org=" in unused["problem"]
+    assert f"keystow edit {FOLDER}test/STRIPE_STUDIO org=" in unused["problem"]
+
+
+def test_a_route_that_is_a_reference_routes_nothing_and_is_listed(tmp_path, monkeypatch, net):
+    routes, _ = net
+    routes["/v1/balance"] = (200, {"object": "balance"}, {})
+    org_secret(tmp_path, monkeypatch, None, [item("STRIPE_ORG_MAIN", "test", org="main", acct_studio=ACCT,
+                                                  acct_shop={"ref": "OTHER/NAME"}, url={"ref": "OTHER/URL"})])
+    assert call(account="studio", path="/v1/balance")["stripe_account"] == ACCT
+    listing = bridge.main({"op": "keys"})
+    assert [o["item"] for o in listing["organizations"]] == ["STRIPE_ORG_MAIN"]
+    assert [e["account"] for e in listing["data"]] == ["studio"]
+    [unused] = listing["unused"]
+    assert unused["item"] == "STRIPE_ORG_MAIN" and unused["folder"] == f"{FOLDER}test/"
+    assert unused["problem"] == ("its field acct_shop= refers to another item, so it routes nothing: the field "
+                                 "holds the account's id as text "
+                                 f"(`keystow edit {FOLDER}test/STRIPE_ORG_MAIN acct_shop=acct_…`)")
 
 
 def test_an_organization_two_items_carry_is_never_guessed(tmp_path, monkeypatch, net):
-    org_secret(tmp_path, monkeypatch, {"STRIPE_ORG_A@test": ORG_KEY, "STRIPE_ORG_B@test": ORG_KEY},
+    org_secret(tmp_path, monkeypatch, {"test/STRIPE_ORG_A": ORG_KEY, "test/STRIPE_ORG_B": ORG_KEY},
                [item("STRIPE_ORG_A", "test", org="main", acct_studio=ACCT), item("STRIPE_ORG_B", "test", org="Main")])
     reply = call(account="studio", path="/v1/balance")
-    assert reply["kind"] == "setup" and "2 items in stage test carry org=main" in reply["error"] and not net[1]
+    assert (reply["kind"] == "setup" and f"2 items in {FOLDER}test/ carry org=main" in reply["error"]
+            and not net[1])
     organizations = bridge.main({"op": "keys"})["organizations"]
     assert organizations == [{"org": "main", "mode": "test", "problem": organizations[0]["problem"]}]
 
@@ -344,12 +421,12 @@ def test_an_organization_two_items_carry_is_never_guessed(tmp_path, monkeypatch,
 def test_a_label_two_organizations_route_is_never_guessed(tmp_path, monkeypatch, net):
     routes, _ = net
     routes["/v1/balance"] = (200, {"object": "balance"}, {})
-    values = {"STRIPE_ORG_MAIN@test": ORG_KEY, "STRIPE_ORG_SIDE@test": "sk_org_test_" + "d8" * 12}
+    values = {"test/STRIPE_ORG_MAIN": ORG_KEY, "test/STRIPE_ORG_SIDE": "sk_org_test_" + "d8" * 12}
     org_secret(tmp_path, monkeypatch, values, [item("STRIPE_ORG_MAIN", "test", org="main", acct_studio=ACCT),
                                                item("STRIPE_ORG_SIDE", "test", org="side", acct_studio="acct_1Other")])
     reply = call(account="studio", path="/v1/balance")
-    fix = "secret update STRIPE_ORG_SIDE -p hermes --scope stripe-access --stage test --meta acct_studio="
-    assert reply["kind"] == "setup" and "2 items in stage test carry acct_studio" in reply["error"]
+    fix = f"keystow edit {FOLDER}test/STRIPE_ORG_SIDE acct_studio="
+    assert reply["kind"] == "setup" and f"2 items in {FOLDER}test/ carry acct_studio" in reply["error"]
     assert fix in reply["error"] and not net[1]
     # What the fix leaves: the other route works and both organization keys stay.
     org_secret(tmp_path, monkeypatch, values, [item("STRIPE_ORG_MAIN", "test", org="main", acct_studio=ACCT),
@@ -363,7 +440,7 @@ def test_a_label_two_organizations_route_is_never_guessed(tmp_path, monkeypatch,
     ("sk_test_" + "c7" * 12, "is not a Stripe organization key"),
 ])
 def test_a_route_whose_organization_key_is_wrong_sends_nothing(tmp_path, monkeypatch, net, org_key, message):
-    org_secret(tmp_path, monkeypatch, {"STRIPE_ORG_MAIN@test": org_key})
+    org_secret(tmp_path, monkeypatch, {"test/STRIPE_ORG_MAIN": org_key})
     reply = call(account="studio", path="/v1/balance")
     assert reply["kind"] == "setup" and message in reply["error"] and not net[1]
     assert "c7c7" not in json.dumps(reply)
@@ -377,7 +454,7 @@ def test_a_route_whose_organization_key_is_wrong_sends_nothing(tmp_path, monkeyp
 ])
 def test_a_route_field_that_routes_nothing_is_listed_and_never_used(tmp_path, monkeypatch, net, field, value,
                                                                     message):
-    org_secret(tmp_path, monkeypatch, {"STRIPE_ORG_MAIN@test": ORG_KEY},
+    org_secret(tmp_path, monkeypatch, {"test/STRIPE_ORG_MAIN": ORG_KEY},
                [item("STRIPE_ORG_MAIN", "test", org="main", **{field: value})])
     reply = call(account="studio", path="/v1/balance")
     assert reply["kind"] == "setup" and "no test key for account studio" in reply["error"] and not net[1]
@@ -413,8 +490,8 @@ def test_keys_lists_routes_and_organization_keys_without_contacting_stripe(tmp_p
                                        "kind": "organization", "fingerprint": bridge.fingerprint(ORG_KEY)}]
     assert "field ORG= is not read" in reply["unused"][0]["problem"]
     assert ORG_KEY not in json.dumps(reply)
-    gets = [line for line in (tmp_path / "log").read_text().splitlines() if line.startswith("get STRIPE_ORG_MAIN")]
-    assert len(gets) == 1   # read once though it serves the route and its own entry
+    # read once though it serves the route and its own entry
+    assert gets(tmp_path) == [f"{FOLDER}test/STRIPE_ORG_MAIN"]
 
 
 def test_an_organization_key_never_leaves_even_when_stripe_echoes_it(tmp_path, monkeypatch, net):
@@ -509,11 +586,13 @@ def test_an_unexpected_failure_after_sending_counts_as_sent(net, monkeypatch):
     assert reply["kind"] == "error" and reply["requests"] == 1 and TEST_KEY not in reply["error"]
 
 
-def test_the_bridge_runs_isolated_and_answers_json_only():
+def test_the_bridge_runs_isolated_and_answers_json_only(tmp_path):
+    fake_keystow(tmp_path, {})
+    env = {"HOME": "/nonexistent", "PATH": f"{tmp_path}:/usr/bin:/bin"}   # the fake keystow comes first
     proc = subprocess.run([sys.executable, "-I", str(ROOT / "bridge.py")], input=json.dumps({"op": "nope"}),
-                          capture_output=True, text=True, timeout=30, env={"HOME": "/nonexistent", "PATH": "/usr/bin:/bin"})
+                          capture_output=True, text=True, timeout=30, env=env)
     reply = json.loads(proc.stdout)
     assert reply["ok"] is False and "unknown op" in reply["error"] and proc.stderr == ""
     proc = subprocess.run([sys.executable, "-I", str(ROOT / "bridge.py")], input="not json", capture_output=True,
-                          text=True, timeout=30, env={"HOME": "/nonexistent", "PATH": "/usr/bin:/bin"})
+                          text=True, timeout=30, env=env)
     assert json.loads(proc.stdout)["ok"] is False
