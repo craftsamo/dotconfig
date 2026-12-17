@@ -707,6 +707,7 @@ plugins:
     - note-access
     - characters
     - skill-topology
+    - keystow-interactive
     - cascade
   entries:
     web/cascade:

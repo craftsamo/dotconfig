@@ -1766,17 +1766,38 @@ class LearnedPlacementTest(unittest.TestCase):
             "  external_dirs: []\n"
             "  create_dir: skills/learned\n"
             "plugins:\n"
-            "  enabled: [skill-topology]\n"
+            "  enabled: [skill-topology, keystow-interactive]\n"
         )
         errors: list[str] = []
         VALIDATOR.validate_plugin_enabled("researcher", config, errors)
         self.assertEqual([], errors)
 
+    def test_rejects_a_missing_or_disabled_keystow_guard(self) -> None:
+        base = "skills:\n  create_dir: skills/learned\nplugins:\n"
+        for plugins_lines, expected in (
+            ("  enabled: [skill-topology]\n", "keystow-interactive plugin is not enabled"),
+            (
+                "  enabled: [skill-topology, keystow-interactive]\n"
+                "  disabled: [keystow-interactive]\n",
+                "keystow-interactive plugin is disabled",
+            ),
+            (
+                "  enabled: [skill-topology, keystow-interactive]\n"
+                "  disabled: [guards/keystow-interactive]\n",
+                "keystow-interactive plugin is disabled",
+            ),
+        ):
+            with self.subTest(plugins_lines=plugins_lines):
+                config = self.write_config(base + plugins_lines)
+                errors: list[str] = []
+                VALIDATOR.validate_plugin_enabled("researcher", config, errors)
+                self.assertEqual([f"{expected}: {config}"], errors)
+
     def test_rejects_missing_or_foreign_create_dir(self) -> None:
         for skills_block in ("skills:\n  external_dirs: []\n", "skills:\n  create_dir: skills\n", ""):
             with self.subTest(skills_block=skills_block):
                 config = self.write_config(
-                    f"{skills_block}plugins:\n  enabled: [skill-topology]\n"
+                    f"{skills_block}plugins:\n  enabled: [skill-topology, keystow-interactive]\n"
                 )
                 errors: list[str] = []
                 VALIDATOR.validate_plugin_enabled("researcher", config, errors)

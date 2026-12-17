@@ -181,6 +181,9 @@ user keys.
 - **guards/opencode-tools-guard** holds the third-party OpenCode package's
   refusals where no person can answer and its progress lines:
   [`../opencode-tools.md`](../opencode-tools.md).
+- **guards/keystow-interactive** keeps the terminal tool from opening
+  [keystow's writable interface](../access-common.md#bypass-guard-ways-around-the-tool)
+  in every profile.
 - **guards/skill-topology** blocks runtime writes into maintainer skill trees
   (any `skills/` path outside `learned/`, here and in the private overlay)
   through file tools and literal terminal writes, and refuses every

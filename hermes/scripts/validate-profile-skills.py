@@ -739,7 +739,7 @@ def untracked_managed_files() -> list[str]:
         "hermes/profiles/*/skills/pipeline/**",
         "hermes/profiles/*/skills/technic/**",
         "hermes/plugins/**/skills/**",
-        "hermes/plugins/guards/skill-topology/**",
+        *(f"hermes/plugins/guards/{name}/**" for name in MANDATORY_GUARDS),
     ]
     patterns += (f"hermes/profiles/writer/skills/{destination}/**" for destination in writer_workflow_destinations())
     patterns += (f"hermes/profiles/searcher/skills/{method}/**" for method in searcher_workflow_destinations())
@@ -853,8 +853,11 @@ def private_config(profile_root: Path) -> Path:
     return PRIVATE_OVERLAY / "hermes" / profile_root.relative_to(HERMES_ROOT) / "config.yaml"
 
 
+MANDATORY_GUARDS = ("skill-topology", "keystow-interactive")
+
+
 def validate_plugin_source(errors: list[str]) -> None:
-    for name in ("skill-topology",):
+    for name in MANDATORY_GUARDS:
         plugin = HERMES_ROOT / "plugins" / "guards" / name
         manifest = plugin / "plugin.yaml"
         implementation = plugin / "__init__.py"
@@ -967,9 +970,14 @@ def validate_plugin_enabled(profile: str, config: Path, errors: list[str]) -> No
         errors.append(f"profile config not found: {config}")
         return
     data = load_yaml(config)
-    enabled = data.get("plugins", {}).get("enabled", [])
-    if not isinstance(enabled, list) or "skill-topology" not in enabled:
-        errors.append(f"skill-topology plugin is not enabled: {config}")
+    plugins_cfg = data.get("plugins", {})
+    enabled = plugins_cfg.get("enabled", [])
+    disabled = plugins_cfg.get("disabled", [])
+    for name in MANDATORY_GUARDS:
+        if not isinstance(enabled, list) or name not in enabled:
+            errors.append(f"{name} plugin is not enabled: {config}")
+        elif isinstance(disabled, list) and (name in disabled or f"guards/{name}" in disabled):
+            errors.append(f"{name} plugin is disabled: {config}")
     # Placement of runtime-authored skills is skills.create_dir, not the
     # plugin: skill_manage consults it on every create shape (flat and
     # operations[]), where a tool_request rewrite only saw the flat one.

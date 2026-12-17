@@ -271,6 +271,16 @@ another command names a CLI in its arguments (`ssh host gcloud`, an inline
 command name from an expansion, a shell or interpreter reading its code from
 input).
 
+Every profile enables `guards/keystow-interactive`. It blocks `keystow` and
+`keystow --` in the terminal tool: either can open an interface that changes
+items, and a wrapper can supply a terminal. The guard checks foreground and
+background calls alike, with or without a pty. It uses `shell_commands.py`
+to find commands and falls back to matching the name if parsing fails.
+On a parsed line, data (`grep keystow notes.md`), metadata and help
+(`keystow ls`, `keystow --help`) pass this check. Each plugin's own checks
+still apply. The guard cannot inspect scripts, later input to a running
+process or desktop automation.
+
 In a project, the Google, Cloudflare and Stripe guards also let the project
 run its own tooling. A project is a Git repository under `~/ghq` or
 `~/Worktrees` that the call names as its working directory (`workdir`, or a

@@ -76,6 +76,12 @@ def test_example_turns_off_unattended_plugin_updates(config):
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_every_profile_enables_the_keystow_guard(config):
+    enabled = (_load(config).get("plugins") or {}).get("enabled") or []
+    assert enabled.count("keystow-interactive") == 1
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
 def test_read_only_google_tools_hides_the_mixed_youtube_skill(config):
     data = _load(config)
     entry = (((data.get("plugins") or {}).get("entries") or {}).get("google-tools") or {})

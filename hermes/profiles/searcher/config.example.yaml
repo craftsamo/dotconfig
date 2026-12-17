@@ -643,6 +643,7 @@ plugins:
   auto_apply: false
   enabled:
     - skill-topology
+    - keystow-interactive
     - note-access
     - youtube-access
     - evm-access
