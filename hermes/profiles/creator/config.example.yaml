@@ -708,6 +708,7 @@ specialist_call:
     - researcher
     - searcher
 plugins:
+  auto_apply: false
   enabled:
     - specialist-call
     - skill-topology

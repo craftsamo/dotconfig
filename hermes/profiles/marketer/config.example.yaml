@@ -731,6 +731,7 @@ platform_toolsets:
     - x_search
     - youtube_access
 plugins:
+  auto_apply: false
   enabled:
     - skill-topology
     - clarify-context

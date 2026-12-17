@@ -729,6 +729,7 @@ video_analyze:
   provider: openrouter
   model: xiaomi/mimo-v2.5
 plugins:
+  auto_apply: false
   enabled:
     - video-analyze-mimo
     - audio-analyze

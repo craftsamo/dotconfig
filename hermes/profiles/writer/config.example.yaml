@@ -700,6 +700,7 @@ platform_toolsets:
     - web
     - writing-tools-text
 plugins:
+  auto_apply: false
   enabled:
     - writing-tools
     - writing-tools-guard

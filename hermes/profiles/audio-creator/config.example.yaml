@@ -846,6 +846,7 @@ platform_toolsets:
     - terminal
     - tts
 plugins:
+  auto_apply: false
   enabled:
     - character-voice
     - audio-analyze

@@ -1045,6 +1045,7 @@ screen_listen:
   video_fps: 30
   video_max_width: 1280
 plugins:
+  auto_apply: false
   enabled:
   - workspace-registry
   - specialist-call
