@@ -72,7 +72,7 @@ def test_the_three_folders_arrive_as_quoted_lines_before_the_derived_lines(tmp_p
     stub = KeystowStub(tmp_path / "stub")
     fill(stub)
     assert run("creator", tmp_path, stub) == [
-        "CREATOR_KEY='c key'", "OPENROUTER_API_KEY='o'key'", "TAVILY_API_KEY='t-key'", GRANT]
+        "CREATOR_KEY='c key'", "OPENROUTER_API_KEY=\"o'key\"", "TAVILY_API_KEY='t-key'", GRANT]
     assert stub.calls()[:3] == listings("global/", "hermes/", "hermes-creator/")
 
 
@@ -80,7 +80,7 @@ def test_the_assistant_keeps_its_messaging_keys_and_gets_the_inbox_lines_last(tm
     stub = KeystowStub(tmp_path / "stub")
     fill(stub)
     assert run("assistant", tmp_path, stub) == [
-        "DISCORD_BOT_TOKEN='shared-discord'", "OPENROUTER_API_KEY='o'key'",
+        "DISCORD_BOT_TOKEN='shared-discord'", "OPENROUTER_API_KEY=\"o'key\"",
         "TAVILY_API_KEY='t-key'", "TELEGRAM_BOT_TOKEN='assistant-bot'", "TELEGRAM_CRON_THREAD_ID=disabled"]
 
 

@@ -28,10 +28,14 @@
 # of misrouting, and no home thread at all.
 #
 # Notes:
-#   - Each value is printed as KEY='value'; Hermes strips the one pair of
-#     single quotes (unquote_dotenv_value) and decodes nothing else, so a value
-#     keeps every character it holds, a single quote included. A value that
-#     holds a newline cannot be one line and is skipped.
+#   - Each value is one line that both Hermes dotenv readers return unchanged:
+#     the older strips one pair of quotes and decodes nothing, the newer
+#     (python-dotenv) decodes backslash escapes inside quotes. So KEY='value'
+#     where the value holds no single quote and no backslash, KEY="value"
+#     where it holds a single quote but no double quote or backslash, and
+#     unquoted KEY=value for the rest when it reads back the same. A value
+#     that holds a newline, or that no form carries (keystow-env.sh lists the
+#     rules), is skipped with a line on stderr that never holds it.
 #   - A failed read fails the helper (non-zero exit, nothing printed): Hermes
 #     rejects a failed result. A served profile is read again at its next
 #     hydration, where an empty success would have been kept for the process.

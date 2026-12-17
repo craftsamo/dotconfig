@@ -102,12 +102,3 @@ class KeystowStub:
 def listings(*folders: str) -> list[str]:
     """The calls `calls()` holds when the scripts list exactly these folders, in this order."""
     return [f"ls {folder} --exposure inject" for folder in folders]
-
-
-def hermes_unquote(line: str) -> tuple[str, str]:
-    """Read one `NAME=VALUE` line as Hermes does: strip the value, then one pair of matching quotes."""
-    name, _, value = line.partition("=")
-    value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-        value = value[1:-1]
-    return name, value
