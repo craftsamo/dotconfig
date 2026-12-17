@@ -57,7 +57,7 @@ so two profiles cannot track the same name. `route.yaml`:
 | `mode`              | `notify`: the rendered `prompt` is sent as the message; no model runs. `agent`: the profile runs with `prompt` / `skills` in a session of its own and the result is delivered. `job`: the `cron.d/` job named by `cron_job` is fired, with the rendered `prompt` as that run's context; the job's own prompt, skills, delivery and thread apply. |
 | `events`            | Event types to accept (GitHub's `X-GitHub-Event`, else the payload's `event_type` / `type`); absent accepts all.                                                                                                                                                                                                                                 |
 | `filters`           | The runtime's declarative filters: a list of `{field, in                                                                                                                                                                                                                                                                                         | equals | contains | regex | exists | missing}`specs (all must hold) or one spec with`all`/`any`/`not`. `field` is a dotted path into the payload (`alert.security_advisory.severity`). |
-| `prompt`            | A template with `{dotted.payload.refs}`, `{event_type}` and `{__raw__}`. Required for `notify`; `agent` needs it or `skills`. Written as plain Markdown prose: the substituted fields are escaped by the adapter ([telegram-markdown.md](telegram-markdown.md)).                                                                                                                                                                                                                    |
+| `prompt`            | A template with `{dotted.payload.refs}`, `{event_type}` and `{__raw__}`. Required for `notify`; `agent` needs it or `skills`. Written as plain Markdown prose: the substituted fields are escaped by the adapter ([telegram-markdown.md](telegram-markdown.md)).                                                                                 |
 | `skills`            | Skills loaded before the prompt (`agent` only).                                                                                                                                                                                                                                                                                                  |
 | `deliver`           | Where the message or the result goes: `telegram`, `discord`, `slack`, `github_comment`, `log` (the default for `agent`; `notify` needs a real target). A bare platform is its home channel.                                                                                                                                                      |
 | `deliver_extra`     | `chat_id`, `thread_id` / `message_thread_id` for the delivery (a private overlay's manifest only: a chat id names a person's conversation).                                                                                                                                                                                                      |
@@ -142,15 +142,37 @@ listener, the route and (through the public hostname) the tunnel. Read
 route does not have:
 
 ```sh
-body='{"message":"hello","event_type":"test"}'
-sig="sha256=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | sed 's/^.* //')"
-curl -sS -X POST "http://127.0.0.1:8644/p/assistant/webhooks/ping" \
-  -H "Content-Type: application/json" -H "X-GitHub-Event: test" -H "X-Hub-Signature-256: $sig" \
-  -d "$body"
+probe() {
+  body="{\"message\":\"hello\",\"event_type\":\"test\",\"nonce\":\"$(openssl rand -hex 8)\"}"
+  sig="sha256=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | sed 's/^.* //')"
+  curl -sS -X POST "http://127.0.0.1:8644/p/assistant/webhooks/ping" \
+    -H "Content-Type: application/json" -H "X-GitHub-Event: test" -H "X-Hub-Signature-256: $sig" \
+    -d "$body"
+}
+probe
 ```
 
-A `202` with `"status": "accepted"` — or `200` for a
-`notify` route — means the message is on its way.
+Each call builds its own body (a fresh `nonce`) and signs that body, so no
+probe repeats an earlier one. Read the answer's `status`, not the HTTP code
+alone; the one that means the message is on its way depends on the route's
+`mode`:
+
+| `mode`   | Success answer                                                                                      |
+| -------- | --------------------------------------------------------------------------------------------------- |
+| `notify` | `200` with `"status": "delivered"` (`502` with `"Delivery failed"`: the target refused the message) |
+| `agent`  | `202` with `"status": "accepted"` (`"coalesced"` on a route with a `coalesce` block)                |
+| `job`    | `202` with `"status": "accepted"` and the `cron_job` name                                           |
+
+`200` with `"status": "duplicate"` (the listener took the body for one it
+already admitted) and `200` with `"status": "ignored"` (the event type, a
+filter or the route's script dropped it) deliver nothing.
+
+A repeat inside the dedupe window (an hour) is answered `duplicate` and not
+delivered. Which request counts as a repeat depends on the runtime: the signed
+content (the body for the GitHub-style `X-Hub-Signature-256`, the timestamp and
+body for the generic V2 signature) or a delivery-id header the sender sets
+(`X-GitHub-Delivery`, `X-Request-ID`). Vary the body per independent check, as
+`probe` does, and send no fixed id header.
 
 ## Cutover from hand-made subscriptions
 
