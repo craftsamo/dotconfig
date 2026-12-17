@@ -1,0 +1,89 @@
+#!/bin/zsh -f
+# command-shim — thin launcher in front of a wrapped command: it pins mise's
+# directories, guards `opencode serve`, and execs the real command. It
+# passes no secret itself; keystow does (~/.config/keystow/config.toml).
+#
+# -f (NO_RCS): never source ~/.zshenv etc. — the shim must see the caller's
+# PATH exactly as-is, so the "real binary" lookup below stays predictable.
+# PATH construction is zsh/env.zsh's job, done by the shell that runs us.
+#
+# Putting keystow's link for the command at the front of PATH (zsh/env.zsh) is
+# the caller's job: keystow then starts this launcher as the command. Started
+# directly, the launcher does not start keystow, so nothing is injected. Every
+# wrapped command goes through this same launcher.
+#
+# Before the exec it pins mise's directories to the account's real home (see
+# _pin_mise_dirs), and refuses `opencode serve` unless OPENCODE_PASSWORD or
+# OPENCODE_SERVER_PASSWORD is set. (OpenCode 2's background service is
+# spawned by opencode itself, not through this shim, and keeps its own
+# generated password.)
+#
+# Usage: symlink a command name to the launcher:
+#   ln -s command-shim ~/.config/bin/<command>
+
+emulate zsh
+
+# What the launcher keeps for itself is named _shim_*. zsh holds a variable
+# it took from the environment as exported, so an assignment to a name the
+# caller exported (name, mode, ...) would reach the command in place of the
+# caller's value. The prefix is reserved for the launcher: a variable of
+# such a name that a caller exports is still overwritten. A function's
+# locals are no way around that for what lasts until an exec: while a local
+# hides an exported variable, the variable is missing from the environment
+# of whatever is started.
+_shim_name=${0:t}
+_shim_self=${0:A}
+
+# Whether a path that PATH gave is keystow's link for a command. keystow
+# keeps its links in a directory named keystow/shims under its data
+# directory, wherever that lies, and each resolves to its executable. Either
+# sign is enough: a caller's temporary HOME hides where the data directory
+# is, and a package may install the executable under another name.
+_keystow_link() {
+  [[ ${1:A:t} == keystow || ( ${1:h:t} == shims && ${1:h:h:t} == keystow ) ]]
+}
+
+# A caller that swaps HOME for a temp dir and passes on little more than PATH
+# (pytest homes, sandboxes) still lands here first. Left to derive its dirs
+# from that HOME, a mise shim behind this launcher sees no installed tool and
+# resolves, and installs, every `latest` tool from the network. Pin the dirs
+# to the account's home from the user database (zsh sets USERNAME from the
+# uid), with zsh/env.zsh's defaults; inherited values win.
+_pin_mise_dirs() {
+  setopt localoptions no_nomatch
+  local h=${~:-"~$USERNAME"}   # nothing is started while it hides a caller's h
+  [[ $h == /* ]] || return 0
+  : ${MISE_DATA_DIR:=$h/.local/share/mise}
+  : ${MISE_CONFIG_DIR:=$h/.config/mise}
+  : ${MISE_STATE_DIR:=$h/.local/state/mise}
+  if [[ $OSTYPE == darwin* ]]; then
+    : ${MISE_CACHE_DIR:=$h/Library/Caches/mise}
+  else
+    : ${MISE_CACHE_DIR:=$h/.cache/mise}
+  fi
+  export MISE_DATA_DIR MISE_CONFIG_DIR MISE_STATE_DIR MISE_CACHE_DIR
+}
+_pin_mise_dirs
+
+if [[ $_shim_name == opencode && ${1:-} == serve && -z ${OPENCODE_PASSWORD:-}${OPENCODE_SERVER_PASSWORD:-} ]]; then
+  print -ru2 -- \
+    "command-shim: OPENCODE_PASSWORD or OPENCODE_SERVER_PASSWORD is required for 'opencode serve' (set it with: keystow set opencode/OPENCODE_SERVER_PASSWORD type=password)"
+  exit 1
+fi
+
+# Resolve the real binary from PATH, skipping this shim and its sibling
+# symlinks by comparing resolved paths, and keystow's link for the command:
+# keystow starts this launcher as the command, so starting keystow from here
+# again would never end.
+_shim_real=""
+for _shim_c in ${(f)"$(whence -ap "$_shim_name")"}; do
+  [[ ${_shim_c:A} == "$_shim_self" ]] && continue
+  _keystow_link "$_shim_c" && continue
+  _shim_real=$_shim_c
+  break
+done
+if [[ -z $_shim_real ]]; then
+  print -ru2 -- "command-shim: real '$_shim_name' not found in PATH"
+  exit 127
+fi
+exec "$_shim_real" "$@"
