@@ -712,6 +712,7 @@ plugins:
   enabled:
     - specialist-call
     - skill-topology
+    - keystow-interactive
     - vision-window
     - media-inspect
     - cascade

@@ -173,6 +173,9 @@ COMMON_DECISIONS = [
     ("shell", "gh repo delete o/r", "deny"),
     ("shell", "git remote set-url origin x", "deny"),
     ("shell", "pnpm -r publish", "deny"),
+    ("shell", "keystow", "deny"),
+    ("shell", "keystow ls", None),
+    ("shell", "keystow --help", None),
     ("read", "/x/.envrc", "deny"),
 ]
 DECISIONS = (

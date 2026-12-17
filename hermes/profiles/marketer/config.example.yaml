@@ -734,6 +734,7 @@ plugins:
   auto_apply: false
   enabled:
     - skill-topology
+    - keystow-interactive
     - clarify-context
     - specialist-call
     - note-access

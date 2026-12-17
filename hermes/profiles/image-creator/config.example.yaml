@@ -708,4 +708,5 @@ plugins:
   enabled:
     - image-fallback
     - skill-topology
+    - keystow-interactive
     - vision-window

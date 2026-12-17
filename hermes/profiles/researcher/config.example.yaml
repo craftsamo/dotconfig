@@ -734,6 +734,7 @@ plugins:
     - video-analyze-mimo
     - audio-analyze
     - skill-topology
+    - keystow-interactive
     - evm-access
     - solana-access
     - hyperliquid-access

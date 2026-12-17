@@ -242,6 +242,8 @@ password reads; `secret ls` and `secret show` (metadata only) stay open.
 it also blocks a keystow command that names an item under `hermes/` to read
 or change it (`get`, `set`, `edit`, `mv`, `rm`, a binding of `run`, the folder
 of `import`), and `keystow backup` and `restore`, which carry every item.
+A bare `keystow` is refused by a
+[guard of its own](access-common.md#bypass-guard-ways-around-the-tool).
 `keystow ls` and `show` stay open, and so does `keystow export`, which names
 no item and prints only what an allowed declaration of the repository maps. File
 tools may still read the plugin source, and the browser may still open the

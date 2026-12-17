@@ -97,7 +97,9 @@ overlaps a person's own deny would reopen it: the build agent's own asks
 (deployments, publications, secrets) stay where they are, and the global
 `policies` hold the hard denies no session rule can lift. What every run is
 denied whatever the settings (shell pushes, git configuration, forced
-discards, secret files, its own tools) is the package's.
+discards, secret files, its own tools) is the package's. Both policies also
+deny the exact shell command `keystow` with no argument (`ls` and `--help`
+fall through to the agent's own rules), since that interface can change items.
 
 **Publication.** A run commits on its task branch and publishes only through
 `git_push_send`, which asks the Assistant: it reports `git_push_read`'s preview

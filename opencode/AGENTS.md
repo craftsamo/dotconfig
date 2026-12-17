@@ -451,7 +451,8 @@ stays until it is retired; nothing reads it any more.
 - For what a launch receives, read keystow: `keystow ls [folder/]`,
   `keystow show NAME` (an item's fields, never its value) and `keystow check`
   are auto-approved; `get`, `export`, `run`, `backup`, `rekey`, `rm`,
-  `import`, `restore` and `allow` are blocked.
+  `import`, `restore` and `allow` are blocked. Never open keystow's writable
+  interface, even through a wrapper. Use `keystow help` for usage.
 - The `secret` CLI reads the older store: `secret ls` or `secret show NAME`;
   the `[scope/]NAME[@stage]` token `ls` prints is accepted as NAME. A launcher
   in `~/.config/bin` makes it callable here. Reads are auto-approved; `get`,

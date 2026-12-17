@@ -334,7 +334,9 @@ that names an RPC key (`ALCHEMY_API_KEY`, `HELIUS_API_KEY`,
 `ETHERSCAN_API_KEY`) or `web3-rpc`, whatever it runs, and the reads
 that carry every item (`dump-keychain`, `find-generic-password`,
 `secret export`, `keystow backup`). Patterns:
-`plugins/web3/_shared/guard.py`. Like the other access
+`plugins/web3/_shared/guard.py`. A bare `keystow` is refused by a
+[guard of its own](access-common.md#bypass-guard-ways-around-the-tool).
+Like the other access
 plugins this is a pattern match on the call's text, not a sandbox
 ([bypass guard](access-common.md#bypass-guard-ways-around-the-tool)), and the
 Assistant has a terminal. The real boundaries are that the secrets never leave

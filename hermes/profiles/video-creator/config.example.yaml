@@ -883,6 +883,7 @@ plugins:
     - video-fallback
     - video-analyze-mimo
     - skill-topology
+    - keystow-interactive
     - vision-window
   entries:
     inspection/video-analyze-mimo:

@@ -856,4 +856,5 @@ plugins:
     - sfx-gen
     - music-gen
     - skill-topology
+    - keystow-interactive
     - vision-window
