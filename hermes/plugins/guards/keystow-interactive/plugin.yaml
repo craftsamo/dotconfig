@@ -1,0 +1,5 @@
+name: keystow-interactive
+version: 1.0.0
+description: >-
+  Block terminal commands that may open keystow's writable interface.
+kind: standalone
