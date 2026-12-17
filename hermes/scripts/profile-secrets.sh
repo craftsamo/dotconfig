@@ -5,71 +5,49 @@
 # `gateway.multiplex_profiles: true` a profile's scope is its `.env` plus its
 # external secret sources ONLY — scoped reads never fall back to the process
 # environment — so this helper is how every served profile gets its keys from
-# the macOS Keychain (repo policy: no `.env` files, Keychain via `secret`).
+# the macOS Keychain (repo policy: no `.env` files, Keychain via keystow).
 #
-# Layering (later lines win in Hermes' dotenv map):
-#   1. `secret env -p global`               — shared web-search / tool keys
-#   2. `secret env -p hermes`               — shared model/provider keys.
-#      The messaging keys (TELEGRAM_*/DISCORD_*) parked there are the
-#      ASSISTANT's, the only bot profile: assistant gets them unfiltered;
-#      every other profile drops every messaging key
-#   3. `secret env -p hermes-<profile>`     — the assistant's own
-#      TELEGRAM_BOT_TOKEN etc. (layer may not exist for other profiles; that
-#      is fine). Only the assistant runs a bot: messaging keys left in another
-#      profile's layer are dropped.
+# The items come from keystow-env.sh, which names the folders and starts
+# keystow (later lines win in Hermes' dotenv map):
+#   1. `global/`            — shared web-search / tool keys. Passed whole to
+#      every profile, so a messaging name kept there would reach all of them.
+#   2. `hermes/`            — shared model/provider keys. The messaging names
+#      (TELEGRAM_*/DISCORD_*) parked there are the ASSISTANT's, the only bot
+#      profile: assistant gets them unfiltered; every other profile drops them
+#   3. `hermes-<profile>/`  — the assistant's own TELEGRAM_BOT_TOKEN etc. (the
+#      folder may not exist for other profiles; that is fine). Only the
+#      assistant runs a bot: messaging names left in another profile's folder
+#      are dropped.
+# Sub-folders are never read: the access plugins' account credentials live
+# there and must not reach every profile.
 #
 # assistant only: TELEGRAM_CRON_THREAD_ID and TELEGRAM_HOME_CHANNEL_THREAD_ID
-# are derived from the persisted Inbox topic id in the assistant config (same
-# awk as the old gateway launcher) so bare `deliver: telegram` cron jobs and
-# webhook routes land in the Inbox topic. A missing id yields the literal
-# `disabled` for cron, which fails fast instead of misrouting, and no home
-# thread at all.
+# are derived from the persisted Inbox topic id in the assistant config so bare
+# `deliver: telegram` cron jobs and webhook routes land in the Inbox topic. A
+# missing id yields the literal `disabled` for cron, which fails fast instead
+# of misrouting, and no home thread at all.
 #
 # Notes:
-#   - `secret env` prints `export KEY='value'` lines; Hermes' parser accepts
-#     only `KEY=VALUE`, so the `export ` prefix is stripped. The single-quote
-#     layer is removed by Hermes (unquote_dotenv_value). Values containing a
-#     literal single quote would survive zsh (qq) quoting but not this parse —
-#     don't store such values for Hermes keys.
+#   - Each value is printed as KEY='value'; Hermes strips the one pair of
+#     single quotes (unquote_dotenv_value) and decodes nothing else, so a value
+#     keeps every character it holds, a single quote included. A value that
+#     holds a newline cannot be one line and is skipped.
+#   - A failed read fails the helper (non-zero exit, nothing printed): Hermes
+#     rejects a failed result. A served profile is read again at its next
+#     hydration, where an empty success would have been kept for the process.
+#     A bot adapter that found no token when the gateway started is not started
+#     later, so that case still takes a gateway restart.
 #   - Must be fast and non-interactive (Hermes kills the helper after
-#     `secrets.command.helper_timeout_seconds`); three `secret env` calls
-#     measure ~2s idle and several times that under boot load, so configs set
-#     the timeout to 60.
+#     `secrets.command.helper_timeout_seconds`): one `keystow ls` per folder and
+#     one `keystow run` for all values, so configs set the timeout to 60.
 #   - stderr is discarded by Hermes on purpose; keep diagnostics off stdout.
 set -u
 
-SECRET="$HOME/.config/bin/secret"
 PROFILE="${1:-}"
 
-[ -x "$SECRET" ] || exit 1
 [ -n "$PROFILE" ] || exit 1
 
-# `--scope <project>` pins the shared layer: without it `secret env` also adds the scope named
-# after the cwd's repository, and the Discord user token (hermes, scope discord-user) must never
-# reach a profile.
-emit_layer() { # $1 = project layer; missing layer is not an error
-  "$SECRET" env -p "$1" --scope "$1" 2>/dev/null | sed -n 's/^export //p' || true
-}
-
-# Exactly ONE `secret env` per layer. Each call unlocks and dumps a
-# keychain (~1.5-2s idle, noticeably more while the gateway boots), and
-# Hermes kills the helper at `helper_timeout_seconds` with NO retry: a
-# profile whose helper times out at startup has no bot token for the
-# whole process lifetime ("No bot token configured" is non-retryable).
-# Fetching the shared layer twice per profile is what pushed a bot
-# profile past the budget.
-emit_layer global
-HERMES_LAYER="$(emit_layer hermes)"
-case "$PROFILE" in
-  assistant)
-    printf '%s\n' "$HERMES_LAYER"
-    emit_layer "hermes-$PROFILE"
-    ;;
-  *)
-    printf '%s\n' "$HERMES_LAYER" | grep -v -E '^(TELEGRAM_|DISCORD_)' || true
-    emit_layer "hermes-$PROFILE" | grep -v -E '^(TELEGRAM_|DISCORD_)' || true
-    ;;
-esac
+"$(dirname "$0")/keystow-env.sh" dotenv profile "$PROFILE" || exit "$?"
 
 # A2A-serving profiles: the gateway authz gate reads A2A_ALLOWED_USERS from
 # the profile scope, and a localhost peer (no bearer token configured)
