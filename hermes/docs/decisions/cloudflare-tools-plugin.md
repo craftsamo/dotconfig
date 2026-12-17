@@ -37,9 +37,10 @@ OpenCode loads the same release from npm.
 - **The tokens sit in the gateway's process environment.** The package's
   Hermes plugin starts its command line with a copy of `os.environ`, never the
   calling profile's secret scope, so the gateway launcher puts the pairs of
-  the `cloudflare-tools` Keychain scope there. Every profile the gateway
-  serves then holds them, and the terminal tool passes them to its commands;
-  the old plugin kept them `--no-env` and read them only in its bridge. The
+  the keystow folder `hermes/cloudflare-tools/` there. Every profile the
+  gateway serves then holds them, and the terminal tool passes them to its
+  commands; the old plugin kept them out of every launch and read them only in
+  its bridge. The
   guard blocks the obvious reads (the variable names, commands that print
   the environment) in the three profiles that use the tools; other profiles
   have no such guard, and a CLI session has no token at all. Accepted as the
@@ -66,9 +67,10 @@ this repository keeps only the guard and the token's way into the gateway.
 
 ## Do not
 
-- Put the tokens in a layer `profile-secrets.sh` emits (the package never
+- Put the tokens in a folder `profile-secrets.sh` emits (the package never
   reads a profile's secret scope, so they would only widen who holds them), or
-  store them `--no-env` (the launcher would get none).
+  store them `explicit` (the launcher takes `inject` items only and would get
+  none).
 - Name a read by a `_read` suffix in the guard, or let a new tool through
   until it is named.
 - Turn on `grants` without a decision of its own.

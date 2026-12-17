@@ -34,10 +34,11 @@ decrypts.
 - **Not the Secure Enclave.** An enclave key (`age-plugin-se`) cannot be
   copied out, so the copy outside the Mac would have to be a second key, and
   it adds a dependency.
-- **If the secret key sits in the Keychain, its kind and `--no-env`.** The
-  web3 wallet reads every Keychain item of kind `MNEMONIC` or `PRIVATE KEY` as
-  a wallet, and `secret env` injects every item not marked `--no-env`; a kind
-  of its own and that flag keep the key out of both.
+- **If the secret key sits in keystow, outside `wallets/` and `explicit`.** The
+  web3 wallet reads the `mnemonic-phrase` and `private-key` items of
+  `wallets/` as wallets, and a launch passes every `inject` item of the
+  folders it names; a folder of its own and that exposure keep the key out of
+  both.
 - **No switch.** A per-call option would let a model send a sensitive file in
   the clear; refusing when the settings do not cover the area is the only way
   around encryption.
