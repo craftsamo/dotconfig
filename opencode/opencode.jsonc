@@ -677,6 +677,9 @@
         { "action": "shell", "resource": "*keystow recover*", "effect": "ask" },
         { "action": "shell", "resource": "*--remote*", "effect": "ask" },
         { "action": "shell", "resource": "*--prod*", "effect": "ask" },
+        // Last, so the `pnpm exec *` allow cannot open keystow's writable UI.
+        { "action": "shell", "resource": "pnpm exec keystow", "effect": "deny" },
+        { "action": "shell", "resource": "pnpm exec keystow --", "effect": "deny" },
       ],
     },
     "explore": {
@@ -2995,6 +2998,26 @@
       "resource": "keystow run*",
       "effect": "deny"
     },
+    // keystow with no argument opens its writable UI, and so does a lone `--`
+    // (the option terminator). Only these exact spellings are denied (never a
+    // suffix pattern, so `keystow ls` and data stay free); `keystow help`
+    // prints the usage.
+    { "action": "shell", "resource": "keystow", "effect": "deny" },
+    { "action": "shell", "resource": "/opt/homebrew/bin/keystow", "effect": "deny" },
+    { "action": "shell", "resource": "/usr/local/bin/keystow", "effect": "deny" },
+    { "action": "shell", "resource": "'keystow'", "effect": "deny" },
+    { "action": "shell", "resource": "\"keystow\"", "effect": "deny" },
+    { "action": "shell", "resource": "command keystow", "effect": "deny" },
+    { "action": "shell", "resource": "exec keystow", "effect": "deny" },
+    { "action": "shell", "resource": "pnpm exec keystow", "effect": "deny" },
+    { "action": "shell", "resource": "keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "/opt/homebrew/bin/keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "/usr/local/bin/keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "'keystow' --", "effect": "deny" },
+    { "action": "shell", "resource": "\"keystow\" --", "effect": "deny" },
+    { "action": "shell", "resource": "command keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "exec keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "pnpm exec keystow --", "effect": "deny" },
     // keystow: what cannot be taken back, or lets values out later. A removed
     // or replaced value is gone, and an allowed declaration hands the items
     // it names to the wrapped commands started in its repository, so a
@@ -3557,6 +3580,23 @@
       "resource": "shell:keystow run*",
       "effect": "deny"
     },
+    // keystow with no argument: the writable UI, in its exact spellings.
+    { "action": "tool.use", "resource": "shell:keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/opt/homebrew/bin/keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/usr/local/bin/keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:'keystow'", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:\"keystow\"", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:command keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:exec keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:pnpm exec keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/opt/homebrew/bin/keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/usr/local/bin/keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:'keystow' --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:\"keystow\" --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:command keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:exec keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:pnpm exec keystow --", "effect": "deny" },
     // keystow: removals, bulk writes and the approval of a declaration.
     {
       "action": "tool.use",

@@ -124,14 +124,18 @@ Two layers decide what an agent may do:
   dumps (`env`, `printenv`), value-exposing or destructive `secret`
   subcommands, the `keystow` commands that reveal a value (`get`, `export`,
   `backup`, `rekey`, `run`), remove or replace one (`rm`, `import`,
-  `restore`) or approve a declaration (`allow`), `gh repo delete` and
-  printing the GitHub token. A denied call fails with `Blocked by
-configuration policy`. Invalid statements are dropped with a warning in the
-  server log, so check it after editing.
+  `restore`) or approve a declaration (`allow`), the writable interface
+  (`keystow` or `keystow --`; use `keystow help` for usage), `gh repo delete`
+  and printing the GitHub token. A denied call fails with
+  `Blocked by configuration policy`. Invalid statements are dropped with a
+  warning in the server log, so check it after editing.
   Command patterns are best effort, not a sandbox: a pattern is held against
   a command as written from its first word, so a path or a runner before it
   (`/opt/homebrew/bin/keystow get`, `pnpm exec keystow get`) is no policy's to
-  refuse and falls to the permission rules, which ask; the shell scanner
+  refuse and falls to the permission rules, which ask. The no-argument rule
+  matches only the exact text the scanner receives (the bare name, a quoted
+  name, an absolute Homebrew path, `command`, `exec` or `pnpm exec` before
+  it), each bare or followed by a single `--`; the shell scanner
   emits no resource for builtins such as `export -p`, so they run unchecked;
   and an interpreter or a script can still reach the same data.
 
