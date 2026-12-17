@@ -804,16 +804,29 @@ def test_render_oversized_wav_rejected(env, tmp_path, monkeypatch):
     assert not out.exists()
 
 
-def test_find_uv_executable_rejects_secret_shim(monkeypatch, tmp_path):
-    shim_target = tmp_path / "secret-shim"
-    shim_target.write_text("#!/bin/sh\n")
-    shim_target.chmod(0o755)
+@pytest.mark.parametrize("launcher", ["keystow", "secret-shim"])
+def test_find_uv_executable_rejects_a_launcher_link(monkeypatch, tmp_path, launcher):
+    link_target = tmp_path / launcher
+    link_target.write_text("#!/bin/sh\n")
+    link_target.chmod(0o755)
     fake_uv = tmp_path / "uv"
-    fake_uv.symlink_to(shim_target)
+    fake_uv.symlink_to(link_target)
     monkeypatch.setattr(sa3, "UV_CANDIDATES", ())
     monkeypatch.setattr(sa3.shutil, "which", lambda name: str(fake_uv))
-    with pytest.raises(sa3.RenderError, match="secret-shim"):
+    with pytest.raises(sa3.RenderError, match=launcher):
         sa3._find_uv_executable()
+
+
+def test_find_uv_executable_takes_a_direct_uv_on_path(monkeypatch, tmp_path):
+    real_uv = tmp_path / "tool" / "uv"
+    real_uv.parent.mkdir()
+    real_uv.write_text("#!/bin/sh\n")
+    real_uv.chmod(0o755)
+    fake_uv = tmp_path / "uv"
+    fake_uv.symlink_to(real_uv)
+    monkeypatch.setattr(sa3, "UV_CANDIDATES", ())
+    monkeypatch.setattr(sa3.shutil, "which", lambda name: str(fake_uv))
+    assert sa3._find_uv_executable() == str(fake_uv)
 
 
 def test_source_is_ascii_only():
