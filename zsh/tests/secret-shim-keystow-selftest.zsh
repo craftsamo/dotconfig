@@ -200,8 +200,8 @@ ck "keystow: mise dirs pinned to the real home under a swapped HOME" $?
 
 # --- 11. serve guard after keystow -------------------------------------------
 launch PATH=$OLDP XDG_DATA_HOME=$TD/data -- opencode serve
-[[ $RC == 1 && $ERR == *OPENCODE_SERVER_PASSWORD* && $(nreal) == 0 ]]
-ck "keystow: opencode serve without a password exits 1 and does not run" $?
+[[ $RC == 1 && $ERR == *"keystow set opencode/OPENCODE_SERVER_PASSWORD"* && $(nreal) == 0 ]]
+ck "keystow: opencode serve without a password exits 1, names the item to store, and does not run" $?
 launch PATH=$OLDP XDG_DATA_HOME=$TD/data FAKE_KEYSTOW_SETS=OPENCODE_SERVER_PASSWORD=x -- opencode serve
 [[ $RC == 0 && $(nreal) == 1 && $KN == 1 ]]
 ck "keystow: opencode serve runs when keystow supplied the password" $?
