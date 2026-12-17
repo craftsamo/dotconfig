@@ -484,6 +484,7 @@ voice:
   beep_enabled: true
   silence_threshold: 200
   silence_duration: 3.0
+  voice_chat_mode: chained
 human_delay:
   mode: "off"
   min_ms: 800
@@ -504,7 +505,6 @@ delegation:
   api_key: ""
   api_mode: ""
   inherit_mcp_toolsets: true
-  max_iterations: 250
   child_timeout_seconds: 0
   reasoning_effort: ""
   max_concurrent_children: 10
@@ -690,7 +690,7 @@ secrets:
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 5
 paste_collapse_char_threshold: 2000
-_config_version: 55
+_config_version: 59
 platform_toolsets:
   cli:
     - browser
