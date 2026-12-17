@@ -176,3 +176,113 @@ def test_a_leading_cd_is_the_project_place_itself():
 def test_outside_a_project_the_dependency_still_counts():
     assert shell.runs("pnpm exec wrangler deploy", NAMES, STRICT, local=lambda name: True)
     assert in_project("pnpm exec wrangler deploy", local=())
+
+
+# --- bare_only: a launch with no definite argument ---------------------------------------------------
+
+BARE_NAMES = {"keystow"}
+# The bounded name: not the end of a longer name or file, nor the folder of a path.
+BARE_STRICT = re.compile(r"(?<![\w.@-])keystow(?![\w.@/-])", re.IGNORECASE)
+
+
+def bare(command):
+    return shell.runs(command, BARE_NAMES, BARE_STRICT, bare_only=True)
+
+
+@pytest.mark.parametrize("command", [
+    # the name alone, however it is written
+    "keystow", "  keystow  ", "keystow\n", "keystow # a note", "KEYSTOW", "Keystow", "\"keystow\"", "'keystow'",
+    "k\"ey\"stow", "\\keystow", "/opt/homebrew/bin/keystow", "~/bin/keystow", "./keystow",
+    "\"/Users/me/My Tools/keystow\"", "'/Users/me/My Tools/Keystow' 2>&1", "/Users/me/My\\ Tools/keystow",
+    "\"keystow \"",
+    # redirections and separators leave it bare
+    "keystow 2>&1", "keystow >/dev/null 2>&1", "keystow </dev/null", "keystow <<< ls", "2>&1 keystow",
+    "keystow &", "keystow | head", "echo ls | keystow", "echo x; keystow", "cd x && keystow", "true || keystow",
+    "keystow ls; keystow", "(keystow)", "{ keystow; }", "if keystow; then echo; fi", "! keystow",
+    # an expansion may be empty
+    "keystow $X", "keystow \"$@\"", "keystow ${X:-}", "keystow $(echo ls)", "keystow `echo ls`",
+    "keystow \"$(echo ls)\"",
+    # assignments and wrappers
+    "FOO=1 keystow", "env FOO=1 keystow", "env -i keystow", "env -u X keystow", "command keystow",
+    "command -p keystow", "exec keystow", "exec -a name keystow", "nohup keystow &", "time keystow",
+    "time -p keystow", "sudo keystow", "sudo -n keystow", "sudo -u me keystow", "sudo -u $USER keystow",
+    "timeout 10 keystow", "nice -n 5 keystow", "echo | xargs keystow", "xargs -n 1 keystow",
+    "script -q /dev/null keystow", "script -q out.log keystow", "npx keystow", "pnpm exec keystow",
+    "env -Skeystow", "watch -n 5 keystow", "trap keystow EXIT",
+    # shells, eval and substitutions
+    "bash -c keystow", "bash -c 'keystow'", "zsh -lc 'cd /x && keystow'", "sh -c \"echo; keystow\"",
+    "eval keystow", "echo $(keystow)", "echo \"$(keystow)\"", "echo `keystow`", "diff <(keystow) x",
+    "X=$(keystow) true", "KEYSTOW_VARIANT=dev keystow",
+    # find: the terminator is not an argument
+    "find . -exec keystow \\;", "find . -execdir keystow ';'", "find . -name x -exec keystow \\; -print",
+    "find . -exec keystow $X \\;",
+    # the option terminator is discarded: `--` alone, or beside an expansion, is no argument
+    "keystow --", "keystow -- $X", "script -q /dev/null keystow --", "sudo keystow --",
+])
+def test_bare_launch_runs(command):
+    assert bare(command)
+
+
+@pytest.mark.parametrize("command", [
+    # explicit arguments, options and verbs are for other guards to judge
+    "keystow ls", "keystow show app/KEY", "keystow check", "keystow help", "keystow --help", "keystow -h",
+    "keystow --version", "keystow get app/KEY", "keystow run -- cmd", "keystow ''", "keystow ls --", "keystow -- ls", "keystow $X ls",
+    "keystow ls >out.txt", "keystow ls; keystow help", "echo | keystow ls", "\"keystow\" ls",
+    "\"/Users/me/My Tools/keystow\" ls", "/Users/me/My\\ Tools/keystow --version",
+    # the same under wrappers, shells, substitutions and runners
+    "FOO=1 keystow ls", "env FOO=1 keystow help", "env -u X keystow ls", "command keystow --version",
+    "exec keystow ls", "nohup keystow ls &", "time keystow ls", "sudo keystow ls", "sudo -u me keystow ls",
+    "sudo -u $USER keystow ls", "timeout 10 keystow check", "nice -n 5 keystow ls", "xargs keystow ls",
+    "script -q /dev/null keystow ls", "script -q out.log keystow check", "npx keystow ls",
+    "pnpm exec keystow ls", "bash -c 'keystow ls'", "zsh -lc 'cd /x && keystow help'", "eval 'keystow ls'",
+    "echo $(keystow ls)", "echo \"$(keystow help)\"", "X=$(keystow help) true", "env -S'keystow ls'",
+    "find . -exec keystow ls \\;", "find . -exec keystow {} \\;", "find . -exec keystow {} +",
+    # names only mentioned, by commands known to treat their arguments as data
+    "grep keystow notes.md", "git log --oneline -- keystow", "git log --grep keystow", "git commit -m 'keystow'",
+    "brew info keystow", "brew info --json=v2 keystow", "command -v keystow", "which keystow", "type keystow",
+    "echo keystow", "man keystow", "rg -n keystow docs", "cat ~/.config/keystow/config.toml", "cat keystow.toml",
+    "ls ~/ghq/keystow", "cd ~/ghq/keystow && ls", "npm view keystow version", "pnpm add keystow",
+    # the helpers, a config path and an environment name are not the program
+    "bash scripts/keystow-env.sh names", "./scripts/keystow-env.sh run -- cmd", "\"/Users/me/My Tools/keystow-env.sh\"",
+    "KEYSTOW_VARIANT=dev pnpm test", "echo $KEYSTOW_VARIANT",
+])
+def test_bare_launch_passes(command):
+    assert not bare(command)
+
+
+@pytest.mark.parametrize("command,strict", [
+    # a line the reader cannot follow is judged by the bounded name
+    ("echo 'unclosed keystow", True), ("echo 'unclosed", False), ("cat <<EOF\nkeystow\nEOF", True),
+    ("keystow <<EOF\nls\nEOF", True), ("cat <<EOF\nkeystow-env.sh\nEOF", False),
+    ("cat <<EOF\nkeystow.toml\nEOF", False), ("cat <<EOF\n~/.config/keystow/config.toml\nEOF", False),
+    ("$CLI keystow", True), ("\"$(which keystow)\"", True), ("$CLI keystow-env.sh", False),
+    # a name run by a command not known to treat it as data, or given to what runs its input
+    ("ssh host keystow", True), ("ssh host keystow ls", True), ("brew install keystow", True),
+    ("tmux send-keys keystow Enter", True), ("echo keystow | sh", True), ("printf 'keystow\\n' | bash", True),
+    ("python3 -c 'import subprocess; subprocess.run([\"keystow\"])'", True),
+    ("osascript -e 'tell application \"Terminal\" to do script \"keystow\"'", True),
+    ("ssh host ./scripts/keystow-env.sh names", False),
+])
+def test_bare_mode_keeps_the_strict_fallback(command, strict):
+    assert bare(command) is strict
+
+
+def test_bare_only_is_opt_in():
+    assert shell.runs("keystow ls", BARE_NAMES, BARE_STRICT)
+    assert shell.runs("keystow ls", BARE_NAMES, BARE_STRICT, bare_only=False)
+    assert not bare("keystow ls")
+    assert shell.runs("brew info keystow", BARE_NAMES, BARE_STRICT)  # brew info is data only in bare mode
+    assert shell.runs("sudo -u me keystow ls", BARE_NAMES, BARE_STRICT)  # `me` is judged as a command
+    assert shell.runs("find . -exec keystow ls \\;", BARE_NAMES, BARE_STRICT)
+
+
+def test_bare_only_is_keyword_only():
+    with pytest.raises(TypeError):
+        shell.runs("keystow", BARE_NAMES, BARE_STRICT, False, None, 0, True)
+
+
+def test_bare_mode_leaves_the_project_exception_alone():
+    assert shell.runs("pnpm exec wrangler deploy", NAMES, STRICT, project=True, local=lambda name: True,
+                      bare_only=True) is False
+    assert shell.runs("wrangler", NAMES, STRICT, bare_only=True)
+    assert not shell.runs("wrangler deploy", NAMES, STRICT, bare_only=True)
