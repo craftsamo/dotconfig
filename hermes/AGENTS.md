@@ -42,8 +42,9 @@ skills.
   are real directories, and links point from there into the repo, never the
   other way ([README "Symlinks"](README.md#symlinks)).
 - **No secrets, no `.env`.** Keys live in the macOS Keychain: keystow passes
-  them to `hermes`, and the gateway's launcher reads them itself (see the
-  `keychain-secrets` skill). Private data —
+  them to `hermes`, and the gateway's launcher and the profile helper take
+  theirs through `scripts/keystow-env.sh` (see the `keychain-secrets` skill).
+  Private data —
   reference voices, the Irodori lexicon, manifest paths, Telegram ids, the
   names of the user's businesses, clients, messaging accounts, spreadsheets
   and tabs, and this machine's account layout (which Claude account or
@@ -133,32 +134,37 @@ skills.
 
 ## Secrets, auth and accounts
 
-- **The secret helper has one shot per profile per process.** Hermes runs
-  `secrets.command` once per `HERMES_HOME` and kills it at
-  `helper_timeout_seconds`; a Telegram adapter that then finds no token is dead
-  until the next gateway restart. So `profile-secrets.sh` fetches each Keychain
-  layer exactly once, every config keeps the timeout at 60, and you never add
-  a `secret env` call per key. After touching the helper, time it:
+- **The secret helper must succeed in one fast run.** Hermes kills
+  `secrets.command` at `helper_timeout_seconds`, and a Telegram adapter that
+  finds no token at gateway start is dead until the next gateway restart. So
+  `profile-secrets.sh` finishes well inside that timeout: it lists each keystow
+  folder once and reads every value in one `keystow run` (through
+  `scripts/keystow-env.sh`), every config keeps the timeout at 60, and you
+  never add a `keystow get` per key. What a failed read does and does not
+  recover: [docs/models-auth.md](docs/models-auth.md) "Secrets layering". After
+  touching the helper, time it:
   `time sh scripts/profile-secrets.sh creator >/dev/null`.
-- **Never put `BU_CDP_URL` / `BU_CDP_WS` in a layer the gateway launcher
-  evals** — under multiplex one process-env value pre-empts real-profile
-  browsing for every profile, silently ([docs/ops/browser.md](docs/ops/browser.md)).
-- **Hermes gets shared secret layers only.** `profile-secrets.sh` pins
-  `--scope <project>`, and keystow's entry for `hermes` takes no repository's
-  declaration and names the folders `global/` and `hermes/` alone, whose
-  sub-folders it never reads; without the pin `secret env`
-  adds the scope named after the working directory's repository, and the
-  account credentials of the access plugins (kept in the `hermes` keychain
-  under their own scopes) would reach every profile. Each scope is named in its
-  doc; the shared rules: [docs/access-common.md](docs/access-common.md) "Secret
+- **Never put `BU_CDP_URL` / `BU_CDP_WS` in a folder the gateway's launcher
+  passes** (`global/` or `hermes/`) — under multiplex one process-env value
+  pre-empts real-profile browsing for every profile, silently
+  ([docs/ops/browser.md](docs/ops/browser.md)).
+- **Hermes gets the shared folders' items only.** `scripts/keystow-env.sh` is
+  where it is decided: a launch takes the `inject` items directly inside the
+  shared folders (`global/`, `hermes/`, and a profile's own `hermes-<name>/`),
+  never a sub-folder's: the access plugins' credentials lie in sub-folders,
+  and must not reach every profile. keystow's entry for `hermes` takes no
+  repository's declaration and names `global/` and `hermes/` alone. The one
+  exception is the gateway's allowlisted Cloudflare pairs of
+  `hermes/cloudflare-tools/` (next bullet). Each folder is named in its doc;
+  the shared rules: [docs/access-common.md](docs/access-common.md) "Secret
   scoping".
 - **Cloudflare's tokens are the one access credential in the gateway's process
-  env.** cloudflare-tools reads only `os.environ`, so the launcher adds the
-  `CLOUDFLARE_API_TOKEN*` / `CLOUDFLARE_ACCOUNT_ID*` items of the `hermes`
-  project's `cloudflare-tools` scope and filters out everything else that
-  call emits (the shared layer, messaging keys included); never widen that
-  filter or add another scope beside it, since every served profile and its
-  terminal sees the process env
+  env.** cloudflare-tools reads only `os.environ`, so `keystow-env.sh` adds the
+  `CLOUDFLARE_API_TOKEN[_<LABEL>]` / `CLOUDFLARE_ACCOUNT_ID[_<LABEL>]` items of
+  the folder `hermes/cloudflare-tools/` and takes nothing else from it, and
+  leaves the unlabeled pair of the shared folders out; never widen that name
+  filter or add another folder beside it,
+  since every served profile and its terminal sees the process env
   ([docs/cloudflare-tools.md](docs/cloudflare-tools.md#tokens)).
 - **The web3 wallet is the one reader across `secret` projects.** Its signer
   lists every project's names and kinds and reads only items of kind
@@ -171,9 +177,9 @@ skills.
   ([decision](docs/decisions/hyperliquid-mandates.md)). Never widen the kinds it reads,
   loosen that name rule, or pass a wallet secret through a process
   environment — a project's own deployer key would start signing. Hermes
-  wallets are stored `--no-env` so `secret env` (the helper and the gateway's
-  launcher) never emits them, and their copies in keystow are `explicit`,
-  which no launch receives; keep `secret env` honouring that flag. On the
+  wallets are stored `--no-env`, and the helper and the gateway's launcher
+  take `inject` items of the shared folders only; their copies in keystow are
+  `explicit` under `wallets/`, which those never list. On the
   Assistant the web3 tools' hook blocks terminal `secret get/env/set/rm`,
   `security …-generic-password` and the keystow commands that reach a value
   or change an item for the same reason ([docs/web3.md](docs/web3.md)).
@@ -217,9 +223,13 @@ skills.
 
 - **One multiplex gateway process** (LaunchAgent `ai.hermes.multiplex`) serves
   every profile directory under `profiles/` — there is no allowlist. A new bot
-  = a `hermes-<name>` Keychain layer + `platforms` / `a2a_agents` / toolset
-  entries — never a second gateway process (one bot token = one live
-  connection). Never run `hermes -p <role> gateway stop` on a specialist that
+  = a `hermes-<name>/` keystow folder holding its own messaging keys, a change
+  in `scripts/keystow-env.sh` that lets that profile receive messaging names
+  from that folder (today only the Assistant receives any; the ones in
+  `hermes/` stay the Assistant's alone, and no bot key goes into `global/`),
+  plus its `platforms` / `a2a_agents` / toolset entries — never a second
+  gateway process (one bot token = one live connection). Never run
+  `hermes -p <role> gateway stop` on a specialist that
   must stay reachable: it parks that profile in the shared gateway.
 - **A profile kept in the private overlay is never named in tracked code.** It
   joins `specialist-call`'s roster through the `local_targets.json` the

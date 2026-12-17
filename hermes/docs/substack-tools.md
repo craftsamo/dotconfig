@@ -53,9 +53,8 @@ Substack last made of the session and `outbox/` (the copies of a draft's
 images and the record of a write in progress), and `grants/` stays unused while
 `grants` is off. Only the cookie file is a secret.
 
-The cookies' original stays in the Keychain as `SUBSTACK_COOKIES`
-(`substack.sid=…; substack.lli=…`; `substack.sid` is required) in the `hermes`
-project under the scope `substack-session`
+The cookies' original stays in keystow as `hermes/substack-session/SUBSTACK_COOKIES`
+(`substack.sid=…; substack.lli=…`; `substack.sid` is required)
 ([secret scoping](access-common.md#secret-scoping)). The package reads only
 its own file, which the person writes from that item ([Setup](#setup)); no
 profile's secret scope or process environment carries them. Whoever holds the
@@ -228,10 +227,10 @@ Service-specific steps; the rest is in [shared setup](access-common.md#setup-sha
 1. Install the plugin (`scripts/external-plugins.py install`).
 2. Capture `substack.sid` (and `substack.lli` if present) from
    `https://substack.com` and store them as
-   `secret set SUBSTACK_COOKIES -p hermes --scope substack-session -D COOKIE`
+   `keystow set hermes/substack-session/SUBSTACK_COOKIES type=token --exposure explicit --replace`
    (`substack.sid=…; substack.lli=…` at the hidden prompt).
 3. Write the package's cookie file from it, in a terminal of your own:
-   `secret get SUBSTACK_COOKIES -p hermes --scope substack-session | substack-tools-cli login`.
+   `keystow get hermes/substack-session/SUBSTACK_COOKIES | substack-tools-cli login`.
    Repeat after new cookies. The command stores them only when Substack names a
    signed-in user.
 4. Enable `substack-tools` and `substack-tools-guard` in each profile's private

@@ -23,7 +23,8 @@ never touches the policy, and it adds what that plugin does not do:
   indirect ``${!name}`` and the like would show them even where no command names a variable. Such commands
   are refused (a best-effort list: the forms above, not every way a program can read its environment) and a
   single non-secret variable is read with ``echo "$NAME"``. A command that only mentions one
-  (``grep -n printenv docs/x.md``) runs nothing and passes.
+  (``grep -n printenv docs/x.md``) runs nothing and passes. The two scripts that print or pass on those secrets are
+  refused the same way: ``keystow-env.sh`` unless it is given ``names``, and ``profile-secrets.sh``.
 - a word of a terminal call is a protected path when it resolves into the plugin's state, install or a
   CLI's login (as given, existing or not), or to a directory named ``cloudflare-tools`` that exists; a word
   that merely names a git ref (``git push origin hermes/cloudflare-tools``) resolves to nothing and passes.
@@ -215,6 +216,17 @@ _RUBY_ENV = re.compile(r"(?<![\w$@%.:/-])ENV(?:\.(?:to_h|to_hash|to_a|each\w*|ke
                        r"|inject|entries|filter_map|first|lazy)\b|(?![\w.:\[{=])(?!\s*[\[{=]))")
 _PHP_ENV = re.compile(r"getenv\(\s*\)|\$_ENV\b(?!\s*\[)|\$_SERVER\b(?!\s*\[)|phpinfo\s*\(")
 _COMPGEN = re.compile(r"(?<![\w-])compgen\s+(?:-[ev]+|-A\s+(?:variable|export))(?=$|[\s;&|)`'\"])")
+# The helper scripts that carry the gateway's secrets: keystow-env.sh (`run` gives them to a command's
+# environment, `dotenv` prints them; only `names` prints names alone) and profile-secrets.sh (prints them). They
+# are judged like the dumps above, by command position, so reading the source (`cat scripts/profile-secrets.sh`,
+# `grep -n dotenv scripts/keystow-env.sh`) passes whatever the path before the file name. Once a script is what
+# the command runs it is blocked unless the names-only form is established: for keystow-env.sh the file name
+# (a quote may close it) followed on the same line by plain blanks and the bare word `names`. The verb is not
+# looked for, so a quoted verb, a continuation or a redirection before it cannot slip through, and a quoted
+# `"names"` or a continuation before `names` is refused too. A shell reads the script as one operand word, so
+# a file name ending a word counts, and the line must then show `names` after it.
+_SECRET_HELPERS = re.compile(r"(?<![\w.-])(?:profile-secrets\.sh|keystow-env\.sh(?!['\"]?[ \t]+names(?![\w.-])))"
+                             r"(?![\w.-])", re.IGNORECASE)
 _ENV_DUMPS = (
     (("printenv",), _PRINTENV),
     (("env",), _ENV_DUMP),
@@ -227,6 +239,7 @@ _ENV_DUMPS = (
     (("ruby", "irb"), _RUBY_ENV),
     (("php",), _PHP_ENV),
     (("compgen",), _COMPGEN),
+    (("profile-secrets.sh", "keystow-env.sh"), _SECRET_HELPERS),
 )
 # A process's environment as a file, wherever it is read: the file tools and `cat` both.
 _ENVIRON_FILE = re.compile(r"/proc/[^/\s'\"]+/environ")

@@ -600,7 +600,8 @@ gateway:
 # brings the public hostname to it (hermes/docs/ops/webhook.md). The routes
 # are derived from every profile's webhook.d/ into webhook_subscriptions.json
 # by webhook-sync, never written here, and the HMAC secret every POST is
-# checked against arrives as WEBHOOK_SECRET from the Keychain `hermes` layer.
+# checked against is the keystow item hermes/WEBHOOK_SECRET, which the gateway's
+# launcher passes.
 platforms:
   webhook:
     enabled: true

@@ -63,9 +63,8 @@ Named profiles live under `~/.hermes/profiles/<name>/` — each its own
 `HERMES_HOME` with its own `config.yaml` / `SOUL.md` / `skills/` / `cron/` /
 state. The alias `~/.local/bin/<name>` is a wrapper that runs
 `exec hermes -p <name> "$@"` — **bare `hermes`**, so it still resolves through
-the `bin/hermes` shim and the shared `global` + `hermes` Keychain layers are
-injected for every profile. The default profile is `~/.hermes` itself. Roster
-and roles: [`../topology.md`](../topology.md) "Profile roster".
+the keys it receives are in [`install.md`](install.md) "Secrets mechanics". The
+default profile is `~/.hermes` itself. Roster and roles: [`../topology.md`](../topology.md) "Profile roster".
 
 ### Tracking a profile
 
@@ -101,8 +100,12 @@ tracked ones into the repo (clearing the real files) before linking:
 
 State (`memories/`, `sessions/`, `state.db*`, `cron/`, …) stays in
 `~/.hermes/profiles/<name>/` — never moved, never tracked. A new bot also needs
-a `hermes-<name>` Keychain layer plus its `platforms`/`a2a`/toolset entries (the
-single host gateway serves every profile directory; there is no allowlist) — see
+a `hermes-<name>/` keystow folder holding its own messaging keys, a change in
+`scripts/keystow-env.sh` that lets that profile receive messaging names from
+that folder (today only the Assistant receives any; the ones in `hermes/` stay
+the Assistant's alone, and no bot key goes into `global/`), plus its
+`platforms`/`a2a`/toolset entries (the single host gateway serves every profile
+directory, one bot token is one live connection; there is no allowlist) — see
 [`../topology.md`](../topology.md) "Multiplex gateway and A2A peer graph".
 
 ### Caveats
@@ -115,8 +118,9 @@ single host gateway serves every profile directory; there is no allowlist) — s
   directory of copies: edit the repo file and re-run `install.sh`; an edit made
   in HOME is overwritten by the next run.
 - **Background / launchd processes** may start with a restricted `PATH`. The
-  multiplex gateway launcher sets `PATH` explicitly and injects the approved
-  Keychain layers before `exec`; other services must follow the same pattern.
+  A launchd service sets its `PATH` explicitly; the multiplex launcher starts the
+  gateway through `scripts/keystow-env.sh run gateway -- …`; any other service
+  brings its own credential setup.
 
 ## Cron
 

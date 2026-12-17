@@ -110,6 +110,6 @@ Notes:
 - Rotate the password without putting the value in history:
 
   ```sh
-  secret set HERMES_DASHBOARD_BASIC_AUTH_PASSWORD -p hermes
+  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD --replace
   tmux kill-session -t hermes-dashboard   # next prefix H restarts it
   ```

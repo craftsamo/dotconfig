@@ -21,8 +21,8 @@ changing a route never restarts the gateway; enabling the platform itself does,
 once.
 
 Every POST is checked against the gateway's global HMAC secret,
-`WEBHOOK_SECRET`, a Keychain item in the `hermes` layer the gateway launcher
-injects ([install.md](install.md)). The runtime accepts GitHub's
+`WEBHOOK_SECRET`, a keystow item in a folder the gateway launcher passes
+(`hermes/`; [install.md](install.md)). The runtime accepts GitHub's
 `X-Hub-Signature-256`, GitLab's token, Svix / Standard Webhooks, Linear, and
 its own generic `X-Webhook-Signature-V2` (HMAC-SHA256 of `<timestamp>.<body>`
 with `X-Webhook-Timestamp`), all against that one secret. A route carries no
@@ -133,9 +133,13 @@ runs `install.sh`.
 ## First contact
 
 The tracked `assistant/webhook.d/ping` route sends the test payload to the
-Assistant's Telegram home. Once `WEBHOOK_SECRET` is in the Keychain and the
+Assistant's Telegram home. Once `WEBHOOK_SECRET` is in keystow and the
 gateway has restarted with the platform enabled, one signed POST checks the
-listener, the route and (through the public hostname) the tunnel:
+listener, the route and (through the public hostname) the tunnel. Read
+`WEBHOOK_SECRET` into that shell from keystow
+(`WEBHOOK_SECRET=$(keystow get hermes/WEBHOOK_SECRET)`), never typed;
+`hermes webhook test` signs with a secret stored on the route, which a tracked
+route does not have:
 
 ```sh
 body='{"message":"hello","event_type":"test"}'
@@ -145,9 +149,7 @@ curl -sS -X POST "http://127.0.0.1:8644/p/assistant/webhooks/ping" \
   -d "$body"
 ```
 
-(`WEBHOOK_SECRET` in that shell comes from `secret env`, never typed;
-`hermes webhook test` signs with a secret stored on the route, which a tracked
-route does not have.) A `202` with `"status": "accepted"` — or `200` for a
+A `202` with `"status": "accepted"` — or `200` for a
 `notify` route — means the message is on its way.
 
 ## Cutover from hand-made subscriptions

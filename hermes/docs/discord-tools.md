@@ -68,7 +68,7 @@ the guard there ([decision](decisions/discord-tools-plugin.md)).
 Keep every `DISCORD_TOOLS_*` environment variable unset, the token variable
 `DISCORD_TOOLS_TOKEN_<LABEL>` included. The Hermes adapter emits no flag for a
 `false` or empty setting, so a variable would override the config rather than
-being cancelled by it, and a token variable in a layer `profile-secrets.sh`
+being cancelled by it, and a token variable in a folder `profile-secrets.sh`
 emits would reach the Assistant's whole process.
 
 ## Approval
@@ -130,10 +130,13 @@ and `opencode service restart`.
 ## Setup
 
 1. Install the plugin (above) and its Node runtime.
-2. Pipe the user token into `discord-tools-cli login --account default` from
-   the Keychain item `DISCORD_USER_TOKEN` (project `hermes`, scope
-   `discord-user`, which no profile receives), never as an argument; the package checks
-   it with Discord and keeps it in its token file. Then
+2. Store the user token as the keystow item
+   `hermes/discord-user/DISCORD_USER_TOKEN` (exposure `explicit`, which no
+   profile receives):
+   `keystow set hermes/discord-user/DISCORD_USER_TOKEN type=token --exposure explicit --replace`.
+   Pipe it into the CLI, never as an argument:
+   `keystow get hermes/discord-user/DISCORD_USER_TOKEN | discord-tools-cli login --account default`;
+   the package checks it with Discord and keeps it in its token file. Then
    `discord-tools-cli service install --account default`.
 3. Add the servers and channels to follow with `discord_sync_add` (in the
    Assistant or OpenCode); DMs need no entry. History older than the first

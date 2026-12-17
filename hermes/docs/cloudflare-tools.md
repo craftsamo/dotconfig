@@ -22,7 +22,7 @@ of our own, and what was given up for it:
 | Tools, approval card, skills                                                | the package, installed at `~/.hermes/plugins/cloudflare-tools`                                                     | Assistant, Researcher, Marketer |
 | The pinned release                                                          | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                          |
 | Refusal where no person can answer or for A2A, bypass guard, progress lines | `plugins/guards/cloudflare-tools-guard`                                                                            | Assistant, Researcher, Marketer |
-| The tokens in the gateway's environment                                     | `launchd/bin/hermes-gateway-multiplex`, from the Keychain                                                          | the gateway                     |
+| The tokens in the gateway's environment                                     | `launchd/bin/hermes-gateway-multiplex`, from keystow through `scripts/keystow-env.sh`                              | the gateway                     |
 | Settings (toolsets, read-only, card language)                               | `plugins.entries.cloudflare-tools.settings` in each profile's config                                               | the three profiles              |
 | How the tools are used                                                      | the package's skills, `cloudflare-tools:<toolset>`                                                                 | the three profiles              |
 | What the Assistant adds around a call                                       | the Assistant's technic `account-operations`                                                                       | Assistant                       |
@@ -66,18 +66,20 @@ config rather than being cancelled by it.
 The package reads its tokens from the environment only, and its Hermes plugin
 hands its command line a copy of the gateway's process environment, never the
 calling profile's secret scope. So the tokens sit in the gateway's process
-environment: `launchd/bin/hermes-gateway-multiplex` adds the
-`CLOUDFLARE_API_TOKEN[_<LABEL>]` and `CLOUDFLARE_ACCOUNT_ID[_<LABEL>]` items of
-the `hermes` project's `cloudflare-tools` scope, and nothing else that call
-emits. It first drops a `CLOUDFLARE_API_TOKEN` the `global` layer brings
-without its account id, which would make every call that names no account
-fail; a project's own Wrangler signs in with its own login.
+environment: `launchd/bin/hermes-gateway-multiplex` starts the gateway through
+`scripts/keystow-env.sh`, which adds the `CLOUDFLARE_API_TOKEN[_<LABEL>]` and
+`CLOUDFLARE_ACCOUNT_ID[_<LABEL>]` items directly inside the keystow folder
+`hermes/cloudflare-tools/`, and nothing else from it. From `global/` and
+`hermes/` it leaves out the unlabeled pair, and the launcher also removes it
+from the environment it inherited: a `CLOUDFLARE_API_TOKEN` there without its
+account id would make every call that names no account fail; a project's own
+Wrangler signs in with its own login.
 
 A label (`work`, `personal`) names one account; its pair is
 `CLOUDFLARE_API_TOKEN_<LABEL>` and `CLOUDFLARE_ACCOUNT_ID_<LABEL>`, the label in
 capitals. A call picks the label with `account`; left out, it takes the
 unlabeled pair, or the only label. The labels and accounts behind them are
-private: they stay in the Keychain.
+private: they stay in keystow.
 
 What that exposes, accepted in the [decision](decisions/cloudflare-tools-plugin.md):
 
@@ -86,9 +88,11 @@ What that exposes, accepted in the [decision](decisions/cloudflare-tools-plugin.
   The guard stops the obvious ways to read them in the three profiles that use
   the tools (below); other profiles have no guard for them. `execute_code` and
   MCP servers do not receive them.
-- **A CLI session has none.** `hermes -p <profile>` from a shell gets the
-  `global` and `hermes` layers, not this scope, so the tools there answer that
-  no token is set.
+- **A CLI session does not read `hermes/cloudflare-tools/`.**
+  `hermes -p <profile>` from a shell gets the items of `global/` and `hermes/`
+  and its own environment, so the tools there answer that no token is set
+  unless a Cloudflare variable, labeled or not, is kept in `global/` or
+  `hermes/` or already in that environment.
 - **Changing a token needs a gateway restart.**
 
 ## Approval
@@ -116,7 +120,8 @@ The guard (`cloudflare-tools-guard`) adds, for every `cloudflare_*` tool:
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `wrangler`, `cloudflared`, `flarectl` or the package's CLI, call the
   API by hand or import a Cloudflare SDK, name a token's shape or variable,
-  read or change a Keychain item of the `hermes` project, or name the
+  read or change a `secret` item of project `hermes` or a keystow item under
+  `hermes/`, or name the
   package's install, its state or the CLIs' logins (`~/.wrangler/config`,
   `~/.cloudflared`); paths are also matched by their real path, and a terminal
   call by the directory it runs in. In a project, its own wrangler still runs
@@ -126,7 +131,10 @@ The guard (`cloudflare-tools-guard`) adds, for every `cloudflare_*` tool:
   `set`, `declare -p`, `compgen -e`, `${!…}`, `ps` with the environment,
   `os.environ`, `process.env`, Perl's `%ENV`, Ruby's `ENV` taken whole,
   `jq env`, `/proc/*/environ` and `launchctl getenv` are refused where a
-  command runs them; `env FOO=1 cmd` and mentions that run nothing pass. A
+  command runs them, and so is a call that runs `scripts/keystow-env.sh run`
+  or `dotenv`, or `scripts/profile-secrets.sh`, which print or pass the
+  environment's secrets (`keystow-env.sh names` stays open); `env FOO=1 cmd`
+  and mentions that run nothing pass. A
   best-effort list and a pattern match, not a sandbox: a script file's
   contents are never seen.
 - **Progress lines** that name the operation only, never a zone, a record or
@@ -155,12 +163,11 @@ the npm version in `opencode.jsonc` together, run
    each toolset (the package's README lists them) and, for the Assistant's
    changes, the Edit permission of each change it should make. A Global API
    Key is refused. The dashboard shows a token once: store it straight away.
-2. Store the pair per label in the `hermes` project, scope `cloudflare-tools`,
-   without a stage and without `--no-env` (the launcher reads it through
-   `secret env`):
-   `secret set CLOUDFLARE_API_TOKEN_<LABEL> -p hermes --scope cloudflare-tools --no-stage -D TOKEN`
+2. Store the pair per label in the keystow folder `hermes/cloudflare-tools/`,
+   both with exposure `inject` (the default; the launcher lists no other):
+   `keystow set hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_<LABEL> type=token`
    (paste the token at the hidden prompt) and
-   `secret set CLOUDFLARE_ACCOUNT_ID_<LABEL> -p hermes --scope cloudflare-tools --no-stage`
+   `keystow set hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID_<LABEL> type=identifier`
    with the 32-character account id from the account's home page.
 3. Install the plugin (above) and its Node runtime.
 4. Enable `cloudflare-tools` and `cloudflare-tools-guard` in the private
@@ -170,9 +177,9 @@ the npm version in `opencode.jsonc` together, run
    `cloudflare_account_read` with `method: list` shows each label, and `view`
    confirms Cloudflare takes its token.
 
-OpenCode reads the same variables from its own environment, which its shim
-fills from the `global` and `opencode` projects: store the pairs in the
-`opencode` project the same way (no scope), then `opencode service restart`.
-An unlabeled `CLOUDFLARE_API_TOKEN` in `global` without its account id makes
+OpenCode reads the same variables from its own environment, which keystow
+fills from the folders `global/` and `opencode/`: store the pairs directly
+inside `opencode/` the same way, then `opencode service restart`.
+An unlabeled `CLOUDFLARE_API_TOKEN` in `global/` without its account id makes
 every call there that names no `account` fail; name the label, or store
 `CLOUDFLARE_ACCOUNT_ID` beside it.

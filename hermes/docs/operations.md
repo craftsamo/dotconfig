@@ -14,18 +14,24 @@ tracked, machine-agnostic files in `hermes/launchd/`:
 - **`bin/hermes-gateway-multiplex`** — the launcher. Sets its own `PATH` (a
   LaunchAgent can start with a stripped one), `cd`s to the Workspaces root
   ([workspace layout](workspace-layout.md); `~/Workspaces` by default), logs to
-  `~/.hermes/logs/gateway-multiplex.log`, `eval`s the `global` + `hermes`
-  Keychain layers (minus messaging keys) into the process env for raw-env
-  readers and subprocess inheritance — the scope-aware keys come per profile
-  from `secrets.command` (see [`models-auth.md`](./models-auth.md) "Secrets
-  layering") — re-syncs the Brave clone, then execs the checkout's
-  `.hermes/bin/hermes gateway run --accept-hooks --external-supervisor` with
-  `HERMES_SUPERVISED_CHILD=1` (no `-p` — default is the multiplex host; no
-  `--replace` — a KeepAlive respawn must not re-arm takeover). The supervisor
-  flags let `hermes update` drain the process and leave the respawn to launchd.
-  Every path is `$HOME`-relative; no `.env`. (`secret env` has **no `-- <cmd>`
-  form**, hence the `eval`.) It exports no `HERMES_PROFILE`: one process serves
-  many profiles.
+  `~/.hermes/logs/gateway-multiplex.log`, re-syncs the Brave clone, then execs
+  the checkout's
+  `.hermes/bin/hermes gateway run --accept-hooks --external-supervisor`
+  through `scripts/keystow-env.sh run gateway --`, which puts every eligible
+  `global/` item (messaging names included) except the unlabeled Cloudflare pair,
+  the `hermes/` items without messaging names and without that pair, and the
+  allowed pairs of `hermes/cloudflare-tools/` into the process env for raw-env
+  readers and subprocess inheritance (the exact rule is in that script; the
+  unlabeled pair is also removed from the inherited environment) — the scope-aware keys come per profile from
+  `secrets.command` (see [`models-auth.md`](./models-auth.md) "Secrets
+  layering"). It runs with `HERMES_SUPERVISED_CHILD=1` (no `-p` — default is
+  the multiplex host; no `--replace` — a KeepAlive respawn must not re-arm
+  takeover). The supervisor flags let `hermes update` drain the process and
+  leave the respawn to launchd. Every path is `$HOME`-relative; no `.env`.
+  When the keystow CLI is missing or a listing fails, the launcher ends with
+  status 75 and launchd starts it again (KeepAlive, after its throttle): it
+  does not start a gateway while keystow cannot be read. It exports no
+  `HERMES_PROFILE`: one process serves many profiles.
 - **`ai.hermes.multiplex.plist.tmpl`** — LaunchAgent template with a
   `__HOME__` placeholder (launchd can't expand `~`). Runs the launcher as
   `ProgramArguments[0]`, so the login item reads `hermes-gateway-multiplex`, not

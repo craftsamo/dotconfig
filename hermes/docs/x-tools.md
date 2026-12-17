@@ -55,8 +55,8 @@ profile and OpenCode: `accounts/default/` (the `cookies` file, mode 0600, the
 pacing record and a handle → id cache), `engine/venv` (the hash-locked Python
 and twscrape the package installs), `fxtwitter/` (its pacing record) and
 `grants/` (unused while `grants` stays off). The cookies' original stays in
-the Keychain as `X_READER_COOKIES` in the `hermes` project under the scope
-`x-reader` ([secret scoping](access-common.md#secret-scoping)); the package
+keystow as `hermes/x-reader/X_READER_COOKIES`
+([secret scoping](access-common.md#secret-scoping)); the package
 reads only its own file, which the person writes from that item
 ([Setup](#setup)). A session X refuses is remembered by the cookies'
 fingerprint and answered locally until the cookies change; a rate-limited
@@ -183,10 +183,10 @@ Service-specific steps; the rest is in [shared setup](access-common.md#setup-sha
 2. Create the sub-account and enable showing sensitive media in its X
    settings. Sign it in from a private browser window, capture `auth_token`
    and `ct0` from `https://x.com`, and store them as
-   `secret set X_READER_COOKIES -p hermes --scope x-reader -D COOKIE`
+   `keystow set hermes/x-reader/X_READER_COOKIES type=token --exposure explicit --replace`
    (`auth_token=…; ct0=…` at the hidden prompt).
 3. Write the package's cookie file from it, in a terminal of your own:
-   `secret get X_READER_COOKIES -p hermes --scope x-reader | x-tools-cli login`.
+   `keystow get hermes/x-reader/X_READER_COOKIES | x-tools-cli login`.
    Repeat after new cookies.
 4. Enable `x-tools` and `x-tools-guard` in each profile's private
    `plugins.enabled` (the profile validator refuses the first without the

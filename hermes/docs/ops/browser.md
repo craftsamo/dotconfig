@@ -19,7 +19,7 @@ endpoint Hermes resolves; the built-in `browser_navigate` surface and the
 `browser.engine` / `camofox` keys describe the dormant path. A `BU_CDP_URL` /
 `BU_CDP_WS` in the **process env** wins over everything, silently — it is copied raw from `os.environ`, so under
 multiplex one value pre-empts real-profile browsing for every profile. Never add
-either key to a Keychain layer the gateway launcher evals (`global`, `hermes`).
+either key to a keystow folder the gateway launcher passes (`global/`, `hermes/`).
 See also [marketer.md](../profiles/marketer.md) "Browser lease".
 
 **Real-profile pins.** Only profiles that need the owner's logins set

@@ -16,10 +16,12 @@
 # Secrets: under multiplex, scope-aware reads (bot tokens, provider keys, web
 # search keys, …) resolve ONLY from each profile's secret scope — which
 # `secrets.command` fills from the Keychain via scripts/profile-secrets.sh.
-# The eval below still injects the `global` + `hermes` layers into the process
-# env for the raw-env readers (dashboard auth) and for the subprocesses that
-# inherit the gateway env (A2A forwards). No .env anywhere.
-# BU_CDP_URL must NOT be in that layer: the browser-use driver copies it raw
+# The last line starts the gateway through scripts/keystow-env.sh, which puts
+# the keystow folders into the process env (below) for the raw-env readers
+# (dashboard auth) and for the subprocesses that inherit the gateway env (A2A
+# forwards). The values go from keystow straight into that environment, never
+# through this shell. No .env anywhere.
+# BU_CDP_URL must NOT be in those folders: the browser-use driver copies it raw
 # from os.environ and it silently pre-empts real-profile browsing for every
 # multiplexed profile (tools/browser_use_cli.py: _has_cdp_env wins first).
 #
@@ -60,26 +62,6 @@ WORKSPACES_DIR=$(hermes-python "$HOME/.config/hermes/plugins/_shared/workspace_l
 cd "$WORKSPACES_DIR" 2>/dev/null || cd "$HOME"
 unset WORKSPACES_DIR
 
-eval "$(secret env -p global)"
-# The hermes layer minus the messaging keys: with a TELEGRAM_/DISCORD_ token in
-# the PROCESS env, the DEFAULT profile itself would enable those adapters and
-# collide with the assistant's (one credential cannot be consumed twice — the
-# secondary is refused). Bot tokens reach each profile through its
-# secrets.command scope instead; the env keeps only the raw-env readers'
-# keys (dashboard auth, provider keys for inheriting subprocesses).
-eval "$(secret env -p hermes | grep -v -E '^export (TELEGRAM_|DISCORD_)')"
-
-# The cloudflare-tools plugin reads its API tokens from the process env only
-# (it starts its command line with a copy of os.environ, never the profile's
-# secret scope), so the pairs in the hermes project's `cloudflare-tools` scope
-# go here, and nothing else of Cloudflare: a `global` CLOUDFLARE_API_TOKEN
-# without its account id would make every call that names no account fail.
-# Every served profile's process and terminal can see them; the
-# cloudflare-tools-guard blocks the obvious reads (docs/cloudflare-tools.md).
-unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
-eval "$(secret env -p hermes --scope cloudflare-tools \
-  | grep -E '^export CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)(_[A-Z0-9_]+)?=')"
-
 # Real-profile browsing (assistant / marketer) launches a CLONE of the Brave
 # bundle, never /Applications/Brave Browser.app itself (LaunchServices would
 # treat the headless instance as the everyday browser). Brave auto-updates,
@@ -87,5 +69,25 @@ eval "$(secret env -p hermes --scope cloudflare-tools \
 # gateway down — the browser tool fails closed on its own with a clear message.
 "$HOME/.config/hermes/scripts/brave-agent-sync.sh" sync || echo "WARN: brave-agent clone sync failed"
 
+# The environment is `global/` and `hermes/` of keystow, plus the Cloudflare pairs of
+# `hermes/cloudflare-tools/`. The messaging names (TELEGRAM_/DISCORD_) are dropped from `hermes/`
+# only (`global/` keeps its own, bar the unlabeled Cloudflare pair): with such a token in the
+# PROCESS env, the DEFAULT profile itself would enable those adapters and collide with the
+# assistant's (one credential cannot be consumed twice — the secondary is refused). Bot tokens
+# reach each profile through its secrets.command scope instead; the env keeps only the raw-env
+# readers' keys (dashboard auth, provider keys for inheriting subprocesses).
+# The cloudflare-tools plugin reads its API tokens from the process env only (it starts its
+# command line with a copy of os.environ, never the profile's secret scope), so the pairs in
+# `hermes/cloudflare-tools/` go here. Only the UNLABELED pair (CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID) is dropped, from `global/` and `hermes/` and from the environment this
+# launcher inherited, so that it reaches the gateway from `hermes/cloudflare-tools/` alone: a
+# token without its account id would make every call that names no account fail. Labeled pairs in
+# `global/` and `hermes/` pass like any other item.
+# Every served profile's process and terminal can see them; the cloudflare-tools-guard blocks
+# the obvious reads (docs/cloudflare-tools.md).
+# When keystow cannot be read, keystow-env.sh exits with a failure status and so does this
+# launcher: launchd starts it again (the plist's KeepAlive restarts an unsuccessful exit after
+# its throttle), instead of a gateway that runs without its keys.
+#
 # The checkout's own PM launcher (store Python + bootstrap), not a PATH lookup.
-exec "$HERMES_AGENT_DIR/.hermes/bin/hermes" gateway run --accept-hooks --external-supervisor
+exec "$HOME/.config/hermes/scripts/keystow-env.sh" run gateway -- "$HERMES_AGENT_DIR/.hermes/bin/hermes" gateway run --accept-hooks --external-supervisor

@@ -158,7 +158,7 @@ Provider facts:
   `video-analyze-mimo` plugin, [`ops/plugins.md`](ops/plugins.md)); text-only
   work (`writer`) rides the cheaper `deepseek/deepseek-v4-flash`.
 - **Copilot is in no chain** — catalog drift 404s a tier silently.
-  `GITHUB_TOKEN` stays in the `hermes` layer for the Skills Hub; it is not a
+  `GITHUB_TOKEN` stays in the `hermes/` folder for the Skills Hub; it is not a
   model-provider credential.
 
 ### Fable and the Claude weekly pool
@@ -285,8 +285,8 @@ machine's account layout and lives in the private overlay, not here.
   file; the tracked `opencode/lib/credit-lanes/lanes.example.json` shows the
   shape); change it with the
   pool's priorities, or the estimate charges the wrong org.
-- **Keys.** The env names sit in the shared `hermes` layer and, as a second
-  copy of the same value, in OpenCode's `opencode` project. The pool entries
+- **Keys.** The env names sit in the shared `hermes/` folder and, as a second
+  copy of the same value, in OpenCode's `opencode/` keystow folder. The pool entries
   read the variable by name, so rotate both copies and restart the gateway. A
   profile without its own `anthropic` rows reads the root `auth.json` read-only;
   its first rotation or bench writes a copy of its own, which then shadows the
@@ -295,7 +295,7 @@ machine's account layout and lives in the private overlay, not here.
 - **Exposure.** Terminal and code-execution children drop secrets by name, and
   the list holds each registered provider's variables, not these names, so a
   child of any profile that holds them can read every lane key (in the shared
-  layer, every profile). A leak costs at most the orgs' monthly credits; a key
+  folder, every profile). A leak costs at most the orgs' monthly credits; a key
   that is someone else's grant stays only while that grant lasts.
 
 ### `agent.*` does not inherit from the root profile
@@ -359,48 +359,64 @@ anthropic claude_code` suppresses it, and `auth add` clears every suppression
 
 ## Secrets layering
 
-No `.env`. The `bin/hermes` shim injects the `global` then `hermes` Keychain
-layers at launch, and a profile alias runs bare `hermes -p <name>` through the
-same shim, so **every profile gets `global` + `hermes`** — mechanics in
-[`ops/install.md`](ops/install.md) "Secrets mechanics". What belongs in each layer:
+No `.env`. Two paths fill an environment, and both read only the `inject` items
+directly inside a folder, never a sub-folder's:
+
+- **The `hermes` CLI** (TUI, dashboard, a profile alias running bare
+  `hermes -p <name>`) gets `global/` + `hermes/` from keystow's own entry.
+- **The gateway and each profile's helper** get their selection from
+  `scripts/keystow-env.sh`, the one place that decides it. Every profile gets
+  `global/` whole; only the Assistant gets messaging names (`TELEGRAM_*` /
+  `DISCORD_*`) from `hermes/` and from its own `hermes-<profile>/`; a later
+  folder's item replaces an earlier one's of the same name.
+
+Mechanics: [`ops/install.md`](ops/install.md) "Secrets mechanics". What belongs
+in each folder:
 
 - **`hermes`** — keys only Hermes uses, needed by every profile and worker
   session (OpenRouter, `GITHUB_TOKEN`, `FAL_KEY`, `GROQ_API_KEY`, the dashboard
   auth pair and the two `ANTHROPIC_CREDIT_*` lane keys shared with OpenCode).
   The messaging keys (`TELEGRAM_*` / `DISCORD_*`) parked here are the
-  **assistant's**: `profile-secrets.sh` passes them to assistant unfiltered
-  and drops every messaging key for the other profiles. Do not delete them as
+  **assistant's**: `keystow-env.sh` passes them to assistant unfiltered
+  and drops them from `hermes/` for the other profiles. Do not delete them as
   dead weight.
-- **`global`** — keys the shim shares with other tools (editor, MCP servers,
+- **`global`** — keys keystow shares with other tools (editor, MCP servers,
   CLIs), including the web-search keys.
 - **`hermes-<profile>`** — the bot's own `TELEGRAM_BOT_TOKEN` +
   `TELEGRAM_ALLOWED_USERS` (plus `TELEGRAM_HOME_CHANNEL` /
   `TELEGRAM_DM_CHAT_ID` / `DISCORD_*`). Only `hermes-assistant` carries them:
-  the assistant is the one bot, and `profile-secrets.sh` drops messaging keys
-  from every other profile's layer. One bot, one layer; never share a bot
-  token between layers.
+  the assistant is the one bot, and `keystow-env.sh` drops messaging keys
+  from every other profile's own folder. One bot, one folder; never share a bot
+  token between folders.
 - **OAuth** is not a layer: see "Authentication inheritance".
 
-**Multiplex changes where these layers land.** Scope-aware reads inside the
+**Multiplex changes where these folders land.** Scope-aware reads inside the
 gateway (bot tokens, search keys, `GITHUB_TOKEN`, TTS keys, …) resolve ONLY from
 each profile's secret scope and never fall back to the process env. Every
 gateway-served profile therefore carries `secrets.command` →
-`scripts/profile-secrets.sh <profile>`, which emits `global` + `hermes`
-(messaging keys filtered per profile) + `hermes-<profile>` as dotenv lines at
+`scripts/profile-secrets.sh <profile>`, which emits `global/` + `hermes/`
+(messaging keys filtered per profile) + `hermes-<profile>/` as dotenv lines at
 startup (and derives `TELEGRAM_CRON_THREAD_ID` from the persisted Inbox topic for
-assistant). Raw-env readers (dashboard auth) still read the process env the
-launcher injects — which is also why `BU_CDP_URL` must never be in those layers:
+assistant), the selection above. Raw-env readers (dashboard auth) still read the
+process env the launcher passes — which is also why `BU_CDP_URL` must never be in those folders:
 `browser_exec` copies it raw and it would pre-empt real-profile browsing for
 every profile at once (see [`ops/browser.md`](ops/browser.md)).
 
-**The helper has one shot per profile per process.** Hermes runs
-`secrets.command` once per `HERMES_HOME` (no re-pull) and kills it at
-`helper_timeout_seconds`; a Telegram adapter that then finds no token fails
-NON-retryably, so that bot is dead until the next gateway restart.
-`profile-secrets.sh` therefore fetches each Keychain layer exactly once and every
-config sets `helper_timeout_seconds: 60`. Rules for editing the helper live in
-`AGENTS.md`.
+**The helper must succeed in one fast run.** Hermes runs `secrets.command` per
+`HERMES_HOME` and kills it at `helper_timeout_seconds`; a Telegram adapter that
+then finds no token fails NON-retryably, so that bot is dead until the next
+gateway restart. `profile-secrets.sh` therefore must be fast and complete in one
+run: it lists each keystow folder once and reads every value in one `keystow
+run`, and every config sets `helper_timeout_seconds: 60`. A successful result is
+kept for the life of the process. When keystow cannot be read the helper exits
+non-zero and Hermes rejects the result instead of caching an empty one: for a
+served profile the source is then not marked as applied, so it is tried again at
+that profile's next hydration; for the launch home (the root profile) the
+attempt is marked applied either way, and that profile also has the launcher's
+environment. A later successful read does not start a bot adapter that found no
+token when the gateway started: that still takes a gateway restart. Rules for
+editing the helper live in `AGENTS.md`.
 
 Worker sessions need no unique secret (see [`topology.md`](./topology.md)
-"Topology"); the gateway launcher's own `PATH` and Keychain injection are in
+"Topology"); the gateway launcher's own `PATH` and keystow launch are in
 [`operations.md`](./operations.md) "Gateway as a persistent service".

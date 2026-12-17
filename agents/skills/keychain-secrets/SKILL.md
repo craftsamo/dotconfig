@@ -46,11 +46,12 @@ where keystow's links are first on `PATH`, passes nothing. Call the command by
 name, or through `~/.local/share/keystow/shims/<cmd>`.
 
 Two stores exist side by side. keystow's store (in the macOS Keychain) is what
-every launch reads. The older `secret` store is still read directly by Hermes
-(its gateway and plugins call `secret env` / `secret get`) and by the `secret`
-CLI. Until Hermes reads keystow too, a new or changed secret goes into the
-`secret` store first and the person then copies it into keystow; a launch does
-not see it before that.
+every launch reads. The older `secret` store is still read directly by Hermes'
+web3 wallet and its RPC keys, and by the `secret` CLI; nothing that starts a
+command reads it. A new or changed secret goes into keystow
+(`keystow set <folder>/<NAME>`, stored by the person); only a wallet seed
+phrase or key Hermes should see, and the `web3-rpc` keys, go into the `secret`
+store until the wallet reads keystow.
 
 </Implementation>
 
@@ -199,8 +200,8 @@ owner share and `<owner>/<repository>/<variant>/` for a variant.
 
 <SecretCli>
 
-`secret` reads the older store. Hermes still reads that store directly; a
-launch does not. It is available via the `~/.config/bin/secret` launcher, which
+`secret` reads the older store. Hermes' web3 wallet still reads that store
+directly; a launch does not. It is available via the `~/.config/bin/secret` launcher, which
 loads the function for non-interactive shells; it is not a `secret-shim`
 symlink and passes nothing.
 
@@ -230,11 +231,13 @@ reveal` are destructive or exfiltrating — never run them unprompted. opencode
 enforces these tiers as permission rules; other CLIs rely on you to honor
 them.
 
-Adding a secret writes to the Keychain. Prefer asking the user to run
-`secret set NAME -p <project>` (add `-S` for this repository's scope, or
-`--scope NAME` for a named one) interactively; that keeps the value out of argv
-and the transcript. The person then copies the item into keystow. `.env` files
-are gitignored.
+Adding a secret writes to the Keychain. A launch secret goes into keystow: ask
+the user to run `keystow set <folder>/<NAME>` interactively (`--replace` for a
+new value of an existing item); that keeps the value out of argv and the
+transcript. Only a wallet seed phrase or key Hermes should see, and the
+`web3-rpc` keys, go into the older store with `secret set NAME -p <project>`
+(add `-S` for this repository's scope, or `--scope NAME` for a named one).
+`.env` files are gitignored.
 
 An item stored with `--no-env` (`no` in the ENV column of `secret ls --long`,
 type code `envn` in Keychain Access) is never emitted by `secret env`; only
@@ -296,8 +299,9 @@ wins over both.
    the repository's root or the working directory? Then it is left out.
 6. Is the item under a variant's folder while `KEYSTOW_VARIANT` is unset or
    names another variant? Is the caller still setting `SECRET_STAGE`?
-7. Was the secret added with `secret set` and not copied into keystow yet? Ask
-   the person.
+7. Does the item exist in keystow, in a folder the command receives
+   (`keystow ls <folder>/`, `keystow show <name>`)? If not, ask the person to
+   store it with `keystow set`.
 8. Was the AI CLI (or OpenCode's service) started before the secret changed? It
    keeps its old environment until restarted.
 9. `keystow check` for a store that cannot be read.

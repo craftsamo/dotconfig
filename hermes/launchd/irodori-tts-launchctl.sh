@@ -135,7 +135,7 @@ check_voice_id() {
 # voices.json is derived, never edited: one alias per voices/<id>/ directory,
 # listing its clips in name order. Ids are [A-Za-z0-9_-] and clips NN.wav, so
 # nothing needs JSON escaping, and no interpreter is needed (python3 on PATH
-# may be a Keychain shim). With no group left the file is removed, so a
+# may be keystow's link or a launcher in ~/.config/bin). With no group left the file is removed, so a
 # single-clip install keeps the plain one-file-per-voice layout.
 is_group() {
   # A group is a voices/<id>/ directory with a valid id and at least one clip;

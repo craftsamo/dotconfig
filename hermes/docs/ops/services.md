@@ -86,11 +86,17 @@ public hostname reaches the gateway's loopback webhook listener on `:8644`
 → Networks → Tunnels): the dashboard, or the Assistant's
 `cloudflare_tunnel_route_*` tools ([cloudflare-tools.md](../cloudflare-tools.md)), says which hostname maps to `http://127.0.0.1:8644`, and the
 hostname never enters a tracked file (it is the private overlay's to know).
-This machine holds only the connector token, the Keychain item
-`CLOUDFLARE_TUNNEL_TOKEN` of project `hermes`, scope `cloudflare-access`,
-stored with `secret set … --no-stage -D TOKEN`; `install` refuses without it
-and `scripts/cloudflared-run.sh` reads it at every start and hands it to
-`cloudflared` through its `TUNNEL_TOKEN` environment, never on a command line.
+This machine holds only the connector token, the keystow item
+`hermes/cloudflare-access/CLOUDFLARE_TUNNEL_TOKEN`, stored with:
+
+```sh
+keystow set hermes/cloudflare-access/CLOUDFLARE_TUNNEL_TOKEN type=token --exposure explicit
+```
+
+`explicit` keeps the item out of every automatic launch; `install` and `restart`
+check that it exists with `keystow show`, and at start
+`scripts/cloudflared-run.sh` passes it to `cloudflared` as `TUNNEL_TOKEN`
+through `keystow run`, by name, never on a command line.
 `cloudflared` itself comes from Homebrew and is told not to self-update under
 launchd (`--no-autoupdate`); `status` reads its readiness on
 `127.0.0.1:20241/ready` (`CLOUDFLARED_METRICS_PORT` overrides). Route the
