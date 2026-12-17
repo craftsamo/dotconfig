@@ -105,8 +105,8 @@ hardcode it.
 
 <Credentials>
 
-- **`FAL_KEY`** — present in the Keychain (`hermes` layer), injected by the
-  `bin/hermes` shim. FAL is ready.
+- **`FAL_KEY`** — a keystow item of the shared `hermes/` folder, which every
+  Hermes launch receives. FAL is ready.
 - **xAI** — inherited via the default profile's `auth.json` OAuth (SuperGrok /
   Premium+), read-only across profiles; `XAI_API_KEY` also works if set.
 - Grok Imagine video may require a sufficient xAI tier; if a call 4xxs on tier,
