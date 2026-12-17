@@ -1069,7 +1069,9 @@ def _call_path():
 @pytest.mark.parametrize("profile,target", [("assistant", "creator"), *[("assistant", t) for t in HANDS_TARGETS], *[("creator", t) for t in CREATOR_TARGETS]])
 def test_real_framework_dispatch_fresh_cached_and_reset_gateway(tmp_path, monkeypatch, profile, target):
     from gateway import session_context as sc
-    from agent.agent_init import _publish_session_id
+    # The defining module, not agent.agent_init: that one runs the process bootstrap, which swaps
+    # the test interpreter's site-packages for the runtime's own and strands later imports.
+    from agent.agent_init_session import _publish_session_id
     from tools.registry import ToolRegistry
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     import tools.terminal_tool
