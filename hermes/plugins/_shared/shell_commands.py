@@ -15,6 +15,11 @@ one in its arguments may run it in a way this reader does not follow (``ssh host
 reader cannot follow (an unclosed quote, a here-document, a command name built from an expansion,
 a shell or an interpreter reading its code from a pipe or an argument, nesting past the limits).
 
+``bare_only`` narrows the question to a launch with no definite argument (a word without an expansion,
+since an expansion may vanish, and not a lone ``--``, which is discarded): ``keystow``, ``sudo keystow``,
+``keystow --``, ``keystow $X``, but not ``keystow ls`` or ``keystow --help``. A
+command known to treat its arguments as data, and a program the line gives explicit arguments, pass.
+
 A guard of text, not a sandbox: a script file's contents are never seen.
 
 Shared by the access plugins (each loads this file by path; it is not a plugin and has no
@@ -55,6 +60,8 @@ DATA = {"grep", "egrep", "fgrep", "rg", "ag", "ack", "sed", "gsed", "cat", "bat"
         "touch", "rm", "tee", "basename", "dirname", "realpath", "readlink", "read", "export", "local", "declare",
         "typeset", "unset", "set", "shift", "return", "exit", "date", "sleep", "du", "df", "tree", "man", "open",
         "pbcopy", "base64", "shasum", "sha256sum", "md5", "xxd", "od", "strings", "git", "wait", "sort"}
+# Commands whose one verb only reports on its arguments, as data in ``bare_only`` mode: `brew info keystow`.
+BARE_DATA = {"brew": "info"}
 # git commands that run nothing the line names (aliases, `-c` settings, `bisect run` and `rebase --exec` do).
 GIT_DATA = {"log", "show", "diff", "grep", "status", "commit", "add", "blame", "branch", "checkout", "switch",
             "fetch", "pull", "push", "stash", "tag", "ls-files", "rev-parse", "remote", "restore", "reset",
@@ -493,10 +500,26 @@ def _reads_input(word: _Word) -> bool:
     return not word.clean or word.text in ("-", "/dev/stdin") or word.text.startswith("/dev/fd/")
 
 
+def _definite(words: list[_Word]) -> bool:
+    """Whether a word is certain to reach a program as an argument: one without an expansion, other than
+    the option terminator `--`, which an argument parser discards (`keystow --` runs as `keystow`)."""
+    return any(word.clean and word.text != "--" for word in words)
+
+
+def _until_terminator(words: list[_Word]) -> list[_Word]:
+    """The words of a `find -exec` command, cut at its `;` (or the `+` after `{}`)."""
+    for i, word in enumerate(words):
+        if word.text == ";" or (word.text == "+" and i and words[i - 1].text == "{}"):
+            return words[:i]
+    return words
+
+
 class _Reader:
-    def __init__(self, names, fallback: re.Pattern, project: bool = False, local=None):
+    def __init__(self, names, fallback: re.Pattern, project: bool = False, local=None, bare_only: bool = False):
         self.names = {name.lower() for name in names}
         self.fallback = fallback
+        # Only a launch of a name with no definite argument counts (``runs`` ``bare_only``).
+        self.bare_only = bare_only
         # In a project (project_place): its own entry points and scripts run, and ``local(name)``
         # says a CLI is one of its own dependencies, run through its package manager.
         self.project = project
@@ -571,9 +594,21 @@ class _Reader:
         at = _positions(texts, SWITCHES.get(wrapper, ()))
         if not at:
             self.unknown = True  # `sudo -s` with no command runs a shell on its input
-        return any(self.argv(words[j:], depth + 1, runner=runner) for j in at)
+        return any(self.argv(words[j:], depth + 1, runner=runner, lenient=self.flag_value(k, at))
+                   for k, j in enumerate(at))
 
-    def argv(self, words: list[_Word], depth: int, herestrings=(), runner: bool = False) -> bool:
+    def flag_value(self, k: int, at: list[int]) -> bool:
+        """In ``bare_only`` mode, whether candidate ``k`` of ``at`` is only a flag's value: any but the
+        last, which the next candidates then judge (`script -q /dev/null keystow ls`)."""
+        return self.bare_only and k < len(at) - 1
+
+    def named_path(self, text: str) -> bool:
+        """A word with blanks that is a path to a program of ``names`` (`/My Tools/keystow`), not a
+        command string."""
+        return "/" in text and not any(c in text for c in "\n;|&") and _name(text) in self.names
+
+    def argv(self, words: list[_Word], depth: int, herestrings=(), runner: bool = False,
+             lenient: bool = False) -> bool:
         self.budget[0] -= 1
         if depth > DEPTH or self.budget[0] < 0:
             raise Unreadable("nested too deep")
@@ -583,8 +618,10 @@ class _Reader:
             return False
         head, rest = words[0], words[1:]
         if not head.clean:
+            if lenient:
+                return False  # `sudo -u $USER keystow`: a flag's value, the next candidate is the command
             raise Unreadable("command name from an expansion")
-        if any(c in head.text for c in " \t\n;|&"):
+        if any(c in head.text for c in " \t\n;|&") and not (self.bare_only and self.named_path(head.text)):
             return self.line(head.text, depth + 1)  # a command string: env -S '…', npx -c '…'
         if head.text not in ("[", "[[") and _GLOB.search(head.text):
             raise Unreadable("command name from a pattern")
@@ -597,7 +634,7 @@ class _Reader:
             if local and self.local(name):
                 self.local_used = True
                 return False
-            return True
+            return not self.bare_only or not _definite(rest)
         if name in MOVES or (name in set(MANAGERS) | {"env"} and any(_moves(t) for t in texts)):
             self.moves += 1  # cd, or `pnpm -C dir`, `npm --prefix dir`, `env -C dir`
         runs_code = name in SHELLS or bool(INTERPRETERS.match(name))  # also as ./bin/sh
@@ -641,7 +678,8 @@ class _Reader:
             found = [j for j, t in enumerate(texts) if t in FIND_EXEC]
             if any("{}" in texts[j + 1] for j in found if j + 1 < len(texts)):
                 raise Unreadable("find runs the files it finds")  # find -name gcloud -exec {} …
-            return any(self.argv(rest[j + 1:], depth + 1) for j in found)
+            return any(self.argv(_until_terminator(rest[j + 1:]) if self.bare_only else rest[j + 1:], depth + 1)
+                       for j in found)
         if name == "xargs":
             # Input becomes the command's arguments, or with -I/-J the text replacing a string,
             # which may be its name; and a wrapper, runner or shell run by xargs takes its
@@ -657,7 +695,7 @@ class _Reader:
                 if runner in WRAPPERS | RUNNERS | set(MANAGERS) | SHELLS | EXECUTORS | {"eval"} or \
                         INTERPRETERS.match(runner):
                     self.executor = True
-            return any(self.argv(rest[j:], depth + 1) for j in at)
+            return any(self.argv(rest[j:], depth + 1, lenient=self.flag_value(k, at)) for k, j in enumerate(at))
         if name == "parallel":
             raise Unreadable("parallel runs commands its input or arguments name")
         if name == "command" and texts[:1] in (["-v"], ["-V"]):
@@ -688,10 +726,10 @@ class _Reader:
                     return self.follow(rest[j + 1:], depth, "npx", runner=local)
                 if texts[j] in MANAGER_COMMANDS:
                     return False
-            for j in at:
+            for k, j in enumerate(at):
                 if name not in BARE_BIN:
                     return self.mentioned(rest)
-                if self.argv(rest[j:], depth + 1, runner=True):
+                if self.argv(rest[j:], depth + 1, runner=True, lenient=self.flag_value(k, at)):
                     return True
             return False
         if INTERPRETERS.match(name):
@@ -703,6 +741,8 @@ class _Reader:
             if program is None or _AWK_EXEC.search(program):
                 self.executor = True  # a program file, or one that runs commands
                 return self.mentioned(rest, herestrings)
+            return self.data(texts, herestrings)
+        if self.bare_only and name in BARE_DATA and texts[:1] == [BARE_DATA[name]]:
             return self.data(texts, herestrings)
         if name in DATA:
             if name in ("sed", "gsed") and any(s is None or _SED_EXEC.search(s) for s in _sed_scripts(texts)):
@@ -716,7 +756,7 @@ class _Reader:
                 return self.mentioned(rest, herestrings)
             return self.data(texts, herestrings)
         self.unknown = True
-        return self.mentioned(rest, herestrings)
+        return not lenient and self.mentioned(rest, herestrings)
 
     def data(self, texts: list[str], herestrings) -> bool:
         if any(self.fallback.search(t) for t in list(texts) + list(herestrings)):
@@ -724,7 +764,8 @@ class _Reader:
         return False
 
 
-def runs(command: str, names, fallback: re.Pattern, project: bool = False, local=None, moves: int = 0) -> bool:
+def runs(command: str, names, fallback: re.Pattern, project: bool = False, local=None, moves: int = 0, *,
+         bare_only: bool = False) -> bool:
     """Whether the shell line ``command`` may run a program named in ``names``.
 
     ``fallback`` is the caller's strict pattern, searched over the whole line when the line holds a
@@ -733,8 +774,10 @@ def runs(command: str, names, fallback: re.Pattern, project: bool = False, local
     (project_place), where the project's own entry points and scripts pass and ``local(name)``
     tells a CLI that is one of its own dependencies, which may run through its package manager.
     ``moves``: the changes of directory that place itself accounts for (a leading ``cd``); a
-    dependency run after any other change of directory counts as the CLI run."""
-    reader = _Reader(names, fallback, project, local)
+    dependency run after any other change of directory counts as the CLI run. ``bare_only``: only a
+    launch with no definite argument counts (see the module text); ``fallback`` then judges what it
+    cannot follow, and for a name run by an unrecognized command, as before."""
+    reader = _Reader(names, fallback, project, local, bare_only)
     try:
         if reader.line(command):
             return True

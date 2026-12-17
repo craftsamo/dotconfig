@@ -35,6 +35,32 @@ const shell = (command: string) => {
   return effect
 }
 
+// keystow without arguments, or with a lone `--`, opens its writable
+// interface: refused as written.
+const KEYSTOW_UI = [
+  "keystow",
+  "/opt/homebrew/bin/keystow",
+  "/usr/local/bin/keystow",
+  "'keystow'",
+  '"keystow"',
+  "command keystow",
+  "exec keystow",
+  "pnpm exec keystow",
+].flatMap((cmd) => [cmd, `${cmd} --`])
+// Metadata, help, reads and mentions that must stay unobstructed.
+const KEYSTOW_OPEN = [
+  "keystow help",
+  "keystow --help",
+  "keystow -h",
+  "keystow --version",
+  "keystow ls",
+  "keystow show acme/TOKEN",
+  "keystow check",
+  "pnpm exec keystow ls",
+  "brew info keystow",
+  "git log -- opencode/keystow",
+]
+
 describe("global shell rules", () => {
   test("options before git's subcommand do not skip the asks", () => {
     for (const command of [
@@ -167,6 +193,11 @@ describe("global shell rules", () => {
     ])
       expect([command, shell(command)]).toEqual([command, "deny"])
   })
+
+  test("keystow with no argument is refused in its exact spellings only", () => {
+    for (const command of KEYSTOW_UI) expect([command, shell(command)]).toEqual([command, "deny"])
+    for (const command of KEYSTOW_OPEN) expect([command, shell(command)]).not.toEqual([command, "deny"])
+  })
 })
 
 describe("policies", () => {
@@ -195,6 +226,14 @@ describe("policies", () => {
     const resources = policies.map((p) => p.resource)
     for (const verb of ["get", "export", "backup", "rekey", "run", "rm", "import", "restore", "allow"])
       expect(resources).toContain(`shell:keystow ${verb}*`)
+  })
+
+  test("the no-argument keystow spellings are refused as policies too, and no policy matches a read", () => {
+    const resources = policies.map((p) => p.resource)
+    for (const spelling of KEYSTOW_UI) expect(resources).toContain(`shell:${spelling}`)
+    const refused = (command: string) =>
+      policies.some((p) => p.resource.startsWith("shell:") && matches(p.resource.slice(6), command, true))
+    for (const command of KEYSTOW_OPEN) expect([command, refused(command)]).toEqual([command, false])
   })
 })
 
@@ -362,6 +401,8 @@ describe("agent rules over a project's catch-all", () => {
     ])
       expect([command, decide("build", "shell", command)]).toEqual([command, "ask"])
     expect(decide("build", "shell", "pnpm exec keystow ls")).toBe("allow")
+    expect(decide("build", "shell", "pnpm exec keystow")).toBe("deny")
+    expect(decide("build", "shell", "pnpm exec keystow --")).toBe("deny")
   })
 
   test("a Signal write asks in build and is denied in plan, where reads stay open", () => {
