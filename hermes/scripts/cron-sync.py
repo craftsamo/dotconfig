@@ -261,6 +261,7 @@ class Plan:
     conflicts: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     wrappers: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
 
     def pending(self) -> bool:
         return bool(
@@ -325,6 +326,18 @@ def _is_paused(job: dict[str, Any]) -> bool:
     return not job.get("enabled", True)
 
 
+def _is_finished(job: dict[str, Any], jobs_api) -> bool:
+    """Whether the runtime refuses to pause ``job`` as finished: terminal and not a recurring job
+    stuck in an error that clears. Every runtime refuses it (``pause_job`` goes through
+    ``update_job``, which will not turn a terminal job into a paused one). A runtime without
+    the two predicates skips nothing."""
+    is_terminal = getattr(jobs_api, "is_terminal_job", None)
+    is_recoverable = getattr(jobs_api, "_is_recoverable_error_job", None)
+    if is_terminal is None or is_recoverable is None:
+        return False
+    return is_terminal(job) and not is_recoverable(job)
+
+
 def build_plan(home: Path, manifests: list[Manifest], errors: list[str], jobs: list[dict[str, Any]],
                jobs_api, *, prune: bool) -> Plan:
     plan = Plan(home=home, errors=list(errors))
@@ -367,7 +380,10 @@ def build_plan(home: Path, manifests: list[Manifest], errors: list[str], jobs: l
             plan.restamp.append((manifest, job))
         paused = _is_paused(job)
         if manifest.paused is True and not paused:
-            plan.pause.append((manifest, job))
+            if _is_finished(job, jobs_api):
+                plan.skipped.append(f"{manifest.name}: pause skipped, the job has finished")
+            else:
+                plan.pause.append((manifest, job))
         elif manifest.paused is False and paused:
             plan.resume.append((manifest, job))
         elif manifest.paused is None and paused and job.get("paused_reason") in OWN_PAUSE_REASONS:
@@ -379,6 +395,8 @@ def build_plan(home: Path, manifests: list[Manifest], errors: list[str], jobs: l
             continue  # a manifest that failed to load is not gone
         if prune:
             plan.orphan_remove.append(job)
+        elif _is_finished(job, jobs_api):
+            plan.skipped.append(f"{name}: orphan pause skipped, the job has finished ({job['id']})")
         elif not (_is_paused(job) and job.get("paused_reason") == ORPHAN_REASON):
             plan.orphan_pause.append(job)
     return plan
@@ -431,6 +449,7 @@ def render(plan: Plan, done: Optional[list[str]]) -> str:
     lines: list[str] = []
     lines.extend(f"ERROR manifest {e}" for e in plan.errors)
     lines.extend(f"CONFLICT {c}" for c in plan.conflicts)
+    lines.extend(f"SKIPPED {s}" for s in plan.skipped)
     if done is not None:
         lines.extend(f"  {d}" for d in done)
         lines.extend(f"  {w}" for w in plan.wrappers)
