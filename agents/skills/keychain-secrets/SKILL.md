@@ -26,24 +26,16 @@ re-asserts it after mise's hooks). A wrapped command started by name starts
 through its link. That is a launch: keystow passes the secrets as environment
 variables and replaces itself with the next command of that name in `PATH`.
 
-That next command is the launcher in `~/.config/bin`; the link target picks its
-mode (read it with `ls -l ~/.config/bin`):
+Each wrapped command in `~/.config/bin` resolves to `secret-shim`. This
+launcher pins mise's directories and execs the real command, skipping itself
+and keystow's links. It refuses `opencode serve` unless `OPENCODE_PASSWORD`
+or `OPENCODE_SERVER_PASSWORD` is set. `pip` and `pip3` use the same launcher
+for the mise pin alone; keystow does not wrap them.
 
-- `secret-shim-keystow` (the 18 wrapped commands): passes no secret itself; pins
-  mise's directories, keeps the `opencode serve` guard (it needs
-  `OPENCODE_PASSWORD` or `OPENCODE_SERVER_PASSWORD`, which keystow has passed by
-  then), and execs the real command, skipping itself and keystow's links.
-- `secret-shim-plain` (`pip`, `pip3`): no secrets, mise pin only; keystow does
-  not wrap these.
-
-Bridge: where `PATH` does not lead through keystow (a shell opened before the
-switch, a job whose own `PATH` has `~/.config/bin` first), the
-`secret-shim-keystow` launcher starts keystow's link itself, once, so the
-command still receives its secrets.
-
-Limitation: `~/.config/bin/<cmd>` called by absolute path, in an environment
-where keystow's links are first on `PATH`, passes nothing. Call the command by
-name, or through `~/.local/share/keystow/shims/<cmd>`.
+Limitation: calling `~/.config/bin/<cmd>` directly skips keystow. For a job with
+a custom `PATH`, put keystow's links first or call its link explicitly
+(`~/.local/share/keystow/shims/<cmd>`). Open a fresh shell if an old one
+predates the links. Values already in the environment pass through untouched.
 
 Two stores exist side by side. keystow's store (in the macOS Keychain) is what
 every launch reads. The older `secret` store is read only by the `secret` CLI;
@@ -96,16 +88,12 @@ a launch, asking for another variant is refused with 125. An AI CLI's own
 folders have no variants, so one started with `KEYSTOW_VARIANT` set is refused
 the same way. Set the variant on the command that needs it, inside the AI CLI
 too, and do not export it in a shell: every wrapped command started there
-whose declaration lacks the variant would stop. `SECRET_STAGE` is not read any
-more; the launcher says so, once for a launch and for what that launch starts:
-
-```text
-secret-shim: SECRET_STAGE is not read any more; ask for the variant with KEYSTOW_VARIANT=<name>
-```
+whose declaration lacks the variant would stop. `SECRET_STAGE` is not read
+by keystow.
 
 Never set `KEYSTOW_VARIANT=prod` on your own initiative.
 
-Every launcher mode also exports `MISE_DATA_DIR`, `MISE_CONFIG_DIR`,
+The launcher also exports `MISE_DATA_DIR`, `MISE_CONFIG_DIR`,
 `MISE_STATE_DIR` and `MISE_CACHE_DIR`, pinned to the account's real home
 (inherited values win), so a wrapped command launched under a swapped `HOME`
 still uses the real mise installs. Seeing these in a child's environment is
@@ -261,7 +249,7 @@ Wrapping a tool is the person's change: it edits tracked configuration and runs
   a tool that stands outside repositories.
 - Run `keystow link`.
 - When the command should also get the mise pin, add
-  `ln -s secret-shim-keystow ~/.config/bin/<command>`.
+  `ln -s secret-shim ~/.config/bin/<command>`.
 
 </WrappingTools>
 
@@ -292,7 +280,8 @@ wins over both.
 5. Is the name already in the environment, or named in `.env` / `.env.local` at
    the repository's root or the working directory? Then it is left out.
 6. Is the item under a variant's folder while `KEYSTOW_VARIANT` is unset or
-   names another variant? Is the caller still setting `SECRET_STAGE`?
+   names another variant? (`SECRET_STAGE` is ignored; only `KEYSTOW_VARIANT`
+   counts.)
 7. Does the item exist in keystow, in a folder the command receives
    (`keystow ls <folder>/`, `keystow show <name>`)? If not, ask the person to
    store it with `keystow set`.
