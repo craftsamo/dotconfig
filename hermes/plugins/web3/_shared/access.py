@@ -63,7 +63,10 @@ READS = {
 WALLET = ("accounts", "quote", "transfer", "status", "create_wallet")
 WALLET_FIELDS = {"accounts": ("count", "chain"),
                  "quote": ("account", "chain", "kind", "to", "amount", "token", "token_id", "spender", "dex"),
-                 "status": ("chain", "hash"), "create_wallet": ("name", "project", "scope", "words", "purpose")}
+                 "status": ("chain", "hash"), "create_wallet": ("name", "project", "words", "purpose")}
+# create_wallet takes no scope; the signer refuses one too (seeds.normalize), here it is refused before a card
+NO_SCOPE_VALUES = (None, "", "Shared", "shared")
+NO_SCOPE = "a wallet lies directly inside its project's folder (wallets/<project>/<NAME>); there is no scope"
 
 
 def _load(name, path):
@@ -135,10 +138,13 @@ READ_HELP = {
 }
 WALLET_HELP = (
     " The user's wallets: accounts (count = seed accounts listed per seed, default 5; chain = also native "
-    "balances there): every seed phrase and private key in the user's Keychain with its project, scope, name, "
-    "memo and addresses; use sign = a Hermes wallet (HERMES in its name) that can send, use watch = a wallet "
-    "Hermes only reads and never signs with; warnings = a Hermes wallet still injected into environments, for "
-    "the user to fix. quote (account = an id from accounts like hermes/HERMES_MAIN#0, chain, to = the "
+    "balances there): the seed phrases and private keys stored as wallets/<project>/<NAME>, directly "
+    "inside a project's folder, each with its project, name, memo, exposure and addresses; use sign = a Hermes "
+    "wallet (HERMES is one of the words of its name) that can send, use watch = a wallet Hermes only reads and "
+    "never signs with; warnings = a Hermes wallet whose exposure is inject, so a launch would receive it, for "
+    "the user to fix; skipped = what was not read or not used, and why (not read: protected by Touch ID, "
+    "unreadable, unknown exposure; read but not used: not a valid phrase or key, a duplicate). quote (account = "
+    "an id from accounts like hermes/HERMES_MAIN#0, chain, to = the "
     "recipient, amount in whole units like 0.05, token = contract or mint, omitted for the native coin): "
     "checks, builds and simulates the exact transfer and returns a quote id, whether the recipient is the "
     "user's own Hermes wallet, and the approval card text. transfer (quote): sends exactly that quote, once, "
@@ -170,7 +176,7 @@ WALLET_HELP = (
     "Nothing is ever sent to Hyperliquid's legacy deposit bridge. "
     "create_wallet (name with HERMES as a word, like "
     "HERMES_TESTNET; purpose = one line on what it is for, the Keychain comment; project, default the one "
-    "holding the Hermes wallets; scope, default Shared; words 12 or 24, default 24): a new seed phrase stored "
+    "holding the Hermes wallets; words 12 or 24, default 24): a new seed phrase stored "
     "only in the Keychain, never shown, kept out of environments; one wallet makes both EVM and Solana "
     "accounts. Every new wallet is shown to the user on an approval card with all of its metadata first, "
     "only when the user asks for one; it returns the account and its #0 addresses. At most 3 an hour.")
@@ -219,8 +225,7 @@ WALLET_PROPERTIES = {
     "count": {"type": "integer", "description": "accounts: seed accounts per seed, default 5, at most 101"},
     "name": {"type": "string", "description": "create_wallet: the Keychain name, with HERMES as one of its words, like HERMES_TESTNET"},
     "purpose": {"type": "string", "description": "create_wallet: what the wallet is for, one line up to 120 characters (the item's comment)"},
-    "project": {"type": "string", "description": "create_wallet: the Keychain project, default the one already holding the Hermes wallets"},
-    "scope": {"type": "string", "description": "create_wallet: a scope within the project, default Shared"},
+    "project": {"type": "string", "description": "create_wallet: the Keychain project, a folder wallets/<project>/ that already holds an item; default the one already holding the Hermes wallets"},
     "words": {"type": "integer", "enum": [12, 24], "description": "create_wallet: seed phrase length, default 24"},
 }
 
@@ -319,6 +324,8 @@ def refused(family: str, profile: str, args: dict) -> str | None:
     if (chain is None and not optional) or (chain is not None and (
             not isinstance(chain, str) or chains.family(chain) != family)):
         return f"{tool}: chain must be one of " + ", ".join(FAMILY[family]["chains"])
+    if action == "create_wallet" and args.get("scope") not in NO_SCOPE_VALUES:
+        return f"{tool}: {NO_SCOPE}"
     if not _inbound_peer():
         return None
     home = _home()

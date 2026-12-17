@@ -586,7 +586,7 @@ def _to(quote: dict) -> tuple[str, str] | None:
 
 def card(quote: dict, drop: tuple = ()) -> str:
     """The detailed card (Telegram, CLI), shaped like a wallet transfer's: the title and the effect first,
-    one fact a line, then a block per side with the Keychain's project (scope), name, address and memo."""
+    one fact a line, then a block per side with the Keychain's project, name, address and memo."""
     expires = datetime.fromtimestamp(quote["expires"]).astimezone().strftime("%H:%M UTC%z")
     to = _to(quote)
     lines = [_title(quote), EFFECTS[quote["effect"]][0], *_what(quote), f"Quote: {quote['id']} · expires {expires}",

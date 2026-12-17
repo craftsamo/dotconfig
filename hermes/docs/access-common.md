@@ -33,9 +33,9 @@ item under a folder of the plugin's own (`hermes/<folder>/…`), with the
 exposure its setup names (`explicit`, which no automatic launch receives, for a
 credential an engine reads itself; `inject` for the Cloudflare pairs the gateway
 passes). WhatsApp, Signal, Telegram and Discord keep their sessions in the
-engine's own store instead. The one exception is web3: wallet seed phrases or
-keys Hermes should see and the `web3-rpc` keys are in the `secret` store
-([web3.md](web3.md)). So it never enters any profile's secret scope or a
+engine's own store instead. Web3's wallet seed phrases and keys are `explicit`
+items under `wallets/<project>/`, its RPC keys `explicit` items of
+`hermes/web3-rpc/` ([web3.md](web3.md)). So it never enters any profile's secret scope or a
 CLI session, and the engine reads it only when it needs it, never prints or logs
 it; replacing one needs no gateway restart. Cloudflare's tokens are the one
 exception: the gateway also takes the allowlisted pairs of
@@ -290,8 +290,7 @@ wrangler's), not the tools' credentials. Code:
 
 - Store a credential with the command its doc gives, pasted at the hidden
   prompt: `keystow set hermes/<folder>/NAME … --exposure explicit` (the
-  exposure its doc names). Only the web3 keys use `secret set`
-  ([web3.md](web3.md)).
+  exposure its doc names; web3's wallets and RPC keys: [web3.md](web3.md)).
 - Cookie capture: sign in in a private browser window, copy the cookie from
   DevTools → Application → Cookies, close the window **without logging out**
   (that ends the session), and paste it at the hidden prompt of that command.

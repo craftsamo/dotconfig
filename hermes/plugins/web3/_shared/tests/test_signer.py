@@ -31,15 +31,16 @@ MAIN_WORDS = "test test test test test test test test test test test junk"
 WORK_WORDS = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 EVM_KEY = "0x" + "4c" * 32  # a throwaway key, nobody's funds
 TEAM_WORDS = "legal winner thank year wave sausage worth useful legal winner thank yellow"
-MAIN, WORK, KEY = "hermes/HERMES_MAIN", "projectx/ops/PROJECTX-HERMES", "hermes/HERMES_DEPLOYER"
+MAIN, WORK, KEY = "hermes/HERMES_MAIN", "projectx/PROJECTX-HERMES", "hermes/HERMES_DEPLOYER"
 TEAM = "team/PROD_MNEMONIC"  # no HERMES in the name: watch-only
 
 
-def item(source, role, value, memo=None):
+def item(source, role, value, memo=None, exposure="explicit"):
     """A source as keychain.discover returns it; whether it signs follows from its name."""
-    project, *rest = source.split("/")
-    return {"id": source, "project": project, "scope": rest[0] if len(rest) == 2 else None, "name": rest[-1],
-            "label": "MNEMONIC" if role == "seed" else "PRIVATE_KEY", "role": role, "value": value, "memo": memo}
+    project, name = source.split("/")
+    return {"id": source, "project": project, "name": name,
+            "label": "mnemonic-phrase" if role == "seed" else "private-key", "role": role, "exposure": exposure,
+            "value": value, "memo": memo}
 
 
 SOURCES = [
@@ -259,7 +260,15 @@ def fresh():
 
 
 def _env(tmp_path: Path) -> dict:
-    return {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8", "WEB3_ENGINE_TEST": "1"}
+    """The engine's minimal environment. The first ``keystow`` on its PATH is a stand-in that holds no item, so
+    no engine under test reaches a real one (the provider keys are looked up there)."""
+    stand_in = tmp_path / "bin" / "keystow"
+    if not stand_in.exists():
+        stand_in.parent.mkdir(exist_ok=True)
+        stand_in.write_text("#!/bin/sh\nexit 4\n")
+        stand_in.chmod(0o755)
+    return {"HOME": str(tmp_path), "PATH": f"{stand_in.parent}:/usr/bin:/bin", "LANG": "en_US.UTF-8",
+            "WEB3_ENGINE_TEST": "1"}
 
 
 def signer(tmp_path: Path, endpoint: str, op: str, **fields) -> dict:
@@ -314,17 +323,18 @@ def quote(tmp_path, endpoint, **fields) -> dict:
 
 # --- accounts -----------------------------------------------------------------------------------
 
-def test_accounts_list_every_labelled_secret_with_its_metadata(tmp_path, endpoint):
+def test_accounts_list_every_wallet_secret_with_its_metadata(tmp_path, endpoint):
     data = signer(tmp_path, endpoint, "accounts", count=2, chain="sepolia")["data"]
     rows = {row["account"]: row for row in data["accounts"]}
     assert list(rows) == [f"{MAIN}#0", f"{MAIN}#1", f"{WORK}#0", f"{WORK}#1", f"{TEAM}#0", f"{TEAM}#1", KEY]
-    assert rows[f"{MAIN}#0"] == {"account": f"{MAIN}#0", "project": "hermes", "scope": None, "name": "HERMES_MAIN",
-                                 "label": "MNEMONIC", "kind": "seed", "use": "sign", "memo": "main ops wallet",
-                                 "env": "yes", "index": 0, "evm": OPS, "solana": SOL_OPS, "balance": "1 ETH"}
-    assert rows[f"{WORK}#0"]["project"] == "projectx" and rows[f"{WORK}#0"]["scope"] == "ops"
+    assert rows[f"{MAIN}#0"] == {"account": f"{MAIN}#0", "project": "hermes", "name": "HERMES_MAIN",
+                                 "label": "mnemonic-phrase", "kind": "seed", "use": "sign", "memo": "main ops wallet",
+                                 "exposure": "explicit", "index": 0, "evm": OPS, "solana": SOL_OPS,
+                                 "balance": "1 ETH"}
+    assert rows[f"{WORK}#0"]["project"] == "projectx" and "scope" not in rows[f"{WORK}#0"]
     assert rows[f"{WORK}#0"]["use"] == "sign"
     assert rows[f"{MAIN}#1"]["evm"] == SPARE and rows[f"{WORK}#0"]["evm"] == WORK0
-    assert rows[f"{TEAM}#0"]["use"] == "watch" and rows[f"{TEAM}#0"]["label"] == "MNEMONIC"
+    assert rows[f"{TEAM}#0"]["use"] == "watch" and rows[f"{TEAM}#0"]["label"] == "mnemonic-phrase"
     assert rows[KEY]["kind"] == "key" and "solana" not in rows[KEY]
 
 
@@ -356,7 +366,8 @@ def test_solana_balances_come_in_one_batch(tmp_path, endpoint):
 
 def test_without_any_hermes_wallet_the_wallet_says_how_to_label_one(tmp_path, endpoint):
     data = signer(tmp_path, endpoint, "accounts", _sources=[])["data"]
-    assert data["accounts"] == [] and "secret set HERMES_MAIN" in data["setup"]
+    assert data["accounts"] == [] and "keystow set wallets/<project>/HERMES_MAIN type=mnemonic-phrase " \
+        "--exposure explicit" in data["setup"]
     for sources in ([], [SOURCES[3]]):
         reply = signer(tmp_path, endpoint, "quote", _sources=sources, account=f"{TEAM}#0", chain="sepolia",
                        to=SPARE, amount="0.01")
@@ -370,7 +381,7 @@ def test_a_watch_only_wallet_never_signs_and_is_not_own(tmp_path, endpoint):
     data = quote(tmp_path, endpoint, to=team0["evm"], amount="0.01")
     to_block = data["card"].split("\n\n")[2].splitlines()
     assert data["own"] is False and to_block == [
-        "--- To ---", "Type: Watch-only (external)", "Project: team(Shared)", "Name: PROD_MNEMONIC",
+        "--- To ---", "Type: Watch-only (external)", "Project: team", "Name: PROD_MNEMONIC",
         f"Address #0: {team0['evm']}"]
     reply = send(tmp_path, endpoint, data["quote"], "own")
     assert reply["ok"] is False and "needs the approval card" in reply["error"]
@@ -422,7 +433,7 @@ def test_the_card_has_a_block_per_side_with_the_keychain_metadata(tmp_path, endp
     assert head.splitlines()[:4] == ["Chain: Sepolia(testnet)", f"Token: {USDC}", 'Send: 0.01 "USDC" token',
                                      "Fee: up to 0.00018 ETH"]
     assert head.splitlines()[4].startswith(f"Quote: {data['quote']} · expires ") and "UTC+" in head
-    assert sender.splitlines() == ["--- From ---", "Project: hermes(Shared)", "Name: HERMES_MAIN",
+    assert sender.splitlines() == ["--- From ---", "Project: hermes", "Name: HERMES_MAIN",
                                    f"Address #0: {OPS}", "Memo: main ops wallet"]
     assert recipient.splitlines() == ["--- To ---", "Type: External", f"Address: {STRANGER}"]
     assert card_units(data["card"]) <= 480
@@ -438,10 +449,10 @@ def test_an_untidy_symbol_shows_as_a_question_mark(tmp_path, endpoint):
     assert 'Send: 0.01 "?" token' in quote(tmp_path, endpoint, to=STRANGER, amount="0.01", token=USDC)["card"]
 
 
-def test_a_long_card_sheds_memo_and_scope_before_falling_back_to_the_compact_one(tmp_path, endpoint):
+def test_a_long_card_sheds_memo_before_falling_back_to_the_compact_one(tmp_path, endpoint):
     long = "x" * 60
-    sources = [item(f"{'p' * 40}/{'s' * 40}/HERMES_{'N' * 40}", "seed", MAIN_WORDS, memo="m" * 80),
-               item(f"{'q' * 40}/{'t' * 40}/HERMES_{'W' * 40}", "seed", WORK_WORDS, memo="n" * 80)]
+    sources = [item(f"{'p' * 40}/HERMES_{'N' * 40}", "seed", MAIN_WORDS, memo="m" * 80),
+               item(f"{'q' * 40}/HERMES_{'W' * 40}", "seed", WORK_WORDS, memo="n" * 80)]
     account = f"{sources[0]['id']}#0"
     data = quote(tmp_path, endpoint, _sources=sources, account=account, to=WORK0, amount="0.01", token=USDC)
     card = data["card"]
@@ -560,7 +571,7 @@ def test_seed_accounts_and_keys_sign_with_their_own_secret(tmp_path, endpoint):
     assert decode(tmp_path, "sepolia", FAKE["sent"][0])["from"] == WORK0
     data = quote(tmp_path, endpoint, account=KEY, to=OPS, amount="0.01")
     assert f"Address (key): {data['summary']['from']}" in data["card"]
-    assert data["card"].endswith(f"--- To ---\nType: Your own\nProject: hermes(Shared)\nName: HERMES_MAIN\n"
+    assert data["card"].endswith(f"--- To ---\nType: Your own\nProject: hermes\nName: HERMES_MAIN\n"
                                  f"Address #0: {OPS}\nMemo: main ops wallet")
     assert send(tmp_path, endpoint, data["quote"], "own")["ok"]
     assert decode(tmp_path, "sepolia", FAKE["sent"][1])["from"] == data["summary"]["from"]
@@ -678,14 +689,26 @@ def test_the_fee_paid_counts_a_rollups_l1_and_operator_fees(tmp_path, endpoint):
         assert quote(tmp_path, endpoint, chain=chain, to=STRANGER, amount="0.01")["summary"]["max_fee"] == "0.000063"
 
 
-def test_a_hermes_wallet_in_the_environment_gets_a_warning(tmp_path, endpoint):
-    sources = [dict(SOURCES[0], env="no"), dict(SOURCES[1], env="yes"), SOURCES[3]]
+def test_a_hermes_wallet_that_a_launch_receives_gets_a_warning(tmp_path, endpoint):
+    sources = [dict(SOURCES[0], exposure="explicit"), dict(SOURCES[1], exposure="inject"),
+               dict(SOURCES[3], exposure="inject")]
     data = signer(tmp_path, endpoint, "accounts", count=1, _sources=sources)["data"]
     warned = {w["source"]: w["warning"] for w in data.get("warnings", [])}
-    assert set(warned) == {WORK}
-    assert "secret update PROJECTX-HERMES -p projectx --scope ops --no-env" in warned[WORK]
+    assert set(warned) == {WORK}  # the watch-only wallet is not Hermes's to warn about
+    assert warned[WORK] == ("its exposure is inject: a launch whose configuration names wallets/projectx/ would "
+                            "receive it in its environment; the user runs `keystow edit "
+                            "wallets/projectx/PROJECTX-HERMES --exposure explicit`")
     rows = {r["account"]: r for r in data["accounts"]}
-    assert rows[f"{MAIN}#0"]["env"] == "no" and rows[f"{WORK}#0"]["env"] == "yes"
+    assert rows[f"{MAIN}#0"]["exposure"] == "explicit" and rows[f"{WORK}#0"]["exposure"] == "inject"
+
+
+def test_a_protected_wallet_is_a_problem_and_signs_nothing(tmp_path, endpoint):
+    protected = {**item(MAIN, "seed", None), "problem": "protected by Touch ID; Hermes does not read it",
+                 "exposure": "protected"}
+    data = signer(tmp_path, endpoint, "accounts", count=1, _sources=[protected, SOURCES[1]])["data"]
+    assert {s["source"]: s["problem"] for s in data["skipped"]} == {MAIN: "protected by Touch ID; Hermes does not "
+                                                                         "read it"}
+    assert [row["account"] for row in data["accounts"]] == [f"{WORK}#0"]
 
 
 def test_the_hourly_cap_counts_every_send(tmp_path, endpoint):

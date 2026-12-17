@@ -4,27 +4,32 @@
 #
 # Both plugins run their engine with the interpreter of an isolated venv under the machine-local
 # ~/.hermes/local/web3/, built from the hash-locked engines/web3/requirements.lock. The wallet uses
-# every Keychain item labelled as a seed phrase or a private key, under any name and project, and
-# the optional RPC provider keys; none of them ever lives in a file:
+# every keystow item of type mnemonic-phrase or private-key lying directly inside a project's folder
+# wallets/<project>/, under any name, and the optional RPC provider keys; none of them ever lives
+# in a file:
 #
-#   secret set HERMES_MAIN -p <project> -D MNEMONIC --no-env        a seed phrase Hermes may sign with
-#   secret set HERMES_DEPLOY -p <project> -D PRIVATE_KEY --no-env   a private key Hermes may sign with
+#   keystow set wallets/<project>/HERMES_MAIN type=mnemonic-phrase --exposure explicit
+#                          a seed phrase Hermes may sign with
+#   keystow set wallets/<project>/HERMES_DEPLOY type=private-key --exposure explicit
+#                          a private key Hermes may sign with
 #   (HERMES as a word of the name marks a Hermes wallet; under any other name a seed phrase or
 #    key is watch-only: its addresses are read, it never signs)
-#   secret set ALCHEMY_API_KEY -p hermes --scope web3-rpc
-#   secret set HELIUS_API_KEY -p hermes --scope web3-rpc
-#   secret set ETHERSCAN_API_KEY -p hermes --scope web3-rpc   verified ABIs Sourcify lacks
+#   keystow set hermes/web3-rpc/ALCHEMY_API_KEY type=api-key --exposure explicit
+#   keystow set hermes/web3-rpc/HELIUS_API_KEY type=api-key --exposure explicit
+#   keystow set hermes/web3-rpc/ETHERSCAN_API_KEY type=api-key --exposure explicit   verified ABIs
+#                          Sourcify lacks
 #
 #   install                build or refresh the venv from the lock (Python 3.12.11, uv)
 #   status                 engine versions and which wallet items and API keys are stored, by name
 #                          (values are never printed)
-#   addresses [N] [CHAIN]  every labelled seed's first N accounts (default 5) and every key, on EVM
+#   addresses [N] [CHAIN]  every wallet seed's first N accounts (default 5) and every key, on EVM
 #                          and Solana, with native balances on CHAIN; addresses only, never a key
-#   new-wallet NAME -j PURPOSE [-p PROJECT] [--scope SCOPE] [--words 12|24] [--yes]
+#   new-wallet NAME -j PURPOSE [-p PROJECT] [--words 12|24] [--yes]
 #                          a new Hermes seed phrase (NAME with HERMES as a word), made and stored in
-#                          the Keychain (--no-env) after the same card the Assistant shows; the phrase
-#                          is never printed. PROJECT defaults to the one holding the Hermes wallets;
-#                          the comment is PURPOSE plus word count, date and account #0's addresses
+#                          the Keychain (exposure explicit) after the same card the Assistant shows;
+#                          the phrase is never printed. PROJECT is a folder already holding an item
+#                          and defaults to the one holding the Hermes wallets; the comment is
+#                          PURPOSE plus word count, date and account #0's addresses
 set -euo pipefail
 
 HERMES_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,10 +38,20 @@ LOCK="$HERMES_DIR/engines/web3/requirements.lock"
 HERMES_LOCAL="${HERMES_LOCAL:-$HOME/.hermes/local}"
 VENV="$HERMES_LOCAL/web3/venv"
 PYTHON_VERSION="3.12.11"
-SECRET="$HOME/.config/bin/secret"
 PACKAGES="eth-account eth-abi mnemonic msgpack solders"
 
 die() { echo "error: $*" >&2; exit 1; }
+
+# keystow on PATH, else where Homebrew puts it
+KEYSTOW="$(command -v keystow 2>/dev/null || true)"
+if [ -z "$KEYSTOW" ]; then
+  for candidate in /opt/homebrew/bin/keystow /usr/local/bin/keystow; do
+    if [ -x "$candidate" ]; then
+      KEYSTOW="$candidate"
+      break
+    fi
+  done
+fi
 
 versions() {
   # shellcheck disable=SC2086
@@ -46,11 +61,11 @@ print(", ".join(f"{name} {m.version(name)}" for name in sys.argv[1:]))
 PY
 }
 
-stored() {  # NAME SCOPE HINT
-  if "$SECRET" show "$1" -p hermes --scope "$2" >/dev/null 2>&1; then
-    echo "stored ($1, project hermes, scope $2)"
+stored() {  # NAME HINT
+  if [ -n "$KEYSTOW" ] && "$KEYSTOW" show "hermes/web3-rpc/$1" >/dev/null 2>&1; then
+    echo "stored (hermes/web3-rpc/$1)"
   else
-    echo "missing ($3)"
+    echo "missing ($2)"
   fi
 }
 
@@ -73,27 +88,48 @@ case "${1:-}" in
       echo "engine:   not installed (run: $0 install)"
     fi
     echo "wallet:"
-    found=0
-    for project in $("$SECRET" projects 2>/dev/null); do
-      # the wallet's own listing parser (stdlib only), on the listing it reads
-      while IFS= read -r line; do
-        echo "  $line"
-        found=1
-      done < <("$SECRET" ls -p "$project" --json 2>/dev/null | python3 -c '
+    failed=0
+    if [ -z "$KEYSTOW" ]; then
+      echo "  the wallets could not be listed: the keystow CLI is not available on this machine"
+      failed=1
+    elif listing="$("$KEYSTOW" ls wallets/ --json 2>/dev/null)"; then
+      # one listing of every item under wallets/, through the wallet's own parser (stdlib only)
+      report="$(printf '%s' "$listing" | python3 -c '
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("keychain", sys.argv[1])
 keychain = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(keychain)
-for item in keychain.parse_listing(sys.argv[2], sys.stdin.read()):
-    note = "  <- injected: secret update ... --no-env" if item["use"] == "sign" and item["env"] != "no" else ""
-    print("%s  %s (%s)  %s  env %s%s" % (item["project"], item["name"], item["scope"] or "Shared",
-                                         "sign" if item["use"] == "sign" else "watch-only", item["env"], note))
-' "$HERMES_DIR/plugins/web3/_shared/keychain.py" "$project")
-    done
-    [ "$found" = 1 ] || echo "  none ($0 new-wallet HERMES_<NAME> -j <purpose> -p <project>)"
-    echo "alchemy:  $(stored ALCHEMY_API_KEY web3-rpc "optional; public RPC is used")"
-    echo "helius:   $(stored HELIUS_API_KEY web3-rpc "optional; public RPC is used")"
-    echo "etherscan: $(stored ETHERSCAN_API_KEY web3-rpc "optional; verified ABIs come from Sourcify only")"
+text = sys.stdin.read()
+if keychain.parse_items(text) is None:
+    print("the wallets could not be listed: keystow ls wallets/ printed no listing")
+    sys.exit(1)
+wallets = keychain.parse_listing(text)
+for item in wallets:
+    note = ""
+    if item["exposure"] == keychain.PROTECTED:
+        note = "  <- " + keychain.PROTECTED_NOTE
+    elif item["use"] == "sign" and item["exposure"] == keychain.INJECT:
+        note = "  <- injected: keystow edit %s --exposure explicit" % keychain.item_name(item["project"], item["name"])
+    print("%s  %s  %s  exposure %s%s" % (item["project"], item["name"],
+                                         "sign" if item["use"] == "sign" else "watch-only",
+                                         item["exposure"] or "unknown", note))
+if not wallets and keychain.parse_rows(text):
+    print("none (%s new-wallet HERMES_<NAME> -j <purpose> -p <project>)" % sys.argv[2])
+elif not wallets:
+    print("none; no project folder wallets/<project>/ holds an item yet, and new-wallet needs one:")
+    print("store the first wallet of a project by hand, the phrase typed at the hidden prompt:")
+    print("  keystow set wallets/<project>/HERMES_MAIN type=mnemonic-phrase --exposure explicit")
+    print("after which %s new-wallet HERMES_<NAME> -j <purpose> -p <project> works for that project" % sys.argv[2])
+' "$HERMES_DIR/plugins/web3/_shared/keychain.py" "$0")" || failed=1
+      printf '%s\n' "$report" | sed 's/^/  /'
+    else
+      echo "  the wallets could not be listed: keystow ls wallets/ failed"
+      failed=1
+    fi
+    echo "alchemy:  $(stored ALCHEMY_API_KEY "optional; public RPC is used")"
+    echo "helius:   $(stored HELIUS_API_KEY "optional; public RPC is used")"
+    echo "etherscan: $(stored ETHERSCAN_API_KEY "optional; verified ABIs come from Sourcify only")"
+    exit "$failed"
     ;;
   addresses)
     [ -x "$VENV/bin/python" ] || die "engine not installed (run: $0 install)"
@@ -122,16 +158,15 @@ if data.get("setup"):
   new-wallet)
     [ -x "$VENV/bin/python" ] || die "engine not installed (run: $0 install)"
     shift
-    USAGE="usage: $0 new-wallet NAME -j PURPOSE [-p PROJECT] [--scope SCOPE] [--words 12|24] [--yes]"
+    USAGE="usage: $0 new-wallet NAME -j PURPOSE [-p PROJECT] [--words 12|24] [--yes]"
     NAME="${1:-}"
     case "$NAME" in ''|-*) die "$USAGE" ;; esac
     shift
-    PURPOSE="" PROJECT="" SCOPE="" WORDS="" YES=0
+    PURPOSE="" PROJECT="" WORDS="" YES=0
     while [ $# -gt 0 ]; do
       case "$1" in
         -j) [ $# -ge 2 ] || die "$USAGE"; PURPOSE="$2"; shift 2 ;;
         -p) [ $# -ge 2 ] || die "$USAGE"; PROJECT="$2"; shift 2 ;;
-        --scope) [ $# -ge 2 ] || die "$USAGE"; SCOPE="$2"; shift 2 ;;
         --words) [ $# -ge 2 ] || die "$USAGE"; WORDS="$2"; shift 2 ;;
         --yes) YES=1; shift ;;
         *) die "$USAGE" ;;
@@ -140,11 +175,12 @@ if data.get("setup"):
     # the signer runs with a minimal environment, as from the plugins; this script's own state
     # directory keeps the new-wallet cap apart from the Assistant's
     "$VENV/bin/python" - "$HERMES_DIR/plugins/web3/_shared/signer.py" "$HERMES_LOCAL/web3/state" "$YES" \
-        "$NAME" "$PURPOSE" "$PROJECT" "$SCOPE" "$WORDS" <<'PY'
+        "$NAME" "$PURPOSE" "$PROJECT" "$WORDS" <<'PY'
 import json, os, subprocess, sys
-signer, state, yes, name, purpose, project, scope, words = sys.argv[1:]
+signer, state, yes, name, purpose, project, words = sys.argv[1:]
 spec = {"name": name, "purpose": purpose}
-spec.update({k: v for k, v in (("project", project), ("scope", scope)) if v})
+if project:
+    spec["project"] = project
 if words:
     if not words.isdigit():
         sys.exit("error: --words is 12 or 24")
@@ -173,7 +209,7 @@ if yes != "1":
         sys.exit("not created")
 made = run("wallet_create", digest=checked["digest"])
 print()
-print("created %s (%s, ENV no)" % (made["account"], made["kind"]))
+print("created %s (%s, exposure %s)" % (made["account"], made["type"], made["exposure"]))
 print("EVM     %s" % made["addresses"]["evm"])
 print("Solana  %s" % made["addresses"]["solana"])
 print("comment %s" % made["comment"])
@@ -182,7 +218,7 @@ print(made["note"])
 PY
     ;;
   *)
-    sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

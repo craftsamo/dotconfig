@@ -47,11 +47,14 @@ everything at it, so one result never mixes blocks; Solana's account reads
 return the `slot` they saw.
 
 Each chain uses its public RPC unless a provider key is stored: Alchemy (EVM)
-and Helius (Solana) keys sit in the Keychain under project `hermes`, scope
-`web3-rpc`, read by the engine on first use. Provider URLs embed the key, so the
+and Helius (Solana) keys sit in keystow as the items `hermes/web3-rpc/ALCHEMY_API_KEY`
+and `hermes/web3-rpc/HELIUS_API_KEY`. The engine lists `hermes/web3-rpc/` once
+per process and reads a key with `keystow get` on first use, only when it is
+listed, readable and `explicit` or `inject`; a `protected` key counts as not
+stored (no Touch ID dialog), so the public endpoint is used. Provider URLs embed the key, so the
 engine never returns, logs or raises an error with an RPC URL; errors name the
-chain and provider only. An Etherscan key in the same scope widens contract
-reads. Prices are CoinGecko estimates; testnets have none.
+chain and provider only. An Etherscan key (`hermes/web3-rpc/ETHERSCAN_API_KEY`)
+widens contract reads. Prices are CoinGecko estimates; testnets have none.
 
 ## Reads
 
@@ -101,15 +104,20 @@ the action's own fields reach the engine.
 
 ## Accounts
 
-The wallet has no settings file and changes nothing about `secret`. Its accounts
-are the seed phrases and private keys in the Keychain, in any `secret` project,
-recognized by their kind as `secret` records it; the name, which the user
-chooses anyway, says whether Hermes may sign:
+The wallet has no settings file and changes nothing in
+[keystow](https://github.com/craftsamo/keystow). Its accounts are the seed
+phrases and private keys stored as the items `wallets/<project>/<NAME>`:
+`wallets/` is the root, `<project>` the folder directly under it and `<NAME>` the
+item's own name. Only items lying directly inside a project's folder are seen;
+deeper ones (`wallets/<project>/<x>/<NAME>`) are neither listed nor read. The
+item's `type` says what it is (`mnemonic-phrase` or `private-key`; nothing else
+is a wallet); the name, which the user chooses anyway, says whether Hermes may
+sign:
 
 ```sh
-secret set HERMES_MAIN -p <project> -D MNEMONIC --no-env         # a seed phrase Hermes may sign with
-secret set PROJECTX_HERMES -p <project> -D PRIVATE_KEY --no-env  # a private key Hermes may sign with
-secret set PROD_MNEMONIC -p <project> -D MNEMONIC                # watch-only: addresses read, never signed
+keystow set wallets/<project>/HERMES_MAIN type=mnemonic-phrase --exposure explicit      # a seed phrase Hermes may sign with
+keystow set wallets/<project>/PROJECTX_HERMES type=private-key --exposure explicit      # a private key Hermes may sign with
+keystow set wallets/<project>/PROD_MNEMONIC type=mnemonic-phrase --exposure explicit    # watch-only: addresses read, never signed
 ```
 
 - **Naming rule:** a name with `HERMES` as one of its `_` / `-` / `.` separated
@@ -118,28 +126,38 @@ secret set PROD_MNEMONIC -p <project> -D MNEMONIC                # watch-only: a
   wallets never sign and never count as own by accident; a transfer to one asks
   like any external one. Renaming an item to carry `HERMES` is the user's
   consent to signing with it.
-- **`--no-env`** keeps an item out of `secret env`, which every injected
-  environment is built from, so only `get` reads it
-  ([secret.md](../../zsh/functions/secret.md)). A Hermes wallet stored without
-  it is reported (`warnings` in `accounts`, `web3.sh status`) and still signs.
-- **Kind-based reads:** each call lists every project's items with
-  `secret projects` and `secret ls --json` (names, scopes and kinds, no values;
-  never the `--long` table, which is for people and changes with them; items of
-  a stage are left out) and reads with `secret get` only items whose kind is a
-  seed phrase or a private key. No other secret's value is read, so an API key that happens to
-  look like a private key never becomes a wallet. Items that fail validation
-  and duplicate copies are listed as skipped, never used; a secret stored under
-  both a Hermes name and another keeps its Hermes copy. Without the `secret`
+- **Exposure `explicit`** means an item is read only by name: no launch receives
+  it, so neither `scripts/keystow-env.sh` nor any other environment is built
+  from it. A wallet whose exposure is `inject` is still used (it signs if its
+  name allows) but is reported with a warning
+  (`warnings` in `accounts`, `web3.sh status`): a launch whose configuration
+  names `wallets/<project>/` would receive it. The fix is
+  `keystow edit wallets/<project>/<NAME> --exposure explicit`. A wallet is read
+  only when its exposure is `explicit` or `inject`: a `protected` wallet (Touch
+  ID), an item whose document cannot be read and one whose exposure the code does
+  not know are listed under `skipped` with the reason and never read, so they
+  derive no address and sign nothing.
+- **Kind-based reads:** the signer lists `wallets/` once with
+  `keystow ls wallets/ --json` (names and fields, no values) and reads with
+  `keystow get` only the wallets it needs, items whose `type` is a seed phrase or
+  a private key. No other secret's value is read, so an API key that happens to
+  look like a private key never becomes a wallet. Wallets are taken in a fixed
+  order, projects sorted and then names sorted, whatever order the store lists
+  them in. Items that fail validation and duplicate copies are listed as
+  skipped, never used: when one secret is stored twice, a signing name wins over
+  a watch-only one, and between two signing names the first in that order stays
+  as the source (the other is reported as a duplicate). Without the `keystow`
   CLI the wallet is unavailable.
-- **Paths:** a source is `<project>[/<scope>]/<name>`; an account is
-  `<source>#<index>` for a seed and the source itself for a key. EVM uses
+- **Paths:** an account is `<project>/<NAME>#<index>` for a seed and
+  `<project>/<NAME>` for a key. EVM uses
   `m/44'/60'/0'/0/<index>` (MetaMask), Solana `m/44'/501'/<index>'/0'`
   (Phantom), so the same words open the accounts in those wallets for recovery.
   A key signs on its own family only.
 - **Secrets stay in the signer:** seeds, derived keys and raw signed
   transactions are never written to a file, a result, a log or an error; the
   output is addresses, quotes and hashes. This deliberately reads seeds and
-  keys across `secret` projects, which the rest of Hermes never does.
+  keys across every project's folder under `wallets/`, which the rest of Hermes
+  never does.
 
 **Own addresses** are what the Hermes wallets control: each Hermes seed's
 accounts 0–100 on both families and every Hermes key's address — computed from
@@ -263,8 +281,11 @@ into an error: a failed read while waiting reports `pending`.
 a Hermes seed phrase in the signer and store it in the Keychain, so a wallet can
 exist without anyone typing or seeing its words. The Assistant supplies `name`
 (`HERMES` as one of its words; refused when the project has any item of that
-name), `project`, `scope`, phrase length and a one-line `purpose`; the kind and
-`--no-env` are fixed.
+name), `project` (by default the one project already holding Hermes wallets; it
+must be a folder that already holds an item directly inside it, so the first
+wallet of a project is stored by hand, as in [Accounts](#accounts)), phrase
+length (`words`) and a one-line `purpose` (one that starts with `=` is refused
+before the card); the kind and the exposure `explicit` are fixed.
 
 - The hook asks the signer to normalize the spec against the Keychain listing
   (`wallet_check`: names and metadata only) and always shows its card, under the
@@ -272,23 +293,29 @@ name), `project`, `scope`, phrase length and a one-line `purpose`; the kind and
   the spec's digest in memory; `wallet_create` normalizes again under the wallet
   lock and refuses a differing digest (nothing is made).
 - The phrase comes from the OS's randomness and is stored with
-  `secret set --new --stdin`: create-only, so an existing item is refused rather
-  than overwritten (`--new` turns any complaint from `security`, in any
-  language, into a refusal), and the phrase never appears in argv, a file, a
-  result or a log. The signer then reads the Keychain back as the wallet does:
-  a Hermes seed, `ENV no`, the same account #0.
-- A cut-off write, an unreadable listing or an item that reads back differently
-  is reported as possibly made, not to be funded, and counts against the cap.
-- The phrase is never shown, so the Keychain holds its only copy until the user
-  reads it with `secret get` for a written one; the result says so.
+  `keystow set wallets/<project>/<NAME> type=mnemonic-phrase description=<comment> --exposure explicit`,
+  the phrase on standard input: keystow refuses a name that is taken, so an
+  existing item is never overwritten, and the phrase never appears in argv, a
+  file, a result or a log. The signer then reads the item back as the wallet
+  does: a Hermes seed, exposure `explicit`, the same account #0.
+- keystow refusing the write (a taken name, invalid input) or the wallet being
+  absent from a listing that succeeded means nothing was created. A write that
+  ended with an unknown outcome (a timeout, or keystow ending with another
+  status) and a read-back that cannot confirm either way is reported as
+  possibly written but not confirmed: not to be funded, counted against the
+  cap, with the recovery commands (`keystow show`, `keystow rm`, and the
+  comment's EVM#0 and SOL#0 addresses to tell whether the item is this wallet).
+- The phrase is never shown, so keystow holds its only copy until the user
+  reads it with `keystow get wallets/<project>/<NAME>` in their own terminal for
+  a written one; the result says so.
 - At most three new wallets an hour (counting any that may exist), in
   `<state>/wallets.jsonl` (names and addresses only), apart from the transfer
   ledger. `web3.sh new-wallet` shows the same card and asks on the terminal.
 
 ## Ways around the tools
 
-The wallet's secrets have any name in any project, so on the Assistant the hooks
-keep the Keychain itself out of the terminal: terminal, code-execution and
+The wallet's secrets have any name inside any project's folder, so on the
+Assistant the hooks keep the Keychain itself out of the terminal: terminal, code-execution and
 file-tool calls are blocked when their text runs `secret get` / `env` / `set` /
 `update` / `rm` / `import` / `export` or `security …-generic-password` (a deleted
 or overwritten seed is lost funds), runs a
@@ -299,11 +326,12 @@ changes or removes an item or lets a launch receive one (`get`, `run`,
 names), runs `dump-keychain` or a chain CLI that
 signs or sends (`cast send`, `solana transfer`, `spl-token transfer`: a keypair
 on disk is not in the Keychain), or names the signer, `web3.sh`, the engine
-venv, the wallet's state directory or the `web3-rpc` scope, imports or runs an
+venv, the wallet's state directory or the name `web3-rpc`, imports or runs an
 engine module by name, or uses the shared code directory (reading its source
 with `read_file` excepted). Researcher, Searcher
 and Marketer, which have no wallet, block only the read engine's paths, a call
-that names an RPC key or the `web3-rpc` scope, whatever it runs, and the reads
+that names an RPC key (`ALCHEMY_API_KEY`, `HELIUS_API_KEY`,
+`ETHERSCAN_API_KEY`) or `web3-rpc`, whatever it runs, and the reads
 that carry every item (`dump-keychain`, `find-generic-password`,
 `secret export`, `keystow backup`). Patterns:
 `plugins/web3/_shared/guard.py`. Like the other access
@@ -322,12 +350,18 @@ funds.
 
 1. `scripts/web3.sh install` builds `~/.hermes/local/web3/venv` from the lock.
 2. Per wallet Hermes may send from, a seed phrase or key for Hermes alone, never
-   one that holds other funds: ask the Assistant for a new wallet, run
-   `web3.sh new-wallet` ([New wallets](#new-wallets)), or store your own as in
-   [Accounts](#accounts). Wallets already stored under other names show up
-   watch-only without any step.
+   one that holds other funds: store the first wallet of a project by hand
+   (`keystow set wallets/<project>/HERMES_MAIN type=mnemonic-phrase --exposure explicit`,
+   the phrase typed at the hidden prompt), then ask the Assistant for new ones or
+   run `web3.sh new-wallet` ([New wallets](#new-wallets)), which need a project
+   folder that already holds an item (`web3.sh status` says so when none does,
+   and reports a listing that failed as such, with a non-zero status, instead of
+   "none"). Or store your own as in [Accounts](#accounts). Wallets already stored
+   directly inside a project's folder under `wallets/` show up watch-only
+   without any step.
 3. Optional provider keys (`ALCHEMY_API_KEY`, `HELIUS_API_KEY`,
-   `ETHERSCAN_API_KEY`) go in project `hermes`, scope `web3-rpc`.
+   `ETHERSCAN_API_KEY`) are stored with
+   `keystow set hermes/web3-rpc/<NAME> type=api-key --exposure explicit`.
 4. Enable `evm-access` and `solana-access` in the Assistant's config (the other
    profiles already have them), then restart the gateway.
 5. `web3.sh addresses` and `web3.sh status` list accounts and stored items

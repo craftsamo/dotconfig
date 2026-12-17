@@ -466,8 +466,19 @@ def endpoint():
     server.shutdown()
 
 
+def _env(tmp_path: Path, **extra: str) -> dict:
+    """The engine's minimal environment. The first ``keystow`` on its PATH is a stand-in that holds no item, so
+    no engine under test reaches a real one (the provider keys are looked up there)."""
+    stand_in = tmp_path / "bin" / "keystow"
+    if not stand_in.exists():
+        stand_in.parent.mkdir(exist_ok=True)
+        stand_in.write_text("#!/bin/sh\nexit 4\n")
+        stand_in.chmod(0o755)
+    return {"HOME": str(tmp_path), "PATH": f"{stand_in.parent}:/usr/bin:/bin", **extra}
+
+
 def engine(payload: dict, tmp_path: Path, test: bool = True) -> dict:
-    env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8"}
+    env = _env(tmp_path, LANG="en_US.UTF-8")
     if test:
         env["WEB3_ENGINE_TEST"] = "1"
     proc = subprocess.run([str(PYTHON), str(READER)], input=json.dumps({"_offline": True, **payload}),
@@ -713,7 +724,7 @@ def test_bad_requests_are_errors_not_crashes(endpoint, tmp_path):
 def test_the_endpoint_override_needs_the_test_switch(tmp_path):
     code = ("import sys; sys.path.insert(0, sys.argv[1]); import rpc; "
             "print(rpc.Rpc('sepolia', 'http://127.0.0.1:9').url)")
-    env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}  # no secret CLI under this HOME
+    env = _env(tmp_path)
     out = subprocess.run([str(PYTHON), "-c", code, str(READER.parent)], capture_output=True, text=True,
                          env=env, timeout=30).stdout.strip()
     assert out == "https://ethereum-sepolia-rpc.publicnode.com"

@@ -17,68 +17,159 @@ def _load(name, path):
 
 keychain = _load("web3_keychain_test", ROOT / "keychain.py")
 
-def _item(name, kind, scope="", stage="", comment="", env="yes"):
-    """One object of `secret ls --json` (the shape zsh/tests/secret-selftest.zsh pins on the CLI)."""
-    return {"project": "work", "scope": scope, "stage": stage, "name": name, "kind": kind,
-            "comment": comment, "env": env, "meta": {}, "modified": "2026-10-07 10:00"}
+
+def _entry(name, type_=None, exposure="explicit", description=None, readable=True, **fields):
+    """One item of `keystow ls --json` (format 1): its name, exposure and fields, never a value."""
+    if not readable:
+        return {"name": name, "readable": False}
+    if type_:
+        fields["type"] = type_
+    if description is not None:
+        fields["description"] = description
+    return {"name": name, "exposure": exposure, "fields": fields, "created": "2026-10-07T10:00:00Z",
+            "modified": "2026-10-07T10:00:00Z"}
 
 
-LISTING = json.dumps([
-    _item("EXCHANGE_API_KEY", "API KEY"),
-    _item("HERMES_MAIN", "MNEMONIC", comment="hermes only"),
-    _item("DEPLOYER", "PRIVATE KEY", scope="deploy-ops"),
-    _item("OLD_SEED", "SEED PHRASE"),
-    _item("SOME_TOKEN", "TOKEN"),
-])
+def _listing(*entries):
+    return json.dumps({"format": 1, "items": list(entries)})
 
 
-def test_only_wallet_kinds_are_picked_from_a_listing():
-    found = keychain.parse_listing("work", LISTING)
+ENTRIES = [
+    _entry("wallets/work/EXCHANGE_API_KEY", "api-key"),
+    _entry("wallets/work/HERMES_MAIN", "mnemonic-phrase", description="hermes only"),
+    _entry("wallets/work/DEPLOYER", "private-key", exposure="inject"),
+    _entry("wallets/work/OLD_SEED", "mnemonic-phrase"),
+    _entry("wallets/work/SOME_TOKEN", "token"),
+    _entry("wallets/work/UNTYPED"),
+    _entry("wallets/work/deeper/HERMES_DEEP", "mnemonic-phrase"),
+    _entry("wallets/TOP_SEED", "mnemonic-phrase"),
+    _entry("wallets/other/TEAM_KEY", "private-key", description={"ref": "NOTE"}),
+    _entry("hermes/web3-rpc/ALCHEMY_API_KEY", "api-key"),
+]
+LISTING = _listing(*ENTRIES)
+LOCKED = [
+    _entry("wallets/work/HERMES_LOCKED", "mnemonic-phrase", exposure="protected"),
+    _entry("wallets/work/HERMES_BROKEN", readable=False),
+    _entry("wallets/work/PROD_BROKEN", readable=False),
+]
+
+
+class Keystow:
+    """A stand-in for subprocess.run that plays the keystow CLI and records every call it gets."""
+
+    def __init__(self, monkeypatch, tmp_path, listing=LISTING, values=None, status=None):
+        self.calls, self.inputs = [], []
+        self.listing, self.values, self.status = listing, values or {}, status or {}
+        cli = tmp_path / "keystow"
+        cli.write_text("")
+        cli.chmod(0o755)
+        monkeypatch.setattr(keychain, "KEYSTOW", cli)
+        monkeypatch.setattr(keychain.subprocess, "run", self)
+
+    def __call__(self, cmd, **kwargs):
+        args = cmd[1:]
+        self.calls.append(args)
+        self.inputs.append((kwargs.get("stdin"), kwargs.get("input")))
+        code = self.status.get(args[0], 0)
+        if args[0] == "ls":
+            return subprocess.CompletedProcess(cmd, code, stdout=self.listing if code == 0 else "", stderr="")
+        if args[0] == "get":
+            code = self.status.get(args[1], code)
+            return subprocess.CompletedProcess(cmd, code, stdout=self.values.get(args[1], "value\n"), stderr="")
+        return subprocess.CompletedProcess(cmd, code, stdout="", stderr="")
+
+    def gets(self):
+        return [args[1] for args in self.calls if args[0] == "get"]
+
+
+def test_only_items_directly_inside_a_project_folder_are_seen():
+    rows = keychain.parse_rows(LISTING)
+    assert [(row["project"], row["name"]) for row in rows] == [
+        ("other", "TEAM_KEY"), ("work", "DEPLOYER"), ("work", "EXCHANGE_API_KEY"), ("work", "HERMES_MAIN"),
+        ("work", "OLD_SEED"), ("work", "SOME_TOKEN"), ("work", "UNTYPED")]
+
+
+def test_the_type_alone_decides_the_kind():
+    found = keychain.parse_listing(LISTING)
     assert found == [
-        {"project": "work", "scope": None, "name": "HERMES_MAIN", "label": "MNEMONIC", "role": "seed",
-         "use": "sign", "memo": "hermes only", "env": "yes"},
-        {"project": "work", "scope": "deploy-ops", "name": "DEPLOYER", "label": "PRIVATE KEY", "role": "key",
-         "use": "watch", "memo": None, "env": "yes"},
-        {"project": "work", "scope": None, "name": "OLD_SEED", "label": "SEED PHRASE", "role": "seed",
-         "use": "watch", "memo": None, "env": "yes"},
+        {"project": "other", "name": "TEAM_KEY", "label": "private-key", "memo": None, "exposure": "explicit",
+         "readable": True, "role": "key", "use": "watch"},
+        {"project": "work", "name": "DEPLOYER", "label": "private-key", "memo": None, "exposure": "inject",
+         "readable": True, "role": "key", "use": "watch"},
+        {"project": "work", "name": "HERMES_MAIN", "label": "mnemonic-phrase", "memo": "hermes only",
+         "exposure": "explicit", "readable": True, "role": "seed", "use": "sign"},
+        {"project": "work", "name": "OLD_SEED", "label": "mnemonic-phrase", "memo": None, "exposure": "explicit",
+         "readable": True, "role": "seed", "use": "watch"},
     ]
-    assert [keychain.source_id(item) for item in found] == ["work/HERMES_MAIN", "work/deploy-ops/DEPLOYER",
+    assert [keychain.source_id(item) for item in found] == ["other/TEAM_KEY", "work/DEPLOYER", "work/HERMES_MAIN",
                                                              "work/OLD_SEED"]
 
 
-def test_env_is_read_from_the_listing():
-    listing = json.dumps([_item("HERMES_MAIN", "MNEMONIC PHRASE", comment="wallet memo", env="no"),
-                          _item("OTHER_SEED", "MNEMONIC")])
-    found = keychain.parse_listing("work", listing)
-    assert [(item["name"], item["role"], item["env"], item["memo"]) for item in found] == [
-        ("HERMES_MAIN", "seed", "no", "wallet memo"), ("OTHER_SEED", "seed", "yes", None)]
-    # no env field: assume it is injected
-    bare = [{k: v for k, v in _item("X_SEED", "MNEMONIC").items() if k != "env"}]
-    assert [item["env"] for item in keychain.parse_listing("work", json.dumps(bare))] == ["yes"]
+def test_the_order_is_by_project_then_name_whatever_order_keystow_lists_in():
+    # keystow lists full names in byte order: "work-dev/…" ("-" is 0x2d) comes before "work/…" ("/" is 0x2f)
+    entries = [_entry("wallets/work-dev/HERMES_COPY", "mnemonic-phrase"),
+               _entry("wallets/work/HERMES_MAIN", "mnemonic-phrase"),
+               _entry("wallets/work/ALPHA", "private-key")]
+    assert min(entry["name"] for entry in entries) == "wallets/work-dev/HERMES_COPY"
+    expected = ["work/ALPHA", "work/HERMES_MAIN", "work-dev/HERMES_COPY"]
+    for order in (entries, entries[::-1]):
+        listing = _listing(*order)
+        assert [keychain.source_id(row) for row in keychain.parse_rows(listing)] == expected
+        assert [keychain.source_id(item) for item in keychain.parse_listing(listing)] == expected
 
 
-def test_items_of_a_stage_are_left_out():
-    listing = json.dumps([_item("HERMES_MAIN", "MNEMONIC"), _item("HERMES_MAIN", "MNEMONIC", stage="prod"),
-                          _item("HERMES_OPS", "MNEMONIC", scope="ops", stage="test")])
-    assert [(item["name"], item["scope"]) for item in keychain.parse_rows("work", listing)] == [
-        ("HERMES_MAIN", None)]
+def test_a_listing_is_told_from_text_that_is_not_one():
+    assert keychain.parse_items('{"format":1,"items":[]}') == []
+    assert [item["name"] for item in keychain.parse_items(LISTING)][:2] == ["wallets/work/EXCHANGE_API_KEY",
+                                                                           "wallets/work/HERMES_MAIN"]
+    for text in ("", "not json", "[]", '{"format": 2, "items": []}', '{"format": 1, "items": 3}'):
+        assert keychain.parse_items(text) is None
 
 
-def test_the_long_table_is_not_a_listing():
-    # the people's table (`ls --long`), in any layout, is never parsed
-    table = ("work\n    NAME         KIND      ENV  MODIFIED\n  shared\n"
-             "    HERMES_MAIN  MNEMONIC  no   2026-10-07\n")
-    old = ("NAME         SCOPE   KIND      MODIFIED          COMMENT\n"
-           "HERMES_MAIN  Shared  MNEMONIC  2026-10-07 10:00\n")
-    assert keychain.parse_rows("work", table) == [] and keychain.parse_rows("work", old) == []
+@pytest.mark.parametrize("type_, role", [("mnemonic-phrase", "seed"), ("private-key", "key"),
+                                         ("MNEMONIC", None), ("Mnemonic-Phrase", None), ("seed phrase", None),
+                                         ("PRIVATE_KEY", None), ("api-key", None), ("token", None), ("", None)])
+def test_a_type_is_a_wallet_only_when_keystow_names_it_so(type_, role):
+    assert keychain.kind_of(type_) == role
 
 
-@pytest.mark.parametrize("label, role", [("MNEMONIC", "seed"), ("mnemonic", "seed"), ("seed phrase", "seed"),
-                                         ("MNEMONIC PHRASE", "seed"),
-                                         ("PRIVATE_KEY", "key"), ("private-key", "key"), ("Private Key", "key"),
-                                         ("api key", None), ("TOKEN", None), ("", None)])
-def test_kind_labels_are_matched_however_spelled(label, role):
-    assert keychain.kind_of(label) == role
+def test_the_exposure_is_read_from_the_listing():
+    listing = _listing(_entry("wallets/w/A_SEED", "mnemonic-phrase", exposure="protected"),
+                       _entry("wallets/w/B_SEED", "mnemonic-phrase", exposure="inject"),
+                       _entry("wallets/w/C_SEED", "mnemonic-phrase", exposure="whatever"),
+                       {"name": "wallets/w/D_SEED", "fields": {"type": "mnemonic-phrase"}})
+    assert [(item["name"], item["exposure"]) for item in keychain.parse_listing(listing)] == [
+        ("A_SEED", "protected"), ("B_SEED", "inject"), ("C_SEED", ""), ("D_SEED", "")]
+
+
+def test_a_wallet_whose_exposure_is_not_known_is_never_read(monkeypatch, tmp_path):
+    listing = _listing(_entry("wallets/w/A_SEED", "mnemonic-phrase", exposure="whatever"),
+                       {"name": "wallets/w/B_SEED", "fields": {"type": "mnemonic-phrase"}},
+                       _entry("wallets/w/C_SEED", "mnemonic-phrase", exposure="explicit"))
+    keystow = Keystow(monkeypatch, tmp_path, listing=listing)
+    items = {item["id"]: item for item in keychain.discover()}
+    assert keystow.gets() == ["wallets/w/C_SEED"]
+    for name in ("w/A_SEED", "w/B_SEED"):
+        assert items[name]["value"] is None
+        assert items[name]["problem"] == "its exposure is not known; Hermes does not read it"
+    assert items["w/C_SEED"]["value"] == "value" and not items["w/C_SEED"].get("problem")
+
+
+def test_an_item_whose_document_cannot_be_read_is_listed_without_a_type():
+    rows = keychain.parse_rows(_listing(*LOCKED))
+    broken = [row for row in rows if not row["readable"]]
+    assert [row["name"] for row in broken] == ["HERMES_BROKEN", "PROD_BROKEN"]
+    assert all(row["label"] == "" and row["memo"] is None for row in broken)
+    assert keychain.parse_listing(_listing(*LOCKED)) == [
+        {"project": "work", "name": "HERMES_LOCKED", "label": "mnemonic-phrase", "memo": None,
+         "exposure": "protected", "readable": True, "role": "seed", "use": "sign"}]
+
+
+def test_a_field_that_is_not_text_is_ignored():
+    listing = _listing(_entry("wallets/w/X_SEED", "mnemonic-phrase", description={"ref": "NOTE"}),
+                       {"name": "wallets/w/Y_SEED", "exposure": "explicit", "fields": {"type": {"ref": "T"}}})
+    assert [(row["name"], row["label"], row["memo"]) for row in keychain.parse_rows(listing)] == [
+        ("X_SEED", "mnemonic-phrase", None), ("Y_SEED", "", None)]
 
 
 @pytest.mark.parametrize("name, use", [
@@ -89,63 +180,196 @@ def test_hermes_in_the_name_as_a_word_marks_a_wallet_it_may_sign_with(name, use)
     assert keychain.use_of(name) == use
 
 
-def test_an_empty_or_foreign_listing_yields_nothing():
-    assert keychain.parse_listing("p", "") == []
-    assert keychain.parse_listing("p", "[]\n") == []
-    assert keychain.parse_listing("p", "no items\n") == []
-    assert keychain.parse_listing("p", '{"name": "HERMES_MAIN"}') == []
+@pytest.mark.parametrize("text", ["", "[]\n", "no items\n", "{}", '{"name": "wallets/w/HERMES_MAIN"}',
+                                  '{"format": 2, "items": []}', '{"format": 1, "items": {}}',
+                                  '[{"project": "w", "name": "HERMES_MAIN", "kind": "MNEMONIC"}]'])
+def test_an_empty_or_foreign_listing_yields_nothing(text):
+    assert keychain.parse_rows(text) == [] and keychain.parse_listing(text) == []
 
 
-def test_without_the_secret_cli_the_wallet_is_unavailable(monkeypatch, tmp_path):
-    monkeypatch.setattr(keychain, "SECRET", tmp_path / "missing")
-    with pytest.raises(keychain.KeychainError, match="not available on this machine"):
+def test_an_empty_folder_lists_no_wallet():
+    assert keychain.parse_listing('{"format":1,"items":[]}') == []
+
+
+def test_without_the_keystow_cli_the_wallet_is_unavailable(monkeypatch, tmp_path):
+    monkeypatch.setattr(keychain, "KEYSTOW", tmp_path / "missing")
+    message = ("the keystow CLI is not available on this machine, so the wallet cannot find seed phrases or "
+               "keys")
+    with pytest.raises(keychain.KeychainError) as caught:
         keychain.discover()
+    assert str(caught.value) == message
 
 
-def test_values_are_read_only_for_wallet_items(monkeypatch, tmp_path):
-    calls = []
-    fake = tmp_path / "secret"
-    fake.write_text("")
-    monkeypatch.setattr(keychain, "SECRET", fake)
-
-    def run(cmd, **kwargs):
-        args = cmd[1:]
-        calls.append(args)
-        assert kwargs["stdin"] is subprocess.DEVNULL
-        out = {"projects": "work\nempty\n"}.get(args[0], "")
-        if args[:3] == ["ls", "-p", "work"]:
-            out = LISTING
-        if args[0] == "get":
-            out = "value\n"
-        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
-
-    monkeypatch.setattr(keychain.subprocess, "run", run)
+def test_one_listing_finds_every_wallet_and_only_wallets_are_read(monkeypatch, tmp_path):
+    keystow = Keystow(monkeypatch, tmp_path)
     items = keychain.discover()
-    gets = [c for c in calls if c[0] == "get"]
-    assert gets == [["get", "HERMES_MAIN", "-p", "work", "--shared"],
-                    ["get", "DEPLOYER", "-p", "work", "--scope", "deploy-ops"],
-                    ["get", "OLD_SEED", "-p", "work", "--shared"]]
-    assert {item["id"] for item in items} == {"work/HERMES_MAIN", "work/deploy-ops/DEPLOYER", "work/OLD_SEED"}
-    assert all(item["value"] == "value" for item in items)
+    assert [c for c in keystow.calls if c[0] != "get"] == [["ls", "wallets/", "--json"]]  # one listing, every project
+    assert keystow.gets() == ["wallets/other/TEAM_KEY", "wallets/work/DEPLOYER", "wallets/work/HERMES_MAIN",
+                              "wallets/work/OLD_SEED"]
+    assert all(stdin is subprocess.DEVNULL and given is None for stdin, given in keystow.inputs)
+    assert [item["id"] for item in items] == ["other/TEAM_KEY", "work/DEPLOYER", "work/HERMES_MAIN",
+                                              "work/OLD_SEED"]
+    assert all(item["value"] == "value" and not item.get("problem") for item in items)
 
 
 def test_sign_only_never_reads_a_watch_only_value(monkeypatch, tmp_path):
-    calls = []
-    fake = tmp_path / "secret"
-    fake.write_text("")
-    monkeypatch.setattr(keychain, "SECRET", fake)
-
-    def run(cmd, **kwargs):
-        args = cmd[1:]
-        calls.append(args)
-        out = {"projects": "work\n"}.get(args[0], "")
-        if args[:3] == ["ls", "-p", "work"]:
-            out = LISTING
-        if args[0] == "get":
-            out = "value\n"
-        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
-
-    monkeypatch.setattr(keychain.subprocess, "run", run)
+    keystow = Keystow(monkeypatch, tmp_path)
     items = keychain.discover(sign_only=True)
-    assert [c for c in calls if c[0] == "get"] == [["get", "HERMES_MAIN", "-p", "work", "--shared"]]
+    assert keystow.gets() == ["wallets/work/HERMES_MAIN"]
     assert [item["id"] for item in items] == ["work/HERMES_MAIN"]
+
+
+def test_a_protected_wallet_is_listed_but_never_read(monkeypatch, tmp_path):
+    keystow = Keystow(monkeypatch, tmp_path, listing=_listing(*ENTRIES, *LOCKED))
+    items = {item["id"]: item for item in keychain.discover()}
+    assert "wallets/work/HERMES_LOCKED" not in keystow.gets()
+    locked = items["work/HERMES_LOCKED"]
+    assert (locked["use"], locked["role"], locked["exposure"]) == ("sign", "seed", "protected")
+    assert locked["value"] is None and locked["problem"] == "protected by Touch ID; Hermes does not read it"
+    assert "work/HERMES_MAIN" in [item["id"] for item in keychain.discover(sign_only=True)]
+    assert "wallets/work/HERMES_LOCKED" not in keystow.gets()
+
+
+def test_an_unreadable_item_is_a_problem_and_never_read(monkeypatch, tmp_path):
+    keystow = Keystow(monkeypatch, tmp_path, listing=_listing(*ENTRIES, *LOCKED))
+    items = {item["id"]: item for item in keychain.discover()}
+    for name in ("work/HERMES_BROKEN", "work/PROD_BROKEN"):
+        assert items[name]["value"] is None and items[name]["problem"] == "its document cannot be read"
+    assert not [name for name in keystow.gets() if name.endswith("_BROKEN")]
+    assert [item["id"] for item in keychain.discover(sign_only=True)] == [
+        "work/HERMES_BROKEN", "work/HERMES_LOCKED", "work/HERMES_MAIN"]  # PROD_BROKEN is not Hermes's to report
+
+
+def test_a_value_that_cannot_be_read_is_none_and_the_others_are_still_read(monkeypatch, tmp_path):
+    keystow = Keystow(monkeypatch, tmp_path, status={"wallets/work/HERMES_MAIN": 7, "wallets/work/OLD_SEED": 3})
+    items = {item["id"]: item["value"] for item in keychain.discover()}
+    assert items == {"work/HERMES_MAIN": None, "work/DEPLOYER": "value", "work/OLD_SEED": None,
+                     "other/TEAM_KEY": "value"}
+    assert len(keystow.gets()) == 4
+
+
+def test_a_listing_that_cannot_be_read_is_an_error(monkeypatch, tmp_path):
+    Keystow(monkeypatch, tmp_path, status={"ls": 7})
+    with pytest.raises(keychain.KeychainError, match="keystow ls failed"):
+        keychain.discover()
+
+
+@pytest.mark.parametrize("text", ["", "not json", "{", "[]", "{}", '{"format":2,"items":[]}', '{"format":1,"items":3}'])
+def test_output_that_is_not_a_listing_is_an_error_never_an_empty_folder(monkeypatch, tmp_path, text):
+    Keystow(monkeypatch, tmp_path, listing=text)
+    for call in (keychain.rows, keychain.inventory, keychain.discover):
+        with pytest.raises(keychain.KeychainError, match="printed no listing, so the wallets could not be listed"):
+            call()
+    assert keychain.parse_rows(text) == [] and keychain.parse_listing(text) == []  # callers that parse their own
+
+
+def test_an_empty_listing_is_an_empty_folder_not_an_error(monkeypatch, tmp_path):
+    Keystow(monkeypatch, tmp_path, listing='{"format":1,"items":[]}')
+    assert keychain.rows() == [] and keychain.inventory() == {} and keychain.discover() == []
+
+
+def test_the_inventory_holds_every_item_directly_inside_a_project_of_any_type(monkeypatch, tmp_path):
+    Keystow(monkeypatch, tmp_path, listing=_listing(*ENTRIES, *LOCKED))
+    found = keychain.inventory()
+    assert list(found) == ["other", "work"]
+    assert [row["name"] for row in found["work"]] == [
+        "DEPLOYER", "EXCHANGE_API_KEY", "HERMES_BROKEN", "HERMES_LOCKED", "HERMES_MAIN", "OLD_SEED", "PROD_BROKEN",
+        "SOME_TOKEN", "UNTYPED"]
+
+
+def test_a_folder_with_nothing_directly_inside_is_not_a_project(monkeypatch, tmp_path):
+    Keystow(monkeypatch, tmp_path, listing=_listing(_entry("wallets/lonely/deeper/HERMES_X", "mnemonic-phrase"),
+                                                    _entry("wallets/TOP", "token")))
+    assert keychain.inventory() == {}
+
+
+def test_a_new_wallet_is_stored_create_only_with_the_value_on_stdin(monkeypatch, tmp_path):
+    keystow = Keystow(monkeypatch, tmp_path)
+    keychain.store("work", "HERMES_NEW", "Testnet · 24 words · EVM#0 0xabc", "secret words here")
+    assert keystow.calls == [["set", "wallets/work/HERMES_NEW", "type=mnemonic-phrase",
+                              "description=Testnet · 24 words · EVM#0 0xabc", "--exposure", "explicit"]]
+    assert keystow.inputs == [(None, "secret words here\n")]
+    assert "secret words here" not in " ".join(keystow.calls[0]) and "--replace" not in keystow.calls[0]
+
+
+def test_keystows_refusal_of_a_taken_name_is_reported_as_existing(monkeypatch, tmp_path):
+    Keystow(monkeypatch, tmp_path, status={"set": 5})
+    with pytest.raises(keychain.KeychainExists, match="wallets/work/HERMES_NEW already exists"):
+        keychain.store("work", "HERMES_NEW", "memo", "words")
+
+
+@pytest.mark.parametrize("code", [2, 6])
+def test_usage_and_invalid_input_are_refusals_with_nothing_written(monkeypatch, tmp_path, code):
+    Keystow(monkeypatch, tmp_path, status={"set": code})
+    with pytest.raises(keychain.KeychainError, match=f"keystow set refused it \\(exit {code}\\)") as caught:
+        keychain.store("work", "HERMES_NEW", "memo", "words")
+    assert not isinstance(caught.value, (keychain.KeychainExists, keychain.KeychainUnknown))
+
+
+@pytest.mark.parametrize("code", [1, 3, 4, 7, 8, 125])
+def test_any_other_end_of_a_store_is_an_outcome_not_known(monkeypatch, tmp_path, code):
+    Keystow(monkeypatch, tmp_path, status={"set": code})  # keystow verifies after it has inserted
+    with pytest.raises(keychain.KeychainUnknown, match=f"keystow set ended with status {code}") as caught:
+        keychain.store("work", "HERMES_NEW", "memo", "words")
+    assert not isinstance(caught.value, (keychain.KeychainExists, keychain.KeychainTimeout))
+
+
+def test_a_store_that_is_cut_off_says_it_may_still_have_happened(monkeypatch, tmp_path):
+    Keystow(monkeypatch, tmp_path)
+
+    def slow(cmd, **kwargs):
+        raise subprocess.TimeoutExpired(cmd, 1)
+
+    monkeypatch.setattr(keychain.subprocess, "run", slow)
+    with pytest.raises(keychain.KeychainTimeout) as caught:
+        keychain.store("work", "HERMES_NEW", "memo", "words")
+    assert isinstance(caught.value, keychain.KeychainUnknown)
+
+
+@pytest.mark.parametrize("code", [-9, -15, -6])
+def test_a_store_ended_by_a_signal_is_like_a_timeout(monkeypatch, tmp_path, code):
+    Keystow(monkeypatch, tmp_path, status={"set": code})
+    with pytest.raises(keychain.KeychainTimeout, match=f"ended by signal {-code}") as caught:
+        keychain.store("work", "HERMES_NEW", "memo", "words")
+    assert isinstance(caught.value, keychain.KeychainUnknown)
+
+
+def test_a_wallet_is_read_back_by_its_full_name(monkeypatch, tmp_path):
+    keystow = Keystow(monkeypatch, tmp_path, values={"wallets/work/HERMES_NEW": "  the words \n"})
+    assert keychain.read("work", "HERMES_NEW") == "the words"
+    assert keystow.calls == [["get", "wallets/work/HERMES_NEW"]]
+
+
+@pytest.mark.parametrize("scope", [None, "", "Shared", "shared"])
+def test_no_scope_is_not_a_refusal(scope):
+    assert keychain.scope_refusal(scope) is None
+
+
+@pytest.mark.parametrize("scope", ["testnet", "ops", "work", " ", 3, ["x"]])
+def test_any_other_scope_is_refused(scope):
+    assert keychain.scope_refusal(scope) == ("a wallet lies directly inside its project's folder "
+                                             "(wallets/<project>/<NAME>); there is no scope")
+
+
+def test_the_cli_is_found_on_the_path_first(monkeypatch):
+    monkeypatch.setattr(keychain.shutil, "which", lambda name: "/somewhere/keystow")
+    assert keychain._keystow_cli() == Path("/somewhere/keystow")
+    monkeypatch.setattr(keychain.shutil, "which", lambda name: None)
+    assert keychain._keystow_cli().name == "keystow"
+
+
+SYSTEM_PYTHON = Path("/usr/bin/python3")
+
+
+@pytest.mark.skipif(not SYSTEM_PYTHON.exists(), reason="no system python3")
+def test_the_parser_loads_and_runs_under_the_system_python(tmp_path):
+    """scripts/web3.sh loads keychain.py by path with the system python3, which has the standard library only."""
+    code = ("import importlib.util, sys\n"
+            "spec = importlib.util.spec_from_file_location('keychain', sys.argv[1])\n"
+            "module = importlib.util.module_from_spec(spec)\n"
+            "spec.loader.exec_module(module)\n"
+            "print(','.join(i['project'] + '/' + i['name'] for i in module.parse_listing(sys.stdin.read())))\n")
+    proc = subprocess.run([str(SYSTEM_PYTHON), "-I", "-c", code, str(ROOT / "keychain.py")], input=LISTING,
+                          capture_output=True, text=True, timeout=30, cwd=str(tmp_path))
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == "other/TEAM_KEY,work/DEPLOYER,work/HERMES_MAIN,work/OLD_SEED"

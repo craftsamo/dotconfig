@@ -166,23 +166,27 @@ skills.
   filter or add another folder beside it,
   since every served profile and its terminal sees the process env
   ([docs/cloudflare-tools.md](docs/cloudflare-tools.md#tokens)).
-- **The web3 wallet is the one reader across `secret` projects.** Its signer
-  lists every project's names and kinds and reads only items of kind
-  `MNEMONIC` / `PRIVATE_KEY`; only names with the word `HERMES` sign or count as
-  own, every other wallet is watch-only. The Hyperliquid trader reads keys
-  only through the signer's `Secrets`, never on a path of its own, so the
+- **The web3 wallet reads `wallets/` and nothing else.** Its signer lists
+  `wallets/` once and reads only the items `wallets/<project>/<NAME>` of type
+  `mnemonic-phrase` / `private-key`; only names with the word `HERMES` sign or
+  count as own, every other wallet is watch-only. The Hyperliquid trader reads
+  keys only through the signer's `Secrets`, never on a path of its own, so the
   same rules hold for it, and an order that can add exposure skips its card
   only inside a mandate made on its own card and fitted against the account
   read at submit — never add another way around the card
-  ([decision](docs/decisions/hyperliquid-mandates.md)). Never widen the kinds it reads,
-  loosen that name rule, or pass a wallet secret through a process
-  environment — a project's own deployer key would start signing. Hermes
-  wallets are stored `--no-env`, and the helper and the gateway's launcher
-  take `inject` items of the shared folders only; their copies in keystow are
-  `explicit` under `wallets/`, which those never list. On the
+  ([decision](docs/decisions/hyperliquid-mandates.md)). Never widen the kinds
+  or the folder it reads, loosen that name rule, or pass a wallet secret
+  through a process environment — a project's own deployer key would start
+  signing. Wallets are stored `explicit`, which neither
+  `scripts/keystow-env.sh` nor any launch lists (the helper and the gateway's
+  launcher take `inject` items of the shared folders only). Never read a wallet
+  or an RPC key whose exposure is `protected` or unknown: an unattended process
+  would raise a Touch ID dialog. Keep the order wallets are taken in
+  independent of the store's listing order: the surviving source of a
+  duplicated secret is what quotes and Hyperliquid mandates name. On the
   Assistant the web3 tools' hook blocks terminal `secret get/env/set/rm`,
-  `security …-generic-password` and the keystow commands that reach a value
-  or change an item for the same reason ([docs/web3.md](docs/web3.md)).
+  `security …-generic-password` and the keystow commands that reach a value or
+  change an item for the same reason ([docs/web3.md](docs/web3.md)).
 - **Rotating an API key needs a gateway restart** — resident sessions keep the
   environment injected at gateway launch.
 - **OAuth logins from `default` only** (`hermes model` / `hermes auth add`,

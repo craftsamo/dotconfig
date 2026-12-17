@@ -46,12 +46,9 @@ where keystow's links are first on `PATH`, passes nothing. Call the command by
 name, or through `~/.local/share/keystow/shims/<cmd>`.
 
 Two stores exist side by side. keystow's store (in the macOS Keychain) is what
-every launch reads. The older `secret` store is still read directly by Hermes'
-web3 wallet and its RPC keys, and by the `secret` CLI; nothing that starts a
-command reads it. A new or changed secret goes into keystow
-(`keystow set <folder>/<NAME>`, stored by the person); only a wallet seed
-phrase or key Hermes should see, and the `web3-rpc` keys, go into the `secret`
-store until the wallet reads keystow.
+every launch reads. The older `secret` store is read only by the `secret` CLI;
+nothing else reads it, and it stays until it is retired. A new or changed
+secret goes into keystow (`keystow set <folder>/<NAME>`, stored by the person).
 
 </Implementation>
 
@@ -200,10 +197,10 @@ owner share and `<owner>/<repository>/<variant>/` for a variant.
 
 <SecretCli>
 
-`secret` reads the older store. Hermes' web3 wallet still reads that store
-directly; a launch does not. It is available via the `~/.config/bin/secret` launcher, which
-loads the function for non-interactive shells; it is not a `secret-shim`
-symlink and passes nothing.
+`secret` reads the older store; nothing else reads it, and no launch does. It
+is available via the `~/.config/bin/secret` launcher, which loads the function
+for non-interactive shells; it is not a `secret-shim` symlink and passes
+nothing.
 
 ```sh
 secret ls                 # one "[scope/]NAME[@stage]" token per item, no values
@@ -234,10 +231,7 @@ them.
 Adding a secret writes to the Keychain. A launch secret goes into keystow: ask
 the user to run `keystow set <folder>/<NAME>` interactively (`--replace` for a
 new value of an existing item); that keeps the value out of argv and the
-transcript. Only a wallet seed phrase or key Hermes should see, and the
-`web3-rpc` keys, go into the older store with `secret set NAME -p <project>`
-(add `-S` for this repository's scope, or `--scope NAME` for a named one).
-`.env` files are gitignored.
+transcript. `.env` files are gitignored.
 
 An item stored with `--no-env` (`no` in the ENV column of `secret ls --long`,
 type code `envn` in Keychain Access) is never emitted by `secret env`; only

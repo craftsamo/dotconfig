@@ -1,13 +1,12 @@
 """A new Hermes wallet: its spec, approval card and Keychain comment (docs/web3.md "New wallets").
 
-Used by the signer in the engine venv. A spec is what the user approves — name, project, scope,
-word count and purpose — normalized against the Keychain's listing (names and metadata only, no
-value read): the name has HERMES as one of its words, no item of that name exists in the project
-(an existing secret is never overwritten), and a project left out is the one already holding the
-Hermes wallets (a scope named like the project is the shared layer, as ``secret`` stores it). The
-card shows every piece of metadata the item will get; the seed phrase is made
-only after approval, and the comment gains the word count, the date and account #0's addresses then.
-The spec's digest ties the approved card to the item that is stored.
+Used by the signer in the engine venv. A spec is what the user approves — name, project, word count and
+purpose — normalized against the Keychain's listing (names and metadata only, no value read): the name
+has HERMES as one of its words, no item of any type lies under that name directly inside the project's
+folder (an existing item is never overwritten), the project is a folder that already holds an item, and
+a project left out is the one already holding the Hermes wallets. The card shows every piece of metadata
+the item will get; the seed phrase is made only after approval, and the comment gains the word count, the
+date and account #0's addresses then. The spec's digest ties the approved card to the item that is stored.
 """
 
 from __future__ import annotations
@@ -20,16 +19,18 @@ import re
 from rpc import ChainError
 import keychain
 
-KIND = "MNEMONIC PHRASE"
 STRENGTH = {12: 128, 24: 256}
 DEFAULT_WORDS = 24
-NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")          # secret's own rule for a name
-LAYER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")       # projects and scopes
+NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")          # a wallet's name
+LAYER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")       # a project's folder name
 PURPOSE_MAX = 120
 PURPOSE_SHORT = 80
 CARD_BUDGET = 480          # Telegram cuts an approval card's reason at 500 escaped UTF-16 units
 SHORT_BUDGET = 290         # Discord cuts it at 300
 CREATOR = "Hermes"
+BY_HAND = ("the first wallet of a project is stored by the user, by hand: `keystow set wallets/{project}/HERMES_MAIN "
+           "type=mnemonic-phrase --exposure explicit`, the phrase typed at its hidden prompt; after that a new "
+           "wallet can be made in that project")
 
 
 def _one_line(text) -> str:
@@ -53,15 +54,15 @@ def _identifier(value, what: str) -> str:
     return value.strip()
 
 
-def hermes_projects(inventory: dict[str, list[dict] | None]) -> list[str]:
+def hermes_projects(inventory: dict[str, list[dict]]) -> list[str]:
     """Projects that hold a Hermes wallet (a seed phrase or key with HERMES in its name)."""
-    return sorted(project for project, rows in inventory.items() if rows and any(
+    return sorted(project for project, rows in inventory.items() if any(
         keychain.kind_of(row["label"]) and keychain.use_of(row["name"]) == "sign" for row in rows))
 
 
-def normalize(args: dict, inventory: dict[str, list[dict] | None]) -> dict:
+def normalize(args: dict, inventory: dict[str, list[dict]]) -> dict:
     """The spec to approve and store, or a ChainError saying what to fix. ``inventory`` maps each
-    project to its listing (None when it could not be listed)."""
+    project folder that holds an item to the items directly inside it, of any type."""
     name = args.get("name").strip() if isinstance(args.get("name"), str) else None
     if not name or not NAME.match(name):
         raise ChainError("name must be letters, digits and '_' (at most 64), not starting with a digit, like "
@@ -80,31 +81,31 @@ def normalize(args: dict, inventory: dict[str, list[dict] | None]) -> dict:
                          "the web3 wallet'; it becomes the item's comment")
     if len(purpose) > PURPOSE_MAX:
         raise ChainError(f"purpose is {len(purpose)} characters; keep it to {PURPOSE_MAX}")
-    scope = args.get("scope")
-    scope = None if scope in (None, "", "Shared", "shared") else _identifier(scope, "scope")
+    if purpose.startswith("="):
+        raise ChainError("purpose must not start with '=': keystow refuses a field text that begins with it, and "
+                         "the purpose opens the item's description")
+    refusal = keychain.scope_refusal(args.get("scope"))
+    if refusal:
+        raise ChainError(refusal)
     project = args.get("project")
     if project in (None, ""):
         held = hermes_projects(inventory)
+        if not inventory:
+            raise ChainError("project is required: no project folder under wallets/ holds an item yet; "
+                             + BY_HAND.format(project="<project>") + "; then name that project")
         if len(held) != 1:
             why = "no project holds a Hermes wallet yet" if not held else \
                 "Hermes wallets are in several projects (" + ", ".join(held) + ")"
             raise ChainError(f"project is required: {why}; name the project to store it in")
         project = held[0]
     project = _identifier(project, "project")
-    if scope == project:
-        scope = None  # secret stores a scope named like its project in the shared layer
     if project not in inventory:
-        raise ChainError(f"there is no project {project!r} in the Keychain; the user creates it, or names an "
-                         "existing one")
-    rows = inventory[project]
-    if rows is None:
-        raise ChainError(f"project {project!r} could not be listed; nothing was created")
-    taken = [row for row in rows if row["name"] == name]
-    if taken:
-        where = ", ".join(row["scope"] or "Shared" for row in taken)
-        raise ChainError(f"project {project} already has a secret named {name} ({where}); an existing secret is "
-                         "never overwritten, so choose another name")
-    return {"name": name, "project": project, "scope": scope, "words": words, "purpose": purpose}
+        raise ChainError(f"there is no project {project!r} in the Keychain (wallets/{project}/ holds no item); "
+                         + BY_HAND.format(project=project) + ", or name an existing project")
+    if any(row["name"] == name for row in inventory[project]):
+        raise ChainError(f"project {project} already has an item named {name}; an existing item is never "
+                         "overwritten, so choose another name")
+    return {"name": name, "project": project, "words": words, "purpose": purpose}
 
 
 def digest(spec: dict) -> str:
@@ -129,8 +130,8 @@ def card(spec: dict, today: str) -> str:
     return "\n".join([
         "Create: a new Hermes wallet (seed phrase)",
         f"Name: {spec['name']}",
-        f"Project: {spec['project']}({spec['scope'] or 'Shared'})",
-        f"Kind: {KIND} · ENV: no (never injected)",
+        f"Project: {spec['project']}",
+        f"Type: {keychain.SEED_TYPE} · exposure {keychain.EXPLICIT} (no launch receives it)",
         f"Seed: {spec['words']} words, made after approval; kept only in the Keychain, never shown",
         f"Comment: {spec['purpose']}",
         f"  + {_tail(spec, today)} · EVM#0 and SOL#0 addresses",
@@ -139,8 +140,8 @@ def card(spec: dict, today: str) -> str:
 
 def card_short(spec: dict) -> str:
     return "\n".join([
-        f"Create Hermes wallet {spec['name']} in {spec['project']}({spec['scope'] or 'Shared'})",
-        f"{KIND}, {spec['words']} words, ENV no; the seed is never shown",
+        f"Create Hermes wallet {spec['name']} in {spec['project']}",
+        f"{keychain.SEED_TYPE}, {spec['words']} words, exposure {keychain.EXPLICIT}; the seed is never shown",
         f"Comment: {_clip(spec['purpose'], PURPOSE_SHORT)}",
     ])
 

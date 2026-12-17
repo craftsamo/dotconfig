@@ -372,12 +372,12 @@ def test_other_actions_need_no_approval(monkeypatch):
 
 def test_a_new_wallet_is_always_asked_on_the_card_of_its_checked_metadata(monkeypatch, tmp_path):
     seen = fake_engine(monkeypatch)
-    first = gate(tool_name="evm", args={**NEW, "words": 12, "scope": "testnet", "mac": "x"})
+    first = gate(tool_name="evm", args={**NEW, "words": 12, "project": "work", "scope": "Shared", "mac": "x"})
     second = gate("solana", tool_name="solana", args=NEW)
     assert first["action"] == "approve" and first["message"] == "WALLET CARD"
     assert first["rule_key"].startswith("web3-wallet:create:dddddddddddd:") and first["rule_key"] != second["rule_key"]
     assert seen[0]["payload"] == {"op": "wallet_check", "name": "HERMES_TESTNET", "purpose": "Testnet checks",
-                                  "words": 12, "scope": "testnet", "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                  "project": "work", "words": 12, "state": str(tmp_path / "assistant" / "web3-wallet")}
     monkeypatch.setattr(access, "_platform", lambda: "discord")
     assert gate(tool_name="evm", args=NEW)["message"] == "SHORT WALLET CARD"
 
@@ -423,9 +423,26 @@ def test_only_the_assistant_and_never_an_inbound_peer_creates_wallets(monkeypatc
         assert "name" not in access.schema_for("evm", profile)["parameters"]["properties"]
         assert json.loads(tool("evm", profile)(NEW))["ok"] is False
     props = access.schema_for("solana", "assistant")["parameters"]["properties"]
-    assert {"name", "purpose", "project", "scope", "words"} <= set(props)
+    assert {"name", "purpose", "project", "words"} <= set(props) and "scope" not in props
     monkeypatch.setattr(access, "_inbound_peer", lambda: True)
     assert gate(tool_name="evm", args=NEW)["action"] == "block" and seen == []
+
+
+@pytest.mark.parametrize("scope", ["testnet", "ops", 3])
+def test_a_scope_is_refused_before_any_card_or_creation(monkeypatch, scope):
+    seen = fake_engine(monkeypatch)
+    directive = gate(tool_name="evm", args={**NEW, "scope": scope})
+    assert directive["action"] == "block" and "there is no scope" in directive["message"]
+    assert "wallets/<project>/<NAME>" in directive["message"]
+    reply = json.loads(tool("evm")({**NEW, "scope": scope}))
+    assert reply["ok"] is False and "there is no scope" in reply["error"]
+    assert seen == [] and access._DECISIONS == {}
+
+
+@pytest.mark.parametrize("scope", [None, "", "Shared", "shared"])
+def test_the_old_default_scope_is_not_a_scope(monkeypatch, scope):
+    fake_engine(monkeypatch)
+    assert gate(tool_name="evm", args={**NEW, "scope": scope})["action"] == "approve"
 
 
 # --- ways around --------------------------------------------------------------------------------
