@@ -161,6 +161,7 @@ def _child(case, sandbox, candidate, source, disabled):
     from contextlib import ExitStack
     from unittest.mock import patch
 
+    from runtime_files import file_modules  # imported here: the sandbox's audit hook refuses later reads of tests/
     from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
 
     logging.disable(logging.CRITICAL)
@@ -424,9 +425,11 @@ def _child(case, sandbox, candidate, source, disabled):
             body(view(ROOT, task="readonly-advice"), tree / KERNEL_PATH)
 
             from agent.conversation_compression import _reset_read_dedup_caches
-            from tools import file_tools as ft, file_tools_paths as fp, skill_manager_guards
+            from tools import skill_manager_guards
             from tools.environments.local import LocalEnvironment
-            from tools.file_operations import ShellFileOperations
+
+            ft, fp, _tracking, operations = file_modules()
+            ShellFileOperations = operations.ShellFileOperations
 
             backend = ShellFileOperations(object.__new__(LocalEnvironment), cwd=str(home))
             backend.env.cwd = str(home)

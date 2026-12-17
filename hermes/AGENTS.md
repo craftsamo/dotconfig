@@ -600,7 +600,9 @@ Commands: [README "Commands"](README.md#commands).
   `scripts/tests/skill_roots.py`, not a literal tuple: the runtime's skill
   scanner (`skill_search_dirs` / `find_all_skills`) changes its names and return
   shape between runtimes, which breaks every test that hard-codes one; tests
-  reach it only through that module.
+  reach it only through that module. The native file-read modules move the
+  same way, so a test that arms the real `read_file` gets them from
+  `scripts/tests/runtime_files.py`.
 - `../install.sh` after adding files; `hermes update` to update (not
   `setup.sh`); `hermes doctor` for providers and model tiers.
 - **`hermes -z` is YOLO.** It sets `HERMES_YOLO_MODE=1` before the agent

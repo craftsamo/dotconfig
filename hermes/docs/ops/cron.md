@@ -65,7 +65,10 @@ For each manifest the sync keeps exactly one job carrying
 - the manifest is gone → the job is **paused** with reason
   `cron-sync: manifest removed` and listed as such by `hermes cron list`; its
   output and notepad stay. `--prune` removes such orphans instead. Restoring
-  the directory resumes the job.
+  the directory resumes the job. A job that has already finished (a one-shot
+  that ran) is the exception, here and for `paused: true`: the runtime refuses
+  to pause it, so the sync prints a `SKIPPED` line, leaves it as it is and
+  counts it as in sync.
 - a job **without** the marker is never touched (the Assistant's own jobs,
   anything created by hand). One that shares a manifest's name is a
   **conflict**: the sync reports it and skips that manifest until

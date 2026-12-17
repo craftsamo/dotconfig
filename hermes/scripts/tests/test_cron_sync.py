@@ -303,6 +303,96 @@ def test_a_removed_manifest_pauses_its_job_and_a_restored_one_resumes_it(home: P
     assert (home / "scripts" / "cron" / "snap.sh").exists()
 
 
+def _set_state(home: Path, name: str, state: str, **fields) -> dict:
+    """Put a synced job into ``state`` straight in the store, as a finished run leaves it."""
+    j = job(home, name)
+    with jobs_api.use_cron_store(home):
+        jobs = jobs_api.load_jobs()
+        for stored in jobs:
+            if stored["id"] == j["id"]:
+                stored.update(state=state, **fields)
+        jobs_api.save_jobs(jobs)
+    return job(home, name)
+
+
+def test_the_runtime_refuses_to_pause_a_finished_job(home: Path):
+    """The premise of the skip: it holds on every runtime, so the sync must not plan the pause."""
+    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent"})
+    sync(home)
+    finished = _set_state(home, "snap", "completed", enabled=False)
+    with jobs_api.use_cron_store(home), pytest.raises(ValueError):
+        jobs_api.pause_job(finished["id"], S.ORPHAN_REASON)
+    assert job(home, "snap")["state"] == "completed"
+
+
+def test_a_finished_orphan_is_not_paused_and_the_sync_completes(home: Path, tmp_path: Path):
+    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent"})
+    write_job(home, "kept", {"schedule": "1h", "mode": "no_agent"})
+    sync(home)
+    done_job = _set_state(home, "snap", "completed", enabled=False)
+    (home / S.MANIFEST_DIR / "snap").rename(tmp_path / "parked")
+    plan, done = sync(home)
+    assert plan.orphan_pause == [] and plan.errors == []
+    assert plan.skipped == [f"snap: orphan pause skipped, the job has finished ({done_job['id']})"]
+    assert done == [] and job(home, "snap")["state"] == "completed"
+    assert "SKIPPED snap: orphan pause skipped" in S.render(plan, done)
+
+
+def test_a_recoverable_error_orphan_is_still_paused(home: Path, tmp_path: Path):
+    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent"})
+    sync(home)
+    _set_state(home, "snap", "error")
+    (home / S.MANIFEST_DIR / "snap").rename(tmp_path / "parked")
+    plan, done = sync(home)
+    j = job(home, "snap")
+    assert plan.skipped == [] and len(plan.orphan_pause) == 1
+    assert done == [f"paused orphan snap ({j['id']}): manifest removed"]
+    assert not j["enabled"] and j["paused_reason"] == S.ORPHAN_REASON
+
+
+def test_a_manifest_pause_on_a_finished_job_does_not_abort(home: Path):
+    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent"})
+    sync(home)
+    _set_state(home, "snap", "completed")
+    (home / S.MANIFEST_DIR / "snap" / S.MANIFEST_FILE).write_text(
+        S.yaml.safe_dump({"schedule": "1h", "mode": "no_agent", "paused": True}), encoding="utf-8")
+    plan, done = sync(home)
+    assert plan.pause == [] and plan.errors == []
+    assert plan.skipped == ["snap: pause skipped, the job has finished"]
+    assert job(home, "snap")["state"] == "completed"
+
+
+def test_a_finished_orphan_counts_as_in_sync_from_the_cli(home: Path, tmp_path: Path, capsys):
+    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent"})
+    sync(home)
+    done_job = _set_state(home, "snap", "completed", enabled=False)
+    (home / S.MANIFEST_DIR / "snap").rename(tmp_path / "parked")
+    skipped = f"SKIPPED snap: orphan pause skipped, the job has finished ({done_job['id']})"
+    # The first apply still drops the orphan's wrapper; after it the skip is the plan's only item.
+    assert S.main(["--home", str(home)]) == 0
+    out = capsys.readouterr().out
+    assert skipped in out and "paused orphan" not in out
+    for argv in (["--home", str(home), "--check"], ["--home", str(home)]):
+        assert S.main(argv) == 0
+        out = capsys.readouterr().out
+        assert skipped in out and "would pause" not in out and out.rstrip().endswith("in sync")
+    assert job(home, "snap")["state"] == "completed"
+
+
+def test_a_manifest_pause_on_a_finished_job_counts_as_in_sync_from_the_cli(home: Path, capsys):
+    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent"})
+    sync(home)
+    _set_state(home, "snap", "completed")
+    (home / S.MANIFEST_DIR / "snap" / S.MANIFEST_FILE).write_text(
+        S.yaml.safe_dump({"schedule": "1h", "mode": "no_agent", "paused": True}), encoding="utf-8")
+    skipped = "SKIPPED snap: pause skipped, the job has finished"
+    for argv in (["--home", str(home), "--check"], ["--home", str(home)]):
+        assert S.main(argv) == 0
+        out = capsys.readouterr().out
+        assert skipped in out and "would pause" not in out and out.rstrip().endswith("in sync")
+    assert job(home, "snap")["state"] == "completed"
+
+
 def test_prune_removes_orphans_and_their_output(home: Path, tmp_path: Path):
     write_job(home, "snap", {"schedule": "1h", "mode": "no_agent"})
     sync(home)

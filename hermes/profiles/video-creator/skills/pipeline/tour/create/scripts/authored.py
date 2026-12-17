@@ -339,7 +339,7 @@ def freeze(args):
     source = Path(args.source)
     version = 3 if "screen_mode" in form else 2
     if version == 3:
-        from approval import form_approval
+        from tour_approval import form_approval
         approval = form_approval(form)
         if form["screen_mode"] in ("supplied", "capture"):
             from footage import media_path, sha256

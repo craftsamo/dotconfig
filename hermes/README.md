@@ -82,6 +82,11 @@ Never run a bare `hermes update` that switches the checkout's branch (the root
 config sets `updates.auto_switch_parked_branch: false`): newer upstream enters
 as a re-pin.
 
+After a re-pin moves `local`, re-run `./setup.sh`: it provisions the checkout
+through PM for the new lock and so refreshes the dependency generations.
+`hermes update` does not, since on the parked `local` branch it stops before
+syncing dependencies.
+
 The branch list in the checkout is the ledger, not a list in these docs:
 `./scripts/check-local-patches.sh` fails on any `fix/*` / `feat/*` branch that
 `local` does not contain. Run it after every `hermes update`

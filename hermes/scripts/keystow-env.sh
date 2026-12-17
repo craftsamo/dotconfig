@@ -7,8 +7,10 @@
 #   keystow-env.sh run    gateway -- <command> ... replace this process with the
 #                                                  command, the items in its
 #                                                  environment
-#   keystow-env.sh dotenv profile <name>           VAR='value' lines, the shape
-#                                                  Hermes' `secrets.command` reads
+#   keystow-env.sh dotenv profile <name>           VAR=value lines (quoted where
+#                                                  that is safe), the shape both
+#                                                  runtimes' `secrets.command`
+#                                                  readers parse alike
 # <name> matches ^[a-z0-9][a-z0-9_-]*$. Any other combination is a usage error.
 #
 # NAME is the item's full name; VAR is its last segment. An item qualifies when
@@ -60,11 +62,35 @@ DROP_MESSAGING='^(TELEGRAM_|DISCORD_)'
 DROP_CLOUDFLARE_PAIR='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$'
 KEEP_CLOUDFLARE_TOKENS='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)(_[A-Z0-9_]+)?$'
 
-# Prints each value as VAR='value' (Hermes strips exactly that pair of quotes);
-# a value that holds a newline cannot be one line and is skipped.
+# Prints each value as one VAR=... line that both Hermes dotenv readers return
+# unchanged. The older one strips whitespace, then one matching pair of quotes,
+# and decodes nothing; the newer one is python-dotenv's: a quoted value decodes
+# backslash escapes and nothing may follow its closing quote, an unquoted one
+# ends at whitespace plus "#" and loses its trailing whitespace, and a leading
+# quote makes it a quoted one. So, in this order:
+#   no quote of the kind and no backslash   VAR='value'  /  VAR="value"
+#   otherwise, unquoted, VAR=value, when it is read back the same: it does not
+#     start with a quote, starts and ends with a printable non-space character,
+#     holds no carriage return and no "#" after a space (a byte outside ! to ~
+#     counts as one: Unicode spaces count to the newer reader)
+# A value that holds a newline cannot be one line, and one that fits no form is
+# skipped, each with a line on stderr that never holds the value.
 DOTENV_AWK='
+function carry(name, v,    first, last) {
+  if (index(v, "\\") == 0) {
+    if (index(v, sq) == 0) return name "=" sq v sq
+    if (index(v, dq) == 0) return name "=" dq v dq
+  }
+  first = substr(v, 1, 1)
+  last = substr(v, length(v), 1)
+  if (first == sq || first == dq) return ""
+  if (first !~ /[!-~]/ || last !~ /[!-~]/) return ""
+  if (index(v, "\r") > 0 || v ~ /[^!-~]#/) return ""
+  return name "=" v
+}
 BEGIN {
-  q = "\047"
+  sq = "\047"
+  dq = "\042"
   for (i = 1; i < ARGC; i++) {
     name = ARGV[i]
     value = ENVIRON[name]
@@ -72,7 +98,12 @@ BEGIN {
       print "keystow-env.sh: skipping " name ": its value holds a newline" > "/dev/stderr"
       continue
     }
-    print name "=" q value q
+    line = carry(name, value)
+    if (line == "") {
+      print "keystow-env.sh: skipping " name ": its value cannot be written so that both readers return it unchanged" > "/dev/stderr"
+      continue
+    }
+    print line
   }
 }'
 

@@ -68,6 +68,14 @@ def test_example_chain_has_no_duplicate_tier(config):
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_example_turns_off_unattended_plugin_updates(config):
+    # The runtime applies plugin updates per served profile unless the key says no, and every
+    # home shares one plugins tree, so one home on the default moves plugins under all of them.
+    plugins = _load(config).get("plugins") or {}
+    assert plugins.get("auto_apply") is False, "set plugins.auto_apply: false in every home"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
 def test_read_only_google_tools_hides_the_mixed_youtube_skill(config):
     data = _load(config)
     entry = (((data.get("plugins") or {}).get("entries") or {}).get("google-tools") or {})

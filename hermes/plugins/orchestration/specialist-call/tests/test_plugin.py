@@ -869,14 +869,17 @@ def test_same_session_key_does_not_merge_owners(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("platform", ["telegram", "discord"])
 @pytest.mark.parametrize("mode,allowed", [("single", True), ("config", False), ("env", False),
-                                         ("ambiguous", False), ("runtime", False), ("mismatch", False)])
+                                         ("ambiguous", False), ("runtime", False), ("mismatch", False),
+                                         ("config_ambiguous", False), ("config_string_false", True)])
 def test_registered_single_profile_gateway(tmp_path, monkeypatch, platform, mode, allowed):
     from gateway import session_context as sc
     from agent import secret_scope
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     home = tmp_path / "profiles" / "assistant"
     home.mkdir(parents=True)
-    (home / "config.yaml").write_text("gateway:\n  multiplex_profiles: " + ("true" if mode == "config" else "false"))
+    # A YAML bool for single/config; a string the runtime's token parser sees for the others.
+    flag = {"config": "true", "config_ambiguous": "maybe", "config_string_false": "'false'"}.get(mode, "false")
+    (home / "config.yaml").write_text("gateway:\n  multiplex_profiles: " + flag)
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setattr(secret_scope, "is_multiplex_active", lambda: mode == "runtime")
     monkeypatch.setenv("GATEWAY_MULTIPLEX_PROFILES", {"env": "true", "ambiguous": "not-a-bool"}.get(mode, ""))
@@ -1046,14 +1049,32 @@ def test_sync_exit_reconciliation_reads_under_lock(caller, monkeypatch):
     assert p._read(record)["status"] == "completed"
 
 
+def _call_path():
+    """The runtime's tool call path and its ``CallIds``: ``tools.calls`` with ``tools.context``,
+    or ``model_tools`` on an older runtime. The older one is used only when those modules (or the
+    name) are absent; an import failing inside them propagates."""
+    try:
+        calls = importlib.import_module("tools.calls")
+        context = importlib.import_module("tools.context")
+    except ModuleNotFoundError as exc:
+        if exc.name not in ("tools.calls", "tools.context"):
+            raise
+        calls = context = None
+    if calls is not None and hasattr(context, "CallIds"):
+        return calls, context.CallIds
+    import model_tools
+    return model_tools, model_tools._CallIds
+
+
 @pytest.mark.parametrize("profile,target", [("assistant", "creator"), *[("assistant", t) for t in HANDS_TARGETS], *[("creator", t) for t in CREATOR_TARGETS]])
 def test_real_framework_dispatch_fresh_cached_and_reset_gateway(tmp_path, monkeypatch, profile, target):
     from gateway import session_context as sc
     from agent.agent_init import _publish_session_id
     from tools.registry import ToolRegistry
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
-    import model_tools
     import tools.terminal_tool
+
+    call_path, CallIds = _call_path()
 
     home = tmp_path / "profiles" / profile
     home.mkdir(parents=True)
@@ -1063,7 +1084,7 @@ def test_real_framework_dispatch_fresh_cached_and_reset_gateway(tmp_path, monkey
     monkeypatch.delenv("GATEWAY_MULTIPLEX_PROFILES", raising=False)
     monkeypatch.setattr(sc, "_session_context_engaged", False)
     registry = ToolRegistry()
-    monkeypatch.setattr(model_tools, "registry", registry)
+    monkeypatch.setattr(call_path, "registry", registry)
     stamps = []
 
     def terminal(**kw):
@@ -1079,8 +1100,8 @@ def test_real_framework_dispatch_fresh_cached_and_reset_gateway(tmp_path, monkey
     monkeypatch.setattr(p, "_resident", lambda home, data, message: data.update(status="completed", result="reply"))
 
     def dispatch(name, args, sid="agent-session", turn="turn-session"):
-        return json.loads(model_tools._execute_tool(
-            name, args, args, model_tools._CallIds(task_id=turn, session_id=sid),
+        return json.loads(call_path._execute_tool(
+            name, args, args, CallIds(task_id=turn, session_id=sid),
             user_task=None, enabled_tools=None, skip_tool_execution_middleware=True))
 
     def bind():

@@ -138,7 +138,9 @@ def _single_profile(home, profile):
     if configured is None:
         configured = (config.get("gateway") or {}).get("multiplex_profiles", False)
     override = os.environ.get("GATEWAY_MULTIPLEX_PROFILES", "").strip()
-    value = _bool_token(override) if override else _bool_token(configured)
+    raw = override or configured
+    # A YAML bool is the flag itself; the runtime's token parser takes strings only.
+    value = raw if isinstance(raw, bool) else _bool_token(str(raw))
     # Unlike upstream's permissive config fallback, ambiguous flags fail closed.
     return value is False
 

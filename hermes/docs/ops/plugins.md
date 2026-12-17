@@ -65,6 +65,12 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   `substack-tools` ([substack-tools.md](../substack-tools.md)),
   `writing-tools` ([writing-tools.md](../writing-tools.md)) and
   `opencode-tools` ([opencode-tools.md](../opencode-tools.md)).
+- **No unattended plugin updates.** Every home sets `plugins.auto_apply:
+false`. The runtime's update check runs per served profile and applies what
+  it finds unless that key says no, and all homes share one plugins tree, so
+  one home left on the default moves a plugin under every other home. Updates
+  happen by hand (`hermes plugins update <name>`) or, for a pinned plugin,
+  through its pin above.
 - **Progress lines.** For a tool with no preview of its own, Hermes shows the
   first argument named `query`, `text`, `command`, `path`, `name`, `prompt`,
   `code` or `goal` in the chat's progress line (a message body or a local path

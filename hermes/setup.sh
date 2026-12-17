@@ -33,9 +33,9 @@ REPO_URL="https://$REPO_PATH"
 # Capability extras on top of `all` (the set this machine uses; PM unions extras into one
 # recorded selection, so re-running only adds). Trim for a leaner environment.
 EXTRAS=(
-  acp anthropic audio-io bedrock computer-use ddgs dingtalk discord doc-extract edge-tts exa fal
-  feishu firecrawl google homeassistant mcp messaging modal parallel-web slack sms stt-whisper
-  teams telegram trace-upload tts-premium uvloop vertex voice web wecom youtube
+  acp anthropic audio-io bedrock computer-use ddgs discord doc-extract edge-tts exa fal
+  feishu firecrawl google mcp messaging modal parallel-web slack sms stt-whisper
+  teams telegram trace-upload tts-premium uvloop vertex voice web youtube
 )
 
 die() {

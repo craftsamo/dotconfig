@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from .keystow_stub import WORKING_VARIABLES, KeystowStub, hermes_unquote, listings
+from .keystow_stub import WORKING_VARIABLES, KeystowStub, listings
 
 SCRIPT = Path(__file__).resolve().parents[1] / "keystow-env.sh"
 SHELLS = [shell for shell in ("/bin/sh", "/bin/dash") if Path(shell).exists()]
@@ -30,8 +30,11 @@ def stub(tmp_path: Path) -> KeystowStub:
 
 def keystow_env(shell: str, stub: KeystowStub, *args: str,
                 env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run([shell, str(SCRIPT), *args], env=env if env is not None else stub.env(),
-                          capture_output=True, text=True, timeout=30)
+    # Bytes decoded here, not `text=True`: universal newlines would turn a carriage return into a newline.
+    done = subprocess.run([shell, str(SCRIPT), *args], env=env if env is not None else stub.env(),
+                          capture_output=True, timeout=30)
+    done.stdout, done.stderr = done.stdout.decode("utf-8"), done.stderr.decode("utf-8")
+    return done
 
 
 def names(shell: str, stub: KeystowStub, *who: str) -> list[str]:
@@ -280,18 +283,79 @@ def test_run_passes_the_commands_own_status_and_keystows(shell, stub):
     assert keystow_env(shell, stub, "run", "gateway", "--", "/usr/bin/true").returncode == 125
 
 
-def test_dotenv_prints_every_value_between_single_quotes_as_it_is(shell, stub):
-    values = {"QUOTE": "it's", "DOUBLE": 'say "hi"', "SPACES": "  a b  ", "EQUALS": "x=y=z", "HASH": "p#q",
-              "NUMBER": "007", "EMPTY": "", "BACKSLASH": r"a\nb\\", "DOLLAR": "$HOME `id`", "UNICODE": "日本語"}
+#: Synthetic values with the line `dotenv` prints for each, or None where no form carries the value so
+#: that both runtimes' readers return it unchanged. Every id is a trap of one of the two readers: the
+#: older strips one pair of quotes and decodes nothing, the newer (python-dotenv) decodes backslash
+#: escapes in quotes, ends an unquoted value at a space and "#", and drops a line it cannot parse.
+DOTENV_CASES = [
+    pytest.param("abc-123_x", "SECRET='abc-123_x'", id="plain"),
+    pytest.param("", "SECRET=''", id="empty"),
+    pytest.param("007", "SECRET='007'", id="number"),
+    pytest.param("x=y=z", "SECRET='x=y=z'", id="equals"),
+    pytest.param("p#q", "SECRET='p#q'", id="hash"),
+    pytest.param("a #b", "SECRET='a #b'", id="space-hash"),
+    pytest.param("$x${y} `id`", "SECRET='$x${y} `id`'", id="shell-and-dotenv-expansion"),
+    pytest.param('a"b', "SECRET='a\"b'", id="double-quote"),
+    pytest.param("  a b  ", "SECRET='  a b  '", id="edge-spaces"),
+    pytest.param("a\rb", "SECRET='a\rb'", id="carriage-return"),
+    pytest.param("日本語", "SECRET='日本語'", id="unicode"),
+    pytest.param("it's", 'SECRET="it\'s"', id="single-quote"),
+    pytest.param("日本語's", 'SECRET="日本語\'s"', id="unicode-single-quote"),
+    pytest.param("a\\b", "SECRET=a\\b", id="backslash"),
+    pytest.param("a\\\\b", "SECRET=a\\\\b", id="double-backslash"),
+    pytest.param("ab\\", "SECRET=ab\\", id="trailing-backslash"),
+    pytest.param("a\\'b", "SECRET=a\\'b", id="backslash-quote"),
+    pytest.param("#a\\b", "SECRET=#a\\b", id="leading-hash-backslash"),
+    pytest.param("a\\#b", "SECRET=a\\#b", id="backslash-hash"),
+    pytest.param("it's \"x\"", "SECRET=it's \"x\"", id="both-quotes"),
+    pytest.param("say \\\"hi\\\"", "SECRET=say \\\"hi\\\"", id="escaped-double-quotes"),
+    pytest.param("'a' \"b\"", None, id="starts-with-a-quote-and-holds-both"),
+    pytest.param(" a\\b", None, id="backslash-leading-space"),
+    pytest.param("a\\b ", None, id="backslash-trailing-space"),
+    pytest.param("a \\b #c", None, id="backslash-space-hash"),
+    pytest.param("a #b\\c", None, id="backslash-unicode-space-hash"),
+    pytest.param("a\rb\\c", None, id="backslash-carriage-return"),
+    pytest.param("日本\\語", None, id="backslash-non-ascii-edge"),
+    pytest.param("a\nb", None, id="newline"),
+]
+
+
+def runtime_parse(text: str) -> dict[str, str]:
+    """What the Hermes runtime under test makes of a `secrets.command` helper's stdout."""
+    from agent.secret_sources.command import _parse_dotenv_map
+
+    return _parse_dotenv_map(text)
+
+
+@pytest.mark.parametrize(("value", "line"), DOTENV_CASES)
+def test_dotenv_prints_a_line_the_runtime_reads_back_as_the_value_or_skips_it(shell, stub, value, line):
+    stub.add("global/GOOD", "fine")
+    stub.add("hermes-creator/SECRET", value)
+    done = keystow_env(shell, stub, "dotenv", "profile", "creator")
+    assert done.returncode == 0, done.stderr
+    if line is None:
+        assert done.stdout == "GOOD='fine'\n"
+        assert "skipping SECRET:" in done.stderr
+        assert runtime_parse(done.stdout) == {"GOOD": "fine"}
+    else:
+        assert done.stdout == f"GOOD='fine'\n{line}\n"
+        assert done.stderr == ""
+        assert runtime_parse(done.stdout) == {"GOOD": "fine", "SECRET": value}
+    assert stub.calls()[-1].startswith("run GOOD=global/GOOD SECRET=hermes-creator/SECRET -- /usr/bin/awk ")
+    if value:
+        assert value not in done.stderr
+        assert not any(value in call for call in stub.calls())
+
+
+def test_dotenv_reads_back_every_value_of_a_whole_store_alike(shell, stub):
+    """One run, many shapes at once: no line disturbs its neighbours in either reader."""
+    values = {f"V{n}": param.values[0] for n, param in enumerate(DOTENV_CASES) if param.values[1] is not None}
     for var, value in values.items():
         stub.add(f"hermes-creator/{var}", value)
     done = keystow_env(shell, stub, "dotenv", "profile", "creator")
     assert done.returncode == 0, done.stderr
-    lines = done.stdout.splitlines()
-    assert lines == [f"{var}='{values[var]}'" for var in sorted(values)]
-    assert dict(hermes_unquote(line) for line in lines) == values
-    assert stub.calls()[-1].startswith("run BACKSLASH=hermes-creator/BACKSLASH ")
-    assert not any(value in "\n".join(stub.calls()) for value in ("it's", "007", "日本語"))
+    assert runtime_parse(done.stdout) == values
+    assert len([call for call in stub.calls() if call.startswith("run ")]) == 1
 
 
 def test_dotenv_skips_a_value_with_a_newline_and_says_so_without_the_value(shell, stub):
@@ -300,7 +364,7 @@ def test_dotenv_skips_a_value_with_a_newline_and_says_so_without_the_value(shell
     done = keystow_env(shell, stub, "dotenv", "profile", "creator")
     assert done.returncode == 0
     assert done.stdout == "GOOD='fine'\n"
-    assert "skipping MULTI" in done.stderr and "secret-second" not in done.stderr
+    assert "skipping MULTI: its value holds a newline" in done.stderr and "secret-second" not in done.stderr
 
 
 def test_dotenv_with_no_item_prints_nothing_and_never_runs_keystow(shell, stub):

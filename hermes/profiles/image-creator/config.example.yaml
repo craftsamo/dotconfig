@@ -704,6 +704,7 @@ platform_toolsets:
 image_gen:
   provider: img-xai-codex-fal
 plugins:
+  auto_apply: false
   enabled:
     - image-fallback
     - skill-topology

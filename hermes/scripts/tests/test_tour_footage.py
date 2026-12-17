@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 LEAF = ROOT / "profiles/video-creator/skills/pipeline/tour/create"
 sys.path.insert(0, str(LEAF / "scripts"))
-import approval
+import tour_approval
 import authored
 import capture
 import footage
@@ -78,10 +78,10 @@ def test_proposal_binds_form_not_just_path(scope_job):
     job, form, _ = scope_job
     path, sha = proposal(job, form)
     full = {**form, "approved_plan": path, "approval_sha256": sha}
-    approval.form_approval(full)
+    tour_approval.form_approval(full)
     full["style"] = "glass"
     with pytest.raises(ValueError, match="differs"):
-        approval.form_approval(full)
+        tour_approval.form_approval(full)
 
 
 class FakeBrowser:
