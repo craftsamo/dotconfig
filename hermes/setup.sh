@@ -11,9 +11,9 @@
 #      package manager (PM) installs the pinned Python, tools and the hash-verified
 #      `all` dependency generation, plus the checkout's test interpreter
 #   3. Sync the capability extras below into the same generation (PM unions them)
-#   4. Publish the checkout's launchers into ~/.local/bin (behind the bin/hermes
-#      secret shim); an existing link into this checkout is adopted, a foreign
-#      command is left alone
+#   4. Publish the checkout's launchers into ~/.local/bin (behind keystow's
+#      entry for `hermes`); an existing link into this checkout is adopted, a
+#      foreign command is left alone
 #
 # PM owns the interpreter (Python 3.14) and the dependency generation; there is no
 # in-tree venv/. Helpers that need Hermes' Python run through `hermes-python`.
@@ -83,4 +83,4 @@ mkdir -p "$HOME/.local/bin"
 echo "[hermes] done."
 echo "[hermes] verify:  hermes --version ; hermes-python --print"
 echo "[hermes] symlinks: ../install.sh    (creates ~/.hermes/{config.yaml,SOUL.md,mcp.json})"
-echo "[hermes] keys:     secret set OPENROUTER_API_KEY -p hermes   (injected from the Keychain, no .env)"
+echo "[hermes] keys:     keystow set hermes/OPENROUTER_API_KEY type=api-key   (passed from the Keychain by keystow, no .env)"

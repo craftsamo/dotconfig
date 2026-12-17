@@ -20,8 +20,9 @@ profile via ``image_gen.provider`` in that profile's ``config.yaml``:
 The real backends (``openai-codex``/``xai``/``fal``) are bundled and auto-load
 for every profile, so the registry lookups below resolve at call time
 regardless of ``plugins.enabled``. Credentials are inherited per profile
-(Codex / xAI OAuth via the default profile's auth.json; ``FAL_KEY`` via the
-Keychain shim), so no per-profile secret setup is needed.
+(Codex / xAI OAuth via the default profile's auth.json; ``FAL_KEY`` among the
+shared keys Hermes is given, see ``docs/ops/install.md`` "Secrets mechanics"),
+so no per-profile secret setup is needed.
 """
 
 from __future__ import annotations

@@ -24,20 +24,25 @@ run yt-dlp and are not.
 
 ## Secret scoping
 
-Hermes receives only shared secret layers: `profile-secrets.sh` pins
-`--scope <project>`, because without it `secret env` adds the scope named after
-the working directory's repository, and keystow passes `hermes` the items
-directly inside `global/` and `hermes/`, never a sub-folder's. An access
+Hermes receives only shared secret layers: `scripts/keystow-env.sh` takes, for
+the gateway and each profile's `profile-secrets.sh`, the items directly inside
+the shared folders only, and keystow passes `hermes` the items directly inside
+`global/` and `hermes/`, never a sub-folder's. An access
 plugin's credential lies outside those layers, where its doc says: a keystow
-item under a folder of the plugin's own (`hermes/<folder>/…`) with exposure
-`explicit`, which no launch receives, or an item of the `hermes` keychain
-under a scope of its own (WhatsApp, Signal, Telegram and Discord keep
-their sessions in the engine's own store instead). So it never enters any profile's secret scope or a
-CLI session, and the engine reads it only when it needs it. Cloudflare's tokens are the exception: the
-package reads them from the gateway's process environment
-([cloudflare-tools.md](cloudflare-tools.md#tokens)). The engine reads them when it
-needs them and never prints or logs them; replacing one needs no gateway
-restart. Short rule: [AGENTS.md](../AGENTS.md) "Secrets, auth and accounts".
+item under a folder of the plugin's own (`hermes/<folder>/…`), with the
+exposure its setup names (`explicit`, which no automatic launch receives, for a
+credential an engine reads itself; `inject` for the Cloudflare pairs the gateway
+passes). WhatsApp, Signal, Telegram and Discord keep their sessions in the
+engine's own store instead. The one exception is web3: wallet seed phrases or
+keys Hermes should see and the `web3-rpc` keys are in the `secret` store
+([web3.md](web3.md)). So it never enters any profile's secret scope or a
+CLI session, and the engine reads it only when it needs it, never prints or logs
+it; replacing one needs no gateway restart. Cloudflare's tokens are the one
+exception: the gateway also takes the allowlisted pairs of
+`hermes/cloudflare-tools/` into its process environment, where the package reads
+them, so replacing one needs a gateway restart (the filter and the rule:
+[cloudflare-tools.md](cloudflare-tools.md#tokens)). Short rule:
+[AGENTS.md](../AGENTS.md) "Secrets, auth and accounts".
 
 ## State directory and bridge process
 
@@ -284,9 +289,9 @@ wrangler's), not the tools' credentials. Code:
 ## Setup (shared)
 
 - Store a credential with the command its doc gives, pasted at the hidden
-  prompt: `keystow set hermes/<folder>/NAME … --exposure explicit` for a
-  keystow item, `secret set NAME -p hermes --scope S [-D KIND]` where the doc
-  names a scope.
+  prompt: `keystow set hermes/<folder>/NAME … --exposure explicit` (the
+  exposure its doc names). Only the web3 keys use `secret set`
+  ([web3.md](web3.md)).
 - Cookie capture: sign in in a private browser window, copy the cookie from
   DevTools → Application → Cookies, close the window **without logging out**
   (that ends the session), and paste it at the hidden prompt of that command.

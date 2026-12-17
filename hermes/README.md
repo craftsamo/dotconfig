@@ -38,7 +38,7 @@ a profile sees only its `config.yaml`, `SOUL.md` and skills.
 hermes --version               # verify
 ```
 
-Keys live in the macOS Keychain (`secret set …`), never in a `.env`. Update
+Keys live in the macOS Keychain (`keystow set …`), never in a `.env`. Update
 with `hermes update`, not `setup.sh`. Details and the reasons:
 [`docs/ops/install.md`](docs/ops/install.md).
 

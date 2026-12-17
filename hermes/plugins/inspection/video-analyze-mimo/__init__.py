@@ -23,7 +23,8 @@ keeps user-only keys and ``save_config`` writes the full dict), tried in order
 
 The single form (``provider`` / ``model``) still works, and OpenRouter /
 xiaomi/mimo-v2.5 is the default when the section is absent. Credentials come
-from the Keychain shim (``OPENROUTER_API_KEY``) or the backend's own login.
+from the shared keys Hermes is given (``OPENROUTER_API_KEY``, see
+``docs/ops/install.md`` "Secrets mechanics") or the backend's own login.
 """
 
 from __future__ import annotations

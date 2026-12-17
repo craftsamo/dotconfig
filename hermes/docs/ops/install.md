@@ -29,7 +29,7 @@ Requires `ghq` (from `./install.sh --deps`).
 
 - **`setup.sh` installs only the binary.** Run
   [`install.sh`](../../../install.sh) separately for the `~/.hermes/` symlinks,
-  and store keys with `secret set …` (no `.env`).
+  and store keys with `keystow set …` (no `.env`).
 - **`setup.sh` clones stock upstream, not the patched runtime.** This repo's
   configs assume the `local` branch (upstream plus the local `fix/*` / `feat/*`
   branches); see [README "Runtime dependency: local patches"](../../README.md#runtime-dependency-local-patches).
@@ -45,8 +45,8 @@ Requires `ghq` (from `./install.sh --deps`).
 
 ## Secrets mechanics
 
-What each Keychain layer holds, how the multiplex gateway filters them per
-profile and why the helper gets one shot are in
+What each keystow folder holds, how the multiplex gateway filters them per
+profile and how the helper's one run is kept fast and complete are in
 [`../models-auth.md`](../models-auth.md) "Secrets layering"; the maintainer
 rules for editing the helper are in [`../../AGENTS.md`](../../AGENTS.md)
 "Secrets, auth and accounts".
@@ -58,10 +58,17 @@ rules for editing the helper are in [`../../AGENTS.md`](../../AGENTS.md)
 - **That launch does not isolate profiles.** Isolation happens in the multiplex
   gateway: each served profile's `secrets.command` runs
   `scripts/profile-secrets.sh <profile>`, because multiplex secret scopes never
-  read the process env.
-- **Store a key with `secret set NAME -p <layer>`.** The value is read from a
-  no-echo prompt, never argv. CLI:
-  [`secret`](../../../zsh/functions/secret.md).
+  read the process env. The gateway's launcher and that helper take their items
+  from keystow through `scripts/keystow-env.sh`, the one place that says which
+  items the gateway and each profile get.
+- **Store a key with `keystow set <folder>/NAME [type=<type>]`.** The value is
+  read from a no-echo prompt (or standard input), never argv; an existing name
+  is refused unless `--replace` is given. Read one value in a pipeline with
+  `keystow get <folder>/NAME`; list names with `keystow ls <folder>/`. CLI:
+  [keystow](https://github.com/craftsamo/keystow). The one exception is web3:
+  wallet seed phrases or keys Hermes should see and the `web3-rpc` keys are in
+  the `secret` store ([`../access-common.md`](../access-common.md) "Secret
+  scoping").
 - **Rotating an API key needs a gateway restart:** resident sessions inherit
   the environment injected at gateway launch.
 
@@ -80,29 +87,19 @@ non-loopback bind. It uses the bundled Basic provider:
 
 - `dashboard.basic_auth.username` in `config.yaml` — the non-secret username.
 - `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` / `HERMES_DASHBOARD_BASIC_AUTH_SECRET`
-  — in keystow's `hermes/` folder, from which keystow passes them to
-  `hermes dashboard` at launch, and in the `hermes` layer of the `secret`
-  store, which the gateway reads. The stable `SECRET` keeps sessions signed-in
-  across restarts.
+  — keystow items `hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD`
+  (`type=password`) and `hermes/HERMES_DASHBOARD_BASIC_AUTH_SECRET`
+  (`type=token`), which keystow passes to `hermes dashboard` at launch and the
+  gateway's launcher passes to the gateway. The stable `SECRET` keeps sessions
+  signed-in across restarts.
 
-Provision both values once on a new machine, in the `secret` store first. The
-password prompt does not echo, and the signing secret goes directly from
-`openssl` to the Keychain:
+Provision both values once on a new machine. The password prompt does not
+echo, and the signing secret goes directly from `openssl` to keystow:
 
 ```sh
-secret set HERMES_DASHBOARD_BASIC_AUTH_PASSWORD -p hermes
+keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD type=password
 openssl rand -base64 32 | \
-  secret set HERMES_DASHBOARD_BASIC_AUTH_SECRET -p hermes --stdin
-```
-
-Then give keystow the same two values, from one store to the other without
-showing them:
-
-```sh
-secret get HERMES_DASHBOARD_BASIC_AUTH_PASSWORD -p hermes | \
-  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
-secret get HERMES_DASHBOARD_BASIC_AUTH_SECRET -p hermes | \
-  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_SECRET
+  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_SECRET type=token
 ```
 
 Browse `http://<tailnet-ip>:9119` from any tailnet device and sign in once. The
@@ -166,25 +163,28 @@ hermes/launchd/searxng-launchctl.sh status
 Without it the cascade still answers through the vendors and `ddgs`; it only
 loses its most reliable layer. Design: [`web-search.md`](./web-search.md).
 
-**API keys** — stored in the Keychain. The gateway and each profile read the
-`secret` store; the `hermes` command receives the same keys from keystow's
-`hermes/` folder, so a key that both need is kept in both
-(`secret get NAME -p hermes | keystow set hermes/NAME` copies one). Run these
+**API keys** — stored in keystow, in the folders the `hermes` command, the
+gateway and each profile read (which gets what:
+[`../models-auth.md`](../models-auth.md) "Secrets layering"). Run these
 yourself (the value is read from a no-echo prompt, never argv):
 
 ```sh
-secret set OPENROUTER_API_KEY -p hermes   # OpenRouter tiers + moa + vision + video analysis (mimo)
-secret set GITHUB_TOKEN       -p hermes   # Skills Hub
-secret set GROQ_API_KEY       -p hermes   # cloud STT (local faster-whisper needs no key)
-secret set EXA_API_KEY        -p global   # web search (see web-search.md)
-secret set PARALLEL_API_KEY   -p global
-secret set FIRECRAWL_API_KEY  -p global
+# OpenRouter tiers + moa + vision + video analysis (mimo)
+keystow set hermes/OPENROUTER_API_KEY type=api-key
+# Skills Hub
+keystow set hermes/GITHUB_TOKEN type=token
+# cloud STT (local faster-whisper needs no key)
+keystow set hermes/GROQ_API_KEY type=api-key
+# web search (see web-search.md)
+keystow set global/EXA_API_KEY type=api-key
+keystow set global/PARALLEL_API_KEY type=api-key
+keystow set global/FIRECRAWL_API_KEY type=api-key
 ```
 
 Other optional keys: `FAL_KEY` (image/video generation fallback, paid SFX/music;
-resolved through the scoped Keychain helper — no `.env`, provider-key terminal
+resolved through the scoped secrets helper — no `.env`, provider-key terminal
 passthrough or ElevenLabs subscription setup is needed for SFX),
 `ELEVENLABS_API_KEY` (premium TTS / Scribe STT), `XAI_API_KEY` (x_search /
 video_gen), `BROWSERBASE_API_KEY` (cloud browser). Bot tokens go in the per-bot
-layers (see "Secrets mechanics" above). The web-search backends are in
+folders (see "Secrets mechanics" above). The web-search backends are in
 [`web-search.md`](./web-search.md).
