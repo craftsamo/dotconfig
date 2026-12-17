@@ -84,6 +84,7 @@ def _child(case, sandbox, candidate, source):
     from contextlib import ExitStack
     from unittest.mock import patch
 
+    from runtime_files import file_modules  # imported here: the sandbox's audit hook refuses later reads of tests/
     from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
 
     logging.disable(logging.CRITICAL)
@@ -214,11 +215,11 @@ def _child(case, sandbox, candidate, source):
             assert "content" not in payload
 
         def read(path, task="creator-entry-runtime"):
-            from tools import file_tools as ft
-            from tools import file_tools_paths as fp
             from tools import skill_manager_guards
             from tools.environments.local import LocalEnvironment
-            from tools.file_operations import ShellFileOperations
+
+            ft, fp, _tracking, operations = file_modules()
+            ShellFileOperations = operations.ShellFileOperations
 
             backend = ShellFileOperations(object.__new__(LocalEnvironment), cwd=str(home))
             backend.env.cwd = str(home)

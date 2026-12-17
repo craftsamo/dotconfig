@@ -92,6 +92,7 @@ def _child(case, sandbox, candidate_tree, source):
     from contextlib import ExitStack
     from unittest.mock import patch
 
+    from runtime_files import file_modules  # imported here: the sandbox's audit hook refuses later reads of tests/
     from skill_roots import index_rows  # the child runs as a script: its directory is on sys.path
 
     logging.disable(logging.CRITICAL)
@@ -234,12 +235,11 @@ def _child(case, sandbox, candidate_tree, source):
         def arm_file_reads():
             """The real native ``read_file`` against the sandbox; returns ``read_full``, the cache reset and the tracker."""
             from agent.conversation_compression import _reset_read_dedup_caches
-            from tools import file_tools as ft
-            from tools import file_tools_paths as fp
-            from tools import file_tools_read_tracking as tracking
             from tools import skill_manager_guards
             from tools.environments.local import LocalEnvironment
-            from tools.file_operations import ShellFileOperations
+
+            ft, fp, tracking, operations = file_modules()
+            ShellFileOperations = operations.ShellFileOperations
 
             # No terminal environment creation/cleanup thread. The real native
             # backend reads the actual temp file, retaining pagination/redaction.
