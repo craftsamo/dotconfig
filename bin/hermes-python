@@ -11,7 +11,7 @@
 # every start; the in-tree venv/ is gone, so nothing may hardcode a python path. This asks
 # the published launcher for its runtime command (store Python + bootstrap) and runs the
 # target under that same bootstrap, which activates the committed generation before any
-# third-party import. Never a secret shim: it injects nothing.
+# third-party import. This helper injects no secrets.
 # Override: HERMES_AGENT_DIR (default: the ghq checkout).
 set -euo pipefail
 

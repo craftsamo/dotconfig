@@ -24,7 +24,7 @@ fi
 # mise — language runtimes (node, python, ...) declared in mise/config.toml
 command -v mise >/dev/null && eval "$(mise activate zsh)"
 
-# PATH (user bins, secret-shim launchers, mise shims, brew prefix) is built
+# PATH (user bins, command-shim launchers, mise shims, brew prefix) is built
 # in env.zsh — wired as ~/.zshenv so non-interactive shells get it too.
 
 setopt magic_equal_subst

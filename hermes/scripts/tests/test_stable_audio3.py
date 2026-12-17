@@ -804,7 +804,7 @@ def test_render_oversized_wav_rejected(env, tmp_path, monkeypatch):
     assert not out.exists()
 
 
-@pytest.mark.parametrize("launcher", ["keystow", "secret-shim"])
+@pytest.mark.parametrize("launcher", ["keystow", "command-shim", "secret-shim"])
 def test_find_uv_executable_rejects_a_launcher_link(monkeypatch, tmp_path, launcher):
     link_target = tmp_path / launcher
     link_target.write_text("#!/bin/sh\n")

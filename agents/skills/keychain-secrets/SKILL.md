@@ -16,7 +16,7 @@ wrapped command launches.
 <Implementation>
 
 Configuration: `~/.config/keystow/config.toml` (tracked as
-`keystow/config.toml`). Launchers: `~/.config/bin/secret-shim`. The older
+`keystow/config.toml`). Launcher: `~/.config/bin/command-shim`. The older
 store's docs: `~/.config/zsh/functions/secret.md`.
 
 Each `[commands.<name>]` entry wraps a command. `keystow link` (run by the
@@ -26,7 +26,7 @@ re-asserts it after mise's hooks). A wrapped command started by name starts
 through its link. That is a launch: keystow passes the secrets as environment
 variables and replaces itself with the next command of that name in `PATH`.
 
-Each wrapped command in `~/.config/bin` resolves to `secret-shim`. This
+Each wrapped command in `~/.config/bin` resolves to `command-shim`. This
 launcher pins mise's directories and execs the real command, skipping itself
 and keystow's links. It refuses `opencode serve` unless `OPENCODE_PASSWORD`
 or `OPENCODE_SERVER_PASSWORD` is set. `pip` and `pip3` use the same launcher
@@ -185,10 +185,8 @@ owner share and `<owner>/<repository>/<variant>/` for a variant.
 
 <SecretCli>
 
-`secret` reads the older store; nothing else reads it, and no launch does. It
-is available via the `~/.config/bin/secret` launcher, which loads the function
-for non-interactive shells; it is not a `secret-shim` symlink and passes
-nothing.
+Only `secret` reads the older store. In non-interactive shells,
+`~/.config/bin/secret` loads and calls the shell function.
 
 ```sh
 secret ls                 # one "[scope/]NAME[@stage]" token per item, no values
@@ -249,7 +247,7 @@ Wrapping a tool is the person's change: it edits tracked configuration and runs
   a tool that stands outside repositories.
 - Run `keystow link`.
 - When the command should also get the mise pin, add
-  `ln -s secret-shim ~/.config/bin/<command>`.
+  `ln -s command-shim ~/.config/bin/<command>`.
 
 </WrappingTools>
 
@@ -295,8 +293,8 @@ wins over both.
 
 - `~/.config/keystow/config.toml`: the wrapped commands and what each receives
 - `keystow help`: the tool's own reference
-- `~/.config/bin/secret-shim`: the launchers
-- `~/.config/zsh/tests/secret-shim-keystow-selftest.zsh`: the launchers'
+- `~/.config/bin/command-shim`: the launcher
+- `~/.config/zsh/tests/command-shim-selftest.zsh`: the launcher's
   behavior spec
 - `~/.config/zsh/functions/secret.md`: the older store's CLI and mechanism
 

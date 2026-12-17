@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# Self-test for the bin/secret-shim launcher: it never starts keystow itself,
+# Self-test for the bin/command-shim launcher: it never starts keystow itself,
 # and whoever starts it gets the mise pin, the `opencode serve` guard and the
 # exec of the real command.
 #
@@ -10,11 +10,11 @@
 # /usr/bin:/bin, under an alarm, so an endless exec loop fails its case
 # instead of hanging. A failed setup stops the run before any launch.
 #
-#   zsh -f zsh/tests/secret-shim-keystow-selftest.zsh
-#   SECRET_SHIM_UNDER_TEST=<worktree>/bin/secret-shim zsh -f ...   (a candidate launcher)
+#   zsh -f zsh/tests/command-shim-selftest.zsh
+#   COMMAND_SHIM_UNDER_TEST=<worktree>/bin/command-shim zsh -f ...   (a candidate launcher)
 emulate -L zsh
 setopt pipefail
-SHIM=${SECRET_SHIM_UNDER_TEST:-$HOME/.config/bin/secret-shim}
+SHIM=${COMMAND_SHIM_UNDER_TEST:-$HOME/.config/bin/command-shim}
 SHIM=${SHIM:a}
 [[ -f $SHIM && -x $SHIM ]] || { print -ru2 -- "launcher under test is not an executable file: $SHIM"; exit 2; }
 unset SECRET_STAGE KEYSTOW_VARIANT XDG_DATA_HOME OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD
@@ -40,7 +40,7 @@ LIMIT=10
 # Any step below that fails stops the run: no launch may fall through to a
 # command of the host.
 setopt errexit
-mkdir -p "$TD/kbin" "$TD/data/keystow/shims" "$TD/bin" "$TD/real" "$TD/lnk" \
+mkdir -p "$TD/kbin" "$TD/data/keystow/shims" "$TD/bin" "$TD/real" \
   "$TD/fakehome" "$TD/kodd"
 cat > "$TD/kbin/keystow" <<'EOF'
 #!/bin/zsh -f
@@ -94,13 +94,7 @@ for c in fakecmd opencode renamed odd; do
 done
 cp "$TD/outer.sh" "$TD/real/outer"
 
-# fakecmd and opencode go through a link named secret-shim-keystow, as the
-# commands do today; the others link to the launcher itself
-ln -s "$SHIM" "$TD/lnk/secret-shim-keystow"
-for c in fakecmd opencode; do
-  ln -s "$TD/lnk/secret-shim-keystow" "$TD/bin/$c"
-done
-for c in outer renamed odd missing; do
+for c in fakecmd opencode outer renamed odd missing; do
   ln -s "$SHIM" "$TD/bin/$c"
 done
 # The older store's library, where a launcher that read secrets itself would

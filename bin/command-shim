@@ -1,5 +1,5 @@
 #!/bin/zsh -f
-# secret-shim — thin launcher in front of a wrapped command: it pins mise's
+# command-shim — thin launcher in front of a wrapped command: it pins mise's
 # directories, guards `opencode serve`, and execs the real command. It
 # passes no secret itself; keystow does (~/.config/keystow/config.toml).
 #
@@ -19,7 +19,7 @@
 # generated password.)
 #
 # Usage: symlink a command name to the launcher:
-#   ln -s secret-shim ~/.config/bin/<command>
+#   ln -s command-shim ~/.config/bin/<command>
 
 emulate zsh
 
@@ -67,7 +67,7 @@ _pin_mise_dirs
 
 if [[ $_shim_name == opencode && ${1:-} == serve && -z ${OPENCODE_PASSWORD:-}${OPENCODE_SERVER_PASSWORD:-} ]]; then
   print -ru2 -- \
-    "secret-shim: OPENCODE_PASSWORD or OPENCODE_SERVER_PASSWORD is required for 'opencode serve' (set it with: keystow set opencode/OPENCODE_SERVER_PASSWORD type=password)"
+    "command-shim: OPENCODE_PASSWORD or OPENCODE_SERVER_PASSWORD is required for 'opencode serve' (set it with: keystow set opencode/OPENCODE_SERVER_PASSWORD type=password)"
   exit 1
 fi
 
@@ -83,7 +83,7 @@ for _shim_c in ${(f)"$(whence -ap "$_shim_name")"}; do
   break
 done
 if [[ -z $_shim_real ]]; then
-  print -ru2 -- "secret-shim: real '$_shim_name' not found in PATH"
+  print -ru2 -- "command-shim: real '$_shim_name' not found in PATH"
   exit 127
 fi
 exec "$_shim_real" "$@"

@@ -261,7 +261,7 @@ describe that. Nothing reads this store any more and it stays until it is
 retired: every secret is stored in keystow, and one put in here reaches no
 launch.
 
-[`bin/secret-shim`](../../bin/secret-shim) is the launcher that stands in
+[`bin/command-shim`](../../bin/command-shim) is the launcher that stands in
 front of those commands. `bin/` holds one symlink per command and comes
 right behind keystow's links in `PATH` ([`env.zsh`](../env.zsh)), so keystow
 starts the launcher as the command. The launcher passes no secret itself: it
@@ -299,7 +299,7 @@ and a link to the launcher for the pin:
 ```sh
 # after adding [commands.deno] to keystow/config.toml
 keystow link
-ln -s secret-shim ~/.config/bin/deno
+ln -s command-shim ~/.config/bin/deno
 ```
 
 Containers: `docker` / `docker compose` are wrapped too. Declare names
@@ -320,12 +320,10 @@ environment:
 `OPENCODE_PASSWORD` or `OPENCODE_SERVER_PASSWORD` is set by then, inherited
 or passed by keystow, so the server never starts unauthenticated.
 
-[`bin/secret`](../../bin/secret) is a launcher too, but **not** a shim: it is a
-small wrapper that `source`s `secret.zsh` and dispatches, so the `secret` CLI is
-also callable from non-interactive shells (scripts, `zsh -c`, opencode) where
-`config.zsh` hasn't loaded the function. Interactive shells keep using the
-function directly (a defined function outranks the `bin/secret` command on
-`PATH`), so nothing changes there; the wrapper injects nothing.
+[`bin/secret`](../../bin/secret) sources `secret.zsh` and calls the `secret`
+function in non-interactive shells (scripts, `zsh -c`, opencode). In an
+interactive shell, the function loaded by `config.zsh` takes precedence
+over the wrapper on `PATH`.
 
 ## Import / export
 
@@ -428,16 +426,16 @@ only uses throwaway `secret-selftest*` projects/keychains, isolates the
 master machinery via the `SECRET_MASTER_ACCOUNT` / `SECRET_TEST_ONLY_KC`
 hooks, and cleans up after itself — safe to run on a machine with real data.
 
-[`zsh/tests/secret-shim-keystow-selftest.zsh`](../tests/secret-shim-keystow-selftest.zsh)
+[`zsh/tests/command-shim-selftest.zsh`](../tests/command-shim-selftest.zsh)
 — the launcher, with a stand-in for keystow and no keychain: a launch by
 name through keystow's link on a normal `PATH`, a direct launch of
 `~/.config/bin/<cmd>` (keystow skipped), a nested launch, the mise pin under
 a swapped `HOME`, the `opencode serve` guard, exec passthrough (arguments,
 exit codes, missing binaries) and variable passthrough. Every launch runs in
 a clean environment, inside one temporary directory. It tests the launcher
-at `~/.config/bin`, or the one `SECRET_SHIM_UNDER_TEST` names.
+at `~/.config/bin`, or the one `COMMAND_SHIM_UNDER_TEST` names.
 
 ```sh
 zsh -f ~/.config/zsh/tests/secret-selftest.zsh
-zsh -f ~/.config/zsh/tests/secret-shim-keystow-selftest.zsh
+zsh -f ~/.config/zsh/tests/command-shim-selftest.zsh
 ```
