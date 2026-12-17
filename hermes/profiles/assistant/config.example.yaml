@@ -592,6 +592,7 @@ voice:
   silence_threshold: 200
   silence_duration: 3.0
   tts_streaming: false
+  voice_chat_mode: chained
 human_delay:
   mode: 'off'
   min_ms: 800
@@ -928,7 +929,7 @@ secrets:
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 5
 paste_collapse_char_threshold: 2000
-_config_version: 55
+_config_version: 59
 platform_toolsets:
   cli:
   - media_inspect
