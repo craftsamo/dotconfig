@@ -1442,6 +1442,9 @@ plugins:
           - action: shell
             resource: '*gh api*$(*'
             effect: deny
+          - action: shell
+            resource: keystow
+            effect: deny
           - action: read
             resource: '*.envrc'
             effect: deny
@@ -1724,6 +1727,9 @@ plugins:
             effect: deny
           - action: shell
             resource: '*gh api*$(*'
+            effect: deny
+          - action: shell
+            resource: keystow
             effect: deny
           - action: read
             resource: '*.envrc'
