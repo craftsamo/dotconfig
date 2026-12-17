@@ -43,7 +43,7 @@ Development secrets (API keys, tokens) live in the macOS Keychain.
 `keystow.toml` declare — no `.env` files needed, and existing `.env` files
 keep priority. The older [`secret`](./zsh/functions/secret.md) store
 (per-project keychains, one master password, encrypted export/import) stays
-beside it for what still reads it directly.
+beside it until it is retired; nothing reads it any more.
 
 ## Fresh machine setup
 
