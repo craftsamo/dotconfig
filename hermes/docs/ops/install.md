@@ -65,10 +65,10 @@ rules for editing the helper are in [`../../AGENTS.md`](../../AGENTS.md)
   read from a no-echo prompt (or standard input), never argv; an existing name
   is refused unless `--replace` is given. Read one value in a pipeline with
   `keystow get <folder>/NAME`; list names with `keystow ls <folder>/`. CLI:
-  [keystow](https://github.com/craftsamo/keystow). The one exception is web3:
-  wallet seed phrases or keys Hermes should see and the `web3-rpc` keys are in
-  the `secret` store ([`../access-common.md`](../access-common.md) "Secret
-  scoping").
+  [keystow](https://github.com/craftsamo/keystow). Web3's wallets
+  (`wallets/<project>/<NAME>`) and RPC keys (`hermes/web3-rpc/<NAME>`) are
+  stored the same way, with `--exposure explicit`
+  ([`../access-common.md`](../access-common.md) "Secret scoping").
 - **Rotating an API key needs a gateway restart:** resident sessions inherit
   the environment injected at gateway launch.
 
