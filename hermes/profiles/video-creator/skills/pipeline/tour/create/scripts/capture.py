@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from approval import approved
+from tour_approval import approved
 from footage import media_path, probe, sha256
 from tour import load, local, number, require, text, write
 
