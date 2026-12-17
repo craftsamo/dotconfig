@@ -1,0 +1,228 @@
+#!/bin/sh
+# keystow-env.sh — which keystow items the gateway and each profile get, and
+# the one place that starts keystow for them.
+#
+# Usage:
+#   keystow-env.sh names  gateway|profile <name>   VAR=NAME lines, sorted by VAR
+#   keystow-env.sh run    gateway -- <command> ... replace this process with the
+#                                                  command, the items in its
+#                                                  environment
+#   keystow-env.sh dotenv profile <name>           VAR='value' lines, the shape
+#                                                  Hermes' `secrets.command` reads
+# <name> matches ^[a-z0-9][a-z0-9_-]*$. Any other combination is a usage error.
+#
+# NAME is the item's full name; VAR is its last segment. An item qualifies when
+# `keystow ls <folder> --exposure inject` lists it and it lies directly inside
+# the folder (sub-folders are never read). A name that is not a shell variable
+# name, or starts with KEYSTOW_, is left out with a line on stderr. The folders
+# are listed once each, in the order below, and a later folder's item replaces
+# an earlier one of the same VAR:
+#   gateway            global/, hermes/ and hermes/cloudflare-tools/. From
+#                      global/ every eligible item is passed, messaging names
+#                      included, except the unlabeled CLOUDFLARE_API_TOKEN and
+#                      CLOUDFLARE_ACCOUNT_ID. From hermes/ the same two are
+#                      dropped (a token without its account id fails every call
+#                      that names no account; labeled pairs pass like any other
+#                      item) and so are the messaging names (TELEGRAM_*,
+#                      DISCORD_*): a bot token in the process env would make
+#                      the default profile poll the Assistant's bot, and each
+#                      profile gets its own through `secrets.command`. From
+#                      hermes/cloudflare-tools/ only the token and account id
+#                      pairs (CLOUDFLARE_API_TOKEN*, CLOUDFLARE_ACCOUNT_ID*) are
+#                      kept: cloudflare-tools reads os.environ alone. `run` also
+#                      removes the unlabeled pair from the inherited environment,
+#                      so it reaches the command only from hermes/cloudflare-tools/.
+#   profile assistant  global/, hermes/ and hermes-assistant/, nothing dropped:
+#                      it is the one profile that runs a bot.
+#   profile <other>    global/ (passed whole), then hermes/ and hermes-<name>/
+#                      without the messaging names.
+#
+# `run` and `dotenv` hand every value to keystow, which puts it in the
+# command's environment: no value is on a command line or in a shell variable
+# here, and only `dotenv` prints values, on stdout. With no item at all, `run`
+# starts the command directly and `dotenv` prints nothing.
+#
+# The keystow CLI is $KEYSTOW_CLI when that is set and not empty (and then
+# nothing else), else `keystow` on PATH, else Homebrew's.
+#
+# Exit status: 0 done; 2 usage; 75 the keystow CLI is missing, a folder cannot
+# be listed, or the awk or sort that prepares the list fails (nothing is printed
+# or started); otherwise keystow's own status for `dotenv`, or the command's or
+# keystow's for `run`.
+set -eu
+
+NL='
+'
+IFS=$NL
+set -f
+
+DROP_MESSAGING='^(TELEGRAM_|DISCORD_)'
+DROP_CLOUDFLARE_PAIR='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$'
+KEEP_CLOUDFLARE_TOKENS='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)(_[A-Z0-9_]+)?$'
+
+# Prints each value as VAR='value' (Hermes strips exactly that pair of quotes);
+# a value that holds a newline cannot be one line and is skipped.
+DOTENV_AWK='
+BEGIN {
+  q = "\047"
+  for (i = 1; i < ARGC; i++) {
+    name = ARGV[i]
+    value = ENVIRON[name]
+    if (index(value, "\n") > 0) {
+      print "keystow-env.sh: skipping " name ": its value holds a newline" > "/dev/stderr"
+      continue
+    }
+    print name "=" q value q
+  }
+}'
+
+# Reads the names of one folder on stdin and prints VAR=NAME for the ones that
+# lie directly inside it, are usable variable names and pass the filters.
+FOLDER_AWK='
+index($0, folder) == 1 {
+  var = substr($0, length(folder) + 1)
+  if (var == "" || index(var, "/") > 0) next
+  if (var !~ /^[A-Za-z_][A-Za-z0-9_]*$/ || var ~ /^KEYSTOW_/) {
+    print "keystow-env.sh: leaving out " $0 ": not a usable variable name" > "/dev/stderr"
+    next
+  }
+  if (drop != "" && var ~ drop) next
+  if (keep != "" && var !~ keep) next
+  print var "=" $0
+}'
+
+die() { # $1 = status, rest = message
+  status=$1
+  shift
+  echo "keystow-env.sh: $*" >&2
+  exit "$status"
+}
+
+usage() {
+  echo "usage: keystow-env.sh names gateway|profile <name>" >&2
+  echo "       keystow-env.sh run gateway -- <command> ..." >&2
+  echo "       keystow-env.sh dotenv profile <name>" >&2
+  exit 2
+}
+
+resolve_cli() {
+  if [ -n "${KEYSTOW_CLI:-}" ]; then
+    KEYSTOW=$KEYSTOW_CLI
+  elif KEYSTOW=$(command -v keystow 2>/dev/null) && [ -n "$KEYSTOW" ]; then
+    :
+  else
+    KEYSTOW=
+    for candidate in /opt/homebrew/bin/keystow /usr/local/bin/keystow; do
+      if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+        KEYSTOW=$candidate
+        break
+      fi
+    done
+  fi
+  if [ -z "$KEYSTOW" ] || [ ! -f "$KEYSTOW" ] || [ ! -x "$KEYSTOW" ]; then
+    die 75 "the keystow CLI is missing (${KEYSTOW:-not found on PATH or in the Homebrew directories})"
+  fi
+}
+
+# add_folder <folder/> [<drop ERE> [<keep ERE>]]: appends the folder's qualifying
+# items to ITEMS; a step that fails ends the script before anything is printed.
+add_folder() {
+  listing=$("$KEYSTOW" ls "$1" --exposure inject) || die 75 "cannot list $1 (keystow status $?)"
+  found=$(printf '%s\n' "$listing" | LC_ALL=C awk -v folder="$1" -v drop="${2:-}" -v keep="${3:-}" "$FOLDER_AWK") \
+    || die 75 "cannot read the items of $1"
+  if [ -n "$found" ]; then
+    HAVE_ITEMS=1
+    ITEMS="$ITEMS$found$NL"
+  fi
+}
+
+[ $# -ge 2 ] || usage
+VERB=$1
+WHO=$2
+shift 2
+case "$VERB:$WHO" in
+  names:gateway|run:gateway) ;;
+  names:profile|dotenv:profile)
+    [ $# -ge 1 ] || usage
+    PROFILE=$1
+    shift
+    # grep under the C locale: in another one a shell range such as [a-z] also takes capitals.
+    # grep reads lines, so a name of several lines is refused first.
+    case "$PROFILE" in *"$NL"*) usage ;; esac
+    printf '%s\n' "$PROFILE" | LC_ALL=C grep -Eqx '[a-z0-9][a-z0-9_-]*' || usage
+    ;;
+  *) usage ;;
+esac
+if [ "$VERB" = run ]; then
+  [ $# -ge 2 ] && [ "$1" = -- ] || usage
+  shift
+else
+  [ $# -eq 0 ] || usage
+fi
+
+resolve_cli
+
+ITEMS=
+HAVE_ITEMS=
+case "$WHO" in
+  gateway)
+    add_folder global/ "$DROP_CLOUDFLARE_PAIR"
+    add_folder hermes/ "$DROP_MESSAGING|$DROP_CLOUDFLARE_PAIR"
+    add_folder hermes/cloudflare-tools/ '' "$KEEP_CLOUDFLARE_TOKENS"
+    ;;
+  profile)
+    case "$PROFILE" in
+      assistant)
+        add_folder global/
+        add_folder hermes/
+        add_folder "hermes-$PROFILE/"
+        ;;
+      *)
+        add_folder global/
+        add_folder hermes/ "$DROP_MESSAGING"
+        add_folder "hermes-$PROFILE/" "$DROP_MESSAGING"
+        ;;
+    esac
+    ;;
+esac
+
+# One line per VAR, the last folder's winning, then sorted by VAR. Each step is checked on its
+# own: a failed awk or sort, or an empty result from a list that held items, must not pass for
+# the real list.
+SORTED=
+if [ -n "$HAVE_ITEMS" ]; then
+  MERGED=$(printf '%s' "$ITEMS" | LC_ALL=C awk -F= 'NF { last[$1] = $0 } END { for (v in last) print last[v] }') \
+    || die 75 "cannot merge the items"
+  SORTED=$(printf '%s\n' "$MERGED" | LC_ALL=C sort -t= -k1,1) || die 75 "cannot sort the items"
+  [ -n "$MERGED" ] && [ -n "$SORTED" ] || die 75 "the items were lost while preparing the list"
+fi
+
+if [ "$VERB" = names ]; then
+  [ -z "$SORTED" ] || printf '%s\n' "$SORTED"
+  exit 0
+fi
+
+REVERSED=
+for assignment in $SORTED; do
+  REVERSED="$assignment$NL$REVERSED"
+done
+
+if [ "$VERB" = dotenv ]; then
+  [ -n "$SORTED" ] || exit 0
+  set --
+  for assignment in $REVERSED; do
+    set -- "${assignment%%=*}" "$@"
+  done
+  set -- /usr/bin/awk "$DOTENV_AWK" "$@"
+else
+  unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+  if [ -z "$SORTED" ]; then
+    exec "$@"
+  fi
+fi
+
+set -- -- "$@"
+for assignment in $REVERSED; do
+  set -- "$assignment" "$@"
+done
+exec "$KEYSTOW" run "$@"
