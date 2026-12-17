@@ -17,29 +17,36 @@ share (`accounts`, `create_wallet`, `quote`, `transfer`, `status`);
 `solana-access:wallet` adds only what is particular to Solana. The
 tools cannot swap, bridge, grant an approval, sign a message, or show or
 import a seed phrase: say so and leave those to the user. Never the terminal,
-`secret`, `security`, `web3.sh` or the signer.
+`keystow`, `secret`, `security`, `web3.sh` or the signer.
 
 ## Accounts
 
-`accounts` lists every wallet with its `project`, `scope`, `name`, `memo`,
-`kind` and its addresses on that tool's chains; add `chain` for native
-balances there (token balances: `portfolio` on the address).
+`accounts` lists the wallets: the seed phrases and private keys stored as
+`wallets/<project>/<NAME>`, directly inside a project's folder. Each row has
+its `project`, `name`, `memo`, `kind`, `exposure` and its addresses on that
+tool's chains; add `chain` for native balances there (token balances:
+`portfolio` on the address).
 
-- `use: sign` — a Hermes wallet (its Keychain name contains `HERMES`). Only
-  these send, and their seeds' accounts 0–100 count as the user's own.
+- `use: sign` — a Hermes wallet: `HERMES` is one of the words of its name
+  (`HERMES_MAIN`, `PROJECTX_HERMES`; not `THERMES`). Only these send, and
+  their seeds' accounts 0–100 count as the user's own.
 - `use: watch` — any other wallet the user keeps. Read it; never send from
   it, and a transfer to it is treated as external.
 
-An account is named `<project>[/<scope>]/<name>#<index>` for a seed and
+An account is named `<project>/<name>#<index>` for a seed and
 without `#…` for a key; one seed's account has an address on both tools. When
-the user says "the project X wallet", match it by project, scope, name and
+the user says "the project X wallet", match it by project, name and
 memo, and ask when two could fit. If nothing has `use: sign`, offer to make
 one (below), or relay the `setup` line for a phrase the user stores
-themselves.
+themselves. `skipped` lists what was not read or not used, and why: not read,
+because `protected` by Touch ID (Hermes does not read it), unreadable, or of
+an unknown exposure; read but not used, because not a valid phrase or key, or
+a duplicate of another wallet. Say so, and never try to read one yourself.
 
-A `warnings` entry means a Hermes wallet is stored without `--no-env`, so
-every environment that injects its layer can read it. Tell the user and give
-them the command it names; the Keychain is theirs to change, never yours.
+A `warnings` entry means a Hermes wallet's exposure is `inject`, so a launch
+that names its project's folder receives it in its environment. Tell the user
+and give them the command it names; the Keychain is theirs to change, never
+yours.
 
 ## New wallet
 
@@ -56,11 +63,13 @@ Fill in as much of its Keychain metadata as you can, from the request and
   in that project already has is refused.
 - `purpose`: one line on what it is for, as the user would recognize it
   later, with the chains when they are known, like `Testnet checks for the
-  web3 wallet (Sepolia, Solana devnet)`. It becomes the item's comment, and
-  the tool appends the word count, the date and account #0's addresses.
-- `project`: leave it out to use the project that already holds the Hermes
-  wallets; when there are none, or several, ask the user which project.
-- `scope`: leave it out (Shared) unless the user names one.
+  web3 wallet (Sepolia, Solana devnet)`, not starting with `=`. It becomes the
+  item's comment, and the tool appends the word count, the date and account
+  #0's addresses.
+- `project`: a project whose folder already holds an item; leave it out to
+  use the project that already holds the Hermes wallets, and when there are
+  none, or several, ask the user which project. The first wallet of a project
+  is stored by the user (the `setup` line), after which you can make more.
 - `words`: leave it out (24) unless the user asks for 12.
 
 The user gets an approval card with every value before anything is made; tell

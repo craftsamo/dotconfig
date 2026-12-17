@@ -1,7 +1,7 @@
 """The wallet's signer: one operation per process, run by the web3 venv's interpreter.
 
-The only code that reads wallet secrets: every Keychain item whose kind is a seed phrase or a private
-key, in any project, found by ``keychain.discover`` (other secrets are never read). Only those with
+The only code that reads wallet secrets: every keystow item under ``wallets/<project>/`` whose type is a
+seed phrase or a private key, found by ``keychain.discover`` (other secrets are never read). Only those with
 HERMES in their name sign; the rest are watch-only. Seeds, keys and raw signed transactions stay in
 this process: replies carry addresses, quotes, approval card text and transaction hashes, and every
 string leaving is scrubbed of the values it read.
@@ -11,7 +11,7 @@ string leaving is scrubbed of the values it read.
     → {"ok": true, "data": {…}} or {"ok": false, "error": "…"}
 
 Accounts are ``<source>#<index>`` for a seed (``hermes/HERMES_MAIN#0``) and ``<source>`` for a key, where a
-source is ``<project>[/<scope>]/<name>``. A quote is the exact transfer, built and simulated, stored
+source is ``<project>/<name>``. A quote is the exact transfer, built and simulated, stored
 as a single-use file that expires after ``QUOTE_TTL`` and carries an HMAC keyed from its sending
 secret, so neither its transaction nor its card can be edited between approval and send. ``send``
 re-checks the MAC, the expiry, the hourly cap and — for a send approved as own — that the recipient
@@ -23,10 +23,11 @@ expired quote can never be sent, and the ledger, not the file, keeps a sent one 
 
 ``wallet_check`` normalizes a new Hermes wallet's spec and returns its approval cards and digest;
 ``wallet_create`` re-checks the spec against that approved digest and the hourly cap, makes the seed
-phrase here, stores it with ``secret set --new --stdin --no-env`` (create-only) and reads the Keychain back to confirm the
-item is found as a Hermes wallet, kept out of ``secret env``, with the same account #0. The phrase
-never leaves this process. ``_sources`` (a list of items with values), ``_rpc`` and ``_secret`` (a
-stand-in ``secret`` CLI) are honoured only under the engine's tests (``WEB3_ENGINE_TEST=1``).
+phrase here, stores it with ``keystow set`` (create-only, exposure ``explicit``, the phrase on stdin) and reads
+the Keychain back to confirm the item is found as a Hermes wallet, ``explicit``, with the same account #0. The
+phrase never leaves this process. ``_sources`` (a list of items with values), ``_rpc`` and ``_keystow`` (a
+stand-in ``keystow`` CLI, with ``_keystow_timeout``) are honoured only under the engine's tests
+(``WEB3_ENGINE_TEST=1``).
 Contract: docs/web3.md "Transfers", "Approval" and "New wallets".
 """
 
@@ -82,11 +83,13 @@ L1_MARGIN = 2              # the L1 base fee moves between quote and send
 CARD_BUDGET = 480          # Telegram cuts an approval card's reason at 500 escaped UTF-16 units
 SHORT_BUDGET = 290         # Discord cuts it at 300
 SETUP = ("make a Hermes-only wallet with the create_wallet action (or `hermes/scripts/web3.sh new-wallet HERMES_MAIN -j "
-         "<purpose> -p <project>`), or store one under a name with HERMES in it, like `secret set HERMES_MAIN -p "
-         "<project> -D MNEMONIC --no-env` (a private key: -D PRIVATE_KEY); seed phrases and keys under other names "
-         "are watch-only")
-INJECTED = ("stored without --no-env: secret env, and so the environment of every shell, tool and Hermes process "
-            "that injects this layer, carries it; the user runs `secret update {name} -p {project}{scope} --no-env`")
+         "<purpose> -p <project>`) in a project whose folder wallets/<project>/ already holds an item, or store one "
+         "under a name with HERMES in it, like `keystow set "
+         "wallets/<project>/HERMES_MAIN type=mnemonic-phrase --exposure explicit` (the phrase typed at its hidden "
+         "prompt; a private key: `type=private-key`), which is also how the first wallet of a project is stored; "
+         "seed phrases and keys under other names are watch-only")
+INJECTED = ("its exposure is inject: a launch whose configuration names wallets/{project}/ would receive it in its "
+            "environment; the user runs `keystow edit wallets/{project}/{name} --exposure explicit`")
 
 
 # --- secrets ------------------------------------------------------------------------------------
@@ -125,6 +128,9 @@ class Secrets:
         for item in items:
             value, source = item.get("value"), item.get("id") or keychain.source_id(item)
             use = keychain.use_of(name_of(item))
+            if item.get("problem"):
+                self.problems.append({"source": source, "problem": item["problem"]})
+                continue
             if value:
                 rpc.SECRETS.append(value)
             if not value:
@@ -134,14 +140,14 @@ class Secrets:
                 words = " ".join(value.split())
                 rpc.SECRETS.append(words)
                 if not Mnemonic("english").check(words):
-                    self.problems.append({"source": source, "problem": "labelled MNEMONIC but not a valid English "
-                                                                       "BIP39 phrase"})
+                    self.problems.append({"source": source, "problem": "of type mnemonic-phrase but not a valid "
+                                                                       "English BIP39 phrase"})
                     continue
                 secret = seed_from_mnemonic(words, "")
             else:
                 parsed = self._parse_key(value.strip())
                 if parsed is None:
-                    self.problems.append({"source": source, "problem": "labelled PRIVATE_KEY but neither a 32-byte "
+                    self.problems.append({"source": source, "problem": "of type private-key but neither a 32-byte "
                                                                        "hex EVM key nor a Solana keypair"})
                     continue
                 secret = parsed
@@ -155,10 +161,9 @@ class Secrets:
                 self.seeds[source] = secret
             else:
                 self.keys[source] = secret
-            self.meta[source] = {"project": item.get("project"), "scope": item.get("scope"),
-                                 "name": item.get("name"), "label": item.get("label"),
+            self.meta[source] = {"project": item.get("project"), "name": item.get("name"), "label": item.get("label"),
                                  "kind": item["role"], "use": use, "memo": one_line(item.get("memo"), MEMO_CLIP),
-                                 "env": "no" if item.get("env") == "no" else "yes"}
+                                 "exposure": item.get("exposure") or ""}
         self._parents: dict[str, tuple[bytes, bytes]] = {}
 
     def signable(self, source: str) -> bool:
@@ -289,8 +294,8 @@ class Secrets:
         """An account's Keychain metadata as the approval card shows it."""
         source, index = self.account(account_id)
         meta = self.meta[source]
-        return {"account": account_id, "project": meta["project"], "scope": meta["scope"] or "Shared",
-                "name": meta["name"], "index": index, "memo": meta.get("memo"), "use": meta["use"]}
+        return {"account": account_id, "project": meta["project"], "name": meta["name"], "index": index,
+                "memo": meta.get("memo"), "use": meta["use"]}
 
     def mac(self, quote: dict) -> str:
         """Keyed from the quote's sending secret; covers everything but the MAC and the consumed mark."""
@@ -415,7 +420,7 @@ def _party_lines(party: dict | None, address: str, drop: tuple) -> list[str]:
     if not party:
         return [f"Address: {address}"]
     index = party.get("index")
-    lines = [f"Project: {party['project']}({party['scope']})", f"Name: {party['name']}",
+    lines = [f"Project: {party['project']}", f"Name: {party['name']}",
              f"Address #{index}: {address}" if index is not None else f"Address (key): {address}"]
     if party.get("memo") and "memo" not in drop:
         lines.append(f"Memo: {party['memo']}")
@@ -424,7 +429,7 @@ def _party_lines(party: dict | None, address: str, drop: tuple) -> list[str]:
 
 def card(quote: dict, drop: tuple = ()) -> str:
     """The detailed approval card (Telegram, CLI): the transfer first, then a block per side with the
-    Keychain's project (scope), name, address and memo; every value from this quote, addresses in full.
+    Keychain's project, name, address and memo; every value from this quote, addresses in full.
     A token's symbol is whatever its contract says, so it is quoted and the token's address shown."""
     info = chains.info(quote["chain"])
     expires = datetime.fromtimestamp(quote["expires"]).astimezone().strftime("%H:%M UTC%z")
@@ -1111,7 +1116,7 @@ def _balances(ctx: Ctx, family: str, addresses: list[str]) -> list[str | None]:
 
 
 def op_accounts(payload: dict) -> dict:
-    """Every labelled secret and its accounts' addresses — of one chain family when ``family`` names it
+    """Every wallet secret and its accounts' addresses — of one chain family when ``family`` names it
     (the evm and solana tools each list their own); with chain, their native balances there."""
     secrets_ = Secrets(payload)
     count = payload.get("count", LIST_DEFAULT)
@@ -1151,10 +1156,9 @@ def op_accounts(payload: dict) -> dict:
         result["skipped"] = secrets_.problems
     warnings = []
     for source, meta in secrets_.meta.items():
-        if meta["use"] == "sign" and meta["env"] != "no":
-            scope = f" --scope {meta['scope']}" if meta.get("scope") else " --shared"
-            warnings.append({"source": source, "warning": INJECTED.format(name=meta["name"], project=meta["project"],
-                                                                          scope=scope)})
+        if meta["use"] == "sign" and meta["exposure"] == keychain.INJECT:
+            warnings.append({"source": source, "warning": INJECTED.format(name=meta["name"],
+                                                                          project=meta["project"])})
     if warnings:
         result["warnings"] = warnings
     if not rows:
@@ -1463,24 +1467,17 @@ def op_status(payload: dict) -> dict:
 # --- new wallets --------------------------------------------------------------------------------
 
 def _keychain(payload: dict) -> None:
-    if rpc.testing() and payload.get("_secret"):
-        keychain.SECRET = Path(payload["_secret"])
-        keychain.TIMEOUT = payload.get("_secret_timeout") or keychain.TIMEOUT
+    if rpc.testing() and payload.get("_keystow"):
+        keychain.KEYSTOW = rpc.KEYSTOW = Path(payload["_keystow"])
+        keychain.TIMEOUT = payload.get("_keystow_timeout") or keychain.TIMEOUT
 
 
-def _inventory() -> dict[str, list[dict] | None]:
-    """Every project's listing, names and metadata only; None for a project that could not be listed."""
+def _inventory() -> dict[str, list[dict]]:
+    """Every project folder that holds an item, with its items' names and metadata only."""
     try:
-        names = keychain.projects()
+        return keychain.inventory()
     except keychain.KeychainError as exc:
         raise ChainError(str(exc)) from None
-    found: dict[str, list[dict] | None] = {}
-    for project in names:
-        try:
-            found[project] = keychain.rows(project)
-        except keychain.KeychainError:
-            found[project] = None
-    return found
 
 
 def _wallet_rate(state: Path, now: float | None = None) -> None:
@@ -1503,30 +1500,30 @@ def op_wallet_check(payload: dict) -> dict:
     return {"wallet": spec, "digest": seeds.digest(spec), "card": detailed, "card_short": short}
 
 
-def _stored(payload: dict, spec: dict, source: str, evm_address: str) -> str:
-    """'ok', 'absent', or what is wrong with the stored item, read back as the wallet reads it. Only a
-    successful listing of the project without the item is 'absent'; one that cannot be read is a
-    problem, never an absence."""
+def _stored(payload: dict, spec: dict, source: str, evm_address: str) -> tuple[str, str]:
+    """(state, detail) of the stored item, read back as the wallet reads it. The state is 'ok'; 'absent'
+    (a listing that succeeded does not hold it); 'found' (an item of that name is there and is not this
+    wallet, detail says how); or 'unknown' (the listing or the read failed: never an absence)."""
     try:
-        listed = keychain.rows(spec["project"])
+        listed = keychain.rows()
     except keychain.KeychainError as exc:
-        return f"the project could not be listed back ({exc})"
-    if not any(row["name"] == spec["name"] and row["scope"] == spec["scope"] for row in listed):
-        return "absent"
+        return "unknown", f"the wallets could not be listed back ({exc})"
+    if not any(row["project"] == spec["project"] and row["name"] == spec["name"] for row in listed):
+        return "absent", ""
     try:
         found = Secrets({k: v for k, v in payload.items() if k != "_sources"}, items=keychain.discover())
     except (keychain.KeychainError, ChainError) as exc:
-        return f"the Keychain could not be read back ({exc})"
+        return "unknown", f"the Keychain could not be read back ({exc})"
     meta = found.meta.get(source)
     if meta is None:
-        return "it is listed but cannot be read as a seed phrase"
+        return "found", "it is listed but cannot be read as a seed phrase"
     if meta["use"] != "sign" or meta["kind"] != "seed":
-        return "it is not found as a Hermes seed phrase"
-    if meta["env"] != "no":
-        return "it is listed as injected into environments (ENV yes)"
+        return "found", "it is not found as a Hermes seed phrase"
+    if meta["exposure"] != keychain.EXPLICIT:
+        return "found", f"its exposure is {meta['exposure'] or 'unknown'}, not {keychain.EXPLICIT}"
     if found.address_of(f"{source}#0", "evm") != evm_address:
-        return "its account #0 is not the one made here"
-    return "ok"
+        return "found", "its account #0 is not the one made here"
+    return "ok", ""
 
 
 def op_wallet_create(payload: dict) -> dict:
@@ -1541,8 +1538,8 @@ def op_wallet_create(payload: dict) -> dict:
         words = seeds.generate(spec["words"])
         rpc.SECRETS.append(words)
         source = seeds.source(spec)
-        fresh = Secrets(payload, items=[{**spec, "id": source, "label": seeds.KIND, "role": "seed",
-                                         "value": words, "env": "no"}])
+        fresh = Secrets(payload, items=[{**spec, "id": source, "label": keychain.SEED_TYPE, "role": "seed",
+                                         "value": words, "exposure": keychain.EXPLICIT}])
         evm_address = fresh.address_of(f"{source}#0", "evm")
         sol_address = fresh.address_of(f"{source}#0", "solana")
         note = seeds.comment(spec, _today(), evm_address, sol_address)
@@ -1550,38 +1547,44 @@ def op_wallet_create(payload: dict) -> dict:
                "evm": evm_address, "solana": sol_address, "outcome": "unknown"}
         ledger.append(state, row, ledger.WALLETS)
         refused = cut_off = None
+        timed_out = False
         try:
-            keychain.store(spec["name"], spec["project"], spec["scope"], seeds.KIND, note, words)
-        except keychain.KeychainTimeout as exc:
-            cut_off = str(exc)  # secret may still finish the write
+            keychain.store(spec["project"], spec["name"], note, words)
+        except keychain.KeychainUnknown as exc:
+            cut_off = str(exc)  # keystow may have written it, or may still finish the write (a timeout)
+            timed_out = isinstance(exc, keychain.KeychainTimeout)
         except keychain.KeychainError as exc:
-            refused = str(exc)  # secret said the item is not there
-        stored = _stored(payload, spec, source, evm_address)
-        layer = f" --scope {spec['scope']}" if spec["scope"] else " --shared"
-        if refused and stored != "ok":
-            # secret refused the write: whatever is under that name now (if anything) is not this wallet
-            there = "" if stored == "absent" else f"; an item named {spec['name']} is there now, but it is not " \
-                                                  "this wallet, and it was left untouched"
-            ledger.append(state, {**row, "outcome": "failed", "error": refused[:300]}, ledger.WALLETS)
-            raise ChainError(f"the Keychain did not store the wallet ({refused}){there}; nothing was created")
+            refused = str(exc)  # keystow said the item was not written
+        stored, detail = _stored(payload, spec, source, evm_address)
+        item = keychain.item_name(spec["project"], spec["name"])
+        # a refusal wrote nothing; an end of keystow that is not a timeout, with a listing that succeeded and
+        # lacks the item, wrote nothing either
+        if stored != "ok" and (refused or (cut_off and not timed_out and stored == "absent")):
+            # whatever is under that name now (if anything) is not this wallet
+            there = f"; an item named {spec['name']} is there now, but it is not this wallet, and it was left " \
+                    "untouched" if stored == "found" else ""
+            ledger.append(state, {**row, "outcome": "failed", "error": (refused or cut_off)[:300]}, ledger.WALLETS)
+            raise ChainError(f"the Keychain did not store the wallet ({refused or cut_off}){there}; "
+                             "nothing was created")
         if stored != "ok":
-            why = stored if stored != "absent" else (
-                f"{cut_off}, and it is not listed yet" if cut_off else "secret reported it stored, but it is not listed")
+            if cut_off:
+                why = f"{cut_off}, and it is not listed yet" if stored == "absent" else f"{cut_off}; {detail}"
+            else:
+                why = detail if stored != "absent" else "keystow reported it stored, but it is not listed"
             ledger.append(state, {**row, "outcome": "unverified", "error": why[:300]}, ledger.WALLETS)
             raise ChainError(f"{source} may have been written but could not be confirmed: {why}. Do not fund it, "
-                             f"and do not make another until the user checks with `secret show {spec['name']} -p "
-                             f"{spec['project']}{layer}`. It is this wallet only if its comment ends in EVM#0 "
-                             f"{evm_address} · SOL#0 {sol_address}; then the user removes it with `secret rm "
-                             f"{spec['name']} -p {spec['project']}{layer}` or keeps it after checking accounts. "
+                             f"and do not make another until the user checks with `keystow show {item}`. "
+                             f"It is this wallet only if its description ends in EVM#0 "
+                             f"{evm_address} · SOL#0 {sol_address}; then the user removes it with `keystow rm "
+                             f"{item}` or keeps it after checking accounts. "
                              "Any other item under that name is not this wallet: leave it alone")
         ledger.append(state, {**row, "outcome": "created"}, ledger.WALLETS)
     return {"created": True, "account": f"{source}#0", "name": spec["name"], "project": spec["project"],
-            "scope": spec["scope"] or "Shared", "kind": seeds.KIND, "env": "no", "words": spec["words"],
+            "type": keychain.SEED_TYPE, "exposure": keychain.EXPLICIT, "words": spec["words"],
             "comment": note, "addresses": {"evm": evm_address, "solana": sol_address},
             "note": "the seed phrase is only in the Keychain and was never shown, so the Keychain holds its only "
                     "copy: before it holds anything the user would mind losing, the user keeps a written copy, read "
-                    "with `secret get " + spec["name"] + " -p " + spec["project"]
-                    + (f" --scope {spec['scope']}" if spec["scope"] else " --shared") + "` in their own terminal. "
+                    f"with `keystow get {item}` in their own terminal. "
                     "The accounts action lists it as use sign; its addresses receive funds at once"}
 
 

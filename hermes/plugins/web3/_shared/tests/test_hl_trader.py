@@ -50,8 +50,8 @@ def hl_card(stored: dict) -> str:
 
 def item(source, value):
     project, name = source.split("/")
-    return {"id": source, "project": project, "scope": None, "name": name, "label": "MNEMONIC", "role": "seed",
-            "value": value, "memo": None}
+    return {"id": source, "project": project, "name": name, "label": "mnemonic-phrase", "role": "seed",
+            "exposure": "explicit", "value": value, "memo": None}
 
 
 SOURCES = [item(MAIN, MAIN_WORDS), item(TEAM, TEAM_WORDS)]
@@ -714,12 +714,13 @@ def test_a_withdrawal_to_the_account_itself_runs_as_own_and_counts_as_a_transfer
     q = quote(run, kind="withdraw", amount="50")
     assert q["effect"] == "own" and q["summary"]["destination"] == USER and q["summary"]["arrives"] == "49.8"
     assert q["summary"]["fee"] == "0.2" and q["summary"]["fee_from"] == "amount"
-    # own on both sides, with both Keychain blocks, it is past Telegram's budget: the compact card stands in
-    assert q["card"].startswith("Hyperliquid testnet · Withdraw · ✅ to own wallet\n"
-                                "50 USDC perp → Arbitrum Sepolia\n")
+    # own on both sides, with both Keychain blocks, the detailed card still fits Telegram's budget
+    assert q["card"].startswith("Hyperliquid testnet · Withdraw\n✅ Stays in your Hermes wallets\n"
+                                "Amount: 50 USDC perp → Arbitrum Sepolia (Circle CCTP)\n")
     # with the venue's own fee for the burn, beside the amount and outside the signed action
-    assert "Arrives ≈49.8 · fees 0.2 + ≈0.01" in q["card"] and q["summary"]["venue_fee_about"] == "0.01"
-    assert f"To (own): {OPS}" in q["card"]  # in checksum case, as wallets show it
+    assert "Arrives: about 49.8 USDC" in q["card"] and "Fee: 0.2 Circle (from amount) · ≈0.01 venue (beside)" in q["card"]
+    assert q["summary"]["venue_fee_about"] == "0.01"
+    assert f"--- To ---\nType: Your own\nProject: hermes\nName: HERMES_MAIN\nAddress #0: {OPS}" in q["card"]  # in checksum case
     done = ok(submit(run, q["quote"], "own"))
     assert done["submitted"] is True and "mints it on Arbitrum Sepolia" in done["note"]
     (body,) = exchanged()
@@ -774,7 +775,7 @@ def test_funds_to_anyone_else_need_the_card(run):
     # the detailed card, shaped like a wallet transfer's: the effect first, one fact a line, a block per side
     for part in ("Hyperliquid testnet · Withdraw\n🚨 Funds LEAVE your Hermes wallets\n",
                  "Amount: 50 USDC perp → Arbitrum Sepolia (Circle CCTP)\nArrives: about 49.8 USDC within a minute\n",
-                 "Fee: 0.2 Circle (from amount) · ≈0.01 venue (beside)\n", "--- From ---\nProject: hermes(Shared)",
+                 "Fee: 0.2 Circle (from amount) · ≈0.01 venue (beside)\n", "--- From ---\nProject: hermes",
                  f"--- To ---\nType: External\nAddress: {STRANGER}"):
         assert part in q["card"], part
     assert units(q["card"]) <= 480
@@ -845,7 +846,7 @@ def test_a_unified_account_sends_from_its_one_balance(run):
     stored = json.loads((run.state / "hl-quotes" / f"{perp['quote']}.json").read_text())
     detailed = hl_card(stored)
     assert f"Amount: 20 USDC ({USDC_ID}) from the unified balance\nCredited to: their perp balance" in detailed
-    assert "--- To ---\nType: Your own\nProject: hermes(Shared)\nName: HERMES_MAIN\nAddress #1: " + SPARE in detailed
+    assert "--- To ---\nType: Your own\nProject: hermes\nName: HERMES_MAIN\nAddress #1: " + SPARE in detailed
     assert "Unified → their perp" in stored["card_short"] and units(stored["card_short"]) <= 290
     ok(submit(run, perp["quote"], "own"))
     spot = quote(run, kind="send", amount="1.5", destination=STRANGER, token="hype")
@@ -867,7 +868,7 @@ def test_a_move_to_a_watch_only_wallet_names_it_on_both_cards_and_still_asks(run
     watched = "0x58A57ed9d8d624cBD12e2C467D34787555bB1b25"  # TEAM #0: in the Keychain, but no HERMES in its name
     q = quote(run, kind="send", amount="5", destination=watched)
     assert q["effect"] == "external"
-    assert "--- To ---\nType: Watch-only (external)\nProject: team(Shared)\nName: PROD_MNEMONIC\nAddress #0: " \
+    assert "--- To ---\nType: Watch-only (external)\nProject: team\nName: PROD_MNEMONIC\nAddress #0: " \
         + watched in q["card"]
     short = json.loads((run.state / "hl-quotes" / f"{q['quote']}.json").read_text())["card_short"]
     assert f"To (watch-only): {watched}" in short and "🚨 funds leave" in short
@@ -990,8 +991,8 @@ def test_a_balance_finer_than_a_signed_amount_is_still_shown(run):
     assert not reply["ok"] and "8 decimal places" in reply["error"]
 
 
-KEY_SOURCE = {"id": "hermes/HERMES_KEY", "project": "hermes", "scope": None, "name": "HERMES_KEY",
-              "label": "PRIVATE_KEY", "role": "key", "value": "0x" + "4c" * 32, "memo": None}
+KEY_SOURCE = {"id": "hermes/HERMES_KEY", "project": "hermes", "name": "HERMES_KEY", "label": "private-key",
+              "role": "key", "exposure": "explicit", "value": "0x" + "4c" * 32, "memo": None}
 
 
 def test_a_move_whose_destination_changed_ownership_is_never_shown_or_sent(run):
