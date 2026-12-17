@@ -329,6 +329,75 @@ def test_terminal_leaves_commands_that_run_something_else_alone(command):
     assert gate("terminal", command=command) is None, command
 
 
+@pytest.mark.parametrize("command", [
+    "sh ~/.config/hermes/scripts/keystow-env.sh dotenv profile assistant",
+    "~/.config/hermes/scripts/keystow-env.sh dotenv profile assistant",
+    "sh ~/.config/hermes/scripts/keystow-env.sh run gateway -- sh -c 'true'",
+    "/bin/sh $HOME/.config/hermes/scripts/keystow-env.sh run gateway -- sh -c 'true'",
+    "bash \"$HOME/.config/hermes/scripts/keystow-env.sh\" run gateway -- env",
+    "cd hermes/scripts && ./keystow-env.sh dotenv profile creator",
+    "bash -c 'scripts/keystow-env.sh run gateway -- env'",
+    "sh ./scripts/Keystow-Env.sh dotenv profile creator",
+    "sh scripts/profile-secrets.sh creator",
+    "time sh scripts/profile-secrets.sh creator >/dev/null",
+    "bash /Users/x/ghq/github.com/craftsamo/dotconfig/hermes/scripts/profile-secrets.sh assistant | head",
+    "./profile-secrets.sh creator", "~/.config/hermes/scripts/profile-secrets.sh creator",
+    "source scripts/profile-secrets.sh", "echo x | xargs sh scripts/profile-secrets.sh",
+    "FOO=1 sh scripts/profile-secrets.sh creator", "sh \"scripts/profile-secrets.sh\" creator",
+    # the verb is not looked for: a quote, a continuation or a redirection before it hides nothing
+    "~/.config/hermes/scripts/keystow-env.sh \"dotenv\" profile assistant",
+    "sh ~/.config/hermes/scripts/keystow-env.sh 'dotenv' profile assistant",
+    "~/.config/hermes/scripts/keystow-env.sh 'run' gateway -- sh -c 'true'",
+    "sh scripts/keystow-env.sh \"run\" gateway -- env",
+    "sh scripts/keystow-env.sh \\\ndotenv profile creator", "scripts/keystow-env.sh \\\nrun gateway -- env",
+    "scripts/keystow-env.sh 2>/dev/null dotenv profile creator", "sh scripts/keystow-env.sh >/dev/null run gateway -- env",
+    "sh scripts/keystow-env.sh", "sh scripts/keystow-env.sh nam gateway", "sh scripts/keystow-env.sh namesake",
+    # only a plain `names` on the same line is the names-only form: anything else is the conservative side
+    "scripts/keystow-env.sh \"names\" gateway", "sh scripts/keystow-env.sh 'names' gateway",
+    "scripts/keystow-env.sh \\\nnames gateway", "sh scripts/keystow-env.sh\nnames gateway",
+])
+def test_terminal_refuses_the_helper_scripts_that_print_or_pass_on_the_gateways_secrets(command):
+    assert gate("terminal", command=command) == block_with(plugin.ENV_MESSAGE), command
+
+
+@pytest.mark.parametrize("command", [
+    "sh ~/.config/hermes/scripts/keystow-env.sh names gateway",
+    "~/.config/hermes/scripts/keystow-env.sh names profile creator",
+    "bash scripts/keystow-env.sh names gateway | sort", "./scripts/keystow-env.sh names gateway",
+    "sh ~/.config/hermes/scripts/keystow-env.sh names profile assistant",
+    "bash \"$HOME/.config/hermes/scripts/keystow-env.sh\" names gateway",
+    # reading the source runs nothing, whatever stands before the file name
+    "grep -n dotenv hermes/scripts/keystow-env.sh", "grep -n run ~/.config/hermes/scripts/keystow-env.sh",
+    "cat hermes/scripts/profile-secrets.sh", "cat scripts/keystow-env.sh", "sed -n 1,60p scripts/profile-secrets.sh",
+    "head -40 /Users/x/ghq/github.com/craftsamo/dotconfig/hermes/scripts/profile-secrets.sh",
+    "ls -l scripts/profile-secrets.sh scripts/keystow-env.sh", "git log --oneline -- scripts/profile-secrets.sh",
+    "git diff main -- hermes/scripts/keystow-env.sh", "wc -l scripts/keystow-env.sh",
+    "echo \"sh scripts/profile-secrets.sh creator\"", "grep -rn 'keystow-env.sh run' hermes docs",
+    "grep -rn profile-secrets.sh hermes/AGENTS.md",
+    "cat other-profile-secrets.sh", "sh scripts/not-keystow-env.sh run",
+])
+def test_terminal_leaves_names_only_and_reading_the_helper_scripts_alone(command):
+    assert gate("terminal", command=command) is None, command
+
+
+@pytest.mark.parametrize("command", [
+    "chmod +x scripts/keystow-env.sh", "shellcheck scripts/profile-secrets.sh",
+    "sh scripts/keystow-env.sh names gateway; cat scripts/profile-secrets.sh",
+])
+def test_a_command_not_known_to_read_only_that_names_a_helper_script_is_judged_by_pattern(command):
+    """Known false positives: like any other command the reader does not know, these may run what they
+    name, so the whole line is judged by the pattern, and a second script named on it counts."""
+    assert gate("terminal", command=command) == block_with(plugin.ENV_MESSAGE), command
+
+
+def test_the_helper_scripts_are_judged_in_terminal_calls_only():
+    """A file tool may read or write a note that names them: only a terminal runs one."""
+    for tool, args in (("read_file", {"path": "hermes/scripts/profile-secrets.sh"}),
+                       ("write_file", {"path": "notes.md", "content": "run sh scripts/profile-secrets.sh creator"}),
+                       ("search_files", {"pattern": "keystow-env.sh dotenv"})):
+        assert gate(tool, **args) is None, tool
+
+
 def test_the_environment_form_judged_without_a_readable_line_is_judged_by_pattern():
     # an unclosed quote cannot be read: the pattern alone decides
     assert gate("terminal", command="env | grep 'x") == block_with(plugin.ENV_MESSAGE)
