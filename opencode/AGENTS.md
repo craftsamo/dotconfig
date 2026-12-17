@@ -416,7 +416,7 @@ Secrets on this machine are passed by keystow, from its store in the macOS
 Keychain, to the commands its configuration wraps
 (`~/.config/keystow/config.toml`; its links in `~/.local/share/keystow/shims`
 come first on `PATH`), never from committed files. The older `secret` store
-stays beside it while Hermes still reads it.
+stays beside it while Hermes' web3 wallet still reads it.
 
 </StorageModel>
 
@@ -459,11 +459,13 @@ stays beside it while Hermes still reads it.
   interactive wizard: never run it from here. `secret show NAME` and
   `secret ls --meta KEY[=VALUE]` expose an item's `--meta` fields (`url=`,
   `account=`, ...) without its value.
-- A new or changed secret goes into the `secret` store
-  (`secret set NAME -p <project>`, or `-S` for repo scope), never into a
-  plaintext `.env` file, and the person then copies it into keystow. Say so
-  when you add or change one: launches read keystow, so until it is copied
-  they do not see it.
+- A new or changed secret goes into keystow, stored by the person with
+  `keystow set <folder>/<NAME>` (a hidden prompt; `--replace` for a new value
+  of an existing item), never into a plaintext `.env` file. You cannot store
+  one yourself without the person's say: ask them to run it. The one
+  exception, until Hermes' wallet reads keystow: a wallet seed phrase or key
+  Hermes should see, and the `web3-rpc` keys, go into the `secret` store
+  (`secret set NAME -p <project>`).
 
 </Rules>
 

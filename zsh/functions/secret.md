@@ -257,10 +257,10 @@ The commands that receive secrets get them from
 [`keystow/config.toml`](../../keystow/config.toml) and each repository's
 `keystow.toml` declare; the [README](../../README.md) and the
 [`keychain-secrets` skill](../../agents/skills/keychain-secrets/SKILL.md)
-describe that. This store and `secret env` stay for what reads them
-directly. Until those readers use keystow too, a new or changed secret goes
-in here first and is then copied into keystow: a launch does not see it
-before that.
+describe that. This store stays for what still reads it directly: Hermes'
+web3 wallet, so a wallet seed phrase or key Hermes should see, and the
+`web3-rpc` keys, go in here. Every other secret is stored in keystow: one
+put in here reaches no launch.
 
 [`bin/secret-shim`](../../bin/secret-shim) is the launcher that stands in
 front of those commands. `bin/` holds one symlink per command and comes
