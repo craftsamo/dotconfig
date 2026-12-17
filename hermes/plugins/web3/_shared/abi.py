@@ -16,7 +16,7 @@ import urllib.parse
 from eth_abi import decode as abi_decode
 from eth_utils import keccak, to_checksum_address
 
-from rpc import RPC_SCOPE, http_json, secret
+from rpc import http_json, secret
 
 # {base} is the service's own origin, or the engine tests' fake server.
 SOURCIFY = "{base}/server/v2/contract/{chain}/{address}?fields={fields}"
@@ -258,7 +258,7 @@ class Decoder:
 
     def etherscan_key(self) -> str | None:
         if self._key is None:
-            self._key = secret("ETHERSCAN_API_KEY", RPC_SCOPE) or ""
+            self._key = secret("ETHERSCAN_API_KEY") or ""
         return self._key or None
 
     def record(self, address: str, rich: bool = False) -> dict:
