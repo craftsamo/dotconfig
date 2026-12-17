@@ -1,16 +1,17 @@
 """JSON-RPC and HTTP for the web3 engine, run in the engine venv (docs/web3.md "Chains and RPC").
 
-Provider keys (``ALCHEMY_API_KEY``, ``HELIUS_API_KEY``) are read from the Keychain scope
-``web3-rpc`` with the ``secret`` CLI on first use, stdin closed. Provider URLs embed the key, so
-nothing here ever lets a URL out: every error names the chain and the provider only, and
-``mask`` scrubs any known secret from text before it leaves the process.
+Provider keys (``ALCHEMY_API_KEY``, ``HELIUS_API_KEY``) are read from the keystow folder
+``hermes/web3-rpc/`` with ``keystow get`` on first use, stdin closed, and only for an item that one
+``keystow ls`` of the folder lists as readable and ``explicit`` or ``inject`` (a ``protected`` one would
+raise a Touch ID dialog). Provider URLs embed the key, so nothing here ever lets a URL out: every error
+names the chain and the provider only, and ``mask`` scrubs any known secret from text before it leaves
+the process.
 """
 
 from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import time
 import urllib.error
@@ -18,10 +19,11 @@ import urllib.parse
 import urllib.request
 
 import chains
+import keychain
 
-SECRET = Path.home() / ".config" / "bin" / "secret"
-RPC_SCOPE = "web3-rpc"
-SECRET_TIMEOUT = 20
+KEYSTOW = keychain.KEYSTOW
+RPC_FOLDER = "hermes/web3-rpc"
+KEYSTOW_TIMEOUT = 20
 TIMEOUT = 20
 USER_AGENT = "hermes-web3/1"
 TEST_ENV = "WEB3_ENGINE_TEST"  # set only by the engine's own tests; the plugins pass a minimal env
@@ -33,6 +35,7 @@ BATCH_ITEM_TRIES = 6   # times one item may be refused before it alone is given 
 
 SECRETS: list[str] = []
 _KEYS: dict[str, str | None] = {}
+_READABLE: set[str] | None = None  # the listing of the provider keys' folder, made once per process
 
 
 def rate_limited(error) -> bool:
@@ -56,23 +59,45 @@ def mask(text) -> str:
     return text
 
 
-def secret(name: str, scope: str) -> str | None:
-    """A Keychain value by name, or None when it is not stored (or the CLI is missing)."""
-    key = f"{scope}/{name}"
-    if key in _KEYS:
-        return _KEYS[key]
+def _keystow(*args: str) -> subprocess.CompletedProcess | None:
+    """One keystow call with stdin closed; None when the CLI is missing, cannot start or is cut off."""
+    if not os.access(KEYSTOW, os.X_OK):
+        return None
+    try:
+        return subprocess.run([str(KEYSTOW), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              timeout=KEYSTOW_TIMEOUT)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+
+
+def _readable_keys() -> set[str]:
+    """The names directly inside ``hermes/web3-rpc/`` that are readable and whose exposure is ``explicit`` or
+    ``inject``, from one listing per process. A ``protected`` item is left out: reading it raises a Touch ID
+    dialog. A listing that fails leaves every key unread."""
+    global _READABLE
+    if _READABLE is None:
+        _READABLE = set()
+        proc = _keystow("ls", f"{RPC_FOLDER}/", "--json")
+        for item in (keychain.parse_items(proc.stdout) or []) if proc and proc.returncode == 0 else []:
+            folder, _, name = item["name"].rpartition("/")
+            if (folder == RPC_FOLDER and name and item.get("readable") is not False
+                    and keychain.exposure_of(item) in keychain.READ_EXPOSURES):
+                _READABLE.add(name)
+    return _READABLE
+
+
+def secret(name: str) -> str | None:
+    """A provider key by name from ``hermes/web3-rpc/``, or None when it is not stored, is not listed as a
+    readable ``explicit`` or ``inject`` item, cannot be read, is blank, or the CLI is missing."""
+    if name in _KEYS:
+        return _KEYS[name]
     value = None
-    if SECRET.exists():
-        try:
-            proc = subprocess.run([str(SECRET), "get", name, "-p", "hermes", "--scope", scope],
-                                  stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                  timeout=SECRET_TIMEOUT)
-            if proc.returncode == 0 and proc.stdout.strip():
-                value = proc.stdout.strip()
-                SECRETS.append(value)
-        except subprocess.TimeoutExpired:
-            value = None
-    _KEYS[key] = value
+    if name in _readable_keys():
+        proc = _keystow("get", f"{RPC_FOLDER}/{name}")
+        if proc and proc.returncode == 0 and proc.stdout.strip():
+            value = proc.stdout.strip()
+            SECRETS.append(value)
+    _KEYS[name] = value
     return value
 
 
@@ -90,11 +115,11 @@ class Rpc:
         if override and testing():
             self.url, self.provider = override, "test RPC"
         elif chain in chains.EVM:
-            key = secret("ALCHEMY_API_KEY", RPC_SCOPE)
+            key = secret("ALCHEMY_API_KEY")
             if key:
                 self.url, self.provider = f"https://{entry['alchemy']}.g.alchemy.com/v2/{key}", "Alchemy"
         else:
-            key = secret("HELIUS_API_KEY", RPC_SCOPE)
+            key = secret("HELIUS_API_KEY")
             if key:
                 self.url = f"https://{entry['helius']}.helius-rpc.com/?api-key={urllib.parse.quote(key)}"
                 self.provider = "Helius"
