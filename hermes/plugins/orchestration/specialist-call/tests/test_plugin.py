@@ -869,14 +869,17 @@ def test_same_session_key_does_not_merge_owners(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("platform", ["telegram", "discord"])
 @pytest.mark.parametrize("mode,allowed", [("single", True), ("config", False), ("env", False),
-                                         ("ambiguous", False), ("runtime", False), ("mismatch", False)])
+                                         ("ambiguous", False), ("runtime", False), ("mismatch", False),
+                                         ("config_ambiguous", False), ("config_string_false", True)])
 def test_registered_single_profile_gateway(tmp_path, monkeypatch, platform, mode, allowed):
     from gateway import session_context as sc
     from agent import secret_scope
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     home = tmp_path / "profiles" / "assistant"
     home.mkdir(parents=True)
-    (home / "config.yaml").write_text("gateway:\n  multiplex_profiles: " + ("true" if mode == "config" else "false"))
+    # A YAML bool for single/config; a string the runtime's token parser sees for the others.
+    flag = {"config": "true", "config_ambiguous": "maybe", "config_string_false": "'false'"}.get(mode, "false")
+    (home / "config.yaml").write_text("gateway:\n  multiplex_profiles: " + flag)
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setattr(secret_scope, "is_multiplex_active", lambda: mode == "runtime")
     monkeypatch.setenv("GATEWAY_MULTIPLEX_PROFILES", {"env": "true", "ambiguous": "not-a-bool"}.get(mode, ""))
