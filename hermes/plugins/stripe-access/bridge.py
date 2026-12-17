@@ -4,26 +4,27 @@ The engine (``sta.py``) runs this file with Hermes' own interpreter in isolated 
 environment and the state directory as working directory, writes one JSON request to stdin and
 reads one JSON reply from stdout.
 
-Keys live in the Keychain (project ``hermes``, scope ``stripe-access``, a scope no Hermes profile
-receives), in the ``prod`` stage (live) or the ``test`` stage; an item's name is the user's to choose and
-its fields say what it is:
+Keys live in the Keychain as keystow items under ``hermes/stripe-access/`` (a folder no launch of any
+Hermes profile receives), in ``prod/`` (live) or ``test/``; an item's name is the user's to choose and its
+fields say what it is:
 
     label=<label>              the account's own key (sk_… / rk_…)
     org=<org>                  an organization key (sk_org_…); each of its fields acct_<label>=acct_…
                                routes a label to that account, whose id goes out as Stripe-Context with
                                every request the label makes
 
-A label with its own key uses it even when a route names it too. Each item is read by its exact layer,
-never a stage-less one or another stage, and a label or organization two items carry in one stage is
-refused rather than guessed. A key is read when a call needs it and lives only in this short-lived
-process; it is masked in every string that leaves. The key's own prefix must agree with the mode asked
-for, so a test call never runs on a live key and the other way round. A fingerprint names what a call
+A label with its own key uses it even when a route names it too. The folder is listed for its items'
+fields (no value), and a key is read by its full name, never from another folder; a label or organization
+two items carry in one folder is refused rather than guessed. A key is read when a call needs it and
+lives only in this short-lived process; it is masked in every string that leaves. The key's own prefix
+must agree with the mode asked for, so a test call never runs on a live key and the other way round.
+A fingerprint names what a call
 runs on: the key, and for a route the key with the account id, so a card made for one account never
 runs on another. Only the endpoints in ``ROUTES`` exist here, only api.stripe.com is contacted, never
 through a redirect, and the API version is pinned. Contract: docs/stripe-access.md.
 
     {"op": "keys"}   the stored labels and organization keys, their modes, items, kinds and routes, and
-                     the scope's items that are no key with why; never a key, never a request to Stripe
+                     the folder's items that are no key with why; never a key, never a request to Stripe
     {"op": "key", "account": label | null, "mode": "live" | "test"}
                      the label a call would run on, its item and route, and its kind and fingerprint;
                      no request to Stripe
@@ -40,6 +41,7 @@ import http.client
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -47,17 +49,27 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-SECRET = Path.home() / ".config" / "bin" / "secret"
-PROJECT, SCOPE = "hermes", "stripe-access"
+
+def _keystow_cli() -> Path:
+    """keystow by PATH, else where Homebrew puts it: the engine gives this process system directories only."""
+    places = ("/opt/homebrew/bin/keystow", "/usr/local/bin/keystow")
+    return Path(shutil.which("keystow") or next((p for p in places if Path(p).exists()), places[0]))
+
+
+KEYSTOW = _keystow_cli()
+FOLDER = "hermes/stripe-access/"
 MODES = ("live", "test")
-STAGES = {"live": "prod", "test": "test"}   # the secret CLI's stage for each Stripe mode
-SECRET_TIMEOUT = 20
+MODE_FOLDER = {"live": "prod", "test": "test"}   # the folder under FOLDER that holds each Stripe mode's keys
+KEYSTOW_TIMEOUT = 20
+LISTING_FORMAT = 1   # the "format" of the document `keystow ls --json` prints
+LISTING_UNREADABLE = "the Keychain listing was not readable"
+KEYSTOW_NO_ITEM = 4   # keystow's exit status for a name that holds no item
 BASE = "https://api.stripe.com"
 VERSION = "2026-09-30.endive"
 UA = "hermes-stripe-access/1.0"
 
 LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9_]{0,22}[a-z0-9])?$")
-# An item name as the secret CLI stores one, so it is never read as a flag or a "scope/NAME@stage" token.
+# An item's own name (its last path segment), so it is never read as a flag or a path.
 NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 KEY = re.compile(r"^(sk|rk)_(live|test)_[A-Za-z0-9]{10,247}$")
 ORG_KEY = re.compile(r"^sk_org_(live|test)_[A-Za-z0-9]{10,247}$")
@@ -154,66 +166,95 @@ def fingerprint(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()[:12]
 
 
+def item_name(item: str, mode: str) -> str:
+    """An item's full keystow name: the folder of the mode, then the item's own name."""
+    return f"{FOLDER}{MODE_FOLDER[mode]}/{item}"
+
+
 def set_command(label: str, mode: str) -> str:
     """How the user stores a key for a label; the name is only a suggestion, the label= field is what counts."""
-    return (f"secret set STRIPE_{label.upper()} -p {PROJECT} --scope {SCOPE} --stage {STAGES[mode]} -D TOKEN "
-            f"--meta label={label} --no-env")
+    return f"keystow set {item_name(f'STRIPE_{label.upper()}', mode)} type=token label={label} --exposure explicit"
 
 
-def update_command(item: str, mode: str, change: str = "--value") -> str:
-    """How the user changes one stored item in place (a fresh value by default, its fields kept)."""
-    return f"secret update {item} -p {PROJECT} --scope {SCOPE} --stage {STAGES[mode]} {change}"
+def replace_command(item: str, mode: str) -> str:
+    """How the user stores a fresh value in one stored item (its fields kept)."""
+    return f"keystow set {item_name(item, mode)} --replace"
 
 
-def _secret(*argv: str) -> subprocess.CompletedProcess:
-    if not SECRET.exists():
-        raise Setup(f"the secret CLI is missing at {SECRET}")
+def edit_command(item: str, mode: str, change: str) -> str:
+    """How the user changes fields of one stored item in place; `change` is assignments such as label=<label>."""
+    return f"keystow edit {item_name(item, mode)} {change}"
+
+
+def _keystow(*argv: str) -> subprocess.CompletedProcess:
+    if not KEYSTOW.exists():
+        raise Setup(f"the keystow CLI is missing at {KEYSTOW}")
     try:
-        return subprocess.run([str(SECRET), *argv], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                              timeout=SECRET_TIMEOUT)
+        return subprocess.run([str(KEYSTOW), *argv], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              timeout=KEYSTOW_TIMEOUT)
     except subprocess.TimeoutExpired as exc:
         raise Setup("reading the Keychain timed out") from exc
 
 
-def _unusable(name: str, stage: str, meta: dict) -> str | None:
-    """Why an item of the scope is none of a key, an organization key or a route; None when it is one."""
+def _is_read_field(field: str) -> bool:
+    """Whether the bridge reads this field (label, org, acct_<label>), matched without regard to case."""
+    return field.lower() in ("label", "org") or field.lower().startswith(ROUTE_FIELD)
+
+
+def _unusable(name: str, folder: str, meta: dict, references: tuple = ()) -> str | None:
+    """Why an item under the folder is none of a key, an organization key or a route; None when it is one.
+    `folder` is the part of its path between FOLDER and its own name; `references` are the fields the bridge
+    reads whose value is a reference to another item instead of text."""
     if not NAME.fullmatch(name):
-        return ("its name is not one the secret CLI takes (letters, digits and _, not starting with a digit); "
+        return ("its name is not one the bridge reads (letters, digits and _, not starting with a digit); "
                 "store it again under such a name")
-    modes = {s: m for m, s in STAGES.items()}
-    if stage not in modes:
-        where = f"stage {stage}" if stage else "no stage"
-        return f"it is in {where}; only the prod (live) and test stages hold keys"
-    mode = modes[stage]
+    modes = {f: m for m, f in MODE_FOLDER.items()}
+    if folder not in modes:
+        where = f"{FOLDER}{folder}/" if folder else FOLDER
+        return (f"it lies in {where}; only {FOLDER}{MODE_FOLDER['live']}/ (live) and {FOLDER}{MODE_FOLDER['test']}/ "
+                "hold keys")
+    mode = modes[folder]
     for field in ("label", "org"):
         other = next((k for k in meta if k.lower() == field and k != field), None)
         if other and not meta.get(field):   # matched by its exact spelling, so removing it is one exact command
             return (f"its field {other}= is not read: the field is {field}=, in lowercase; rename it with "
-                    f"`{update_command(name, mode, f'--meta {other}= --meta {field}=<{field}>')}`")
+                    f"`{edit_command(name, mode, f'{other}= {field}=<{field}>')}`")
+    for field in references:
+        wanted = field.lower()
+        if wanted in ("label", "org"):
+            change = f"{wanted}=<{wanted}>" if field == wanted else f"{field}= {wanted}=<{wanted}>"
+            return (f"its field {field}= refers to another item and is not read: the field holds text; set it "
+                    f"with `{edit_command(name, mode, change)}`")
     if not meta.get("label") and not meta.get("org"):
         return (f"it has no label= field naming its account, nor org= naming an organization key; give it one "
-                f"with `{update_command(name, mode, '--meta label=<label>')}`")
+                f"with `{edit_command(name, mode, 'label=<label>')}`")
     if meta.get("label") and meta.get("org"):
         return ("it carries both label= (an account's own key) and org= (an organization key); an account reached "
                 "through an organization is a field acct_<label>=acct_… on the organization key's item, so keep "
-                f"one of the two (`{update_command(name, mode, '--meta org=')}` for an account's own key)")
+                f"one of the two (`{edit_command(name, mode, 'org=')}` for an account's own key)")
     for field in ("label", "org"):
         value = meta.get(field, "")
         if value and not LABEL.fullmatch(value.lower()):
             return (f"{field}={value[:40]} is not a {field} name (lowercase letters, digits and _, at most 24); "
-                    f"fix it with `{update_command(name, mode, f'--meta {field}=<{field}>')}`")
+                    f"fix it with `{edit_command(name, mode, f'{field}=<{field}>')}`")
     return None
 
 
-def _routes(name: str, mode: str, meta: dict) -> tuple[list, list]:
+def _routes(name: str, mode: str, meta: dict, references: tuple = ()) -> tuple[list, list]:
     """The acct_<label>=acct_… fields of an organization key's item: [(label, account id)], and the fields
-    that route nothing with what is wrong with each."""
+    that route nothing with what is wrong with each; `references` are its fields whose value refers to
+    another item instead of holding text."""
     routes, problems = [], []
+    for field in sorted(references):
+        if field.lower().startswith(ROUTE_FIELD):
+            problems.append(f"its field {field[:40]}= refers to another item, so it routes nothing: the field "
+                            "holds the account's id as text "
+                            f"(`{edit_command(name, mode, f'{field}=acct_…')}`)")
     for field, value in sorted(meta.items()):
         if not field.lower().startswith(ROUTE_FIELD):
             continue
         label = field[len(ROUTE_FIELD):]
-        fix = update_command(name, mode, f"--meta {field}= --meta {ROUTE_FIELD}<label>=acct_…")
+        fix = edit_command(name, mode, f"{field}= {ROUTE_FIELD}<label>=acct_…")
         if not field.startswith(ROUTE_FIELD) or not LABEL.fullmatch(label):
             problems.append(f"its field {field[:40]}= routes no label: the field is {ROUTE_FIELD}<label>, the label "
                             f"in lowercase letters, digits and _ (`{fix}`)")
@@ -226,39 +267,52 @@ def _routes(name: str, mode: str, meta: dict) -> tuple[list, list]:
 
 
 def inventory() -> tuple[dict, dict, list]:
-    """The scope's items, from the Keychain's metadata (no value is read): {(label, mode): [entries]} for the
+    """The folder's items, from the Keychain's metadata (no value is read): {(label, mode): [entries]} for the
     accounts, each {"item"} for its own key or {"item", "org", "account_id"} for a route on an organization
     key's item; {(org, mode): [items]} for the organization keys; and what is no key or routes nothing, with
     what is wrong. Fields are spelled exactly; label and org values match without regard to case."""
-    proc = _secret("ls", "-p", PROJECT, "--json")
+    proc = _keystow("ls", FOLDER, "--json")
     if proc.returncode != 0:
-        raise Setup(f"could not list the Keychain items of project {PROJECT}")
+        raise Setup(f"could not list the Keychain items under {FOLDER}")
     try:
-        items = json.loads(proc.stdout or "[]")
+        document = json.loads(proc.stdout)
     except ValueError as exc:
-        raise Setup("the Keychain listing was not readable") from exc
-    modes = {stage: mode for mode, stage in STAGES.items()}
+        raise Setup(LISTING_UNREADABLE) from exc
+    if not isinstance(document, dict) or document.get("format") != LISTING_FORMAT:
+        raise Setup(LISTING_UNREADABLE)
+    items = document.get("items")
+    if not isinstance(items, list):
+        raise Setup(LISTING_UNREADABLE)
+    modes = {folder: mode for mode, folder in MODE_FOLDER.items()}
     found, orgs, unused = {}, {}, []
-    for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict) or item.get("scope") != SCOPE:
+    for item in items:
+        full = item.get("name") if isinstance(item, dict) else None
+        if not isinstance(full, str) or not full.startswith(FOLDER):
             continue
-        name, stage = str(item.get("name") or ""), str(item.get("stage") or "")
-        raw = item.get("meta") if isinstance(item.get("meta"), dict) else {}
-        meta = {str(k): str(v).strip() for k, v in raw.items()}
-        problem = _unusable(name, stage, meta)
+        place, _, name = full[len(FOLDER):].rpartition("/")
+        folder = f"{FOLDER}{place}/" if place else FOLDER
+        if item.get("readable") is False:
+            unused.append({"item": name[:80], "folder": folder,
+                           "problem": "its fields cannot be read, so it is not used"})
+            continue
+        raw = item.get("fields") if isinstance(item.get("fields"), dict) else {}
+        meta = {str(k): v.strip() for k, v in raw.items() if isinstance(v, str)}
+        references = tuple(sorted(str(k) for k, v in raw.items()
+                                  if not isinstance(v, str) and _is_read_field(str(k))))
+        problem = _unusable(name, place, meta, references)
         if problem:
-            unused.append({"item": name[:80], "stage": stage, "problem": mask(problem)[:300]})
+            unused.append({"item": name[:80], "folder": folder, "problem": mask(problem)[:300]})
             continue
-        mode = modes[stage]
+        mode = modes[place]
         label, org = meta.get("label", "").lower(), meta.get("org", "").lower()
         if label:
             found.setdefault((label, mode), []).append({"item": name})
             continue
         orgs.setdefault((org, mode), []).append(name)
-        routes, problems = _routes(name, mode, meta)
+        routes, problems = _routes(name, mode, meta, references)
         for routed, account_id in routes:
             found.setdefault((routed, mode), []).append({"item": name, "org": org, "account_id": account_id})
-        unused += [{"item": name[:80], "stage": stage, "problem": mask(problem)[:300]} for problem in problems]
+        unused += [{"item": name[:80], "folder": folder, "problem": mask(problem)[:300]} for problem in problems]
     return ({slot: sorted(entries, key=lambda e: e["item"]) for slot, entries in found.items()},
             {slot: sorted(names) for slot, names in orgs.items()}, unused)
 
@@ -266,8 +320,8 @@ def inventory() -> tuple[dict, dict, list]:
 def _twice(field: str, value: str, mode: str, names: list, clear: str | None = None) -> str:
     """`clear` is what to take off the others (by default the field itself)."""
     listed = ", ".join(names[:4]) + (" …" if len(names) > 4 else "")
-    fix = update_command(names[-1], mode, clear or f"--meta {field}=")
-    return (f"{len(names)} items in stage {STAGES[mode]} carry {field}={value} ({listed}); nothing was sent. "
+    fix = edit_command(names[-1], mode, clear or f"{field}=")
+    return (f"{len(names)} items in {FOLDER}{MODE_FOLDER[mode]}/ carry {field}={value} ({listed}); nothing was sent. "
             f"Keep one: take the fields off the others (`{fix}`)")
 
 
@@ -275,45 +329,46 @@ _READ: dict[tuple[str, str], str] = {}   # one read per item in this process: an
 
 
 def _get(item: str, mode: str, where: str) -> str:
-    """One item's value, read from that stage's exact layer; raises Setup with the fix."""
+    """One item's value, read by its full name; raises Setup with the fix."""
     if (item, mode) in _READ:
         return _READ[(item, mode)]
-    proc = _secret("get", item, "-p", PROJECT, "--scope", SCOPE, "--stage", STAGES[mode])
+    proc = _keystow("get", item_name(item, mode))
+    if proc.returncode == KEYSTOW_NO_ITEM:
+        raise Setup(f"{where} is not in the Keychain any more (removed since it was listed); nothing was sent")
     value = proc.stdout.strip()
     if proc.returncode != 0 or not value:
-        raise Setup(f"{where} could not be read from the Keychain (locked, or removed since it was listed); "
-                    "nothing was sent")
+        raise Setup(f"{where} could not be read from the Keychain (it may be locked); nothing was sent")
     _READ[(item, mode)] = value
     return value
 
 
 def read_key(label: str, mode: str, item: str) -> tuple[str, str]:
     """(key, kind) of an account's own key; raises Setup with the fix."""
-    where = f"{item}@{STAGES[mode]} (label={label})"
+    where = f"{item_name(item, mode)} (label={label})"
     value = _get(item, mode, where)
     SECRETS.append(value)
     match = KEY.fullmatch(value)
     if not match:
         raise Setup(f"{where} is not a Stripe secret or restricted key (sk_… / rk_…); a publishable key (pk_…) "
-                    f"cannot read or change anything. Store the key there (`{update_command(item, mode)}`)")
+                    f"cannot read or change anything. Store the key there (`{replace_command(item, mode)}`)")
     if match.group(2) != mode:
         raise Setup(f"{where} holds a {match.group(2)} key, not a {mode} one; nothing was sent. Store the "
-                    f"{mode} key there (`{update_command(item, mode)}`)")
+                    f"{mode} key there (`{replace_command(item, mode)}`)")
     return value, "restricted" if match.group(1) == "rk" else "secret"
 
 
 def read_org_key(org: str, mode: str, item: str) -> str:
     """An organization key; its prefix must agree with the mode, as an account key's does."""
-    where = f"{item}@{STAGES[mode]} (org={org})"
+    where = f"{item_name(item, mode)} (org={org})"
     value = _get(item, mode, where)
     SECRETS.append(value)
     match = ORG_KEY.fullmatch(value)
     if not match:
         raise Setup(f"{where} is not a Stripe organization key (sk_org_…); store the organization's key there "
-                    f"(`{update_command(item, mode)}`)")
+                    f"(`{replace_command(item, mode)}`)")
     if match.group(1) != mode:
         raise Setup(f"{where} holds a {match.group(1)} organization key, not a {mode} one; nothing was sent. "
-                    f"Store the {mode} key there (`{update_command(item, mode)}`)")
+                    f"Store the {mode} key there (`{replace_command(item, mode)}`)")
     return value
 
 
@@ -362,8 +417,8 @@ def resolve(account, mode: str) -> tuple[str, dict]:
         account = labels[0]
     entries = found.get((account, mode))
     if not entries:
-        raise Setup(f"no {mode} key for account {account} in the Keychain (project {PROJECT}, scope {SCOPE}, "
-                    f"stage {STAGES[mode]}, field label={account}); the user stores it with "
+        raise Setup(f"no {mode} key for account {account} in the Keychain (folder {FOLDER}{MODE_FOLDER[mode]}/, "
+                    f"field label={account}); the user stores it with "
                     f"`{set_command(account, mode)}`")
     return account, pick(account, mode, entries, orgs)
 
@@ -377,7 +432,7 @@ def _route(target: dict) -> dict:
 
 
 def keys() -> tuple[list, list, list]:
-    """Each stored label's route, item, kind and fingerprint, each organization key's, and the scope's items
+    """Each stored label's route, item, kind and fingerprint, each organization key's, and the folder's items
     that are none of these; read from the Keychain."""
     found, orgs, unused = inventory()
     result = []

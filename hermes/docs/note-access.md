@@ -64,8 +64,10 @@ across sessions.
 ## Session and state
 
 One account: the user's main note account. Its session cookie lives only in the
-Keychain, as `NOTE_SESSION` (`_note_session_v5=…`) in the `hermes` project under
-the scope `note-session` ([secret scoping](access-common.md#secret-scoping)).
+Keychain, as the keystow item `hermes/note-session/NOTE_SESSION`
+(`_note_session_v5=…`) with exposure `explicit`, so no launch receives it
+([secret scoping](access-common.md#secret-scoping)). The user stores or replaces
+it with `keystow set hermes/note-session/NOTE_SESSION type=token --exposure explicit --replace`.
 The bridge reads it at start and masks it in every string it returns, before any
 clipping. It also removes every e-mail field and every e-mail address inside an
 error message, because note's current-user reply carries the account's address;
@@ -217,8 +219,8 @@ Service-specific steps; the rest is in [shared setup](access-common.md#setup-sha
 
 1. Sign in to the user's note account in a private browser window, copy
    `_note_session_v5` from `https://note.com`, then
-   `secret set NOTE_SESSION -p hermes --scope note-session -D COOKIE` and paste
-   `_note_session_v5=…` at the hidden prompt.
+   `keystow set hermes/note-session/NOTE_SESSION type=token --exposure explicit --replace`
+   and paste `_note_session_v5=…` at the hidden prompt.
 2. Enable the plugin and add `note_access` to the profile's `toolsets` and
    `platform_toolsets` (`a2a` only for Marketer and Writer), then restart the
    gateway. Marketer and Writer have it in this repo; the Assistant's lives in

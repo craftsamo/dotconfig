@@ -50,12 +50,13 @@ Marketer to reads.
 
 ## Keys, modes and state
 
-Keys are Keychain items in the `hermes` project under the scope
-`stripe-access` ([secret scoping](access-common.md#secret-scoping)). An item
-there is a key when it sits in a mode's stage (`@prod` holds a live key,
-`@test` a test key) and carries a `label=<label>` field
-(`secret … --meta label=work`); its name is the user's to choose, as long as
-the `secret` CLI takes it. A label (`work`, `personal`) names one Stripe
+Keys are keystow items under `hermes/stripe-access/`
+([secret scoping](access-common.md#secret-scoping)), stored with exposure
+`explicit`, which no launch receives. An item there is a key when it sits in a
+mode's folder (`prod/` holds a live key, `test/` a test key) and carries a
+`label=<label>` field (`label=work`); its name is the user's to choose, as long
+as it is made of letters, digits and `_` and does not start with a digit. A
+label (`work`, `personal`) names one Stripe
 account; each business on its own Stripe account gets its own label. The
 field is read by its exact spelling, `label=` in lowercase, and its value
 without regard to case. Other fields (`url=`, `account=`) stay free for the
@@ -71,27 +72,30 @@ a label sends the organization key with `Stripe-Context: <acct_…>`, and the
 call itself is the same as with an account key. A label with a key of its own
 uses that key even when a route names it too (Stripe advises an account key
 where one account is all a call needs), and `status` notes the route it leaves
-unused. An organization two items carry in one stage, or a label two
+unused. An organization two items carry in one folder, or a label two
 organization keys route, is refused like a label two items carry. An item with
 both `label=` and `org=` is no key: it names the field to keep.
 
-The bridge lists the scope's metadata, then reads a key by its exact layer
-(`--scope stripe-access --stage prod|test`), so a stage-less item or another
-stage is never taken for a key, and it never sets `SECRET_STAGE`. A label two
-items carry in one stage is refused with both names rather than guessed. An
-item of the scope that is no key (no stage, no `label=` field or one spelled
-`LABEL=`, a malformed label, a name the CLI does not take), and a route field
-that routes nothing (a malformed label in its name, a value that is no account
-id), is listed by `status` with what is wrong and the command that fixes it,
-so a typo in a field shows up instead of being skipped silently. Stored
-`--no-env`, the keys reach no environment through `secret env` or a shim in
-any stage.
+The bridge lists the folder's metadata, no value
+(`keystow ls hermes/stripe-access/ --json`), then reads a key by its full name
+(`keystow get hermes/stripe-access/<prod|test>/<item>`), so an item directly
+in `hermes/stripe-access/` or in another folder is never taken for a key. A
+label two items carry in one folder is refused with both names rather than
+guessed. An item under `hermes/stripe-access/` that is no key (outside `prod/`
+and `test/`, no `label=` field or one spelled `LABEL=`, a field that is a
+reference instead of text, a malformed label, a name the bridge does not read,
+fields keystow cannot read), and a route field that routes nothing (a
+malformed label in its name, a value that is no account id, a reference
+instead of text), is listed by `status` with what is wrong, and with the
+command that fixes it where one command does,
+so a typo in a field shows up instead of being skipped silently. Stored with
+exposure `explicit`, the keys reach no launch's environment.
 
 Every action but `status` names its `mode`: `live` (real money) or `test` (a
 test-mode or sandbox key; both use `_test_` keys). `account` picks the label;
 it may be left out when one label holds a key or a route for that mode. The
 bridge refuses a key whose prefix disagrees with the mode (`sk_live_…` stored
-in `@test`, `sk_org_live_…` in `@test`) and a publishable key before anything
+in `test/`, `sk_org_live_…` in `test/`) and a publishable key before anything
 is sent. It reads only the items a call
 needs, and masks the value (and anything shaped like a Stripe key) in every
 string it returns. A fingerprint names what a call runs on: the key, and for a
@@ -119,7 +123,7 @@ and the Stripe account id and display name `account` last read) and a lock.
 key's item, its kind (`secret`, `restricted` or `organization`), for a route
 `via` (the organization, the field that routes it and the account id; its item
 is then the organization key's) and any problem;
-under `organizations` the organization keys; and under `unused` the scope's
+under `organizations` the organization keys; and under `unused` the folder's
 items that are none of these. `account` reads the
 Stripe account behind a key, `balance` its funds. Every other read is a list
 of one object type, or one object in full with `id` (a summary next to
@@ -225,7 +229,7 @@ Reads and `preview=true` are unaffected.
 ## Ways around the tool
 
 On every profile with the tool the hook blocks terminal calls whose text names
-the plugin or its Keychain scope (`stripe-access`), `api.stripe.com`, a Stripe
+the plugin or its Keychain folder (`stripe-access`), `api.stripe.com`, a Stripe
 key, the Stripe CLI run as a command (also through a package runner) or its
 config (`~/.config/stripe`) or an inline
 Stripe SDK import, and file-tool calls on the state directory or the CLI's
@@ -256,23 +260,24 @@ Service-specific steps; the rest is in [shared setup](access-common.md#setup-sha
    with read access to what the profiles should see and write access only to
    what the Assistant should change; a secret key works too but grants
    everything. Store it with
-   `secret set STRIPE_<LABEL> -p hermes --scope stripe-access --stage <prod|test> -D TOKEN --meta label=<label> --no-env`
-   (any name the CLI takes; `prod` for a live key, `test` for a test or
-   sandbox key) and paste the key at the hidden prompt. `--no-env` keeps it out
-   of `secret env` as a second guard beside the scope. A live key is shown once
-   in the Dashboard: store it straight away. A fresh key goes into the same item
-   with `secret update <name> -p hermes --scope stripe-access --stage <prod|test> --value`,
-   which keeps its fields; a mistyped field is fixed the same way with
-   `--meta label=<label>`.
+   `keystow set hermes/stripe-access/<prod|test>/STRIPE_<LABEL> type=token label=<label> --exposure explicit`
+   (any name made of letters, digits and `_`; `prod` for a live key, `test`
+   for a test or sandbox key) and paste the key at the hidden prompt.
+   `--exposure explicit` means no launch receives the key, so it reaches no
+   environment. A live key is shown once in the Dashboard: store it straight
+   away. A fresh key goes into the same item with
+   `keystow set hermes/stripe-access/<prod|test>/<name> --replace`, which keeps
+   its fields; a mistyped field is fixed with
+   `keystow edit hermes/stripe-access/<prod|test>/<name> label=<label>`.
 
    To reach an account through an organization instead, create a restricted
    organization key in the organization's Dashboard (API keys; in its sandbox
    for test mode) and store it with
-   `secret set STRIPE_ORG_<ORG> -p hermes --scope stripe-access --stage <prod|test> -D TOKEN --meta org=<org> --no-env`.
+   `keystow set hermes/stripe-access/<prod|test>/STRIPE_ORG_<ORG> type=token org=<org> --exposure explicit`.
    Then add each account's id (Settings → Account; for test mode the id of
    that account's sandbox) to that item, with no value to paste:
-   `secret update STRIPE_ORG_<ORG> -p hermes --scope stripe-access --stage <prod|test> --meta acct_<label>=acct_…`
-   (`--meta acct_<label>=` takes it off again).
+   `keystow edit hermes/stripe-access/<prod|test>/STRIPE_ORG_<ORG> acct_<label>=acct_…`
+   (`acct_<label>=` takes it off again).
 
 2. Enable the plugin and add `stripe_access` to the profile's `toolsets` and
    `platform_toolsets` (`a2a` only for Researcher and Marketer), then restart

@@ -27,10 +27,12 @@ run yt-dlp and are not.
 Hermes receives only shared secret layers: `profile-secrets.sh` pins
 `--scope <project>`, because without it `secret env` adds the scope named after
 the working directory's repository, and keystow passes `hermes` the items
-directly inside `global/` and `hermes/`, never a sub-folder's. A
-credential kept in the `hermes` keychain sits under a scope of its own (each
-doc names the item and scope; WhatsApp, Signal, Telegram and Discord keep
-their sessions in the engine's own store instead), so it never enters any profile's secret scope or a
+directly inside `global/` and `hermes/`, never a sub-folder's. An access
+plugin's credential lies outside those layers, where its doc says: a keystow
+item under a folder of the plugin's own (`hermes/<folder>/…`) with exposure
+`explicit`, which no launch receives, or an item of the `hermes` keychain
+under a scope of its own (WhatsApp, Signal, Telegram and Discord keep
+their sessions in the engine's own store instead). So it never enters any profile's secret scope or a
 CLI session, and the engine reads it only when it needs it. Cloudflare's tokens are the exception: the
 package reads them from the gateway's process environment
 ([cloudflare-tools.md](cloudflare-tools.md#tokens)). The engine reads them when it
@@ -93,8 +95,9 @@ was changed.
   [substack-tools.md](substack-tools.md)). A write
   inside a mandate (Hyperliquid) has no card to answer and runs also unattended; the mandate's bounds, checked at the
   write, take the card's place. A mandate is stored by the one shared store
-  (`plugins/_shared/mandate_store.py`) and its MAC key is a Keychain item under a
-  scope of the plugin's own, which no profile receives.
+  (`plugins/_shared/mandate_store.py`) and its MAC key is the keystow item
+  `hermes/<folder>/<key_prefix><PROFILE>` (the folder is the plugin's own),
+  exposure `explicit`, which no launch receives.
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.
@@ -280,11 +283,13 @@ wrangler's), not the tools' credentials. Code:
 
 ## Setup (shared)
 
-- Store a credential with `secret set NAME -p hermes --scope S [-D KIND]`,
-  pasted at the hidden prompt.
+- Store a credential with the command its doc gives, pasted at the hidden
+  prompt: `keystow set hermes/<folder>/NAME … --exposure explicit` for a
+  keystow item, `secret set NAME -p hermes --scope S [-D KIND]` where the doc
+  names a scope.
 - Cookie capture: sign in in a private browser window, copy the cookie from
   DevTools → Application → Cookies, close the window **without logging out**
-  (that ends the session), and paste it at the hidden prompt of `secret set`.
+  (that ends the session), and paste it at the hidden prompt of that command.
   Fresh cookies after a refusal are stored the same way.
 - Enabling a plugin means its toolset in `toolsets` and `platform_toolsets`,
   the plugin in `plugins.enabled` and a gateway restart; changing its code

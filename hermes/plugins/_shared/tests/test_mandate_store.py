@@ -32,22 +32,31 @@ class StoreError(Exception):
     pass
 
 
-EXAMPLE = mandate_store.Store(state="example-access", key_prefix="EXAMPLE_MANDATE_KEY_", scope="example-access",
+EXAMPLE = mandate_store.Store(state="example-access", key_prefix="EXAMPLE_MANDATE_KEY_", folder="example-access",
                               mac_kind="example-mandate", key_note="example-access mandate MAC key", error=StoreError)
-SEND = mandate_store.Store(state="send-access", key_prefix="SEND_MANDATE_KEY_", scope="send-access",
+SEND = mandate_store.Store(state="send-access", key_prefix="SEND_MANDATE_KEY_", folder="send-access",
                            mac_kind="send-mandate", key_note="send-access mandate MAC key", error=StoreError,
                            id_prefix="s")
 
 
 def fake_cli(path: Path, keyfile: Path, log: Path | None = None) -> Path:
-    """A secret CLI over one key file: ``get`` prints it, ``show`` says it exists, ``set --stdin`` stores it."""
+    """A keystow over one key file: ``get`` prints it (4 when missing), ``show`` says it exists (0 / 4),
+    ``set`` stores standard input and refuses (5) when the item exists."""
     record = f"echo \"$@\" >> {log}\n" if log else ""
     path.write_text(
         f"#!/bin/sh\n{record}"
-        f"[ \"$1\" = get ] && [ -f {keyfile} ] && cat {keyfile} && exit 0\n"
-        f"[ \"$1\" = show ] && [ -f {keyfile} ] && exit 0\n"
-        f"[ \"$1\" = set ] && [ ! -f {keyfile} ] && cat > {keyfile} && exit 0\n"
-        "exit 1\n")
+        f"[ \"$1\" = get ] && {{ [ -f {keyfile} ] && cat {keyfile} && exit 0; exit 4; }}\n"
+        f"[ \"$1\" = show ] && {{ [ -f {keyfile} ] && exit 0; exit 4; }}\n"
+        f"[ \"$1\" = set ] && {{ [ -f {keyfile} ] && exit 5; cat > {keyfile} && exit 0; }}\n"
+        "exit 2\n")
+    path.chmod(0o755)
+    return path
+
+
+def scripted_cli(path: Path, calls: Path, statuses: dict[str, int]) -> Path:
+    """A keystow that logs each command word and ends with the status given for it (2 for others)."""
+    cases = "".join(f"  {command}) exit {status};;\n" for command, status in statuses.items())
+    path.write_text(f"#!/bin/sh\necho \"$1\" >> {calls}\ncase \"$1\" in\n{cases}  *) exit 2;;\nesac\n")
     path.chmod(0o755)
     return path
 
@@ -55,7 +64,7 @@ def fake_cli(path: Path, keyfile: Path, log: Path | None = None) -> Path:
 @pytest.fixture
 def keyfile(tmp_path, monkeypatch):
     keyfile = tmp_path / "keyfile"
-    monkeypatch.setattr(mandate_store, "SECRET", fake_cli(tmp_path / "secret", keyfile))
+    monkeypatch.setattr(mandate_store, "KEYSTOW", fake_cli(tmp_path / "keystow", keyfile))
     return keyfile
 
 
@@ -196,33 +205,53 @@ def test_the_key_is_read_every_time(keyfile, home):
 
 def test_a_key_present_but_unreadable_is_never_written_over(tmp_path, monkeypatch, home):
     calls = tmp_path / "calls"
-    cli = tmp_path / "secret"
-    cli.write_text(f"#!/bin/sh\necho \"$1\" >> {calls}\n[ \"$1\" = show ] && exit 0\nexit 1\n")
-    cli.chmod(0o755)
-    monkeypatch.setattr(mandate_store, "SECRET", cli)
+    monkeypatch.setattr(mandate_store, "KEYSTOW", scripted_cli(tmp_path / "keystow", calls, {"show": 0, "get": 7}))
     assert mandate_store.key(EXAMPLE, home, create=True) is None
-    with pytest.raises(StoreError, match="could not be read; nothing was made"):
+    with pytest.raises(StoreError, match="could not be read or made .*; nothing was made"):
         mandate_store.create(EXAMPLE, home, FIELDS, future())
     assert "set" not in calls.read_text().split()
     assert not (home / "example-access" / "mandates").exists()
 
 
-def test_a_missing_secret_cli_leaves_no_key(tmp_path, monkeypatch, home):
-    monkeypatch.setattr(mandate_store, "SECRET", tmp_path / "absent")
-    assert mandate_store.key(EXAMPLE, home) is None
-    with pytest.raises(StoreError, match="could not be read; nothing was made"):
+def test_an_unreadable_store_is_never_written_to(tmp_path, monkeypatch, home):
+    calls = tmp_path / "calls"
+    monkeypatch.setattr(mandate_store, "KEYSTOW", scripted_cli(tmp_path / "keystow", calls, {"show": 7, "get": 7}))
+    assert mandate_store.key(EXAMPLE, home, create=True) is None
+    with pytest.raises(StoreError, match="could not be read or made .*; nothing was made"):
         mandate_store.create(EXAMPLE, home, FIELDS, future())
-    with pytest.raises(StoreError, match="the secret CLI is missing"):
-        mandate_store.call_secret(EXAMPLE, home, "get")
+    assert "set" not in calls.read_text().split()
+    assert not (home / "example-access" / "mandates").exists()
 
 
-def test_the_cli_is_asked_for_the_stores_item_and_scope(tmp_path, monkeypatch):
+def test_a_name_taken_meanwhile_is_an_error(tmp_path, monkeypatch, home):
+    calls = tmp_path / "calls"
+    monkeypatch.setattr(mandate_store, "KEYSTOW", scripted_cli(tmp_path / "keystow", calls,
+                                                               {"show": 4, "get": 4, "set": 5}))
+    with pytest.raises(StoreError) as caught:
+        mandate_store.key(EXAMPLE, home, create=True)
+    # the item and the status, and nothing of what the CLI wrote
+    assert str(caught.value) == ("could not store hermes/example-access/EXAMPLE_MANDATE_KEY_PROFILE in keystow "
+                                 "(keystow set ended with 5)")
+    assert calls.read_text().split() == ["get", "show", "set"]
+
+
+def test_a_missing_keystow_cli_leaves_no_key(tmp_path, monkeypatch, home):
+    monkeypatch.setattr(mandate_store, "KEYSTOW", tmp_path / "absent")
+    assert mandate_store.key(EXAMPLE, home) is None
+    with pytest.raises(StoreError, match="could not be read or made .*; nothing was made"):
+        mandate_store.create(EXAMPLE, home, FIELDS, future())
+    with pytest.raises(StoreError, match="the keystow CLI is missing"):
+        mandate_store.call_keystow(EXAMPLE, home, "get")
+
+
+def test_the_cli_is_asked_for_the_stores_item(tmp_path, monkeypatch):
     log = tmp_path / "log"
     keyfile = tmp_path / "keyfile"
-    monkeypatch.setattr(mandate_store, "SECRET", fake_cli(tmp_path / "secret", keyfile, log))
+    monkeypatch.setattr(mandate_store, "KEYSTOW", fake_cli(tmp_path / "keystow", keyfile, log))
     mandate_store.key(SEND, tmp_path / "Work Profile")
-    assert log.read_text().split() == ["get", "SEND_MANDATE_KEY_WORK_PROFILE", "-p", "hermes",
-                                       "--scope", "send-access"]
+    assert log.read_text().split() == ["get", "hermes/send-access/SEND_MANDATE_KEY_WORK_PROFILE"]
+    assert (mandate_store.item_name(SEND, tmp_path / "Work Profile")
+            == "hermes/send-access/SEND_MANDATE_KEY_WORK_PROFILE")
     assert mandate_store.vault_name(EXAMPLE, Path.home() / ".hermes") == "EXAMPLE_MANDATE_KEY_DEFAULT"
     assert mandate_store.vault_name(EXAMPLE, "/") == "EXAMPLE_MANDATE_KEY_DEFAULT"
 
@@ -230,11 +259,13 @@ def test_the_cli_is_asked_for_the_stores_item_and_scope(tmp_path, monkeypatch):
 def test_the_key_is_stored_with_its_note(tmp_path, monkeypatch, home):
     log = tmp_path / "log"
     keyfile = tmp_path / "keyfile"
-    monkeypatch.setattr(mandate_store, "SECRET", fake_cli(tmp_path / "secret", keyfile, log))
+    monkeypatch.setattr(mandate_store, "KEYSTOW", fake_cli(tmp_path / "keystow", keyfile, log))
     mandate_store.create(SEND, home, FIELDS, future())
-    stored = [line for line in log.read_text().splitlines() if line.startswith("set ")]
-    assert stored == ["set SEND_MANDATE_KEY_PROFILE -p hermes --scope send-access -D key -j "
-                      "send-access mandate MAC key --stdin"]
+    lines = log.read_text().splitlines()
+    assert [line for line in lines if line.startswith("set ")] == [
+        "set hermes/send-access/SEND_MANDATE_KEY_PROFILE description=send-access mandate MAC key "
+        "--exposure explicit"]
+    assert not [flag for line in lines for flag in line.split() if flag in ("--stdin", "-p", "--scope", "-D", "-j")]
 
 
 def test_two_stores_do_not_see_each_other(keyfile, home):

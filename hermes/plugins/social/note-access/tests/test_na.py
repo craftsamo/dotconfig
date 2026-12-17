@@ -577,6 +577,7 @@ def test_upload_reports_a_storage_refusal(tmp_path, monkeypatch):
 # --- guard --------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("tool, args", [
+    ("terminal", {"command": "keystow get hermes/note-session/NOTE_SESSION"}),
     ("terminal", {"command": "secret get NOTE_SESSION -p hermes --scope note-session"}),
     ("terminal", {"command": "curl -H 'Cookie: _note_session_v5=x' https://note.com/api/v2/current_user"}),
     ("terminal", {"command": "python3 plugins/social/note-access/bridge.py"}),

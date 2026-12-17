@@ -236,9 +236,9 @@ def test_account_is_remembered_for_status(fake):
 def test_status_without_keys_says_how_to_store_one(fake):
     status = run(action="status")
     assert status["keys"] == []
-    assert ("secret set STRIPE_<LABEL> -p hermes --scope stripe-access --stage <prod|test> -D TOKEN "
-            "--meta label=<label> --no-env" in status["problem"])
-    fake.keys = {"ok": False, "kind": "setup", "error": "the secret CLI is missing", "requests": 0}
+    assert ("keystow set hermes/stripe-access/<prod|test>/STRIPE_<LABEL> type=token label=<label> "
+            "--exposure explicit" in status["problem"])
+    fake.keys = {"ok": False, "kind": "setup", "error": "the keystow CLI is missing", "requests": 0}
     assert "not set up" in run(action="status")["problem"]
 
 
@@ -261,8 +261,7 @@ def test_status_shows_routes_and_organization_keys(fake):
     fake.keys = {"ok": True, "requests": 0, "data": [], "organizations": fake.keys["organizations"]}
     problem = run(action="status")["problem"]
     assert "no account is reached through it" in problem
-    assert ("secret update STRIPE_ORG_MAIN -p hermes --scope stripe-access --stage test --meta acct_<label>=acct_…"
-            in problem)
+    assert "keystow edit hermes/stripe-access/test/STRIPE_ORG_MAIN acct_<label>=acct_…" in problem
 
 
 def test_a_refused_organization_key_names_its_own_item(fake):
@@ -273,20 +272,21 @@ def test_a_refused_organization_key_names_its_own_item(fake):
         run(action="balance", mode="test", account="studio")
     message = str(caught.value)
     assert "refused the test organization key of main for account studio" in message
-    assert "secret update STRIPE_ORG_MAIN -p hermes --scope stripe-access --stage test --value" in message
+    assert "keystow set hermes/stripe-access/test/STRIPE_ORG_MAIN --replace" in message
     assert "acct_1Studio is not an account it can act on" in message
-    assert "secret update STRIPE_ORG_MAIN -p hermes --scope stripe-access --stage test --meta acct_studio=acct_…" in message
+    assert "keystow edit hermes/stripe-access/test/STRIPE_ORG_MAIN acct_studio=acct_…" in message
     fake.answers["/v1/customers"] = {"ok": False, "kind": "forbidden", "error": "no access", "requests": 1, **route}
     with pytest.raises(sta.StripeError, match="organization main's key may not act on acct_1Studio"):
         run(action="customers", mode="test", account="studio")
 
 
-def test_status_shows_items_of_the_scope_that_are_no_key(fake):
+def test_status_shows_items_of_the_folder_that_are_no_key(fake):
     fake.keys = {"ok": True, "requests": 0, "data": [], "unused": [
-        {"item": "STRIPE_SHOP", "stage": "test", "problem": "it has no label= field naming its account"},
+        {"item": "STRIPE_SHOP", "folder": "hermes/stripe-access/dev/",
+         "problem": "it has no label= field naming its account"},
         "not an entry"]}
     status = run(action="status")
-    assert status["unused"] == [{"item": "STRIPE_SHOP", "stage": "test",
+    assert status["unused"] == [{"item": "STRIPE_SHOP", "folder": "hermes/stripe-access/dev/",
                                  "problem": "it has no label= field naming its account"}]
 
 
@@ -300,7 +300,7 @@ def test_a_refused_key_is_remembered_until_it_works_again(fake):
     assert fake.requests[-1]["refused"] == {"work/live": "f" * 12}
     fake.keys = {"ok": True, "requests": 0, "data": [{"account": "work", "mode": "live", "item": "shop_key",
                                                       "fingerprint": "f" * 12}]}
-    assert ("secret update shop_key -p hermes --scope stripe-access --stage prod --value"
+    assert ("keystow set hermes/stripe-access/prod/shop_key --replace"
             in run(action="status")["keys"][0]["problem"])
     fake.answers["/v1/balance"] = {"available": [], "pending": []}
     run(action="balance", mode="live")
@@ -348,7 +348,8 @@ def test_the_state_directory_is_private(fake):
     "curl -H 'Authorization: Bearer sk_org_test_123' -H 'Stripe-Context: acct_1' https://x.example",
     "ls ~/.hermes/plugins/stripe-access", "security dump-keychain", "secret export -p hermes",
     # keystow: an item of the hermes project read or changed by its name, and every item at once
-    "keystow get hermes/other/TOKEN", "keystow run ITEM=hermes/other/NAME -- node send.js",
+    "keystow get hermes/other/TOKEN", "keystow get hermes/stripe-access/prod/STRIPE_WORK",
+    "keystow run ITEM=hermes/other/NAME -- node send.js",
     "keystow edit 'hermes/other/TOKEN' --exposure inject", "keystow mv hermes/other/ work/",
     "keystow rm hermes/other/TOKEN", "keystow import .env hermes/other/",
     "/opt/homebrew/bin/keystow set hermes/other/TOKEN --replace",
