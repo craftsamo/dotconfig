@@ -2,7 +2,10 @@
 # Manage the Cloudflare Tunnel connector LaunchAgent: the way a public hostname
 # reaches the gateway's loopback webhook listener (docs/ops/webhook.md). The
 # tunnel itself is made and routed in the Cloudflare dashboard; this machine
-# holds only its connector token, in the Keychain.
+# holds only its connector token, the keystow item
+# hermes/cloudflare-access/CLOUDFLARE_TUNNEL_TOKEN.
+# The keystow CLI is $KEYSTOW_CLI when that is set and not empty (and then
+# nothing else), else `keystow` on PATH, else Homebrew's.
 set -eu
 
 LABEL=local.hermes.cloudflared.tunnel
@@ -11,7 +14,20 @@ TMPL="$CONFIG_DIR/launchd/$LABEL.plist.tmpl"
 DEST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LAUNCHER="$CONFIG_DIR/launchd/bin/hermes-cloudflared-tunnel"
 RUN_SCRIPT="$CONFIG_DIR/scripts/cloudflared-run.sh"
-SECRET="${SECRET_CLI:-$HOME/.config/bin/secret}"
+TOKEN_ITEM=hermes/cloudflare-access/CLOUDFLARE_TUNNEL_TOKEN
+if [ -n "${KEYSTOW_CLI:-}" ]; then
+  KEYSTOW=$KEYSTOW_CLI
+else
+  KEYSTOW=$(command -v keystow 2>/dev/null || true)
+  if [ -z "$KEYSTOW" ]; then
+    for candidate in /opt/homebrew/bin/keystow /usr/local/bin/keystow; do
+      if [ -x "$candidate" ]; then
+        KEYSTOW=$candidate
+        break
+      fi
+    done
+  fi
+fi
 METRICS_PORT="${CLOUDFLARED_METRICS_PORT:-20241}"
 READY_URL="http://127.0.0.1:$METRICS_PORT/ready"
 STARTUP_ATTEMPTS="${CLOUDFLARED_STARTUP_ATTEMPTS:-20}"
@@ -26,7 +42,7 @@ require_runtime() {
   [ -f "$TMPL" ] || die "template not found: $TMPL"
   [ -x "$LAUNCHER" ] || die "launcher not executable: $LAUNCHER"
   [ -f "$RUN_SCRIPT" ] || die "run script not found: $RUN_SCRIPT"
-  [ -x "$SECRET" ] || die "the secret CLI is missing at $SECRET"
+  [ -f "$KEYSTOW" ] && [ -x "$KEYSTOW" ] || die "the keystow CLI is missing (${KEYSTOW:-not found})"
   need cloudflared
   need plutil
   need curl
@@ -36,13 +52,22 @@ require_runtime() {
   mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 }
 
-# The token is checked for presence only (`show` prints metadata, never the
+# The token is checked for presence only (`show` prints fields, never the
 # value); the run script reads it at every start.
 require_token() {
-  "$SECRET" show CLOUDFLARE_TUNNEL_TOKEN -p hermes --scope cloudflare-access >/dev/null 2>&1 || die \
-    "no CLOUDFLARE_TUNNEL_TOKEN in the Keychain. In the Cloudflare dashboard (Zero Trust → Networks → Tunnels)
+  status=0
+  "$KEYSTOW" show "$TOKEN_ITEM" >/dev/null 2>&1 || status=$?
+  case "$status" in
+    0) ;;
+    4)
+      die "no CLOUDFLARE_TUNNEL_TOKEN in keystow. In the Cloudflare dashboard (Zero Trust → Networks → Tunnels)
 make a tunnel, copy its connector token, and store it with:
-  secret set CLOUDFLARE_TUNNEL_TOKEN -p hermes --scope cloudflare-access --no-stage -D TOKEN"
+  keystow set $TOKEN_ITEM type=token --exposure explicit"
+      ;;
+    *)
+      die "$TOKEN_ITEM could not be read (keystow status $status)"
+      ;;
+  esac
 }
 
 render_plist() {
@@ -104,7 +129,7 @@ case "$ACTION" in
   uninstall)
     launchctl unload -w "$DEST" 2>/dev/null || true
     rm -f "$DEST"
-    echo "unloaded + removed $LABEL (the Keychain token is retained)"
+    echo "unloaded + removed $LABEL (the keystow token is retained)"
     ;;
   *)
     echo "usage: $0 install | restart | status | uninstall" >&2
