@@ -20,7 +20,7 @@ because the ``mistralai`` SDK was quarantined on PyPI (malicious 2.4.6 release,
 2026-05-12). Add ``mistral`` to ``stt.fallback.chain`` only if you accept that risk.
 
 This composes the native backends by calling the built-in transcribe functions
-in :mod:`tools.transcription_tools` directly (rather than re-implementing each
+in the runtime's transcription module (:func:`_tt`) directly (rather than re-implementing each
 API). Those are internal APIs, so every access is defensively guarded; if an
 upstream rename breaks a tier, the chain logs it and falls through to the next.
 
@@ -31,7 +31,9 @@ advances on error or an empty transcript).
 
 from __future__ import annotations
 
+import importlib
 import logging
+from types import ModuleType
 from typing import Any, Dict, List, Optional
 
 from agent.transcription_provider import TranscriptionProvider
@@ -50,9 +52,24 @@ _KNOWN_BACKENDS = frozenset(
 )
 
 
+def _import_current(name: str) -> Optional[ModuleType]:
+    """``name`` from its current home, or None when the runtime has no such module (it, or a
+    package above it, is absent). An import failing *inside* the module is a real break and
+    propagates, so it never reads as "an older runtime"."""
+    try:
+        return importlib.import_module(name)
+    except ModuleNotFoundError as exc:
+        if exc.name and (name == exc.name or name.startswith(exc.name + ".")):
+            return None
+        raise
+
+
 def _tt():
-    """Import the built-in transcription module lazily (runtime-only dep)."""
-    import tools.transcription_tools as tt  # noqa: WPS433
+    """Import the built-in transcription module lazily (runtime-only dep): its current
+    home first, the older ``tools.transcription_tools`` where the runtime still has it there."""
+    tt = _import_current("speech.transcription.transcriber")
+    if tt is None:
+        tt = importlib.import_module("tools.transcription_tools")
 
     return tt
 
@@ -70,6 +87,27 @@ def _key(env_var: str, provider_id: str) -> str:
     import os
 
     return os.getenv(env_var, "") or ""
+
+
+def _resolve_xai_credentials() -> Dict[str, Any]:
+    """Resolve xAI credentials through whichever module the runtime keeps the resolver in
+    (``hermes_cli.auth_xai`` first, ``tools.xai_http`` on an older runtime, where the former
+    exists without the resolver)."""
+    resolver = getattr(_import_current("hermes_cli.auth_xai"), "resolve_xai_http_credentials", None)
+    if resolver is None:
+        from tools.xai_http import resolve_xai_http_credentials as resolver  # noqa: WPS433
+
+    return resolver()
+
+
+def _has_openai_audio(tt) -> bool:
+    """Whether the OpenAI audio route is usable: the boolean probe where the runtime has it,
+    else the runtime's ``_openai_audio_unavailable_reason`` (None when usable)."""
+    checker = getattr(tt, "_has_openai_audio_backend", None)
+    if callable(checker):
+        return bool(checker())
+    reason = getattr(tt, "_openai_audio_unavailable_reason", None)
+    return callable(reason) and reason() is None
 
 
 def _get_chain() -> List[str]:
@@ -120,14 +158,9 @@ class FallbackSTTProvider(TranscriptionProvider):
             if backend == "groq":
                 return bool(getattr(tt, "_HAS_OPENAI", False) and _key("GROQ_API_KEY", "groq"))
             if backend == "xai":
-                from tools.xai_http import resolve_xai_http_credentials
-
-                return bool(resolve_xai_http_credentials().get("api_key"))
+                return bool(_resolve_xai_credentials().get("api_key"))
             if backend == "openai":
-                checker = getattr(tt, "_has_openai_audio_backend", None)
-                return bool(
-                    getattr(tt, "_HAS_OPENAI", False) and callable(checker) and checker()
-                )
+                return bool(getattr(tt, "_HAS_OPENAI", False) and _has_openai_audio(tt))
             if backend == "elevenlabs":
                 return bool(_key("ELEVENLABS_API_KEY", "elevenlabs"))
             if backend == "local":
