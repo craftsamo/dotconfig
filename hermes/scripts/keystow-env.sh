@@ -34,8 +34,10 @@
 #                      kept: cloudflare-tools reads os.environ alone. `run` also
 #                      removes the unlabeled pair from the inherited environment,
 #                      so it reaches the command only from hermes/cloudflare-tools/.
-#   profile assistant  global/, hermes/ and hermes-assistant/, nothing dropped:
-#                      it is the one profile that runs a bot.
+#   profile assistant  global/ (passed whole), then hermes/ and hermes-assistant/
+#                      without DISCORD_*: it is the one profile that runs a bot
+#                      (Telegram, so TELEGRAM_* stay), and no profile receives
+#                      the Discord bot names.
 #   profile <other>    global/ (passed whole), then hermes/ and hermes-<name>/
 #                      without the messaging names.
 #
@@ -59,6 +61,7 @@ IFS=$NL
 set -f
 
 DROP_MESSAGING='^(TELEGRAM_|DISCORD_)'
+DROP_DISCORD='^DISCORD_'
 DROP_CLOUDFLARE_PAIR='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$'
 KEEP_CLOUDFLARE_TOKENS='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)(_[A-Z0-9_]+)?$'
 
@@ -205,8 +208,8 @@ case "$WHO" in
     case "$PROFILE" in
       assistant)
         add_folder global/
-        add_folder hermes/
-        add_folder "hermes-$PROFILE/"
+        add_folder hermes/ "$DROP_DISCORD"
+        add_folder "hermes-$PROFILE/" "$DROP_DISCORD"
         ;;
       *)
         add_folder global/
