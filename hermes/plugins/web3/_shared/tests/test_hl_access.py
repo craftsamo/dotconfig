@@ -168,10 +168,10 @@ def test_ways_around_the_tools_are_blocked_on_every_reading_profile():
     assert blocked["action"] == "block"
     spelled = hl_access.check("researcher", tool_name="terminal", args={"command": "ls $HERMES_LOCAL/web3"})
     assert spelled["action"] == "block"
-    keychain = {"command": "secret get HERMES_MAIN -p wallets"}
+    keychain = {"command": "keystow get wallets/work/HERMES_MAIN"}
     assert hl_access.check("assistant", tool_name="terminal", args=keychain)["action"] == "block"
     assert hl_access.check("researcher", tool_name="terminal", args={"command": "ls"}) is None
-    assert hl_access.check("assistant", tool_name="web_search", args={"query": "secret get"}) is None
+    assert hl_access.check("assistant", tool_name="web_search", args={"query": "keystow get"}) is None
 
 
 @pytest.mark.parametrize("command", [

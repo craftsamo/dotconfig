@@ -17,7 +17,7 @@ share (`accounts`, `create_wallet`, `quote`, `transfer`, `status`);
 `solana-access:wallet` adds only what is particular to Solana. The
 tools cannot swap, bridge, grant an approval, sign a message, or show or
 import a seed phrase: say so and leave those to the user. Never the terminal,
-`keystow`, `secret`, `security`, `web3.sh` or the signer.
+`keystow`, `security`, `web3.sh` or the signer.
 
 ## Accounts
 

@@ -184,7 +184,7 @@ skills.
   would raise a Touch ID dialog. Keep the order wallets are taken in
   independent of the store's listing order: the surviving source of a
   duplicated secret is what quotes and Hyperliquid mandates name. On the
-  Assistant the web3 tools' hook blocks terminal `secret get/env/set/rm`,
+  Assistant the web3 tools' hook blocks terminal
   `security …-generic-password` and the keystow commands that reach a value or
   change an item for the same reason ([docs/web3.md](docs/web3.md)).
 - **Rotating an API key needs a gateway restart** — resident sessions keep the
