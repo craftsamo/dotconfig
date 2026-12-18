@@ -120,7 +120,7 @@ The guard (`cloudflare-tools-guard`) adds, for every `cloudflare_*` tool:
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `wrangler`, `cloudflared`, `flarectl` or the package's CLI, call the
   API by hand or import a Cloudflare SDK, name a token's shape or variable,
-  read or change a `secret` item of project `hermes` or a keystow item under
+  read the Keychain's passwords directly, read or change a keystow item under
   `hermes/`, or name the
   package's install, its state or the CLIs' logins (`~/.wrangler/config`,
   `~/.cloudflared`); paths are also matched by their real path, and a terminal
