@@ -9,7 +9,7 @@ symlink or setup step needed.
 | ----------------- | ---------------------------------------------------------------- |
 | `tmux.conf`       | core options and key bindings; sources the files below           |
 | `statusline.conf` | status bar and pane colours — Neon Dark palette, matches Ghostty |
-| `utility.conf`    | popup helpers: lazygit, opencode, and hermes                     |
+| `utility.conf`    | popup helpers: lazygit, keystow, opencode, and hermes            |
 | `macos.conf`      | Darwin only: clipboard (reattach-to-user-namespace), undercurl   |
 
 ## Behaviour
@@ -31,6 +31,7 @@ symlink or setup step needed.
 | `prefix e`               | kill every pane except the current one                                                                        |
 | `prefix f`               | open the pane's directory in Finder                                                                           |
 | `prefix g`               | lazygit popup (80% x 80%)                                                                                     |
+| `prefix K` (Shift+k)     | keystow popup — its interactive UI for managing secrets, in one detached session shared by every directory    |
 | `prefix o`               | opencode popup — one detached TUI session per directory, connected to OpenCode's shared background service    |
 | `prefix O` (Shift+o)     | reload OpenCode configuration for every loaded project after confirmation                                     |
 | `prefix H` (Shift+h)     | hermes popup (modern TUI) — one detached session per directory, launched with `hermes --tui`, through keystow |
