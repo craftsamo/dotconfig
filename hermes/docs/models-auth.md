@@ -375,8 +375,8 @@ Mechanics: [`ops/install.md`](ops/install.md) "Secrets mechanics". What belongs
 in each folder:
 
 - **`hermes`** — keys only Hermes uses, needed by every profile and worker
-  session (OpenRouter, `GITHUB_TOKEN`, `FAL_KEY`, `GROQ_API_KEY`, the dashboard
-  auth pair and the two `ANTHROPIC_CREDIT_*` lane keys shared with OpenCode).
+  session (OpenRouter, `GITHUB_TOKEN`, `FAL_KEY`, `GROQ_API_KEY` and the two
+  `ANTHROPIC_CREDIT_*` lane keys shared with OpenCode).
   The messaging keys (`TELEGRAM_*`) parked here are the **assistant's**:
   `keystow-env.sh` passes them to assistant and drops them from `hermes/` for
   the other profiles. It drops `DISCORD_*` for every profile: the Assistant's
@@ -399,7 +399,7 @@ gateway-served profile therefore carries `secrets.command` →
 `scripts/profile-secrets.sh <profile>`, which emits `global/` + `hermes/`
 (messaging keys filtered per profile) + `hermes-<profile>/` as dotenv lines at
 startup (and derives `TELEGRAM_CRON_THREAD_ID` from the persisted Inbox topic for
-assistant), the selection above. Raw-env readers (dashboard auth) still read the
+assistant), the selection above. Raw-env readers (cloudflare-tools) still read the
 process env the launcher passes — which is also why `BU_CDP_URL` must never be in those folders:
 `browser_exec` copies it raw and it would pre-empt real-profile browsing for
 every profile at once (see [`ops/browser.md`](ops/browser.md)).
