@@ -57,7 +57,8 @@ def fill_store(stub: KeystowStub) -> None:
                  "hermes/cloudflare-tools/CLOUDFLARE_TOOLS_READ_ONLY", "hermes/cloudflare-tools/CLOUDFLARE_API_TOKENX",
                  "hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_work", "hermes/cloudflare-tools/TELEGRAM_BOT_TOKEN"):
         stub.add(name)
-    for name in ("hermes-assistant/TELEGRAM_BOT_TOKEN", "hermes-assistant/SHARED", "hermes-creator/DISCORD_BOT_TOKEN",
+    for name in ("hermes-assistant/TELEGRAM_BOT_TOKEN", "hermes-assistant/DISCORD_BOT_TOKEN",
+                 "hermes-assistant/SHARED", "hermes-creator/DISCORD_BOT_TOKEN",
                  "hermes-creator/TELEGRAM_HOME", "hermes-creator/SHARED", "hermes-creator/CREATOR_KEY"):
         stub.add(name)
     stub.add("hermes-creator/EXPLICIT_ONLY", inject=False)
@@ -101,13 +102,12 @@ def test_a_later_folder_replaces_an_earlier_one_of_the_same_variable(shell, stub
     assert "SHARED=hermes/SHARED" in names(shell, stub, "gateway")
 
 
-def test_the_assistant_keeps_every_folder_whole(shell, stub):
+def test_the_assistant_keeps_telegram_but_drops_the_discord_bot_names_of_hermes_and_its_own_folder(shell, stub):
     fill_store(stub)
     assert names(shell, stub, "profile", "assistant") == [
         "ANTHROPIC_API_KEY=hermes/ANTHROPIC_API_KEY",
         "CLOUDFLARE_ACCOUNT_ID=global/CLOUDFLARE_ACCOUNT_ID",
         "CLOUDFLARE_API_TOKEN=hermes/CLOUDFLARE_API_TOKEN",
-        "DISCORD_BOT_TOKEN=hermes/DISCORD_BOT_TOKEN",
         "OPENAI_API_KEY=global/OPENAI_API_KEY",
         "SHARED=hermes-assistant/SHARED",
         "TELEGRAM_BOT_TOKEN=hermes-assistant/TELEGRAM_BOT_TOKEN",

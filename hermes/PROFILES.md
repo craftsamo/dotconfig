@@ -1,7 +1,7 @@
 # Profiles and design docs — index
 
 How this machine runs several Hermes agents that cooperate: one messaging
-**front door** a human talks to (the Assistant on Telegram/Discord), plus named
+**front door** a human talks to (the Assistant on Telegram), plus named
 **worker** profiles it delegates to in the background (Creator, Marketer,
 Writer, Researcher, Searcher and the three media hands image-creator,
 video-creator and audio-creator). A profile is a separate `HERMES_HOME`

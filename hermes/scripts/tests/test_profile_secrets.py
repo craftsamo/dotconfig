@@ -76,11 +76,11 @@ def test_the_three_folders_arrive_as_quoted_lines_before_the_derived_lines(tmp_p
     assert stub.calls()[:3] == listings("global/", "hermes/", "hermes-creator/")
 
 
-def test_the_assistant_keeps_its_messaging_keys_and_gets_the_inbox_lines_last(tmp_path):
+def test_the_assistant_keeps_telegram_not_discord_and_gets_the_inbox_lines_last(tmp_path):
     stub = KeystowStub(tmp_path / "stub")
     fill(stub)
     assert run("assistant", tmp_path, stub) == [
-        "DISCORD_BOT_TOKEN='shared-discord'", "OPENROUTER_API_KEY=\"o'key\"",
+        "OPENROUTER_API_KEY=\"o'key\"",
         "TAVILY_API_KEY='t-key'", "TELEGRAM_BOT_TOKEN='assistant-bot'", "TELEGRAM_CRON_THREAD_ID=disabled"]
 
 

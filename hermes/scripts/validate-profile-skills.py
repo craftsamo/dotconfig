@@ -1018,7 +1018,7 @@ def validate_profile_configs(profile: str, profile_root: Path, errors: list[str]
 def validate_assistant_messaging_config(
     config: Path, errors: list[str]
 ) -> None:
-    """Pin the Assistant's Telegram/Discord front-door parity and routing."""
+    """Pin the Assistant's Telegram front door and the retirement of its Discord bot."""
     if not config.is_file():
         errors.append(f"profile config not found: {config}")
         return
@@ -1029,69 +1029,13 @@ def validate_assistant_messaging_config(
         errors.append(f"platform_toolsets must be a mapping: {config}")
         return
 
-    telegram_tools = platform_toolsets.get("telegram")
-    discord_tools = platform_toolsets.get("discord")
-    if not isinstance(discord_tools, list) or not discord_tools:
-        errors.append(f"Assistant Discord toolset must be non-empty: {config}")
-    elif discord_tools != telegram_tools:
+    discord_tools = platform_toolsets.get("discord", [])
+    if discord_tools is None:
+        discord_tools = []
+    if not isinstance(discord_tools, list) or discord_tools:
         errors.append(
-            f"Assistant Discord toolset must match Telegram exactly: {config}"
-        )
-
-    discord = data.get("discord", {})
-    if not isinstance(discord, dict):
-        errors.append(f"discord config must be a mapping: {config}")
-        return
-    allowed_raw = discord.get("allowed_channels")
-    if isinstance(allowed_raw, str):
-        allowed_channels = {
-            channel.strip() for channel in allowed_raw.split(",") if channel.strip()
-        }
-    elif isinstance(allowed_raw, list):
-        allowed_channels = {str(channel) for channel in allowed_raw if str(channel)}
-    else:
-        allowed_channels = set()
-    if not allowed_channels:
-        errors.append(f"Assistant Discord channels must be allowlisted: {config}")
-    if discord.get("require_mention") is not True:
-        errors.append(f"Assistant Discord must require channel mentions: {config}")
-    if discord.get("auto_thread") is not True:
-        errors.append(f"Assistant Discord auto-threading must stay enabled: {config}")
-
-    bindings = discord.get("channel_skill_bindings", [])
-    pipeline_channels: set[str] = set()
-    if isinstance(bindings, list):
-        for binding in bindings:
-            if not isinstance(binding, dict):
-                continue
-            skills = binding.get("skills")
-            if binding.get("skill") == "assistant-pipeline" or (
-                isinstance(skills, list) and "assistant-pipeline" in skills
-            ):
-                pipeline_channels.add(str(binding.get("id")))
-    for channel in sorted(allowed_channels - pipeline_channels):
-        errors.append(
-            f"Assistant Discord channel {channel} must bind assistant-pipeline: {config}"
-        )
-
-    prompts = discord.get("channel_prompts", {})
-    prompt_channels: set[str] = set()
-    if isinstance(prompts, dict):
-        prompt_channels = {
-            str(channel)
-            for channel, prompt in prompts.items()
-            if isinstance(prompt, str) and prompt.strip()
-        }
-    for channel in sorted(allowed_channels - prompt_channels):
-        errors.append(
-            f"Assistant Discord channel {channel} must have a channel prompt: {config}"
-        )
-    discord_dm_channels = pipeline_channels - allowed_channels
-    if not discord_dm_channels:
-        errors.append(f"Assistant Discord must bind at least one DM channel: {config}")
-    for channel in sorted(pipeline_channels - prompt_channels):
-        errors.append(
-            f"Assistant Discord binding {channel} must have a channel prompt: {config}"
+            "Assistant Discord bot is retired: platform_toolsets.discord must be"
+            f" absent or empty (docs/decisions/mobile-access.md): {config}"
         )
 
     telegram = data.get("telegram", {})
@@ -1123,6 +1067,17 @@ def validate_assistant_messaging_config(
         }
 
     platforms = data.get("platforms", {})
+    discord_platform = (
+        platforms.get("discord", {}) if isinstance(platforms, dict) else {}
+    )
+    if (
+        not isinstance(discord_platform, dict)
+        or discord_platform.get("enabled") is not False
+    ):
+        errors.append(
+            "Assistant Discord bot is retired: platforms.discord.enabled must be"
+            f" false (docs/decisions/mobile-access.md): {config}"
+        )
     telegram_platform = (
         platforms.get("telegram", {}) if isinstance(platforms, dict) else {}
     )

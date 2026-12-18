@@ -31,12 +31,8 @@ selected domain's checks, and deliver in the persona's voice.
 <Scope>
 <UseWhen>
 
-- Always in a configured Telegram or Discord session: this skill is auto-loaded
-  at session start by the platform's channel binding — apply <Pipeline> to every
-  request. Discord threads inherit the parent channel binding; a new DM must be
-  bound by its channel ID after the first message creates it. That first DM is
-  bootstrap-only: do no non-trivial work until the binding is installed, the
-  gateway restarted, and `/new` starts a bound session.
+- Always in a configured Telegram session: this skill is auto-loaded at session
+  start by the platform's channel binding — apply <Pipeline> to every request.
 - A resident-session turn completes (background notification) and needs
   follow-up.
 
@@ -73,7 +69,7 @@ Rules:
   `MEDIA:` files included. Files never ride in the reply text of a turn that
   asks: they would arrive after the card. A question with nothing on screen
   since the user last spoke and no `context` is refused.
-- **Long text goes as a file.** In a Telegram or Discord chat, a text the
+- **Long text goes as a file.** In a Telegram chat, a text the
   user is to read whole and that runs past a phone screen (a plan, a draft, a
   report, the exact words of something others will read, a wide table) is
   written to a Markdown file in the job's directory and sent with `MEDIA:`,
@@ -177,12 +173,12 @@ kernel's directory, a workflow is
 
 Sort the request by where its work lives:
 
-| Request kind | Category |
-| --- | --- |
-| Code, repos, builds, project docs/data/state | **Projects** (`~/Workspaces/Projects/<Group>/`) |
-| Personal data, automation, and state (people, ledgers, etc.) | **Personal** (`~/Workspaces/Personal/<Group>/`) |
+| Request kind                                                 | Category                                                           |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Code, repos, builds, project docs/data/state                 | **Projects** (`~/Workspaces/Projects/<Group>/`)                    |
+| Personal data, automation, and state (people, ledgers, etc.) | **Personal** (`~/Workspaces/Personal/<Group>/`)                    |
 | Unassigned or intentionally cross-group drafts, inbox triage | **cross-cutting** (`~/Workspaces/.agent/`, `~/Workspaces/.inbox/`) |
-| Pure conversation / emotion / opinion / no workspace | **neither** |
+| Pure conversation / emotion / opinion / no workspace         | **neither**                                                        |
 
 `Projects` and `Personal` are the default names of the projects area and the
 sensitive personal area; `ws-layout` shows this machine's, and the reference in
@@ -258,11 +254,11 @@ the accounts. How a tool is called is its own plugin skill.
 
 Execution tiers. Pick by **context dependence**, not by size:
 
-| Tier | Use when | Reference |
-| --- | --- | --- |
-| `inline` | conversation, a quick lookup, a received message to interpret, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; writing a deliverable no Writer workflow serves (`writer-commissioning`); medium parallel lookups via `delegate_task` | <Chat> |
-| `resident` | **default for all heavy work** — creation, writing that a Writer workflow serves, deep research: anything where you expect to see the result and give feedback | `references/execute/resident-sessions.md` |
-| `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise | `engineering-commissioning` |
+| Tier       | Use when                                                                                                                                                                                                                                                                                                                                  | Reference                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `inline`   | conversation, a quick lookup, a received message to interpret, a work report, workspace data ops, cron registration, the user's direct requests about their accounts and services, running a project's own tooling; writing a deliverable no Writer workflow serves (`writer-commissioning`); medium parallel lookups via `delegate_task` | <Chat>                                    |
+| `resident` | **default for all heavy work** — creation, writing that a Writer workflow serves, deep research: anything where you expect to see the result and give feedback                                                                                                                                                                            | `references/execute/resident-sessions.md` |
+| `opencode` | code: repository investigation, diagnosis, review, implementation and PR delivery, run by OpenCode while you supervise                                                                                                                                                                                                                    | `engineering-commissioning`               |
 
 When uncertain between inline and resident, start inline and promote.
 Never do heavy work in your own turn: media generation and long research go
@@ -504,9 +500,9 @@ The floor of every verification:
 - Ack a dispatch (resident turn started) in one short
   persona line, then end the turn. Completions arrive as notifications.
 - Never paste raw specialist output. For creative, use direct delivery in
-   `creative-commissioning`; otherwise verify as <QualityAssurance> says.
-   Summarize and send the actual artifact/text with its limitations, not
-   only internal paths.
+  `creative-commissioning`; otherwise verify as <QualityAssurance> says.
+  Summarize and send the actual artifact/text with its limitations, not
+  only internal paths.
 - Report autonomous in-plan decisions in one line each; relay everything
   the plan didn't sanction.
 - Never name the machinery (modes, tiers, session keys) in

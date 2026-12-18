@@ -61,18 +61,13 @@ tracked, machine-agnostic files in `hermes/launchd/`:
   wait passes: the restart is still pending inside the gateway. A quick
   check can shorten the wait with `RESTART_WAIT=60`.
 
-**Telegram + Discord.** No synchronous SQLite in the gateway: gateway DB calls
+**Messaging adapters.** No synchronous SQLite in the gateway: gateway DB calls
 run off the asyncio loop (`AsyncSessionDB` / `asyncio.to_thread`) because
-synchronous access from `_handoff_watcher` stalls Discord heartbeats. Keep the
-Discord toolset granular and equal to Telegram; never replace either list with
-a broad bundled toolset.
-
-Discord is limited to the private config's user and channel allowlists. A channel
-mention creates a thread; the parent channel's `assistant-pipeline` binding and
-prompt carry into that thread. Live voice uses `/voice join` and the existing
-STT/TTS fallback chains. It leaves after five idle minutes by default, and a
-gateway restart requires a manual rejoin. Cron/system Inbox delivery stays on
-Telegram to avoid duplicate proactive notifications.
+synchronous access from `_handoff_watcher` blocks the loop every adapter runs
+on. Keep the Telegram toolset granular; never replace it with a broad bundled
+toolset. The Assistant runs no Discord bot
+([decision](decisions/mobile-access.md)); cron/system Inbox delivery stays on
+Telegram.
 
 **Per-profile tool resolution.** In one multiplex process, toolset resolution
 must be memoized per profile scope as well as per registry generation (upstream
