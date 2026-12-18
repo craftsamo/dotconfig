@@ -450,12 +450,7 @@ def test_the_old_default_scope_is_not_a_scope(monkeypatch, scope):
 def test_a_profile_that_sends_keeps_the_keychain_and_the_signer_out_of_reach(tmp_path):
     state = str(tmp_path / "assistant" / "web3-wallet")
     blocked = [
-        ("terminal", {"command": "secret get HERMES_MAIN -p hermes --shared"}),
-        ("terminal", {"command": "secret env -p work --scope deploy"}),
-        ("terminal", {"command": "secret rm HERMES_MAIN -p hermes -f"}),
-        ("terminal", {"command": "secret set HERMES_MAIN -p hermes -D MNEMONIC"}),
-        ("terminal", {"command": "secret update HERMES_MAIN -p hermes --env"}),
-        ("terminal", {"command": "security find-generic-password -s secret.hermes -w"}),
+        ("terminal", {"command": "security find-generic-password -s example -w"}),
         ("terminal", {"command": "security delete-generic-password -a X"}),
         ("terminal", {"command": "~/.config/hermes/scripts/web3.sh addresses"}),
         ("terminal", {"command": "cast send 0xabc --private-key $K"}),
@@ -463,7 +458,6 @@ def test_a_profile_that_sends_keeps_the_keychain_and_the_signer_out_of_reach(tmp
         ("write_file", {"path": state + "/quotes/q1.json", "content": "{}"}),
         ("terminal", {"command": "python signer.py"}),
         ("terminal", {"command": "python seeds.py"}),
-        ("terminal", {"command": "secret get ALCHEMY_API_KEY -p hermes --scope web3-rpc"}),
         # keystow: every command but those that print names
         ("terminal", {"command": "keystow get work/deploy/DEPLOYER_KEY"}),
         ("terminal", {"command": "keystow run ITEM=hermes/HERMES_MAIN -- node send.js"}),
@@ -483,7 +477,7 @@ def test_a_profile_that_sends_keeps_the_keychain_and_the_signer_out_of_reach(tmp
         for name, args in blocked:
             directive = gate(family, tool_name=name, args=args)
             assert directive and directive["action"] == "block", (family, name, args)
-    allowed = [("terminal", {"command": "secret ls -p hermes"}), ("terminal", {"command": "git status"}),
+    allowed = [("terminal", {"command": "git status"}),
                ("terminal", {"command": "keystow ls hermes/ --type mnemonic-phrase"}),
                ("terminal", {"command": "keystow show hermes/HERMES_MAIN"}),
                ("terminal", {"command": "keystow check --json"}),
@@ -493,14 +487,14 @@ def test_a_profile_that_sends_keeps_the_keychain_and_the_signer_out_of_reach(tmp
 
 
 def test_a_reading_profile_blocks_only_the_engine_and_the_rpc_keys():
-    blocked = [("terminal", {"command": "secret get ALCHEMY_API_KEY -p hermes --scope web3-rpc"}),
-               ("terminal", {"command": "secret get ETHERSCAN_API_KEY -p hermes"}),
+    blocked = [("terminal", {"command": "keystow show work/ETHERSCAN_API_KEY"}),
+               ("terminal", {"command": "keystow show work/ALCHEMY_API_KEY"}),
                ("terminal", {"command": "~/.hermes/local/web3/venv/bin/python reader.py"}),
-               ("execute_code", {"code": "import os; os.system('secret show HELIUS_API_KEY')"}),
+               ("execute_code", {"code": "import os; os.system('keystow show work/HELIUS_API_KEY')"}),
                ("read_file", {"path": "~/.hermes/local/web3/venv/pyvenv.cfg"}),
                # through keystow: by the scope's and the key's names, whatever the command
                ("terminal", {"command": "keystow get hermes/web3-rpc/ALCHEMY_API_KEY"}),
-               ("terminal", {"command": "keystow show hermes/web3-rpc/HELIUS_API_KEY"}),
+               ("terminal", {"command": "keystow ls hermes/web3-rpc/"}),
                # and a backup, which carries the keys with every other item and names none
                ("terminal", {"command": "keystow backup ~/all.age"})]
     for name, args in blocked:

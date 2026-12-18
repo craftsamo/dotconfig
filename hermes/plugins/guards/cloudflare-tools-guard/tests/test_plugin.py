@@ -134,9 +134,7 @@ def test_other_tools_are_untouched(monkeypatch):
     "echo $CLOUDFLARE_API_TOKEN", "export CF_API_KEY=1", "curl -H 'X-Auth-Key: x' https://example.com",
     "cat ~/.cloudflared/cert.pem", "cat ~/Library/Preferences/.wrangler/config/default.toml",
     "python3 -c 'import cloudflare'", "node -e \"require('cloudflare')\"",
-    "secret get CLOUDFLARE_WORK -p hermes --scope cloudflare-access", "secret get X --project=hermes",
-    "secret get X -p hermes --scope cloudflare-tools", "secret export -p hermes",
-    "security find-generic-password -s secret.hermes", "security dump-keychain", "echo cfut_abcdefghijklmnop",
+    "security find-generic-password -s some-service", "security dump-keychain", "echo cfut_abcdefghijklmnop",
     "echo cfat_abcdefgh", "echo cfk_abcdefgh",
     # keystow: an item of the hermes project read or changed by its name, and every item at once
     "keystow get hermes/other/TOKEN", "keystow run ITEM=hermes/other/NAME -- node send.js",
@@ -155,7 +153,7 @@ def test_the_guard_blocks_ways_around_the_tools(command):
     "echo $CLOUDFLARE_API_TOKEN_WORK", "echo ${CLOUDFLARE_API_TOKEN_WORK:-}", "echo $CLOUDFLARE_ACCOUNT_ID",
     "echo $CLOUDFLARE_ACCOUNT_ID_WORK", "echo $CLOUDFLARE_API_KEY_WORK", "echo $CF_API_TOKEN_WORK",
     "echo $CLOUDFLARE_TOOLS_GRANT_KEY", "echo $CLOUDFLARE_TOOLS_GRANTS_DIR", "export CLOUDFLARE_TOOLS_READ_ONLY=1",
-    "secret show CLOUDFLARE_API_TOKEN_WORK -p hermes",      # names the variable: blocked, a decision
+    "keystow show hermes/other/CLOUDFLARE_API_TOKEN_WORK",      # names the variable: blocked, a decision
     "CLOUDFLARE_API_TOKEN_WORK=x make",
 ])
 def test_the_guard_blocks_the_token_variables_with_any_label(command):
@@ -181,8 +179,8 @@ def test_the_guard_blocks_the_plugin_s_cli_install_and_state(command):
 
 @pytest.mark.parametrize("command", [
     "grep wrangler package.json", "brew install cloudflared", "cat wrangler.toml", "npm view wrangler version",
-    "dig example.com", "curl https://www.cloudflarestatus.com/api/v2/status.json", "secret ls -p hermes",
-    "secret show CLOUDFLARE_WORK -p hermes", "ls .wrangler/state", "git log --grep cloudflare",
+    "dig example.com", "curl https://www.cloudflarestatus.com/api/v2/status.json",
+    "ls .wrangler/state", "git log --grep cloudflare",
     "keystow ls hermes/", "keystow show hermes/other/TOKEN", "keystow get work/TOKEN",
     "keystow get work/hermes/TOKEN", "keystow import ~/.hermes/notes.env work/",
     "keystow import .env work/hermes/", "keystow import .env hermes-notes/",

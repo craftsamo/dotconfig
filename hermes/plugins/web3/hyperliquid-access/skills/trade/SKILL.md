@@ -14,7 +14,7 @@ metadata:
 Reading markets and accounts is in `hyperliquid-access:read`; load it
 first. This skill owns the two trade actions of the `hyperliquid` tool:
 `quote` and `submit`. Never the terminal, an SDK, `curl` to the venue,
-`keystow`, `secret`, `security`, `web3.sh` or the trader.
+`keystow`, `security`, `web3.sh` or the trader.
 
 ## Contract
 

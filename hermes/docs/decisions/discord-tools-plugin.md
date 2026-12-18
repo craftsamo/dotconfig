@@ -44,7 +44,7 @@ from npm, and both share one token, one sync service and one mirror.
   file, owner-only under a mode-0700 state directory, where the old plugin read
   it from the Keychain at each start. That storage is accepted: the sync
   service cannot inherit a token from the gateway's environment, and a token
-  variable in a secret layer would reach the Assistant's whole process. The
+  passed at launch would reach the Assistant's whole process. The
   guard refuses terminal and file-tool access to the state root and to the
   Discord app's data.
 - **The old mirror is not imported.** The package has no importer, and the

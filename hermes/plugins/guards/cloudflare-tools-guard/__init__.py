@@ -160,16 +160,12 @@ _TERMINAL = re.compile(
     r"api\.cloudflare\.com|\bcf(?:ut|at|k)_[A-Za-z0-9_-]{8,}|\bX-Auth-Key\b"
     r"|\bimport\s+cloudflare\b|\bfrom\s+cloudflare(?:\.\w+)*\s+import\b|\bfrom\s+['\"]cloudflare['\"]"
     r"|\bimport\s*\(\s*['\"]cloudflare['\"]|\brequire\s*\(?\s*['\"]cloudflare['\"]|github\.com/cloudflare/cloudflare-go"
-    # The tokens' names are free, and a read that leaves out the scope searches the one named after the working
-    # directory's repository: so any value read or change of an item in the hermes project (where the access
-    # plugins keep their credentials) and the Keychain's own password reads are blocked; ls and show stay open.
-    r"|\bsecret\s+(?:-k\s+\S+\s+)?(?:get|set|update|rm|import|env)\b[^;&|\n]*?(?:-p|--project)(?:\s+|=)['\"]?hermes"
-    r"(?![\w-])|find-generic-password"
-    r"|dump-keychain|\bsecret\s+export\b"
+    # The Keychain's own password reads are blocked.
+    r"|find-generic-password|dump-keychain"
     # keystow names an item by its path, and the hermes project's items lie under `hermes/`. A value read or a
     # change that names one is blocked: a name, a binding of `run` before its `--`, the folder an import
     # fills. So are a backup and a restore, which carry every item. `export` names no item and prints what an
-    # allowed declaration of the repository maps, as `secret env` does with no project, so it stays open.
+    # allowed declaration of the repository maps, so it stays open.
     r"|\bkeystow\s+(?:get|set|edit|mv|rm)\b[^;&|\n]*?(?<![\w./-])hermes/"
     r"|\bkeystow\s+run\b(?:(?!\s--\s)[^;&|\n])*?=['\"]?hermes/"
     r"|\bkeystow\s+import\b[^;&|\n]*?(?<![\w./-])hermes(?![\w.-])"
