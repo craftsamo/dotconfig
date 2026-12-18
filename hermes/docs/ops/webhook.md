@@ -59,7 +59,7 @@ so two profiles cannot track the same name. `route.yaml`:
 | `filters`           | The runtime's declarative filters: a list of `{field, in                                                                                                                                                                                                                                                                                         | equals | contains | regex | exists | missing}`specs (all must hold) or one spec with`all`/`any`/`not`. `field` is a dotted path into the payload (`alert.security_advisory.severity`). |
 | `prompt`            | A template with `{dotted.payload.refs}`, `{event_type}` and `{__raw__}`. Required for `notify`; `agent` needs it or `skills`. Written as plain Markdown prose: the substituted fields are escaped by the adapter ([telegram-markdown.md](telegram-markdown.md)).                                                                                 |
 | `skills`            | Skills loaded before the prompt (`agent` only).                                                                                                                                                                                                                                                                                                  |
-| `deliver`           | Where the message or the result goes: `push` (a phone alert through the Hermes app), `telegram`, `discord`, `slack`, `github_comment`, `log` (the default for `agent`; `notify` needs a real target). A bare platform is its home channel.                                                                                                       |
+| `deliver`           | Where the message or the result goes: `push` (a phone alert through the Hermes app), `github_comment`, `log` (the default for `agent`; `notify` needs a real target). The runtime also names messaging platforms (`telegram`, `discord`, `slack`), but no profile here serves one, so a route to them fails.                                     |
 | `deliver_extra`     | `chat_id`, `thread_id` / `message_thread_id` for the delivery (a private overlay's manifest only: a chat id names a person's conversation).                                                                                                                                                                                                      |
 | `mirror_to_session` | `notify` and `agent`: also append the delivered text to the target chat's session, so a reply there has it in context.                                                                                                                                                                                                                           |
 | `cron_job`          | `job` only: the name of a `cron.d/` directory of the same profile (webhook-sync checks it exists).                                                                                                                                                                                                                                               |
@@ -72,10 +72,8 @@ line in a chat; `agent` is an unattended run whose report lands where `deliver`
 says (the runtime classes a webhook run as unattended, so a write that needs an
 approval card is refused — reading, summarising and reporting are what it
 does); `job` is the way to a report the person can continue: the fired cron job
-delivers to `inbox`, and a reply to the item continues the run (while the
-Telegram bot remains, a job with `attach_to_session: true` and
-`deliver: telegram:<chat>` opens a topic of its own instead;
-[cron.md "A job directory"](cron.md#a-job-directory)). A job fired only by
+delivers to `inbox`, and a reply to the item continues the run
+([cron.md "A job directory"](cron.md#a-job-directory)). A job fired only by
 events keeps a schedule that never comes round (`0 0 29 2 *`): a paused job cannot be fired
 by an event, and a far-future one-shot completes after its first run.
 

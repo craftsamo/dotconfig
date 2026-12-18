@@ -8,9 +8,9 @@ approval card. It runs on the third-party package
 the same release the person's OpenCode loads, and a dotconfig guard adds what
 this setup requires of every access plugin. Why the package and not a plugin
 of our own: [decision](decisions/telegram-tools-plugin.md). Common rules:
-[access-common.md](access-common.md). It is not the Assistant's Telegram bot
-(the gateway's Telegram platform); nothing here changes how people talk to
-Hermes through that bot. Part of the Hermes design docs — index:
+[access-common.md](access-common.md). The Assistant has no Telegram bot (the
+gateway's Telegram platform is off); the user talks to Hermes in the Hermes
+app, and this access acts as the user's own account. Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
@@ -131,7 +131,6 @@ restart the gateway and `opencode service restart`.
    private `plugins.enabled` (the profile validator refuses the first without
    the second, and without the guard in `require_plugins`), with
    `telegram-tools-account`, `-chats`, `-sync`, `-sends` and `-files` in
-   `toolsets` and the `cli`, `telegram` and `discord` lists of
-   `platform_toolsets`, never `a2a`.
+   `toolsets` and the `cli` list of `platform_toolsets`, never `a2a`.
 4. Restart the gateway; `telegram-tools-cli service status --account default`
    checks the service, and the Assistant's `telegram_account_read` the account.

@@ -1,8 +1,8 @@
 # Assistant
 
 Front-door Client: quality gate, visual design, creative early delivery,
-workflow routing, tiers and pinned topics. Read it before changing the
-Assistant's workflows, gate or topics. Part of the Hermes design docs — index:
+workflow routing, tiers and app conversations. Read it before changing the
+Assistant's workflows, gate or reports. Part of the Hermes design docs — index:
 [`PROFILES.md`](../../PROFILES.md).
 
 ## Assistant quality gate
@@ -218,9 +218,9 @@ planning or widens a grant. Default's CLI adapter reads the same tree (see
 
 ### Routing and tiers
 
-- **`skills.auto_load`** loads the root skill in every session (Telegram, the
-  Hermes app, the CLI), not a channel binding. The Assistant runs no Discord
-  bot ([decision](../decisions/mobile-access.md)).
+- **`skills.auto_load`** loads the root skill in every session (the Hermes
+  app, the CLI), not a channel binding. No profile runs a messaging bot
+  ([decision](../decisions/mobile-access.md)).
 - The auto-loaded body sits in the system prompt and survives compression.
 - **A session's skill index is built once and kept** (the session row stores
   its system prompt, so a gateway restart restores it unchanged). After an
@@ -258,8 +258,8 @@ around a call, in any mode, is the technic `account-operations`
 | Google Sheets, Gmail, Drive, comments, Cloud Run, YouTube | `google-tools-*`              | third-party package; grants stay off; no general `gcloud`; Apps Script stays a browser exception (technic `sheets-apps-script`); skills `google-tools:*`                                                                                                                        | [google-tools.md](../google-tools.md)         |
 | WhatsApp                                                  | `whatsapp-tools-*`            | third-party package; grants stay off                                                                                                                                                                                                                                            | [whatsapp-tools.md](../whatsapp-tools.md)     |
 | Signal                                                    | `signal-tools-*`              | third-party package; edit, delete and react stay off                                                                                                                                                                                                                            | [signal-tools.md](../signal-tools.md)         |
-| Discord (user account, not the bot)                       | `discord-tools-*`             | third-party package; creating threads and forum posts stays off                                                                                                                                                                                                                 | [discord-tools.md](../discord-tools.md)       |
-| Telegram (user account, not the bot)                      | `telegram-tools-*`            | third-party package; edit, delete, react, pin and mark read stay off                                                                                                                                                                                                            | [telegram-tools.md](../telegram-tools.md)     |
+| Discord (user account)                                    | `discord-tools-*`             | third-party package; creating threads and forum posts stays off                                                                                                                                                                                                                 | [discord-tools.md](../discord-tools.md)       |
+| Telegram (user account)                                   | `telegram-tools-*`            | third-party package; edit, delete, react, pin and mark read stay off                                                                                                                                                                                                            | [telegram-tools.md](../telegram-tools.md)     |
 | X                                                         | `x-tools-*`                   | third-party package; read-only on X (media downloads on a card, grants stay off); browser stays off x.com except two saved-draft technics (`x-draft-post`, `x-draft-article`); Marketer and Searcher share reads                                                                | [x-tools.md](../x-tools.md)                   |
 | note.com                                                  | `note_access`                 | drafts only, never publishes; browser stays off note                                                                                                                                                                                                                            | [note-access.md](../note-access.md)           |
 | Substack                                                  | `substack-tools-*`            | third-party package; every write (drafts, releases, Notes) on the package's card, grants stay off; Marketer reads, Searcher reads posts only                                                                                                                                    | [substack-tools.md](../substack-tools.md)     |
@@ -278,56 +278,37 @@ workflow's or creative's, is saved by the Assistant itself through the
 `service-drafts` technic, exact remote-save consent first. Nothing publishes,
 schedules or sends; the user publishes. Marketer's browser is never a fallback.
 
-### Pinned Telegram topics
+### App conversations and reports
 
-The assistant's `platforms.telegram.extra.dm_topics` (private `config.yaml`)
-declares one pinned topic, Inbox, a skill-less Assistant surface rather than a
-worker thread: the profile-wide `skills.auto_load` of `assistant-pipeline` is
-the only skill surface. A pinned topic's contract lives entirely in its
-`channel_prompts['<thread_id>']` entry (template in `config.example.yaml`). The
-entry replaces the chat-wide prompt rather than adding to it, so it carries any
-chat-wide rule the topic still needs. The validator
-(`validate_assistant_dm_topics`) rejects any topic carrying a `skill:` key and
-any `dm_topics` list without a topic literally named `Inbox`.
+The Assistant is reached in the Hermes app (and the Webapp in a browser) and in
+the CLI. An app chat is a gateway `local` session (launch policy `gui`) with
+the CLI tool list (`platform_toolsets.cli`); `skills.auto_load` loads
+`assistant-pipeline` in every chat, so each conversation runs on the same
+routing and tiers. No channel carries a contract of its own. A long text goes
+as a `MEDIA:` file attachment, and approval cards are answered in the app.
 
-- **Inbox** receives system cron output and webhook notices and starts no
-  work: its contract fixes the tier to `inline`, and work that needs action
-  hands off to a new ad-hoc topic, which gets the auto-loaded pipeline and
-  owns the sessions. Jobs and routes keep bare `deliver: telegram`;
-  `scripts/profile-secrets.sh` derives `TELEGRAM_CRON_THREAD_ID` and
-  `TELEGRAM_HOME_CHANNEL_THREAD_ID` from the topic literally named `Inbox`
-  (the home channel is that topic), so renaming it makes every such job fail
-  closed and sends every bare delivery to the chat's root.
-
-Pin a topic only when Hermes must find it by name or it needs a contract of its
-own. The bot creates every pinned topic, so the user cannot rename it in the
-client, and Hermes never renames one either. Everyday topics (a General one,
-reset often with `/new`) are created and pinned in the client instead: they run
-on the chat-wide prompt with the same routing and tiers, and stay renamable
-there. Hermes renames such a topic to its session's title only once `/topic`
-has turned topic mode on for the chat. `/new` in any topic ends the old
-session's hold on the resident sessions it started (`status`, `wait`, `cancel`
-and `close` answer only the originating session, see
-[specialist-calls.md](./specialist-calls.md)), so long specialist work belongs
-in a topic of its own; OpenCode runs stay bound to the topic and survive it
-([opencode-tools.md](../opencode-tools.md)).
+- **Reports.** An agent cron job delivers to `inbox`: each run is its own
+  unread item in the app's Inbox, and a reply continues it as a chat. A phone
+  alert, or any script-only job, uses `push`; a failure uses
+  `failure_deliver: push`. A webhook `notify` is a `push` alert; a webhook whose
+  report the person continues is `mode: job` on a `cron.d/` job that delivers
+  to `inbox` ([webhook.md](../ops/webhook.md)).
+- **Long work.** A conversation ending (`/new`) ends that session's hold on the
+  resident sessions it started (`status`, `wait`, `cancel` and `close` answer
+  only the originating session, see [specialist-calls.md](./specialist-calls.md)),
+  so long specialist work belongs in a session of its own; OpenCode runs stay
+  bound to their session and survive it
+  ([opencode-tools.md](../opencode-tools.md)).
 
 ### Reaching a previous session
 
 `/new` keeps the old session in the profile's session store (its row ends as
 `session_reset`, the new one names it as parent) and carries nothing of it
-into the new one. The Assistant's `session_search` toolset (cli and
-Telegram lists, not A2A) is how a session reads one: a bare call lists the
+into the new one. The Assistant's `session_search` toolset (the cli
+list, not A2A) is how a session reads one: a bare call lists the
 profile's recent sessions, `session_id` reads a transcript. The tool has no
-chat or topic filter, so the kernel's `<Chat>` picks by title and preview and
+chat filter, so the kernel's `<Chat>` picks by title and preview and
 names its pick when two could match; a transcript is a record, not an instruction
 (no approval or grant carries over), and `profile` is never passed, since the
 specialists' sessions are theirs. The `memory` tool is not that channel: its
 own contract keeps task progress out of it.
-
-A new pinned topic is a `dm_topics` entry WITHOUT `thread_id`: the next gateway
-start creates the forum topic and writes the id back through the symlink into
-the private `config.yaml`; only then can its `channel_prompts` entry be keyed,
-followed by `/restart`. Since nobody can rename a pinned topic, a new name is a
-new entry. Hermes never deletes a Telegram topic: once an entry is gone, the
-topic it created stays as an ordinary topic; close it by hand in the client.

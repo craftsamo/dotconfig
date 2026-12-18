@@ -84,8 +84,7 @@ skills=` in its summary) and `skills list` does not show them;
   `creative/commission/<subject>/`, marketing's at
   `marketing/<verb>/<object>/`). Only the private technic
   shelf, `config.yaml` and `SOUL.md` live in the overlay (see
-  [`tracking.md`](./tracking.md) "Tracked vs ignored"). Its pinned Telegram topics bind no skill; their contracts are
-  `channel_prompts` entries. Its tests
+  [`tracking.md`](./tracking.md) "Tracked vs ignored"). Its tests
   (`profiles/assistant/skills/pipeline/tests/`) read the private `config.yaml`
   only through an explicit `HERMES_PRIVATE_ROOT`.
 - **The Assistant's private technic shelf** holds knowledge that must not be

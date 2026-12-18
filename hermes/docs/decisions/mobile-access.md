@@ -17,11 +17,11 @@ Owner doc: docs/ops/mobile.md
 - Every profile disables the `catalog` and `project` toolsets. The Hermes
   Mobile connector is enabled in the root home and the Assistant, with its
   `mobile_device` tools disabled.
-- Telegram stays the Assistant's bot beside the app: cron and webhook
-  deliveries, its pinned topics, and a way in that needs no Tailscale. It
-  retires too once its deliveries and daily use move to the app.
-- The Assistant runs no Discord bot. Discord is reached only through the
-  user-account tools and Screen Listen.
+- The app is the Assistant's front door: both messaging bots are retired. Cron
+  and webhook reports reach the app's Inbox or the phone as `push`. No profile
+  receives bot credentials.
+- Telegram and Discord remain reachable only through the user-account tools
+  (and Screen Listen for Discord).
 
 ## Why
 
@@ -49,10 +49,10 @@ Owner doc: docs/ops/mobile.md
   no account behind the sign-in. A standalone dashboard on the tailnet address
   served the same chats over plain HTTP behind that password; the Webapp
   replaces it.
-- Nothing was delivered to Discord and the app covers its chats. The runtime
-  starts Discord from a token in the environment unless
-  `platforms.discord.enabled` is false, so the config says false and the
-  Assistant's secrets leave `DISCORD_*` out.
+- The app covers the chats the bots served. The runtime starts a messaging
+  platform from a token in the environment unless its `enabled` is false, so
+  the config says false for Telegram and Discord and no profile's secrets
+  carry bot credentials.
 
 ## Do not
 
@@ -66,5 +66,5 @@ Owner doc: docs/ops/mobile.md
 - Set `dashboard.basic_auth.username` or store a `HERMES_DASHBOARD_BASIC_AUTH_*`
   item where the gateway receives it, or run `hermes dashboard` beyond
   loopback.
-- Enable `platforms.discord` on a profile or pass a `DISCORD_*` bot name to
-  one without revisiting this decision.
+- Enable `platforms.telegram` or `platforms.discord` on a profile, or pass a
+  bot credential name to one, without revisiting this decision.
