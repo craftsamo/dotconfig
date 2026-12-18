@@ -135,7 +135,7 @@ runs `install.sh`.
 ## First contact
 
 The tracked `assistant/webhook.d/ping` route sends the test payload to the
-Assistant's Telegram home. Once `WEBHOOK_SECRET` is in keystow and the
+phone as a Hermes app alert (`push`). Once `WEBHOOK_SECRET` is in keystow and the
 gateway has restarted with the platform enabled, one signed POST checks the
 listener, the route and (through the public hostname) the tunnel. Read
 `WEBHOOK_SECRET` into that shell from keystow
