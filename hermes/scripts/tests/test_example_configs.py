@@ -136,3 +136,12 @@ def test_webapp_listener_is_root_only_and_loopback():
     assert webapp.get("port") == 9120, "keep webapp.port at 9120, where Tailscale Serve forwards"
     # The tailnet URL names this machine, so only the private config carries it.
     assert webapp.get("public_url") == "", "leave webapp.public_url empty in the tracked example"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_no_profile_configures_a_password_sign_in(config):
+    # The Webapp signs in with Nous only, and the Basic provider comes back as soon as a username
+    # meets a password.
+    basic = (_load(config).get("dashboard") or {}).get("basic_auth") or {}
+    set_keys = [k for k in ("username", "password", "password_hash") if basic.get(k)]
+    assert not set_keys, f"empty dashboard.basic_auth {set_keys}"

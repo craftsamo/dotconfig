@@ -55,20 +55,20 @@ Each doc then holds only its own deltas.
 
 ## Mechanics (`docs/ops/`)
 
-| Doc                                            | Covers                                                                                         |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [Install](./docs/ops/install.md)               | installing the binary, secrets mechanics, the tailnet dashboard, capabilities and dependencies |
-| [Tracking](./docs/ops/tracking.md)             | what is tracked vs ignored, profiles and adopting one, cron                                    |
-| [Cron](./docs/ops/cron.md)                     | tracked jobs as `cron.d/<name>/` directories, cron-sync, orphans and adoption, local jobs      |
-| [Webhooks](./docs/ops/webhook.md)              | tracked inbound routes as `webhook.d/<name>/` directories, the listener, webhook-sync          |
-| [Hermes Mobile](./docs/ops/mobile.md)          | the gateway Webapp over Tailscale Serve, sign-in, app sessions' tools, push pairing            |
-| [Skills](./docs/ops/skills.md)                 | skill placement, skills, worker terminal approvals                                             |
-| [Plugins](./docs/ops/plugins.md)               | enabling plugins, groups, media-stack configuration                                            |
-| [Services](./docs/ops/services.md)             | LaunchAgents, launchers, engine scripts, work continuity                                       |
-| [Local TTS engines](./docs/ops/tts-engines.md) | Qwen3-TTS and Irodori-TTS runtimes and voice registration                                      |
-| [Audio tooling](./docs/ops/audio-tooling.md)   | speech-to-text chain, audio hands tooling, Stable Audio runtime                                |
-| [Web search](./docs/ops/web-search.md)         | backends and tier pinning                                                                      |
-| [Browser](./docs/ops/browser.md)               | the per-profile Brave clone and attach                                                         |
+| Doc                                            | Covers                                                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [Install](./docs/ops/install.md)               | installing the binary, secrets mechanics, capabilities and dependencies                   |
+| [Tracking](./docs/ops/tracking.md)             | what is tracked vs ignored, profiles and adopting one, cron                               |
+| [Cron](./docs/ops/cron.md)                     | tracked jobs as `cron.d/<name>/` directories, cron-sync, orphans and adoption, local jobs |
+| [Webhooks](./docs/ops/webhook.md)              | tracked inbound routes as `webhook.d/<name>/` directories, the listener, webhook-sync     |
+| [Hermes Mobile](./docs/ops/mobile.md)          | the gateway Webapp over Tailscale Serve, sign-in, app sessions' tools, push pairing       |
+| [Skills](./docs/ops/skills.md)                 | skill placement, skills, worker terminal approvals                                        |
+| [Plugins](./docs/ops/plugins.md)               | enabling plugins, groups, media-stack configuration                                       |
+| [Services](./docs/ops/services.md)             | LaunchAgents, launchers, engine scripts, work continuity                                  |
+| [Local TTS engines](./docs/ops/tts-engines.md) | Qwen3-TTS and Irodori-TTS runtimes and voice registration                                 |
+| [Audio tooling](./docs/ops/audio-tooling.md)   | speech-to-text chain, audio hands tooling, Stable Audio runtime                           |
+| [Web search](./docs/ops/web-search.md)         | backends and tier pinning                                                                 |
+| [Browser](./docs/ops/browser.md)               | the per-profile Brave clone and attach                                                    |
 
 ## Decisions (`docs/decisions/`)
 

@@ -72,42 +72,6 @@ rules for editing the helper are in [`../../AGENTS.md`](../../AGENTS.md)
 - **Rotating an API key needs a gateway restart:** resident sessions inherit
   the environment injected at gateway launch.
 
-## Web dashboard (tailnet)
-
-`hermes dashboard` runs a full web UI (config, API keys, sessions, and a Chat
-terminal). tmux `prefix H` lazily starts one shared, machine-level dashboard in
-a detached `hermes-dashboard` session that survives closing every directory's
-TUI, so mobile devices on the tailnet can reach it anytime. See
-[`tmux/README.md`](../../../tmux/README.md#hermes-web-dashboard) for the binding
-and launch mechanics.
-
-The dashboard binds to this machine's **Tailscale IPv4 only** (port `9119`) —
-never `0.0.0.0` or the LAN — and Hermes' auth gate requires a login on every
-non-loopback bind. It uses the bundled Basic provider:
-
-- `dashboard.basic_auth.username` in `config.yaml` — the non-secret username.
-- `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` / `HERMES_DASHBOARD_BASIC_AUTH_SECRET`
-  — keystow items `hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD`
-  (`type=password`) and `hermes/HERMES_DASHBOARD_BASIC_AUTH_SECRET`
-  (`type=token`), which keystow passes to `hermes dashboard` at launch and the
-  gateway's launcher passes to the gateway. The stable `SECRET` keeps sessions
-  signed-in across restarts.
-
-Provision both values once on a new machine. The password prompt does not
-echo, and the signing secret goes directly from `openssl` to keystow:
-
-```sh
-keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD type=password
-openssl rand -base64 32 | \
-  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_SECRET type=token
-```
-
-Browse `http://<tailnet-ip>:9119` from any tailnet device and sign in once. The
-dashboard's web Chat hands each chat to the multiplex gateway
-(`dashboard.sessions` unset means `gateway`), so its chats are the gateway's
-sessions; only its terminal runs in the dashboard's own process. The gateway's
-Webapp ([mobile.md](mobile.md)) serves the same chats over HTTPS.
-
 ## Capabilities & dependencies
 
 **System packages** (declared in the [Brewfile](../../../Brewfile)): `ffmpeg`
