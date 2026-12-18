@@ -103,9 +103,10 @@ openssl rand -base64 32 | \
 ```
 
 Browse `http://<tailnet-ip>:9119` from any tailnet device and sign in once. The
-dashboard's web Chat starts its own profile-scoped TUI process — a parallel
-entry point that shares the profile and saved sessions, not a mirror of an
-in-progress terminal conversation.
+dashboard's web Chat hands each chat to the multiplex gateway
+(`dashboard.sessions` unset means `gateway`), so its chats are the gateway's
+sessions; only its terminal runs in the dashboard's own process. The gateway's
+Webapp ([mobile.md](mobile.md)) serves the same chats over HTTPS.
 
 ## Capabilities & dependencies
 

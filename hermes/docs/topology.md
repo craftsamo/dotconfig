@@ -111,6 +111,9 @@ Top-level `toolsets` mirrors the role.
 - **MCP.** Every platform list carries the `no_mcp` denial sentinel; a profile
   that needs an MCP server lists it explicitly in place of the sentinel, so
   future servers are never inherited.
+- **Webapp and Hermes Mobile** sessions run the `cli` list, less the surface
+  toolsets every profile disables ([mobile.md](./ops/mobile.md) "Tools and
+  approvals").
 
 Role split: **the assistant** plans with the user, supervises specialists,
 performs the non-creative quality gate itself (see

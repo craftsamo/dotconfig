@@ -205,6 +205,7 @@ agent:
   disabled_toolsets:
   - catalog
   - project
+  - mobile_device
 terminal:
   backend: local
   modal_mode: auto
@@ -1066,6 +1067,7 @@ plugins:
   - stripe-access
   - cascade
   - cron-manifests
+  - hermes-mobile-app-connector
   entries:
     guards/cron-manifests:
       allow_tool_override: true

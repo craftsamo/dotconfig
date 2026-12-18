@@ -61,6 +61,7 @@ Each doc then holds only its own deltas.
 | [Tracking](./docs/ops/tracking.md)             | what is tracked vs ignored, profiles and adopting one, cron                                    |
 | [Cron](./docs/ops/cron.md)                     | tracked jobs as `cron.d/<name>/` directories, cron-sync, orphans and adoption, local jobs      |
 | [Webhooks](./docs/ops/webhook.md)              | tracked inbound routes as `webhook.d/<name>/` directories, the listener, webhook-sync          |
+| [Hermes Mobile](./docs/ops/mobile.md)          | the gateway Webapp over Tailscale Serve, sign-in, app sessions' tools, push pairing            |
 | [Skills](./docs/ops/skills.md)                 | skill placement, skills, worker terminal approvals                                             |
 | [Plugins](./docs/ops/plugins.md)               | enabling plugins, groups, media-stack configuration                                            |
 | [Services](./docs/ops/services.md)             | LaunchAgents, launchers, engine scripts, work continuity                                       |
@@ -90,4 +91,5 @@ look arbitrary:
 [Substack tools](./docs/decisions/substack-tools-plugin.md) ·
 [Writing tools](./docs/decisions/writing-tools-plugin.md) ·
 [OpenCode tools](./docs/decisions/opencode-tools-plugin.md) ·
+[Mobile access](./docs/decisions/mobile-access.md) ·
 [Assistant workflows and technics](./docs/decisions/assistant-workflows-and-technics.md).

@@ -257,6 +257,17 @@ skills.
   running turns with no cap, so the launcher's wait never falls back to a kill;
   keep it that way. `RESTART_WAIT` only bounds the launcher, and its expiry is
   reported as not a failure (the restart stays pending inside the gateway).
+- **The Webapp (what Hermes Mobile and a browser sign in to) stays on loopback
+  behind Tailscale Serve.** The gateway reads only the root home's `webapp:`
+  block; never bind it beyond loopback, route it through the Cloudflare tunnel
+  or Funnel, or give a profile a `webapp:` block: a signed-in client acts as
+  the owner of every served profile. Keep `catalog` and `project` in every
+  profile's `agent.disabled_toolsets` (a Webapp session adds them to the CLI
+  list, and `catalog` installs plugins around the pinned installers), and
+  `mobile_device` wherever the Hermes Mobile connector is enabled;
+  `test_example_configs.py` pins both. Plain `hermes webapp` restarts the
+  gateway too: use `--status` or `--build-only`
+  ([decision](docs/decisions/mobile-access.md)).
 - Changes to code that runs inside the gateway need a gateway restart: every
   plugin a resident turn calls, the opencode-tools plugin and its guard and the Assistant-side
   `specialist_call` kind validation included, since resident turns run in the
