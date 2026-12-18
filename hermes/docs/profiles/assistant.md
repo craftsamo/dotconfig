@@ -218,11 +218,10 @@ planning or widens a grant. Default's CLI adapter reads the same tree (see
 
 ### Routing and tiers
 
-- **Telegram** auto-loads the root skill through the chat-wide
-  `channel_skill_bindings` entry (DM plus fixed and user-created topics). The
-  Assistant runs no Discord bot ([decision](../decisions/mobile-access.md)).
-- The gateway injects the skill body into a session's first turn;
-  `compression.protect_first_n` does not prove the bodies stay present.
+- **`skills.auto_load`** loads the root skill in every session (Telegram, the
+  Hermes app, the CLI), not a channel binding. The Assistant runs no Discord
+  bot ([decision](../decisions/mobile-access.md)).
+- The auto-loaded body sits in the system prompt and survives compression.
 - **A session's skill index is built once and kept** (the session row stores
   its system prompt, so a gateway restart restores it unchanged). After an
   approved restart, a running session learns renamed or added skills through
@@ -283,8 +282,8 @@ schedules or sends; the user publishes. Marketer's browser is never a fallback.
 
 The assistant's `platforms.telegram.extra.dm_topics` (private `config.yaml`)
 declares one pinned topic, Inbox, a skill-less Assistant surface rather than a
-worker thread: the chat-wide `assistant-pipeline` binding is the only skill
-surface. A pinned topic's contract lives entirely in its
+worker thread: the profile-wide `skills.auto_load` of `assistant-pipeline` is
+the only skill surface. A pinned topic's contract lives entirely in its
 `channel_prompts['<thread_id>']` entry (template in `config.example.yaml`). The
 entry replaces the chat-wide prompt rather than adding to it, so it carries any
 chat-wide rule the topic still needs. The validator
@@ -293,7 +292,7 @@ any `dm_topics` list without a topic literally named `Inbox`.
 
 - **Inbox** receives system cron output and webhook notices and starts no
   work: its contract fixes the tier to `inline`, and work that needs action
-  hands off to a new ad-hoc topic, which inherits the chat-wide binding and
+  hands off to a new ad-hoc topic, which gets the auto-loaded pipeline and
   owns the sessions. Jobs and routes keep bare `deliver: telegram`;
   `scripts/profile-secrets.sh` derives `TELEGRAM_CRON_THREAD_ID` and
   `TELEGRAM_HOME_CHANNEL_THREAD_ID` from the topic literally named `Inbox`

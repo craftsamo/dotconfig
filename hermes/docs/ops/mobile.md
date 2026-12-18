@@ -74,7 +74,9 @@ list. The runtime adds the desktop surface toolsets to such a session, and
 only `agent.disabled_toolsets` removes them; every profile lists `catalog` (it
 would install plugins and skills from chat, around the pinned installers) and
 `project` (desktop Projects) there. The Assistant's CLI list equals its
-Telegram list, so the phone gets the same tools as the bot.
+Telegram list, so the phone gets the same tools as the bot. An app session
+also gets the Assistant's pipeline through `skills.auto_load`, and its replies
+use the app's default platform hint (Markdown renders, files go as `MEDIA:`).
 
 Such a chat is an interactive gateway session, so
 `plugins/_shared/human_gate.py` treats it as one a person can answer: cards
