@@ -121,8 +121,7 @@ Two layers decide what an agent may do:
   statement in the current shape. They never prompt, never
   grant, and project configuration cannot lift the global ones. Keep only
   never-allowed operations there: `sudo`, disk wiping, shutdown, environment
-  dumps (`env`, `printenv`), value-exposing or destructive `secret`
-  subcommands, the `keystow` commands that reveal a value (`get`, `export`,
+  dumps (`env`, `printenv`), the `keystow` commands that reveal a value (`get`, `export`,
   `backup`, `rekey`, `run`), remove or replace one (`rm`, `import`,
   `restore`) or approve a declaration (`allow`), the writable interface
   (`keystow` or `keystow --`; use `keystow help` for usage), `gh repo delete`
@@ -861,7 +860,9 @@ service keeps the environment of the client that started it.
 
 [`bin/command-shim`](../bin/command-shim) refuses to start `opencode serve`
 (a private foreground server) unless `OPENCODE_PASSWORD` or
-`OPENCODE_SERVER_PASSWORD` is set.
+`OPENCODE_SERVER_PASSWORD` is set. It also pins mise's directories to the
+account's real home. Calling it directly (not through a keystow shim) bypasses
+secret injection.
 
 ## Ignored machine state
 

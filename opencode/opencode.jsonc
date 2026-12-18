@@ -2508,42 +2508,6 @@
       "resource": "agent-browser *",
       "effect": "allow"
     },
-    // Secret (read-only subcommands)
-    {
-      "action": "shell",
-      "resource": "secret ls*",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "secret list*",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "secret show *",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "secret projects*",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "secret help*",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain ls*",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain master status*",
-      "effect": "allow"
-    },
     // keystow: the commands that print names and fields, never a value. The
     // other writes (set, edit, mv, link, recover) and `open`, which starts
     // the browser, match no rule and so ask; the deny block has the rest.
@@ -2904,72 +2868,6 @@
     {
       "action": "shell",
       "resource": "gh auth status* -t*",
-      "effect": "deny"
-    },
-    // Secret: destructive / value-exposing
-    {
-      "action": "shell",
-      "resource": "secret get*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret env*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret rm*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret del*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret export*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret import*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret migrate*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain rm*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain delete*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain master set*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain master rotate*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain master forget*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "secret keychain master reveal*",
       "effect": "deny"
     },
     // keystow: the commands that reveal a value or a recovery key
@@ -3486,72 +3384,6 @@
     {
       "action": "tool.use",
       "resource": "shell:env -0*",
-      "effect": "deny"
-    },
-    // Keychain secrets: value-exposing and destructive subcommands.
-    {
-      "action": "tool.use",
-      "resource": "shell:secret get*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret env*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret export*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret import*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret migrate*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret rm*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret del*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret keychain rm*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret keychain delete*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret keychain master set*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret keychain master rotate*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret keychain master forget*",
-      "effect": "deny"
-    },
-    {
-      "action": "tool.use",
-      "resource": "shell:secret keychain master reveal*",
       "effect": "deny"
     },
     // keystow: the commands that reveal a value or a recovery key.

@@ -415,8 +415,7 @@ not a reason to stop delegating.
 Secrets on this machine are passed by keystow, from its store in the macOS
 Keychain, to the commands its configuration wraps
 (`~/.config/keystow/config.toml`; its links in `~/.local/share/keystow/shims`
-come first on `PATH`), never from committed files. The older `secret` store
-stays until it is retired; nothing reads it any more.
+come first on `PATH`), never from committed files.
 
 </StorageModel>
 
@@ -444,7 +443,6 @@ stays until it is retired; nothing reads it any more.
   your own initiative. Set it on the one command (`KEYSTOW_VARIANT=dev pnpm
   test`), never exported: a wrapped command whose declaration lacks the
   variant, an AI CLI included, refuses to start (exit status 125).
-  `SECRET_STAGE` is not read any more.
   Other launchers (`cargo`, `go`, `make`, `pytest`, `ruby`, `php`, `deno`,
   `./script.sh`) get no repository secrets. Route the work through a wrapped
   command, or ask the person to wrap the tool.
@@ -453,13 +451,6 @@ stays until it is retired; nothing reads it any more.
   are auto-approved; `get`, `export`, `run`, `backup`, `rekey`, `rm`,
   `import`, `restore` and `allow` are blocked. Never open keystow's writable
   interface, even through a wrapper. Use `keystow help` for usage.
-- The `secret` CLI reads the older store: `secret ls` or `secret show NAME`;
-  the `[scope/]NAME[@stage]` token `ls` prints is accepted as NAME. A launcher
-  in `~/.config/bin` makes it callable here. Reads are auto-approved; `get`,
-  `rm`, `export`, and `import` are blocked. A bare `secret` opens an
-  interactive wizard: never run it from here. `secret show NAME` and
-  `secret ls --meta KEY[=VALUE]` expose an item's `--meta` fields (`url=`,
-  `account=`, ...) without its value.
 - A new or changed secret goes into keystow, stored by the person with
   `keystow set <folder>/<NAME>` (a hidden prompt; `--replace` for a new value
   of an existing item), never into a plaintext `.env` file. You cannot store
