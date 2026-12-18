@@ -79,7 +79,7 @@ belongs to a conversation with the user).
 | `read_roots`        | the source checkouts and worktrees, the skill directories, OpenCode's config and reference clones; read-only runs only                           |
 | `worktree_root`     | `~/Worktrees`, git-tools' layout                                                                                                                 |
 | `wait_seconds`      | 900: the package ends a call 30 s later, inside the Assistant's tool limit                                                                       |
-| `notify`            | on, with the entry's `allow_gateway_injection`: a run's next stop starts a turn in its chat                                                      |
+| `notify`            | on, with the entry's `allow_gateway_injection`: a run's next stop starts a turn in its chat or Hermes app conversation                           |
 | `allowed_providers` | anthropic, openai                                                                                                                                |
 | `require_plugins`   | `[opencode-tools-guard]`                                                                                                                         |
 
