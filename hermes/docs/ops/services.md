@@ -24,8 +24,8 @@ name instead of "Python".
 ### Gateway
 
 `launchd/gateway-launchctl.sh {install,restart,status,uninstall}` manages the
-multiplex gateway (`ai.hermes.multiplex`), **one host only** (one bot token = one
-live connection). **Restart = `restart`** (or `/restart` in chat): SIGUSR1, the
+multiplex gateway (`ai.hermes.multiplex`), **one host only** (one process owns the
+Webapp, webhook and A2A listeners). **Restart = `restart`** (or `/restart` in chat): SIGUSR1, the
 gateway's planned restart — it waits for running turns to finish with no cap,
 drains the rest, marks interrupted turns to resume, exits 75 and launchd
 relaunches it. The launcher waits up to `RESTART_WAIT` and never forces the stop
@@ -33,8 +33,8 @@ relaunches it. The launcher waits up to `RESTART_WAIT` and never forces the stop
 "Gateway as a persistent service"). `install` re-renders the plist and takes the same
 path when nothing changed; only a changed plist is reloaded, which SIGTERMs the
 gateway as an unplanned stop. **Stop = `uninstall`**. **Never** run `hermes gateway run`
-or `restart` in a terminal while it is loaded — a second poller causes Telegram
-`getUpdates` 409 conflicts (`pgrep -fl 'gateway run'` ⇒ exactly 1). The A2A
+or `restart` in a terminal while it is loaded — a second gateway competes for the
+same listeners (`pgrep -fl 'gateway run'` ⇒ exactly 1). The A2A
 endpoints are the loopback ports `9903`–`9909`, one per A2A-serving profile
 (`platforms.a2a.extra.port` in each profile's config; the roster in
 [topology.md](../topology.md) lists them). Design and plist

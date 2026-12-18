@@ -5,11 +5,11 @@ Process topology, the multiplex gateway and A2A peer graph, delegation layers, t
 ## Topology
 
 ```
-   human (terminal)     human (Telegram)
+   human (terminal)     human (Hermes app / CLI)
           │                │
-        default        assistant   ← the PRIMARY bot
-         (CLI)              │      (all adapters live in ONE multiplex gateway
-          │                │       process, hosted by default)
+        default        assistant   ← the PRIMARY
+         (CLI)              │      (all profiles are served by ONE multiplex
+          │                │       gateway process, hosted by default)
    delegate_task           │
    only          ┌─────────┴─────────────────┐    peer graph (specialist_call; A2A = localhost HTTP):
                  │ resident sessions         │      assistant → creator marketer writer researcher (+ resident searcher)
@@ -20,11 +20,11 @@ Process topology, the multiplex gateway and A2A peer graph, delegation layers, t
         run by the gateway                       searcher: no endpoint — resident only)
 ```
 
-The assistant is the one **primary**: the messaging front door, with the only
-Telegram bot. The assistant, Creator and Marketer reach the specialists only
-through `specialist_call` against configured targets, never a direct URL;
-Telegram cannot carry bot-to-bot traffic. Creator and Marketer are the
-Assistant's advisors with no bot; each calls only Researcher and Searcher, and
+The assistant is the one **primary**: the front door, reached in the Hermes
+app (and the CLI). The assistant, Creator and Marketer reach the specialists
+only through `specialist_call` against configured targets, never a direct URL.
+Creator and Marketer are the Assistant's advisors; each calls only Researcher
+and Searcher, and
 the human reaches Marketer directly in a CLI session.
 writer, researcher and the three hands serve inbound A2A but initiate nothing;
 searcher has no A2A endpoint. Heavy interactive work runs in **resident sessions** (a
@@ -77,33 +77,33 @@ or can start, and cron for fire-and-forget work needs it running.
 Each role's detail is in its doc under [`profiles/`](./profiles/); `terminal.cwd`
 is `.` (launch / task workspace) except the assistant's `~/Workspaces`.
 
-| Profile           | Role                                                                                                                                     | Front door           | Gateway               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------- |
-| **default**       | CLI front door — neutral baseline for chat and inline work, no specialists; hosts the multiplex gateway                                  | CLI                  | host                  |
-| **assistant**     | primary: messaging front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode-tools.md](./opencode-tools.md)) | Telegram             | served                |
-| **researcher**    | depth kinds investigate / compare / verify / advise; serves assistant/creator/marketer, cards refused                                    | — (A2A receive-only) | served (a2a :9906)    |
-| **searcher**      | retrieval kinds lookup / sweep / hunt; resident sessions only, cards refused                                                             | — (specialist)       | served (no platforms) |
-| **creator**       | the Assistant's creative advisor: directions and located revisions; never produces or commissions ([creator.md](./profiles/creator.md))  | — (Assistant only)   | served (a2a :9903)    |
-| **image-creator** | still-image hands: runs one `<subject>/<verb>` leaf from a filled form; answers only the Assistant                                       | — (A2A receive-only) | served (a2a :9907)    |
-| **video-creator** | video hands: runs video leaves from approved forms; answers only the Assistant                                                           | — (A2A receive-only) | served (a2a :9908)    |
-| **audio-creator** | audio hands: speech, sfx, music (instrumental only) and mix (finished sources, never synthesis); no claims of listening                  | — (A2A receive-only) | served (a2a :9909)    |
-| **writer**        | reader-facing prose and producer-facing scripts from released units; draft-only, never publishes; serves the assistant                   | — (A2A receive-only) | served (a2a :9905)    |
-| **marketer**      | strategy advisor, read-only toward every service; clients execute ([marketer.md](./profiles/marketer.md))                                | CLI + Assistant      | served (a2a :9904)    |
+| Profile           | Role                                                                                                                                    | Front door           | Gateway               |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------- |
+| **default**       | CLI front door — neutral baseline for chat and inline work, no specialists; hosts the multiplex gateway                                 | CLI                  | host                  |
+| **assistant**     | primary: front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode-tools.md](./opencode-tools.md))          | Hermes app + CLI     | served                |
+| **researcher**    | depth kinds investigate / compare / verify / advise; serves assistant/creator/marketer, cards refused                                   | — (A2A receive-only) | served (a2a :9906)    |
+| **searcher**      | retrieval kinds lookup / sweep / hunt; resident sessions only, cards refused                                                            | — (specialist)       | served (no platforms) |
+| **creator**       | the Assistant's creative advisor: directions and located revisions; never produces or commissions ([creator.md](./profiles/creator.md)) | — (Assistant only)   | served (a2a :9903)    |
+| **image-creator** | still-image hands: runs one `<subject>/<verb>` leaf from a filled form; answers only the Assistant                                      | — (A2A receive-only) | served (a2a :9907)    |
+| **video-creator** | video hands: runs video leaves from approved forms; answers only the Assistant                                                          | — (A2A receive-only) | served (a2a :9908)    |
+| **audio-creator** | audio hands: speech, sfx, music (instrumental only) and mix (finished sources, never synthesis); no claims of listening                 | — (A2A receive-only) | served (a2a :9909)    |
+| **writer**        | reader-facing prose and producer-facing scripts from released units; draft-only, never publishes; serves the assistant                  | — (A2A receive-only) | served (a2a :9905)    |
+| **marketer**      | strategy advisor, read-only toward every service; clients execute ([marketer.md](./profiles/marketer.md))                               | CLI + Assistant      | served (a2a :9904)    |
 
 ### Toolsets
 
 A profile's top-level `toolsets` is its role's native capability allowlist (see
 each profile's `config.yaml`).
 `platform_toolsets.<platform>` is the effective runtime allowlist and stays
-granular: the composite `hermes-cli` / `hermes-telegram` toolsets expand to a
+granular: the composite `hermes-cli` toolset expands to a
 broad surface and strip default-off tools such as `video` / `video_gen`.
 Top-level `toolsets` mirrors the role.
 
-- **Messaging lists.** Only the assistant, the one bot, carries a real
-  `telegram` list. marketer, creator, writer, researcher, searcher, the hands
-  and default keep their Telegram lists empty, and every profile keeps its
-  `discord` list empty: no profile runs a Discord bot
-  ([decision](decisions/mobile-access.md)).
+- **Messaging lists.** Every profile keeps its `telegram` and `discord` lists
+  empty, and no profile runs a messaging bot: the Assistant sets both platforms
+  `enabled: false`, the other profiles leave them unconfigured. The Assistant's
+  app chat is a gateway `local` session that uses the `cli`
+  list ([decision](decisions/mobile-access.md)).
 - **A2A lists.** Every A2A-serving profile has an `a2a` list for its inbound peer
   sessions, usually narrower than CLI (Marketer's inbound A2A has no browser,
   terminal or delegation, so its browsing needs a resident session).
@@ -223,8 +223,7 @@ Three per-profile layers, kept separate:
   tracked, directly selectable `technic/` leaves, the assistant reads private
   technics through `skills.external_dirs`, and default's `skills/pipeline/` is only
   the thin adapter. A plugin's own tool mechanics ship inside the plugin as
-  `<plugin>:<skill>`. Pinned Telegram topics bind no skill (see
-  [assistant.md](./profiles/assistant.md) "Pinned Telegram topics"). Each
+  `<plugin>:<skill>`. Each
   profile's pipeline and modes are in its doc under [`profiles/`](./profiles/)
   and [`hands/`](./hands/overview.md); the exclusions that matter here:
   - assistant → heavy tool-bound creative entries (`comfyui`,

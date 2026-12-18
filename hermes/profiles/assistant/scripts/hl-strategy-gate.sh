@@ -7,7 +7,7 @@
 # it lists the exact hyperliquid quotes the rules call for, and the Assistant follows the
 # hyperliquid-access:run-strategy skill. It never signs or reads a key. Contract:
 # docs/hyperliquid.md "Strategies". The job is the profile's tracked cron.d/hl-strategy-gate
-# (docs/ops/cron.md), kept beside the private config since its delivery names a topic; its run.sh
+# (docs/ops/cron.md), whose manifest delivers to the Hermes app's Inbox (`inbox`); its run.sh
 # execs this script where install.sh copied it.
 
 set -u

@@ -73,14 +73,14 @@ A Webapp or Hermes Mobile chat runs the chosen profile's `platform_toolsets.cli`
 list. The runtime adds the desktop surface toolsets to such a session, and
 only `agent.disabled_toolsets` removes them; every profile lists `catalog` (it
 would install plugins and skills from chat, around the pinned installers) and
-`project` (desktop Projects) there. The Assistant's CLI list equals its
-Telegram list, so the phone gets the same tools as the bot. An app session
-also gets the Assistant's pipeline through `skills.auto_load`, and its replies
-use the app's default platform hint (Markdown renders, files go as `MEDIA:`).
+`project` (desktop Projects) there. The app's tools are that CLI list. An app
+session also gets the Assistant's pipeline through `skills.auto_load`, and its
+replies use the app's default platform hint (Markdown renders, files go as
+`MEDIA:`).
 
 Such a chat is an interactive gateway session, so
-`plugins/_shared/human_gate.py` treats it as one a person can answer: cards
-reach the app as approval prompts, and a refusal there stops the write.
+`plugins/_shared/human_gate.py` treats it as one a person can answer: approval
+cards are answered in the app, and a refusal there stops the write.
 
 Hermes closes an app conversation once its last viewer has been gone for
 `sessions.orphan_end_grace_s` seconds, and takes no injected turn for it after
@@ -106,11 +106,15 @@ shared by the profiles is `~/.hermes/plugin-data/hermes-mobile-push/preview_key`
 Previews are end-to-end encrypted: the relay sees the notification kind, the
 kind of source, a few flags and keyed ids, never the text.
 
-By default turns on Telegram and Discord do not push, since their own apps
-notify (`HERMES_MOBILE_PUSH_HOOK_PLATFORMS` changes which platforms do). Cron
-and webhook runs that are not silent notify the phone whatever they deliver
-to, so a job that delivers to Telegram reaches it too; the app's switches per
-kind (Automations & Deliveries, Agent Replies) decide what arrives.
+Cron and webhook runs that are not silent notify the phone whatever they
+deliver to; the app's switches per kind (Automations & Deliveries, Agent
+Replies) decide what arrives. Where a report is delivered decides what the
+person can do with it: an agent job delivering to `inbox` files each run as an
+unread item in the app's Inbox (the iOS app lists them under the chat list's
+Routine runs filter), and a reply continues the run as a chat; `push` is a
+phone alert with nothing to continue, and the only way a script-only job
+reaches the phone. Gateway lifecycle notices (startup, shutdown, restart) reach
+the phone through the connector's `push`.
 
 ## Turning it off
 

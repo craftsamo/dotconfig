@@ -366,10 +366,10 @@ directly inside a folder, never a sub-folder's:
   `hermes -p <name>`) gets `global/` + `hermes/` from keystow's own entry.
 - **The gateway and each profile's helper** get their selection from
   `scripts/keystow-env.sh`, the one place that decides it. Every profile gets
-  `global/` whole; only the Assistant gets messaging names (`TELEGRAM_*`) from
-  `hermes/` and from its own `hermes-<profile>/`, and no profile gets
-  `DISCORD_*` bot names from them; a later folder's item replaces an earlier
-  one's of the same name.
+  `global/` whole, plus `hermes/` and its own `hermes-<profile>/`; no profile
+  gets `TELEGRAM_*` bot names or `DISCORD_*` names from them (no messaging bot
+  serves any profile); a later folder's item replaces an earlier one's of the
+  same name.
 
 Mechanics: [`ops/install.md`](ops/install.md) "Secrets mechanics". What belongs
 in each folder:
@@ -377,19 +377,15 @@ in each folder:
 - **`hermes`** — keys only Hermes uses, needed by every profile and worker
   session (OpenRouter, `GITHUB_TOKEN`, `FAL_KEY`, `GROQ_API_KEY` and the two
   `ANTHROPIC_CREDIT_*` lane keys shared with OpenCode).
-  The messaging keys (`TELEGRAM_*`) parked here are the **assistant's**:
-  `keystow-env.sh` passes them to assistant and drops them from `hermes/` for
-  the other profiles. It drops `DISCORD_*` for every profile: the Assistant's
-  Discord bot is retired ([decision](decisions/mobile-access.md)). Do not
-  delete the Telegram keys as dead weight.
+  `keystow-env.sh` drops every `TELEGRAM_*` bot name and every `DISCORD_*`
+  name from it for all profiles: no messaging bot serves any profile
+  ([decision](decisions/mobile-access.md)).
 - **`global`** — keys keystow shares with other tools (editor, MCP servers,
   CLIs), including the web-search keys.
-- **`hermes-<profile>`** — the bot's own `TELEGRAM_BOT_TOKEN` +
-  `TELEGRAM_ALLOWED_USERS` (plus `TELEGRAM_HOME_CHANNEL` /
-  `TELEGRAM_DM_CHAT_ID`). Only `hermes-assistant` carries them:
-  the assistant is the one bot, and `keystow-env.sh` drops messaging keys
-  from every other profile's own folder. One bot, one folder; never share a bot
-  token between folders.
+- **`hermes-<profile>`** — the profile's own keys. `keystow-env.sh` drops
+  messaging bot names from it too; the user-account services
+  (telegram-tools, discord-tools) keep their credentials in their own
+  sub-folders, not here.
 - **OAuth** is not a layer: see "Authentication inheritance".
 
 **Multiplex changes where these folders land.** Scope-aware reads inside the
@@ -397,17 +393,16 @@ gateway (bot tokens, search keys, `GITHUB_TOKEN`, TTS keys, …) resolve ONLY fr
 each profile's secret scope and never fall back to the process env. Every
 gateway-served profile therefore carries `secrets.command` →
 `scripts/profile-secrets.sh <profile>`, which emits `global/` + `hermes/`
-(messaging keys filtered per profile) + `hermes-<profile>/` as dotenv lines at
-startup (and derives `TELEGRAM_CRON_THREAD_ID` from the persisted Inbox topic for
-assistant), the selection above. Raw-env readers (cloudflare-tools) still read the
+(messaging names filtered out) + `hermes-<profile>/` as dotenv lines at
+startup, the selection above. Raw-env readers (cloudflare-tools) still read the
 process env the launcher passes — which is also why `BU_CDP_URL` must never be in those folders:
 `browser_exec` copies it raw and it would pre-empt real-profile browsing for
 every profile at once (see [`ops/browser.md`](ops/browser.md)).
 
 **The helper must succeed in one fast run.** Hermes runs `secrets.command` per
-`HERMES_HOME` and kills it at `helper_timeout_seconds`; a Telegram adapter that
-then finds no token fails NON-retryably, so that bot is dead until the next
-gateway restart. `profile-secrets.sh` therefore must be fast and complete in one
+`HERMES_HOME` and kills it at `helper_timeout_seconds`; a platform adapter that
+then finds no token fails NON-retryably until the next gateway restart.
+`profile-secrets.sh` therefore must be fast and complete in one
 run: it lists each keystow folder once and reads every value in one `keystow
 run`, and every config sets `helper_timeout_seconds: 60`. A successful result is
 kept for the life of the process. When keystow cannot be read the helper exits
@@ -415,7 +410,7 @@ non-zero and Hermes rejects the result instead of caching an empty one: for a
 served profile the source is then not marked as applied, so it is tried again at
 that profile's next hydration; for the launch home (the root profile) the
 attempt is marked applied either way, and that profile also has the launcher's
-environment. A later successful read does not start a bot adapter that found no
+environment. A later successful read does not start an adapter that found no
 token when the gateway started: that still takes a gateway restart. Rules for
 editing the helper live in `AGENTS.md`.
 

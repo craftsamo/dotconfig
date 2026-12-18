@@ -49,8 +49,8 @@ tracked, machine-agnostic files in `hermes/launchd/`:
   tool of that profile for a while. The message sync agents stay `Background`.
 - **`gateway-launchctl.sh`** — renders the template (`__HOME__` → `$HOME`) into
   `~/Library/LaunchAgents/` (host-local, never committed) and loads it; on
-  install it also unloads the launcher's `LEGACY_LABELS` agents so two pollers
-  never race one bot token. `restart` sends SIGUSR1 and waits for launchd's
+  install it also unloads the launcher's `LEGACY_LABELS` agents so two
+  gateways never compete for the same listeners. `restart` sends SIGUSR1 and waits for launchd's
   relaunch; `install` does the same when the job is loaded and the rendered
   plist is unchanged, because reloading SIGTERMs the gateway as an unplanned
   stop (no turn resume, replies in flight left for the next boot). The
@@ -61,13 +61,14 @@ tracked, machine-agnostic files in `hermes/launchd/`:
   wait passes: the restart is still pending inside the gateway. A quick
   check can shorten the wait with `RESTART_WAIT=60`.
 
-**Messaging adapters.** No synchronous SQLite in the gateway: gateway DB calls
+**Adapters.** No synchronous SQLite in the gateway: gateway DB calls
 run off the asyncio loop (`AsyncSessionDB` / `asyncio.to_thread`) because
 synchronous access from `_handoff_watcher` blocks the loop every adapter runs
-on. Keep the Telegram toolset granular; never replace it with a broad bundled
-toolset. The Assistant runs no Discord bot
-([decision](decisions/mobile-access.md)); cron/system Inbox delivery stays on
-Telegram.
+on. The front door is the Hermes Mobile app / Webapp plus the CLI; no
+messaging bot serves any profile (Telegram and Discord are `enabled: false`
+with empty toolsets; [decision](decisions/mobile-access.md)). Cron reports land
+in the app's Inbox, and the gateway's lifecycle notices reach the phone through
+the Mobile connector's `push`.
 
 **Per-profile tool resolution.** In one multiplex process, toolset resolution
 must be memoized per profile scope as well as per registry generation (upstream
@@ -77,8 +78,8 @@ scope-registered tools such as character-voice from another.
 registration-only tests and direct CLI synthesis cannot detect this
 gateway-specific failure.
 
-Activate on the **gateway host only** (one bot token = one live connection;
-stop any gateway elsewhere first):
+Activate on the **gateway host only** (one gateway process owns the Webapp, webhook and
+A2A listeners; stop any gateway elsewhere first):
 
 ```
 hermes/launchd/gateway-launchctl.sh install      # render template + load

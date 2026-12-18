@@ -27,8 +27,8 @@ binds the producer, and it never judges a result.
 
 ### Client
 
-Creator's one client is the Assistant, through `specialist_call`; it has no
-Telegram bot, and nothing else calls it. A bounded proposal or revision list is
+Creator's one client is the Assistant, through `specialist_call`; it serves the
+Assistant profile, not a messaging adapter, and nothing else calls it. A bounded proposal or revision list is
 an A2A `kind="inquiry"` answered in one reply. Work that has to look at several
 media files or takes several turns is a resident `kind="work"` conversation. A
 runtime specialist handoff is agent-authored; a relayed choice is the user's

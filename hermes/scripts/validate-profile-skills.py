@@ -1015,22 +1015,13 @@ def validate_profile_configs(profile: str, profile_root: Path, errors: list[str]
         validate_plugin_enabled(profile, real, errors)
 
 
-def bound_skill_names(binding: dict) -> list[str]:
-    """Skill names a channel binding loads, as the runtime reads them
-    (`gateway/platforms/base.py` `resolve_channel_skills`): `skills` or else
-    `skill`, a string or a list, names stripped, non-strings and blanks dropped."""
-    skills = binding.get("skills") or binding.get("skill")
-    if isinstance(skills, str):
-        skills = [skills]
-    if not isinstance(skills, list):
-        return []
-    return [name.strip() for name in skills if isinstance(name, str) and name.strip()]
+RETIRED_ASSISTANT_BOTS = ("telegram", "discord")
 
 
 def validate_assistant_messaging_config(
     config: Path, errors: list[str]
 ) -> None:
-    """Pin the Assistant's Telegram front door and the retirement of its Discord bot."""
+    """Pin the retirement of the Assistant's messaging bots and its pipeline load."""
     if not config.is_file():
         errors.append(f"profile config not found: {config}")
         return
@@ -1041,91 +1032,37 @@ def validate_assistant_messaging_config(
         errors.append(f"platform_toolsets must be a mapping: {config}")
         return
 
-    discord_tools = platform_toolsets.get("discord", [])
-    if discord_tools is None:
-        discord_tools = []
-    if not isinstance(discord_tools, list) or discord_tools:
-        errors.append(
-            "Assistant Discord bot is retired: platform_toolsets.discord must be"
-            f" absent or empty (docs/decisions/mobile-access.md): {config}"
-        )
+    for platform in RETIRED_ASSISTANT_BOTS:
+        tools = platform_toolsets.get(platform, [])
+        if tools is None:
+            tools = []
+        if not isinstance(tools, list) or tools:
+            errors.append(
+                f"Assistant {platform.capitalize()} bot is retired:"
+                f" platform_toolsets.{platform} must be absent or empty"
+                f" (docs/decisions/mobile-access.md): {config}"
+            )
 
-    telegram = data.get("telegram", {})
     platforms = data.get("platforms", {})
-    telegram_platform = (
-        platforms.get("telegram", {}) if isinstance(platforms, dict) else {}
-    )
-    telegram_extra = (
-        telegram_platform.get("extra", {})
-        if isinstance(telegram_platform, dict)
-        else {}
-    )
-    # The runtime reads channel_skill_bindings from the root `telegram:` block and
-    # from `platforms.telegram.extra`; a binding in either one loads its skills.
-    telegram_pipeline_chats: set[str] = set()
-    for holder in (telegram, telegram_extra):
-        bindings = (
-            holder.get("channel_skill_bindings") if isinstance(holder, dict) else None
+    for platform in RETIRED_ASSISTANT_BOTS:
+        platform_config = (
+            platforms.get(platform, {}) if isinstance(platforms, dict) else {}
         )
-        if not isinstance(bindings, list):
-            continue
-        for binding in bindings:
-            if isinstance(binding, dict) and "assistant-pipeline" in bound_skill_names(
-                binding
-            ):
-                telegram_pipeline_chats.add(str(binding.get("id", "")))
+        if (
+            not isinstance(platform_config, dict)
+            or platform_config.get("enabled") is not False
+        ):
+            errors.append(
+                f"Assistant {platform.capitalize()} bot is retired:"
+                f" platforms.{platform}.enabled must be false"
+                f" (docs/decisions/mobile-access.md): {config}"
+            )
 
     skills_config = data.get("skills", {})
     auto_load = skills_config.get("auto_load") if isinstance(skills_config, dict) else None
     if not isinstance(auto_load, list) or "assistant-pipeline" not in auto_load:
         errors.append(
             f"Assistant skills.auto_load must include assistant-pipeline: {config}"
-        )
-
-    telegram_prompts = (
-        telegram.get("channel_prompts", {}) if isinstance(telegram, dict) else {}
-    )
-    telegram_prompt_chats: set[str] = set()
-    if isinstance(telegram_prompts, dict):
-        telegram_prompt_chats = {
-            str(chat)
-            for chat, prompt in telegram_prompts.items()
-            if isinstance(prompt, str) and prompt.strip()
-        }
-
-    discord_platform = (
-        platforms.get("discord", {}) if isinstance(platforms, dict) else {}
-    )
-    if (
-        not isinstance(discord_platform, dict)
-        or discord_platform.get("enabled") is not False
-    ):
-        errors.append(
-            "Assistant Discord bot is retired: platforms.discord.enabled must be"
-            f" false (docs/decisions/mobile-access.md): {config}"
-        )
-    dm_topics = (
-        telegram_extra.get("dm_topics", [])
-        if isinstance(telegram_extra, dict)
-        else []
-    )
-    telegram_root_chats: set[str] = set()
-    if isinstance(dm_topics, list):
-        telegram_root_chats = {
-            str(chat.get("chat_id"))
-            for chat in dm_topics
-            if isinstance(chat, dict) and chat.get("chat_id") is not None
-        }
-    if not telegram_root_chats:
-        errors.append(f"Assistant Telegram root chat must be configured: {config}")
-    for chat in sorted(telegram_pipeline_chats):
-        errors.append(
-            f"Assistant Telegram chat {chat} must not bind assistant-pipeline:"
-            f" skills.auto_load already loads it, so it would be injected twice: {config}"
-        )
-    for chat in sorted(telegram_root_chats - telegram_prompt_chats):
-        errors.append(
-            f"Assistant Telegram chat {chat} must have a channel prompt: {config}"
         )
 
 
@@ -2764,45 +2701,6 @@ def validate_marketing_mirror(
             )
 
 
-def validate_assistant_dm_topics(config: Path, errors: list[str]) -> None:
-    """Pinned Telegram DM topics are skill-less surfaces (Inbox).
-
-    The topic-bound desk skills were retired on 2026-09-14; every pinned topic
-    is governed by its ``channel_prompts`` contract only, and the chat-wide
-    ``assistant-pipeline`` binding stays the single skill surface. A ``skill``
-    key on a topic would silently resurrect a per-topic skill layer, so it is
-    rejected outright. ``Inbox`` must keep its literal name: the secrets helper
-    derives ``TELEGRAM_CRON_THREAD_ID`` from it by name.
-    """
-    if not config.is_file():
-        return
-    data = load_yaml(config)
-    dm_topics = (
-        data.get("platforms", {})
-        .get("telegram", {})
-        .get("extra", {})
-        .get("dm_topics", [])
-    )
-    names: list[str] = []
-    for chat in dm_topics if isinstance(dm_topics, list) else []:
-        for topic in chat.get("topics", []) if isinstance(chat, dict) else []:
-            if not isinstance(topic, dict):
-                continue
-            name = topic.get("name")
-            if isinstance(name, str):
-                names.append(name)
-            if topic.get("skill"):
-                errors.append(
-                    f"Telegram topic {name!r} binds a skill ({topic['skill']}); "
-                    "pinned topics are skill-less (desks retired 2026-09-14)"
-                )
-    if dm_topics and "Inbox" not in names:
-        errors.append(
-            "Telegram dm_topics must keep a topic named 'Inbox' "
-            "(profile-secrets.sh derives TELEGRAM_CRON_THREAD_ID from it)"
-        )
-
-
 def validate_assistant_technic_links(technic_dir: Path, errors: list[str]) -> None:
     """Every inline link to a Markdown file in the Assistant's tracked technics
     names a file that exists; a link into the pipeline goes stale when a workflow
@@ -2850,7 +2748,6 @@ def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
     private_technics = validate_assistant_private_technics(
         assistant_private_technic_dir(), config, errors, own=(skills, learned_dir)
     )
-    validate_assistant_dm_topics(config, errors)
 
     validate_git_boundary([*assistant_owned_dirs(), technic_dir], learned_dir, errors)
     if config.is_file():
@@ -2859,7 +2756,6 @@ def validate_assistant(errors: list[str]) -> tuple[int, int, int]:
     example_config = profile_root / "config.example.yaml"
     validate_plugin_enabled("assistant", example_config, errors)
     validate_assistant_messaging_config(example_config, errors)
-    validate_assistant_dm_topics(example_config, errors)
     return (
         refs,
         len(technics) + private_technics,

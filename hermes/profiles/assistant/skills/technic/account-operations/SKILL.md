@@ -26,10 +26,9 @@ stands.
   the write; never search every account to guess. Where a service has
   several accounts, a private technic may say what each is for: load
   `skill_view(name="whatsapp-accounts")` before choosing a WhatsApp account.
-- **The user's own accounts are not your bots.** Their own Telegram and
-  Discord accounts are reached through the account tools. The chat, the
-  topics and the server channel where the user talks to you belong to the
-  gateway, not to those accounts.
+- **The user's own accounts are separate from this conversation.** Telegram
+  and Discord account actions act as the user's own account through the
+  account tools; they are not the Hermes app chat where the user talks to you.
 - **A write made only to try something out** goes to a place the user keeps
   for tests (on Discord, their own test server and its test channels), never
   to a community or a customer. When you do not know that place, ask; never

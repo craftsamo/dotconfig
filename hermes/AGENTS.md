@@ -90,8 +90,8 @@ skills.
   never give a profile a `platforms.webhook` of its own (a second listener
   cannot bind). The derived record carries the same `managed` marker, and the
   continuity check hands every record to the runtime's own route checks. A
-  route that must open a thread of its own is `mode: job` on a `cron.d/` job
-  with `attach_to_session` and a never-coming schedule (`0 0 29 2 *`), not a
+  route whose report the person continues is `mode: job` on a `cron.d/` job
+  delivering to `inbox`, with a never-coming schedule (`0 0 29 2 *`), not a
   paused one (an event cannot fire a paused job). See
   [docs/ops/webhook.md](docs/ops/webhook.md).
 - **A third-party plugin is installed at the commit `scripts/external-plugins.json`
@@ -126,17 +126,12 @@ skills.
   [docs/topology.md "Toolsets"](docs/topology.md).
 - **`agent.*` does not inherit from the root profile** — set it per profile
   ([docs/models-auth.md](docs/models-auth.md)).
-- **Pinned Telegram topics bind no skill.** `dm_topics` must keep a topic
-  literally named `Inbox` (`profile-secrets.sh` derives the cron thread from
-  that name; a rename makes every bare `deliver: telegram` job fail closed), and
-  no topic may carry `skill:` (validator-enforced). Adding and retiring topics:
-  [docs/profiles/assistant.md "Pinned Telegram topics"](docs/profiles/assistant.md).
 
 ## Secrets, auth and accounts
 
 - **The secret helper must succeed in one fast run.** Hermes kills
-  `secrets.command` at `helper_timeout_seconds`, and a Telegram adapter that
-  finds no token at gateway start is dead until the next gateway restart. So
+  `secrets.command` at `helper_timeout_seconds`, and a platform or plugin that
+  finds no secret at gateway start stays without it until the next restart. So
   `profile-secrets.sh` finishes well inside that timeout: it lists each keystow
   folder once and reads every value in one `keystow run` (through
   `scripts/keystow-env.sh`), every config keeps the timeout at 60, and you
@@ -229,8 +224,8 @@ skills.
   every profile directory under `profiles/` — there is no allowlist. A new bot
   = a `hermes-<name>/` keystow folder holding its own messaging keys, a change
   in `scripts/keystow-env.sh` that lets that profile receive messaging names
-  from that folder (today only the Assistant receives any; the ones in
-  `hermes/` stay the Assistant's alone, and no bot key goes into `global/`),
+  from that folder (today no profile receives any, and no bot key goes into
+  `global/`),
   plus its `platforms` / `a2a_agents` / toolset entries — never a second
   gateway process (one bot token = one live connection). Never run
   `hermes -p <role> gateway stop` on a specialist that
@@ -248,7 +243,8 @@ skills.
   default undercuts the 300 s reply window). Design:
   [docs/topology.md](docs/topology.md).
 - **Never run `hermes gateway run` / `restart` in a terminal while the
-  LaunchAgent is loaded** — a second poller causes Telegram 409 conflicts.
+  LaunchAgent is loaded** — a second gateway process competes for the same
+  listeners (Webapp, webhook, A2A ports).
   Restart with `launchd/gateway-launchctl.sh restart` (or `install`, which
   restarts the same way when the plist is unchanged) or `/restart`; stop with
   `uninstall`. Never restart by unloading the job or `launchctl kickstart -k`:

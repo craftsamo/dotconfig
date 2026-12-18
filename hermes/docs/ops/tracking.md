@@ -99,13 +99,10 @@ tracked ones into the repo (clearing the real files) before linking:
    them (no WARN).
 
 State (`memories/`, `sessions/`, `state.db*`, `cron/`, …) stays in
-`~/.hermes/profiles/<name>/` — never moved, never tracked. A new bot also needs
-a `hermes-<name>/` keystow folder holding its own messaging keys, a change in
-`scripts/keystow-env.sh` that lets that profile receive messaging names from
-that folder (today only the Assistant receives any; the ones in `hermes/` stay
-the Assistant's alone, and no bot key goes into `global/`), plus its
-`platforms`/`a2a`/toolset entries (the single host gateway serves every profile
-directory, one bot token is one live connection; there is no allowlist) — see
+`~/.hermes/profiles/<name>/` — never moved, never tracked. A new profile needs
+its `platforms`/`a2a`/toolset entries (the single host gateway serves every
+profile directory; there is no allowlist, and no profile receives messaging bot
+names from `scripts/keystow-env.sh`) — see
 [`../topology.md`](../topology.md) "Multiplex gateway and A2A peer graph".
 
 ### Caveats
