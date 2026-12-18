@@ -89,8 +89,9 @@ root home and the Assistant, each listing `mobile_device` in
 (calendar, health, location), kept off until wanted (a test pins it).
 
 Pair from the app: Settings → Notifications → Instances → this server → Set
-up notifications, once per profile, then **Send Test**. The pairing is
-`<profile>/plugin-data/hermes-mobile-push/pairing.json`; the preview key
+up notifications, then **Send Test**. One setup pairs every profile that
+enables the connector, each in `<profile>/plugin-data/hermes-mobile-push/pairing.json`;
+the gateway starts their push platform without a restart. The preview key
 shared by the profiles is `~/.hermes/plugin-data/hermes-mobile-push/preview_key`.
 Previews are end-to-end encrypted: the relay sees the notification kind, the
 kind of source, a few flags and keyed ids, never the text.
