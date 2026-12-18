@@ -12,11 +12,9 @@ bindkey -M emacs '^F' fzf_change_directory
 [[ -t 0 ]] && stty -ixon 2>/dev/null
 
 # manage — unified launcher (C-x C-x): pick a tool, then run it as a normal
-# command. The choice is pushed to BUFFER + accept-line so secret/wslink run in
-# normal command context — their read prompts, secret's keychain (_kc*) setup,
-# and wslink's tty guard all behave correctly (calling them inline in a widget
-# does not). secret/wslink (functions in secret.zsh / wslink.zsh) are loaded by
-# config.zsh before this file.
+# command. The selection is pushed to BUFFER and accepted as a normal command,
+# so the interactive keystow UI and wslink's prompts have the tty (calling them
+# inline in a widget would not).
 #
 # Bound to a C-x C-x double-tap: C-x alone is undefined in the emacs keymap, so
 # using it as the prefix adds no keytimeout penalty to any useful single key.
@@ -26,7 +24,7 @@ manage_widget() {
     | fzf --height=40% --reverse --prompt='manage> ' --header='manage › choose a tool') \
     || { zle reset-prompt; return 0; }
   case "$choice" in
-    'Manage Secret')       BUFFER='secret' ;;
+    'Manage Secret')       BUFFER='keystow' ;;
     'Manage SymbolicLink') BUFFER='wslink' ;;
     *) zle reset-prompt; return 0 ;;
   esac

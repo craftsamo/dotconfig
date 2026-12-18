@@ -1,6 +1,6 @@
 ---
 name: keychain-secrets
-description: Use when handling secrets, API keys, tokens, credentials, environment variables, .env files, or "missing"/unset env vars on this machine — keystow passes secrets from the macOS Keychain to the commands it wraps. Covers which commands receive what (AI CLIs, and repository commands through keystow.toml), variants, why passed values are invisible to the parent shell, reading names with `keystow` and the older `secret` CLI, wrapping new tools, name collisions, and debugging a missing variable.
+description: Use when handling secrets, API keys, tokens, credentials, environment variables, .env files, or "missing"/unset env vars on this machine — keystow passes secrets from the macOS Keychain to the commands it wraps. Covers which commands receive what (AI CLIs, and repository commands through keystow.toml), variants, why passed values are invisible to the parent shell, reading names with `keystow`, wrapping new tools, name collisions, and debugging a missing variable.
 author: CraftSamo
 license: MIT
 ---
@@ -16,8 +16,8 @@ wrapped command launches.
 <Implementation>
 
 Configuration: `~/.config/keystow/config.toml` (tracked as
-`keystow/config.toml`). Launcher: `~/.config/bin/command-shim`. The older
-store's docs: `~/.config/zsh/functions/secret.md`.
+`keystow/config.toml`). Launcher: `~/.config/bin/command-shim` (docs:
+`~/.config/zsh/README.md`).
 
 Each `[commands.<name>]` entry wraps a command. `keystow link` (run by the
 person) makes one link per entry in `~/.local/share/keystow/shims`;
@@ -37,10 +37,7 @@ a custom `PATH`, put keystow's links first or call its link explicitly
 (`~/.local/share/keystow/shims/<cmd>`). Open a fresh shell if an old one
 predates the links. Values already in the environment pass through untouched.
 
-Two stores exist side by side. keystow's store (in the macOS Keychain) is what
-every launch reads. The older `secret` store is read only by the `secret` CLI;
-nothing else reads it, and it stays until it is retired. A new or changed
-secret goes into keystow (`keystow set <folder>/<NAME>`, stored by the person).
+keystow's store (in the macOS Keychain) is what every launch reads.
 
 </Implementation>
 
@@ -88,8 +85,7 @@ a launch, asking for another variant is refused with 125. An AI CLI's own
 folders have no variants, so one started with `KEYSTOW_VARIANT` set is refused
 the same way. Set the variant on the command that needs it, inside the AI CLI
 too, and do not export it in a shell: every wrapped command started there
-whose declaration lacks the variant would stop. `SECRET_STAGE` is not read
-by keystow.
+whose declaration lacks the variant would stop.
 
 Never set `KEYSTOW_VARIANT=prod` on your own initiative.
 
@@ -107,7 +103,8 @@ Passing delivers variables into the launched process's environment. It does
 not populate the parent shell.
 
 - Works: `node app.js` reading `process.env.DATABASE_URL`.
-- Works: `python -c 'import os; print(os.environ["X"])'`.
+- Works: `python -c 'import os; print("X" in os.environ)'`, a presence check
+  that never prints the value.
 - Fails: `some-cmd --token=$API_KEY` typed at the shell, because the parent
   shell expands `$API_KEY` before the command runs.
 - Fails: a generated `deploy.sh` containing `curl -H "Authorization: Bearer
@@ -181,61 +178,13 @@ repository's folder is named as GitHub names the repository,
 `<owner>/<repository>/`, with `<owner>/` for what several repositories of one
 owner share and `<owner>/<repository>/<variant>/` for a variant.
 
+Adding a secret writes to the Keychain and is the person's to do: they run
+`keystow set <folder>/<NAME>` (`--replace` for a new value of an existing
+item) and type the value at its hidden prompt, which keeps it out of logs,
+argv, chat and files. Never start bare `keystow` or `keystow --`: that opens
+the writable interface, which agents must not use.
+
 </KeystowCli>
-
-<SecretCli>
-
-Only `secret` reads the older store. In non-interactive shells,
-`~/.config/bin/secret` loads and calls the shell function.
-
-```sh
-secret ls                 # one "[scope/]NAME[@stage]" token per item, no values
-secret ls --long          # grouped by layer, with kind, env, meta and comment
-secret ls --long --wide   # nothing cut to the terminal width (piped output never is)
-secret ls --all           # every project, tokens prefixed with the project
-secret ls --json          # for scripts: a JSON array of fields, no values (never parse --long)
-secret show NAME          # one item's metadata, no value
-secret show api/DB@prod   # a token from `ls` names that exact layer
-secret projects           # project names
-```
-
-`ls` prints every layer of a project as a token, `[scope/]NAME[@stage]`, and
-`show`, `get`, `update` and `rm` accept that token in place of a NAME: pass it
-through as printed instead of translating it into `--scope` / `--stage` flags.
-A bare NAME reads DWIM (the most specific layer that holds it). Running
-`secret` with no arguments opens an fzf wizard that needs a terminal: never
-start it from an agent; use the subcommands.
-
-The safety model has three tiers: `ls`, `show`, `projects`, `help`, `keychain
-ls`, and `keychain master status` are read-only and safe to run; `get`, `env`,
-and `set` touch values and should be confirmed with the user first; `rm`,
-`del`, `export`, `import`, and `keychain rm` / `master set|rotate|forget|
-reveal` are destructive or exfiltrating — never run them unprompted. opencode
-enforces these tiers as permission rules; other CLIs rely on you to honor
-them.
-
-Adding a secret writes to the Keychain. A launch secret goes into keystow: ask
-the user to run `keystow set <folder>/<NAME>` interactively (`--replace` for a
-new value of an existing item); that keeps the value out of argv and the
-transcript. `.env` files are gitignored.
-
-An item stored with `--no-env` (`no` in the ENV column of `secret ls --long`,
-type code `envn` in Keychain Access) is never emitted by `secret env`; only
-`get` reads it. That is deliberate — a wallet seed phrase, say — so a "missing"
-variable that shows `ENV no` is not a bug to fix: never lift it with `update
---env` unless the user asks. `secret migrate` only moves a pre-type `env=no`
-marker into the type code; it is a one-off the user runs, not something to run
-unprompted.
-
-Items may carry structured fields (`--meta KEY=VALUE`: `url=`, `account=`,
-`purpose=`, `from=` and `index=` for a key derived from a mnemonic, `path=` for
-a derivation path). `secret show NAME` lists them and `secret ls --meta
-KEY[=VALUE]` filters by them — both read-only — so check there before asking
-the user what a key is for or where it was issued. `update --meta KEY=VALUE`
-sets one field and `--meta KEY=` removes one, leaving the others; it rewrites
-the item, so confirm with the user like any `set`.
-
-</SecretCli>
 
 <WrappingTools>
 
@@ -278,8 +227,7 @@ wins over both.
 5. Is the name already in the environment, or named in `.env` / `.env.local` at
    the repository's root or the working directory? Then it is left out.
 6. Is the item under a variant's folder while `KEYSTOW_VARIANT` is unset or
-   names another variant? (`SECRET_STAGE` is ignored; only `KEYSTOW_VARIANT`
-   counts.)
+   names another variant?
 7. Does the item exist in keystow, in a folder the command receives
    (`keystow ls <folder>/`, `keystow show <name>`)? If not, ask the person to
    store it with `keystow set`.
@@ -296,6 +244,6 @@ wins over both.
 - `~/.config/bin/command-shim`: the launcher
 - `~/.config/zsh/tests/command-shim-selftest.zsh`: the launcher's
   behavior spec
-- `~/.config/zsh/functions/secret.md`: the older store's CLI and mechanism
+- `~/.config/zsh/README.md`: the launcher's docs
 
 </References>

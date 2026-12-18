@@ -22,7 +22,7 @@ brew "ripgrep"
 brew "gh"
 brew "ghq"
 brew "jq"
-brew "age"     # encrypt secret exports — see zsh/functions/secret.zsh
+brew "age"     # decrypt encrypted Drive uploads — see hermes/docs/google-tools.md
 brew "craftsamo/tap/keystow" # secrets in a keychain of its own, for the commands in keystow/config.toml; built from source (macOS 26+)
 brew "git-flow"
 brew "tree-sitter-cli"
