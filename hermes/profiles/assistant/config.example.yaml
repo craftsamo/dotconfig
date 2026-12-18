@@ -202,7 +202,10 @@ agent:
   gateway_notify_interval: 180
   gateway_auto_continue_freshness: 600
   image_input_mode: auto
-  disabled_toolsets: []
+  disabled_toolsets:
+  - catalog
+  - project
+  - mobile_device
 terminal:
   backend: local
   modal_mode: auto
@@ -1064,6 +1067,7 @@ plugins:
   - stripe-access
   - cascade
   - cron-manifests
+  - hermes-mobile-app-connector
   entries:
     guards/cron-manifests:
       allow_tool_override: true

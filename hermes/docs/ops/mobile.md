@@ -1,0 +1,105 @@
+# Hermes Mobile and the Webapp
+
+Hermes design docs — index: [`../../PROFILES.md`](../../PROFILES.md).
+
+The official Hermes Mobile app and a browser both connect to the gateway's
+**Webapp**: an HTTP/WebSocket listener inside the multiplex gateway, separate
+from the messaging adapters. It reaches this machine over the tailnet only;
+why: [decision](../decisions/mobile-access.md).
+
+## The listener
+
+The root home's `webapp:` block turns it on: `enabled: true`, loopback
+`127.0.0.1:9120`. The multiplex gateway reads that block only, so a `webapp:`
+block in a profile's config does nothing (`test_example_configs.py` refuses
+one, and a non-loopback host). `webapp.public_url` is the address the phone
+uses, this machine's tailnet name (`https://<machine>.<tailnet>.ts.net`); it is
+machine-local, so the real value lives in the private overlay and the example
+leaves it empty. Setting it puts the listener behind sign-in and adds that
+host to the allowed `Host`/`Origin` list.
+
+Tailscale Serve gives the tailnet name's port 443 to the Webapp and port 8443
+to OpenCode's web UI
+([`opencode/README.md`](../../../opencode/README.md#web-access)). On a machine
+where OpenCode still holds 443, give it 8443 first and pair its browsers there,
+then take 443 for the Webapp:
+
+```sh
+tailscale serve --bg --https=443 http://127.0.0.1:9120
+```
+
+Check `tailscale serve status` before changing either route; never use
+`tailscale funnel`, and never route the Webapp through the
+[webhook tunnel](services.md#webhook-tunnel).
+
+## Sign-in
+
+Sign-in is Nous Portal OAuth. Register the URL once, from the default home
+(no `-p`), with the Nous login already in the root `auth.json`:
+
+```sh
+hermes webapp register --public-url https://<machine>.<tailnet>.ts.net
+```
+
+It writes `~/.hermes/webapp/sign-in-registration.json`, which stays on the
+machine, and sets `webapp.enabled` and `webapp.public_url` in the root
+`config.yaml` where they differ. That file is the private overlay's: commit a
+change it makes there. Only the Nous account that registered can sign in.
+While the tailnet dashboard's Basic items exist in keystow
+([install.md](install.md) "Web dashboard (tailnet)"), the gateway also offers
+that password on the Webapp.
+
+Whoever signs in acts as the owner: every served profile, its chats,
+files, terminal and config. Nothing on the host narrows that; the app's agent
+picker is a view, not a boundary.
+
+## Commands
+
+- `hermes webapp --status` reads what the running gateway serves and changes
+  nothing (`Serving at http://127.0.0.1:9120` when up).
+- `hermes webapp --build-only` builds a stale browser bundle; the gateway
+  serves a rebuilt bundle without a restart.
+- Never run plain `hermes webapp` or `hermes gateway restart`: both can restart
+  the gateway outside the LaunchAgent. A change to the `webapp:` block takes
+  effect at `launchd/gateway-launchctl.sh restart`
+  ([services.md](services.md)).
+
+## Tools and approvals
+
+A Webapp or Hermes Mobile chat runs the chosen profile's `platform_toolsets.cli`
+list. The runtime adds the desktop surface toolsets to such a session, and
+only `agent.disabled_toolsets` removes them; every profile lists `catalog` (it
+would install plugins and skills from chat, around the pinned installers) and
+`project` (desktop Projects) there. The Assistant's CLI list equals its
+Telegram list, so the phone gets the same tools as the bot.
+
+Such a chat is an interactive gateway session, so
+`plugins/_shared/human_gate.py` treats it as one a person can answer: cards
+reach the app as approval prompts, and a refusal there stops the write.
+
+## Push notifications
+
+The official `hermes-mobile-app-connector` plugin (installed from the default
+catalog) sends the pushes. Pairing is per profile, so it is enabled in the
+root home and the Assistant, each listing `mobile_device` in
+`agent.disabled_toolsets`: the plugin also registers 16 phone-access tools
+(calendar, health, location), kept off until wanted (a test pins it).
+
+Pair from the app: Settings → Notifications → Instances → this server → Set
+up notifications, once per profile, then **Send Test**. The pairing is
+`<profile>/plugin-data/hermes-mobile-push/pairing.json`; the preview key
+shared by the profiles is `~/.hermes/plugin-data/hermes-mobile-push/preview_key`.
+Previews are end-to-end encrypted: the relay sees the notification kind, the
+kind of source, a few flags and keyed ids, never the text.
+
+By default turns on Telegram and Discord do not push, since their own apps
+notify (`HERMES_MOBILE_PUSH_HOOK_PLATFORMS` changes which platforms do). Cron
+and webhook runs that are not silent notify the phone whatever they deliver
+to, so a job that delivers to Telegram reaches it too; the app's switches per
+kind (Automations & Deliveries, Agent Replies) decide what arrives.
+
+## Turning it off
+
+Set `webapp.enabled: false` in the root config and restart the gateway with the
+launcher, then `tailscale serve --https=443 off`. Unpairing in the app removes
+a profile's push pairing; the plugin stays loaded and sends nothing.

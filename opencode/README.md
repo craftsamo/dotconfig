@@ -833,17 +833,21 @@ The shared background service listens on `127.0.0.1:49374` and serves the web
 UI as well; `opencode service status|restart|stop` manage it. It generates and
 keeps its own password, which local clients read from its registration. To
 reach it from other devices, expose it to the tailnet with Tailscale Serve
-instead of binding OpenCode to the LAN:
+instead of binding OpenCode to the LAN. Port 443 of the tailnet name is the
+Hermes Webapp's ([`hermes/docs/ops/mobile.md`](../hermes/docs/ops/mobile.md)),
+so OpenCode takes 8443:
 
 ```sh
-tailscale serve --bg 127.0.0.1:49374
+tailscale serve --bg --https=8443 http://127.0.0.1:49374
 ```
 
 Then sign a browser or phone in with a one-time link (five minutes, single
-use; the QR code encodes the first link):
+use; the QR code encodes the first link). `opencode pair` adds the Serve URL
+itself ([`zsh/conf.d/opencode-pair.zsh`](../zsh/conf.d/opencode-pair.zsh)),
+the same as:
 
 ```sh
-opencode pair --url https://<machine>.<tailnet>.ts.net
+opencode pair --url https://<machine>.<tailnet>.ts.net:8443
 ```
 
 Ignore the hint to `opencode service set hostname 0.0.0.0`: that exposes the

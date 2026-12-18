@@ -45,7 +45,10 @@ agent:
   gateway_notify_interval: 180
   gateway_auto_continue_freshness: 600
   image_input_mode: auto
-  disabled_toolsets: []
+  disabled_toolsets:
+    - catalog
+    - project
+    - mobile_device
   system_prompt: |
     Operating contract — default (CLI front door, neutral persona):
     - The `default-pipeline` skill is the CLI adapter over the assistant's
@@ -357,6 +360,11 @@ display:
       - cwd
   copy_shortcut: auto
   tool_progress: all
+webapp:
+  enabled: true
+  host: 127.0.0.1
+  port: 9120
+  public_url: ''
 dashboard:
   theme: mono
   show_token_analytics: false
@@ -694,6 +702,7 @@ plugins:
     - tts-fallback
     - skill-topology
     - keystow-interactive
+    - hermes-mobile-app-connector
   disabled:
     - qqbot
     - weixin

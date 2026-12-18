@@ -20,6 +20,8 @@ CONFIGS = sorted(HERMES.glob("profiles/*/config.example.yaml")) + [HERMES / "con
 RETIRED_PROVIDERS = {"anthropic-oauth"}
 # The package skill mixes reads with write procedures, so a read-only profile hides it.
 GOOGLE_WRITE_SKILL = "google-tools:youtube"
+MOBILE_CONNECTOR = "hermes-mobile-app-connector"
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 
 def _load(config: Path) -> dict:
@@ -89,3 +91,48 @@ def test_read_only_google_tools_hides_the_mixed_youtube_skill(config):
         pytest.skip("google-tools is not read-only here")
     disabled = (data.get("skills") or {}).get("disabled") or []
     assert GOOGLE_WRITE_SKILL in disabled, f"a read-only google-tools profile must disable {GOOGLE_WRITE_SKILL}"
+
+
+def _disabled_toolsets(config: Path) -> list:
+    return (_load(config).get("agent") or {}).get("disabled_toolsets") or []
+
+
+def _enabled_plugins(config: Path) -> list:
+    return (_load(config).get("plugins") or {}).get("enabled") or []
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_every_profile_turns_off_desktop_surface_toolsets(config):
+    # Webapp and Hermes Mobile sessions run the cli toolset plus these surface toolsets, and only
+    # disabled_toolsets removes them; catalog would install plugins and skills from chat, around
+    # the pinned installers.
+    missing = {"catalog", "project"} - set(_disabled_toolsets(config))
+    assert not missing, f"add {sorted(missing)} to agent.disabled_toolsets"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_mobile_connector_runs_without_device_tools(config):
+    if MOBILE_CONNECTOR not in _enabled_plugins(config):
+        pytest.skip("the Hermes Mobile connector is not enabled here")
+    assert "mobile_device" in _disabled_toolsets(config), "add mobile_device to agent.disabled_toolsets"
+
+
+def test_mobile_connector_pairs_the_root_and_the_assistant():
+    # Push pairing is per profile, so the root's enablement does not cover the Assistant, and a
+    # profile that enables the connector gets push without being a front door.
+    enabled = {_id(c) for c in CONFIGS if MOBILE_CONNECTOR in _enabled_plugins(c)}
+    assert enabled == {"default", "assistant"}, f"{MOBILE_CONNECTOR} belongs to default and assistant, not {sorted(enabled)}"
+
+
+def test_webapp_listener_is_root_only_and_loopback():
+    root = HERMES / "config.example.yaml"
+    # The multiplex gateway reads only the root home's webapp block.
+    stray = [_id(c) for c in CONFIGS if c != root and "webapp" in _load(c)]
+    assert not stray, f"remove the webapp block from these profiles: {stray}"
+    webapp = _load(root).get("webapp") or {}
+    assert webapp.get("enabled") is True, "set webapp.enabled: true in the root example"
+    # A remote bind would serve owner access beyond Tailscale Serve, which forwards to this port.
+    assert webapp.get("host") in LOOPBACK, f"bind webapp.host to loopback, not {webapp.get('host')!r}"
+    assert webapp.get("port") == 9120, "keep webapp.port at 9120, where Tailscale Serve forwards"
+    # The tailnet URL names this machine, so only the private config carries it.
+    assert webapp.get("public_url") == "", "leave webapp.public_url empty in the tracked example"
