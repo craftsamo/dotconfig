@@ -70,7 +70,6 @@ class AssistantScriptTest(unittest.TestCase):
         reach it is keystow-env.sh's `run gateway` (test_keystow_env.py): the launcher itself
         evaluates no secret output, so no value passes through its shell."""
         text = "\n".join(launcher_code())
-        self.assertNotIn("secret env", text)
         self.assertNotRegex(text, r"\beval\b")
         self.assertNotIn("CLOUDFLARE", text)
 

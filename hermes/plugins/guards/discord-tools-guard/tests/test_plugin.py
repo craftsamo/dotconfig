@@ -131,7 +131,7 @@ def test_other_tools_are_untouched(monkeypatch):
     "cat ~/Library/LaunchAgents/io.github.craft-agent.discord-tools.default.plist",
     "~/Library/Application\\ Support/io.github.craft-agent.discord-tools/discord-tools-sync-default node x.js",
     "echo $DISCORD_TOOLS_STATE_DIR",
-    "secret show DISCORD_USER_TOKEN -p hermes --scope discord-user",
+    "keystow show hermes/discord-user/DISCORD_USER_TOKEN",
     "ls ~/Library/Application\\ Support/discord",
     "ls ~/Library/Application\\ Support/discordcanary",
     "ls ~/Library/Application\\ Support/discordptb/Local\\ Storage",
