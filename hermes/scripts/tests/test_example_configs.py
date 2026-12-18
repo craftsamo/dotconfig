@@ -89,3 +89,16 @@ def test_read_only_google_tools_hides_the_mixed_youtube_skill(config):
         pytest.skip("google-tools is not read-only here")
     disabled = (data.get("skills") or {}).get("disabled") or []
     assert GOOGLE_WRITE_SKILL in disabled, f"a read-only google-tools profile must disable {GOOGLE_WRITE_SKILL}"
+
+
+def _disabled_toolsets(config: Path) -> list:
+    return (_load(config).get("agent") or {}).get("disabled_toolsets") or []
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_every_profile_turns_off_desktop_surface_toolsets(config):
+    # Webapp and Hermes Mobile sessions run the cli toolset plus these surface toolsets, and only
+    # disabled_toolsets removes them; catalog would install plugins and skills from chat, around
+    # the pinned installers.
+    missing = {"catalog", "project"} - set(_disabled_toolsets(config))
+    assert not missing, f"add {sorted(missing)} to agent.disabled_toolsets"
