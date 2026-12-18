@@ -221,15 +221,13 @@ holds:
 - `prompt`: `Hyperliquid strategy gate. Load
   skill_view(name="hyperliquid-access:run-strategy") and follow it on the
   gate report above. Act only on its intents.`
-- `attach_to_session`: `true`, and `deliver` naming the topic the strategies
-  are discussed in.
+- `deliver`: `inbox`, and `failure_deliver`: `push`.
 
-Its reports land in that topic, and with `attach_to_session` they join the
-topic's conversation, so a reply there ("why was BTC skipped?", "stop it")
-finds the report in context. It never reports to Inbox, which starts no
-work. Each run itself is a fresh session of its own, without that
-conversation. To move the reports to another topic the job's definition
-changes, which is the person's edit: say so rather than deleting or
-recreating the job.
+Each report is its own item in the Hermes app's Inbox, and a reply to it
+("why was BTC skipped?", "stop it") continues that run as a chat with the
+report in context. Each run itself is a fresh session, without earlier
+reports. A failed run reaches the phone. To send the reports elsewhere the
+job's definition changes, which is the person's edit: say so rather than
+deleting or recreating the job.
 
 When the gate has nothing to do or say, no model runs at all.

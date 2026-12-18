@@ -445,8 +445,9 @@ this section owns what the code holds to.
   runs on another Hermes account.
 - **The gate** (`hl_gate.py`, a cron `script` with an agent: the profile's
   tracked `cron.d/hl-strategy-gate` job ([ops/cron.md](ops/cron.md)), kept
-  beside the private config since its delivery names a topic; its `run.sh`
-  execs `hl-strategy-gate.sh` from the copy `install.sh` keeps in the
+  beside the private config and delivering each report to the Hermes app's
+  Inbox; its `run.sh` execs `hl-strategy-gate.sh` from the copy `install.sh`
+  keeps in the
   profile's `scripts/`, so that script takes the runtime home from its own
   parent and finds the engine in the repository through the home's `plugins`
   tree) reads each
@@ -564,10 +565,11 @@ this section owns what the code holds to.
   and `skills`: it quotes and submits the intents as listed and may only skip
   an increase or lower it. The trader and the mandate decide every submit as
   they would anywhere else; nothing in the strategy path approves anything.
-  The job is created from the topic the user asked in, with no `deliver`
-  and `attach_to_session: true`: its reports land in that topic and join its
-  conversation, so a reply there has them in context; the run itself is a
-  fresh session. Never Inbox, which starts no work.
+  The job delivers to the Hermes app's Inbox (`inbox`), one item per report: a
+  reply to an item continues that run as a chat with the report in context, so
+  the person can ask why a market was skipped or stop a strategy there; the
+  run itself is a fresh session. A failed run reaches the phone
+  (`failure_deliver: push`).
 - **A stance** (`hermes-hyperliquid-stance/1`) is an advisor's choice per
   market of a direction, a variant and a size multiplier (at most the spec's
   `max_size`, at most 2), for at most `max_age_days` (14 at most), with a
@@ -626,5 +628,5 @@ signer's process and that every increase shows its card.
    venue, on the network the user means ("Deposits").
 4. To run strategies, the Assistant's tracked `cron.d/hl-strategy-gate` job
    (`hl-strategy-gate.sh` with only the `hyperliquid_access` and `skills`
-   toolsets, reporting into the strategies' topic), which the install
+   toolsets, reporting into the Hermes app's Inbox), which the install
    derives; `configure-strategy`'s "Running it" says what it holds.
