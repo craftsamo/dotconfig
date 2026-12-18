@@ -110,6 +110,30 @@ def _checked_deliver(value: Any, job_args) -> Optional[str]:
     return deliver
 
 
+def _inbox():
+    """The runtime's Inbox rules (``cron.inbox``), or None on a runtime that has none."""
+    try:
+        from cron import inbox
+    except ImportError:
+        return None
+    return inbox
+
+
+def _default_deliver(deliver: Optional[str]) -> Optional[str]:
+    """The runtime's own default for an agent job: an omitted or ``origin`` deliver created from an
+    app (GUI) chat that is not the Bot Chat becomes ``inbox``; any other chat's stays as it was."""
+    inbox = _inbox()
+    return inbox.default_deliver(deliver) if inbox else deliver
+
+
+def _refuse_inbox_on_script_job(no_agent: bool, *delivers: Optional[str]) -> None:
+    """A script-only job writes no run session for the Inbox to file: the runtime's refusal."""
+    inbox = _inbox()
+    error = inbox.script_job_error(no_agent, *delivers) if inbox else None
+    if error:
+        raise ManageError(error)
+
+
 def _checked_prompt(prompt: Optional[str], scan) -> Optional[str]:
     prompt = (prompt or "").strip()
     if not prompt:
@@ -170,14 +194,18 @@ def build_spec(a: dict[str, Any], sync) -> tuple[dict[str, Any], Optional[str]]:
             spec["skills"] = skills
 
     deliver = _checked_deliver(a.get("deliver"), job_args)
+    failure_deliver = _checked_deliver(a.get("failure_deliver"), job_args)
+    _refuse_inbox_on_script_job(no_agent, deliver, failure_deliver)
     origin = job_args._origin_from_env(schedule)
     deliver = job_args._resolve_cron_context_deliver(deliver)
+    if not no_agent:
+        deliver = _default_deliver(deliver)
     if deliver is None:
         deliver = "origin" if origin else "local"
     spec["deliver"] = deliver
     if origin:
         spec["origin"] = origin
-    failure = job_args._resolve_cron_context_deliver(_checked_deliver(a.get("failure_deliver"), job_args))
+    failure = job_args._resolve_cron_context_deliver(failure_deliver)
     if failure:
         spec["failure_deliver"] = failure
     if a.get("repeat") is not None:
@@ -361,6 +389,7 @@ def _merge_update(spec: dict[str, Any], run_text: Optional[str], a: dict[str, An
     if spec["mode"] == "no_agent":
         for key in ("prompt", "skills", "monitor_url", "context_from", "enabled_toolsets", "attach_to_session"):
             spec.pop(key, None)
+    _refuse_inbox_on_script_job(spec["mode"] == "no_agent", spec.get("deliver"), spec.get("failure_deliver"))
     spec.pop("_name", None)
     return spec, run_text
 

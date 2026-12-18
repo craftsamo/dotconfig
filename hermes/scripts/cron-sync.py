@@ -56,6 +56,9 @@ ORPHAN_REASON = "cron-sync: manifest removed"
 MANIFEST_PAUSE_REASON = "cron-sync: paused by manifest"
 OWN_PAUSE_REASONS = frozenset({ORPHAN_REASON, MANIFEST_PAUSE_REASON})
 MODES = ("no_agent", "prompt", "monitor")
+# The runtime's Inbox delivery target (cron/inbox.py): it files an agent run's session, so a
+# script-only job cannot name it. The runtime is not imported here; the rule is kept in step by hand.
+INBOX_TARGET = "inbox"
 KNOWN_KEYS = frozenset({
     "schedule", "mode", "prompt", "skills", "deliver", "failure_deliver", "repeat", "paused",
     "monitor_url", "workdir", "context_from", "enabled_toolsets", "attach_to_session", "origin",
@@ -174,6 +177,13 @@ def validate_spec(name: str, spec: Any, run_script: Optional[Path]) -> dict[str,
         value = _text(spec.get(key), key, name)
         if value:
             clean[key] = value
+    if mode == "no_agent" and any(
+            part.strip().lower() == INBOX_TARGET
+            for key in ("deliver", "failure_deliver") for part in clean.get(key, "").split(",")):
+        raise ManifestError(
+            f"{name}: deliver 'inbox' needs an agent run: a no_agent (script-only) job writes no run "
+            "session for the Inbox to file, so every fire would fail delivery; use 'push', 'local' or a "
+            "platform target instead")
     thread_title = _text(spec.get("thread_title"), "thread_title", name)
     if thread_title:
         clean["thread_title"] = " ".join(thread_title.split())  # a forum topic name is one line

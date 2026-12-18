@@ -537,6 +537,32 @@ def test_the_agent_fields_are_checked(home: Path, spec, message):
     assert len(errors) == 1 and message in errors[0], errors
 
 
+@pytest.mark.parametrize("key,value", [
+    ("deliver", "inbox"), ("deliver", "Push, INBOX"), ("failure_deliver", "inbox"),
+])
+def test_a_script_only_job_never_names_the_inbox(home: Path, key, value):
+    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent", key: value})
+    _manifests, errors = S.load_manifests(home)
+    assert len(errors) == 1 and errors[0].startswith("snap:") and "needs an agent run" in errors[0], errors
+
+
+@pytest.mark.parametrize("spec,expected", [
+    ({"deliver": "inbox"}, "inbox"),
+    ({"deliver": "push"}, "push"),
+    ({"deliver": "inbox,push"}, "inbox,push"),
+    ({"deliver": "local", "failure_deliver": "push"}, "local"),
+])
+def test_an_agent_job_passes_its_inbox_and_push_delivery_through(home: Path, spec, expected):
+    write_job(home, "report", {"schedule": "1h", "mode": "prompt", "prompt": "Report.", **spec})
+    manifests, errors = S.load_manifests(home)
+    assert errors == []
+    definition = manifests[0].definition()
+    assert definition["deliver"] == expected and definition["failure_deliver"] == spec.get("failure_deliver")
+    write_job(home, "script", {"schedule": "1h", "mode": "no_agent", "deliver": "push", "failure_deliver": "push"})
+    _manifests, errors = S.load_manifests(home)
+    assert errors == []
+
+
 def test_drop_local_removes_the_directory_and_only_its_job(home: Path, tmp_path: Path):
     write_job(home, "mine", {"schedule": "1h", "mode": "no_agent"})
     write_job(home, "other", {"schedule": "1h", "mode": "no_agent"})

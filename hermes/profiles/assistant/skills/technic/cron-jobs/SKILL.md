@@ -44,6 +44,33 @@ ones that have a directory:
 
 A job keeps its name: to rename one, remove it and create it again.
 
+## Where a job's result goes
+
+Choose `deliver` by what the user needs to do with the result:
+
+- A report they read, and can continue as a chat, in the Hermes app: `inbox`.
+  The run's own session is filed into the app's Inbox, unread. A job made from
+  an app chat that leaves `deliver` out, or says `origin`, already gets it,
+  except from the agent's Bot Chat, which keeps what it was given.
+  Agent jobs only: a script-only job (`no_agent`) writes no session, so the
+  tool refuses `inbox` for one (also in `failure_deliver`).
+- A phone alert with the result and nothing to continue: `push`. It is the
+  only way a script-only job reaches the phone.
+- A failure alert: `failure_deliver: push`.
+- `local` keeps the output in the job's own record.
+
+An agent run that ends with something to say already raises a phone alert
+through the app, whatever its `deliver` (`inbox`, `local`, `telegram`); a run
+that ends silent raises none. So an agent job needs `push` only when the alert
+itself is the result, and `inbox,push` adds no second alert for a finished
+run. A script-only run raises no alert unless it names `push`, and neither
+does a run that fails before the agent answers: name `failure_deliver: push`
+when a failure must reach the phone.
+
+While the Telegram bot remains, `telegram` (the Inbox topic) and
+`telegram:<chat id>` stay valid; a job made from a Telegram chat keeps
+delivering back to it.
+
 ## A job that opens its own topic
 
 Create it with `attach_to_session: true` and `deliver: telegram:<chat id>`
@@ -52,7 +79,10 @@ with the brief, and a reply there continues with context. A bare
 `deliver: telegram` goes to the Inbox topic instead and opens none. The
 topic is named `Hermes — <name>` unless the run's output contains one line
 `[TITLE: …]` (stripped before delivery): put one there when the run knows a
-better name than the job does ("Dependabot #12 critical: lodash").
+better name than the job does ("Dependabot #12 critical: lodash"). The marker
+names only a Telegram topic: an `inbox` delivery strips it and files the run's
+session under its own title, so `thread_title` and `[TITLE: …]` do nothing
+there.
 
 Webhooks are not yours to register: a route that fires a job is a tracked
 `webhook.d/` directory in a repository, and the job it names keeps a schedule
