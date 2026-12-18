@@ -51,24 +51,15 @@ def test_the_assistant_and_the_root_profile_do_not(tmp_path, profile):
     assert GRANT not in run(profile, tmp_path)
 
 
-def test_the_inbox_topic_is_the_cron_thread_and_the_home_channel_thread(tmp_path):
-    """Both bare `deliver: telegram` cron jobs and webhook routes land in the Inbox: the first
-    through the cron thread, the second through the home channel's thread."""
+def test_the_assistant_config_derives_no_telegram_thread_lines(tmp_path):
     config = tmp_path / ".hermes" / "profiles" / "assistant" / "config.yaml"
     config.parent.mkdir(parents=True)
     config.write_text("platforms:\n  telegram:\n    extra:\n      dm_topics:\n      - chat_id: '1'\n"
                       "        topics:\n        - name: Inbox\n          thread_id: 4242\n", encoding="utf-8")
-    lines = run("assistant", tmp_path)
-    assert "TELEGRAM_CRON_THREAD_ID=4242" in lines and "TELEGRAM_HOME_CHANNEL_THREAD_ID=4242" in lines
+    assert run("assistant", tmp_path) == []
 
 
-def test_without_an_inbox_cron_fails_closed_and_the_home_channel_keeps_no_thread(tmp_path):
-    lines = run("assistant", tmp_path)
-    assert "TELEGRAM_CRON_THREAD_ID=disabled" in lines
-    assert not any(line.startswith("TELEGRAM_HOME_CHANNEL_THREAD_ID=") for line in lines)
-
-
-def test_the_three_folders_arrive_as_quoted_lines_before_the_derived_lines(tmp_path):
+def test_the_three_folders_arrive_as_quoted_lines_before_the_grant(tmp_path):
     stub = KeystowStub(tmp_path / "stub")
     fill(stub)
     assert run("creator", tmp_path, stub) == [
@@ -76,12 +67,10 @@ def test_the_three_folders_arrive_as_quoted_lines_before_the_derived_lines(tmp_p
     assert stub.calls()[:3] == listings("global/", "hermes/", "hermes-creator/")
 
 
-def test_the_assistant_keeps_telegram_not_discord_and_gets_the_inbox_lines_last(tmp_path):
+def test_the_assistant_gets_neither_telegram_nor_discord_names(tmp_path):
     stub = KeystowStub(tmp_path / "stub")
     fill(stub)
-    assert run("assistant", tmp_path, stub) == [
-        "OPENROUTER_API_KEY=\"o'key\"",
-        "TAVILY_API_KEY='t-key'", "TELEGRAM_BOT_TOKEN='assistant-bot'", "TELEGRAM_CRON_THREAD_ID=disabled"]
+    assert run("assistant", tmp_path, stub) == ["OPENROUTER_API_KEY=\"o'key\"", "TAVILY_API_KEY='t-key'"]
 
 
 def test_a_worker_gets_no_messaging_name_from_hermes_or_its_own_folder(tmp_path):

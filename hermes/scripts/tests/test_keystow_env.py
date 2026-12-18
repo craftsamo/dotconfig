@@ -102,17 +102,18 @@ def test_a_later_folder_replaces_an_earlier_one_of_the_same_variable(shell, stub
     assert "SHARED=hermes/SHARED" in names(shell, stub, "gateway")
 
 
-def test_the_assistant_keeps_telegram_but_drops_the_discord_bot_names_of_hermes_and_its_own_folder(shell, stub):
+def test_the_assistant_gets_neither_telegram_nor_discord_bot_names_of_hermes_and_its_own_folder(shell, stub):
     fill_store(stub)
-    assert names(shell, stub, "profile", "assistant") == [
+    got = names(shell, stub, "profile", "assistant")
+    assert got == [
         "ANTHROPIC_API_KEY=hermes/ANTHROPIC_API_KEY",
         "CLOUDFLARE_ACCOUNT_ID=global/CLOUDFLARE_ACCOUNT_ID",
         "CLOUDFLARE_API_TOKEN=hermes/CLOUDFLARE_API_TOKEN",
         "OPENAI_API_KEY=global/OPENAI_API_KEY",
         "SHARED=hermes-assistant/SHARED",
-        "TELEGRAM_BOT_TOKEN=hermes-assistant/TELEGRAM_BOT_TOKEN",
         "TELEGRAM_NOTE=global/TELEGRAM_NOTE",
     ]
+    assert not [line for line in got if line.startswith(("TELEGRAM_BOT_TOKEN=", "DISCORD_"))]
     assert stub.calls() == listings("global/", "hermes/", "hermes-assistant/")
 
 

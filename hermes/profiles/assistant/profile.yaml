@@ -1,4 +1,4 @@
-description: 'Messaging front door (Telegram + Discord) and
+description: 'Front door (Hermes app and CLI) and
   Workflow v5 orchestrator: modes Chat / Plan / Execute / QA over inline
   and resident-session tiers. Supervises resident specialist
   sessions conversationally, owns the quality gate and GitHub bookkeeping.'

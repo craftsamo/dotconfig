@@ -29,7 +29,7 @@ def launcher_log(home: Path) -> str:
 
 class AssistantScriptTest(unittest.TestCase):
     def test_gateway_launcher_starts_the_gateway_through_keystow_env(self) -> None:
-        """The multiplex launcher hosts every bot in one process: which items (and no messaging
+        """The multiplex launcher hosts every profile in one process: which items (and no messaging
         keys) reach the process env is keystow-env.sh's `run gateway` (test_keystow_env.py)."""
         code = launcher_code()
         self.assertEqual(code[-1], GATEWAY_START)

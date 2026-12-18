@@ -12,21 +12,11 @@
 #   1. `global/`            — shared web-search / tool keys. Passed whole to
 #      every profile, so a messaging name kept there would reach all of them.
 #   2. `hermes/`            — shared model/provider keys. The messaging names
-#      (TELEGRAM_*) parked there are the ASSISTANT's, the only bot profile:
-#      assistant gets them, minus DISCORD_* (no profile receives the Discord
-#      bot names); every other profile drops all messaging names
-#   3. `hermes-<profile>/`  — the assistant's own TELEGRAM_BOT_TOKEN etc. (the
-#      folder may not exist for other profiles; that is fine). Only the
-#      assistant runs a bot (Telegram): messaging names left in another
-#      profile's folder are dropped, and DISCORD_* in the assistant's.
+#      (TELEGRAM_*, DISCORD_*) are dropped: no profile runs a bot.
+#   3. `hermes-<profile>/`  — the profile's own keys (the folder may not exist;
+#      that is fine). Messaging names left there are dropped too.
 # Sub-folders are never read: the access plugins' account credentials live
 # there and must not reach every profile.
-#
-# assistant only: TELEGRAM_CRON_THREAD_ID and TELEGRAM_HOME_CHANNEL_THREAD_ID
-# are derived from the persisted Inbox topic id in the assistant config so bare
-# `deliver: telegram` cron jobs and webhook routes land in the Inbox topic. A
-# missing id yields the literal `disabled` for cron, which fails fast instead
-# of misrouting, and no home thread at all.
 #
 # Notes:
 #   - Each value is one line that both Hermes dotenv readers return unchanged:
@@ -40,8 +30,8 @@
 #   - A failed read fails the helper (non-zero exit, nothing printed): Hermes
 #     rejects a failed result. A served profile is read again at its next
 #     hydration, where an empty success would have been kept for the process.
-#     A bot adapter that found no token when the gateway started is not started
-#     later, so that case still takes a gateway restart.
+#     A platform adapter that found no token when the gateway started is not
+#     started later, so that case still takes a gateway restart.
 #   - Must be fast and non-interactive (Hermes kills the helper after
 #     `secrets.command.helper_timeout_seconds`): one `keystow ls` per folder and
 #     one `keystow run` for all values, so configs set the timeout to 60.
@@ -65,30 +55,5 @@ case "$PROFILE" in
   assistant|default) ;;
   *) echo "A2A_ALLOWED_USERS=ip:127.0.0.1" ;;
 esac
-
-if [ "$PROFILE" = "assistant" ]; then
-  ASSISTANT_CONFIG="$HOME/.hermes/profiles/assistant/config.yaml"
-  INBOX_THREAD_ID=""
-  if [ -f "$ASSISTANT_CONFIG" ]; then
-    INBOX_THREAD_ID="$({
-      awk '
-        /^[[:space:]]*- name: Inbox[[:space:]]*$/ { inbox = 1; next }
-        inbox && /^[[:space:]]+thread_id:/ { print $2; exit }
-        inbox && /^[[:space:]]*- name:/ { exit }
-      ' "$ASSISTANT_CONFIG"
-    } || true)"
-  fi
-  case "${INBOX_THREAD_ID:-}" in
-    ''|*[!0-9]*) echo "TELEGRAM_CRON_THREAD_ID=disabled" ;;
-    *)
-      echo "TELEGRAM_CRON_THREAD_ID=$INBOX_THREAD_ID"
-      # The home channel itself is the Inbox topic, so every bare `telegram`
-      # delivery that resolves through it — a webhook route's, a restart
-      # notice — lands there too, not in the chat's root (the lobby in topic
-      # mode, where the person cannot reply).
-      echo "TELEGRAM_HOME_CHANNEL_THREAD_ID=$INBOX_THREAD_ID"
-      ;;
-  esac
-fi
 
 exit 0

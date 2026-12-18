@@ -1538,57 +1538,6 @@ class AssistantPrivateTechnicTest(unittest.TestCase):
             self.assertError(f"private technic name {name} is not unique")
 
 
-class AssistantDmTopicsTest(unittest.TestCase):
-    """Pinned DM topics are skill-less; Inbox keeps its literal name."""
-
-    def write_config(self, topics: str) -> Path:
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        path = Path(directory.name) / "config.yaml"
-        path.write_text(
-            "platforms:\n"
-            "  telegram:\n"
-            "    extra:\n"
-            "      dm_topics:\n"
-            "        - chat_id: 'tg-1'\n"
-            "          topics:\n" + topics,
-            encoding="utf-8",
-        )
-        return path
-
-    def test_accepts_skill_less_inbox_and_general(self) -> None:
-        config = self.write_config(
-            "            - name: Inbox\n"
-            "              thread_id: 1\n"
-            "            - name: General\n"
-        )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_dm_topics(config, errors)
-        self.assertEqual([], errors)
-
-    def test_rejects_topic_skill_binding(self) -> None:
-        config = self.write_config(
-            "            - name: Inbox\n"
-            "              thread_id: 1\n"
-            "            - name: General\n"
-            "              skill: project-desk\n"
-        )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_dm_topics(config, errors)
-        self.assertTrue(any("binds a skill" in e for e in errors), errors)
-
-    def test_requires_inbox_topic_name(self) -> None:
-        config = self.write_config("            - name: General\n")
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_dm_topics(config, errors)
-        self.assertTrue(any("named 'Inbox'" in e for e in errors), errors)
-
-    def test_missing_config_is_silent(self) -> None:
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_dm_topics(Path("/nonexistent/config.yaml"), errors)
-        self.assertEqual([], errors)
-
-
 class AssistantMessagingConfigTest(unittest.TestCase):
     def write_config(self, text: str) -> Path:
         directory = tempfile.TemporaryDirectory()
@@ -1598,142 +1547,75 @@ class AssistantMessagingConfigTest(unittest.TestCase):
         return path
 
     AUTO_LOAD = "skills:\n  auto_load: [assistant-pipeline]\n"
-    TELEGRAM = (
-        AUTO_LOAD
-        + "telegram:\n"
-        "  channel_prompts:\n"
-        "    'tg-1': Telegram formatting\n"
-    )
+    PLATFORMS = ("telegram", "discord")
 
-    def platforms(self, discord: str = "    enabled: false\n") -> str:
-        return (
-            "platforms:\n"
-            "  telegram:\n"
-            "    extra:\n"
-            "      dm_topics:\n"
-            "        - chat_id: 'tg-1'\n"
-            "  discord:\n" + discord
-        )
+    def toolsets(self, **overrides: str) -> str:
+        lines = [f"  {name}: {overrides.get(name, '[]')}\n" for name in self.PLATFORMS]
+        return "platform_toolsets:\n" + "".join(lines)
+
+    def platforms(self, **overrides: str) -> str:
+        blocks = [
+            f"  {name}:\n    {overrides.get(name, 'enabled: false')}\n"
+            for name in self.PLATFORMS
+        ]
+        return "platforms:\n" + "".join(blocks)
 
     def errors_of(self, text: str) -> list[str]:
         errors: list[str] = []
         VALIDATOR.validate_assistant_messaging_config(self.write_config(text), errors)
         return errors
 
-    def test_accepts_retired_discord_bot(self) -> None:
+    def test_accepts_both_retired_bots(self) -> None:
         self.assertEqual(
-            [],
-            self.errors_of(
-                "platform_toolsets:\n"
-                "  telegram: [web, terminal, no_mcp]\n"
-                "  discord: []\n" + self.TELEGRAM + self.platforms()
-            ),
+            [], self.errors_of(self.toolsets() + self.AUTO_LOAD + self.platforms())
         )
 
-    def test_accepts_absent_discord_toolset(self) -> None:
-        self.assertEqual(
-            [],
-            self.errors_of(
-                "platform_toolsets:\n  telegram: [web]\n" + self.TELEGRAM + self.platforms()
-            ),
-        )
+    def test_accepts_absent_toolsets(self) -> None:
+        self.assertEqual([], self.errors_of(self.AUTO_LOAD + self.platforms()))
 
-    def test_rejects_enabled_discord_platform(self) -> None:
-        errors = self.errors_of(
-            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
-            + self.TELEGRAM
-            + self.platforms("    enabled: true\n")
-        )
-        self.assertTrue(
-            any("platforms.discord.enabled must be false" in e for e in errors), errors
-        )
-        self.assertTrue(any("mobile-access.md" in e for e in errors), errors)
+    def test_rejects_enabled_platform(self) -> None:
+        for name in self.PLATFORMS:
+            with self.subTest(platform=name):
+                errors = self.errors_of(
+                    self.toolsets()
+                    + self.AUTO_LOAD
+                    + self.platforms(**{name: "enabled: true"})
+                )
+                self.assertEqual(1, len(errors), errors)
+                self.assertIn(f"platforms.{name}.enabled must be false", errors[0])
+                self.assertIn("mobile-access.md", errors[0])
 
-    def test_rejects_missing_discord_enabled_flag(self) -> None:
-        errors = self.errors_of(
-            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
-            + self.TELEGRAM
-            + "platforms:\n  telegram:\n    extra:\n      dm_topics:\n"
-            "        - chat_id: 'tg-1'\n"
-        )
-        self.assertTrue(
-            any("platforms.discord.enabled must be false" in e for e in errors), errors
-        )
+    def test_rejects_missing_enabled_flag(self) -> None:
+        for name in self.PLATFORMS:
+            with self.subTest(platform=name):
+                errors = self.errors_of(
+                    self.toolsets()
+                    + self.AUTO_LOAD
+                    + self.platforms(**{name: "extra: {}"})
+                )
+                self.assertEqual(1, len(errors), errors)
+                self.assertIn(f"platforms.{name}.enabled must be false", errors[0])
 
-    def test_rejects_non_empty_discord_toolset(self) -> None:
-        errors = self.errors_of(
-            "platform_toolsets:\n  telegram: [web]\n  discord: [web]\n"
-            + self.TELEGRAM
-            + self.platforms()
-        )
-        self.assertTrue(
-            any("platform_toolsets.discord must be absent or empty" in e for e in errors),
-            errors,
-        )
-        self.assertTrue(any("mobile-access.md" in e for e in errors), errors)
+    def test_rejects_missing_platform_entry(self) -> None:
+        errors = self.errors_of(self.toolsets() + self.AUTO_LOAD)
+        self.assertEqual(2, len(errors), errors)
 
-    def test_rejects_missing_telegram_front_door(self) -> None:
-        errors = self.errors_of(
-            "platform_toolsets:\n  telegram: [web]\n  discord: []\n" + self.platforms()
-        )
-        self.assertTrue(any("skills.auto_load must include" in error for error in errors))
-        self.assertTrue(any("Telegram chat tg-1 must have" in error for error in errors))
+    def test_rejects_non_empty_toolset(self) -> None:
+        for name in self.PLATFORMS:
+            with self.subTest(platform=name):
+                errors = self.errors_of(
+                    self.toolsets(**{name: "[web]"}) + self.AUTO_LOAD + self.platforms()
+                )
+                self.assertEqual(1, len(errors), errors)
+                self.assertIn(
+                    f"platform_toolsets.{name} must be absent or empty", errors[0]
+                )
+                self.assertIn("mobile-access.md", errors[0])
 
     def test_rejects_missing_auto_load(self) -> None:
-        errors = self.errors_of(
-            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
-            "telegram:\n  channel_prompts:\n    'tg-1': Telegram formatting\n"
-            + self.platforms()
-        )
+        errors = self.errors_of(self.toolsets() + self.platforms())
         self.assertEqual(1, len(errors), errors)
         self.assertIn("skills.auto_load must include assistant-pipeline", errors[0])
-
-    def test_rejects_telegram_binding_of_the_pipeline(self) -> None:
-        forms = {
-            "skills list": "skills: [assistant-pipeline]",
-            "skills string": "skills: assistant-pipeline",
-            "padded name": "skills: ['  assistant-pipeline ']",
-            "padded string": "skills: ' assistant-pipeline'",
-            "skill key": "skill: assistant-pipeline",
-            "skill key after empty skills": "skills: []\n      skill: assistant-pipeline",
-            "among others": "skills: [other, assistant-pipeline]",
-        }
-        for name, entry in forms.items():
-            binding = f"    - id: 'tg-1'\n      {entry}\n"
-            root = (
-                "telegram:\n  channel_skill_bindings:\n" + binding
-                + "  channel_prompts:\n    'tg-1': Telegram formatting\n"
-                + self.platforms()
-            )
-            extra = (
-                "telegram:\n  channel_prompts:\n    'tg-1': Telegram formatting\n"
-                "platforms:\n  telegram:\n    extra:\n"
-                "      channel_skill_bindings:\n"
-                + "".join("    " + line + "\n" for line in binding.splitlines())
-                + "      dm_topics:\n        - chat_id: 'tg-1'\n"
-                "  discord:\n    enabled: false\n"
-            )
-            for place, text in (("telegram", root), ("platforms extra", extra)):
-                with self.subTest(form=name, place=place):
-                    errors = self.errors_of(
-                        "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
-                        + self.AUTO_LOAD
-                        + text
-                    )
-                    self.assertEqual(1, len(errors), errors)
-                    self.assertIn("must not bind assistant-pipeline", errors[0])
-
-    def test_accepts_telegram_binding_of_another_skill(self) -> None:
-        text = (
-            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
-            + self.AUTO_LOAD
-            + "telegram:\n  channel_skill_bindings:\n"
-            "    - id: 'tg-1'\n      skills: [other]\n"
-            "    - id: 'tg-2'\n      skill: assistant-pipeline-extra\n"
-            "  channel_prompts:\n    'tg-1': Telegram formatting\n"
-            + self.platforms()
-        )
-        self.assertEqual([], self.errors_of(text))
 
 
 class LearnedPlacementTest(unittest.TestCase):

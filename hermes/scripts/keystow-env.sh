@@ -26,20 +26,16 @@
 #                      dropped (a token without its account id fails every call
 #                      that names no account; labeled pairs pass like any other
 #                      item) and so are the messaging names (TELEGRAM_*,
-#                      DISCORD_*): a bot token in the process env would make
-#                      the default profile poll the Assistant's bot, and each
-#                      profile gets its own through `secrets.command`. From
+#                      DISCORD_*): no profile runs a bot, so none of them
+#                      belongs in the gateway's process env. From
 #                      hermes/cloudflare-tools/ only the token and account id
 #                      pairs (CLOUDFLARE_API_TOKEN*, CLOUDFLARE_ACCOUNT_ID*) are
 #                      kept: cloudflare-tools reads os.environ alone. `run` also
 #                      removes the unlabeled pair from the inherited environment,
 #                      so it reaches the command only from hermes/cloudflare-tools/.
-#   profile assistant  global/ (passed whole), then hermes/ and hermes-assistant/
-#                      without DISCORD_*: it is the one profile that runs a bot
-#                      (Telegram, so TELEGRAM_* stay), and no profile receives
-#                      the Discord bot names.
-#   profile <other>    global/ (passed whole), then hermes/ and hermes-<name>/
-#                      without the messaging names.
+#   profile <name>     global/ (passed whole), then hermes/ and hermes-<name>/
+#                      without the messaging names: no profile runs a bot, so
+#                      none receives TELEGRAM_* or DISCORD_*.
 #
 # `run` and `dotenv` hand every value to keystow, which puts it in the
 # command's environment: no value is on a command line or in a shell variable
@@ -61,7 +57,6 @@ IFS=$NL
 set -f
 
 DROP_MESSAGING='^(TELEGRAM_|DISCORD_)'
-DROP_DISCORD='^DISCORD_'
 DROP_CLOUDFLARE_PAIR='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$'
 KEEP_CLOUDFLARE_TOKENS='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)(_[A-Z0-9_]+)?$'
 
@@ -205,18 +200,9 @@ case "$WHO" in
     add_folder hermes/cloudflare-tools/ '' "$KEEP_CLOUDFLARE_TOKENS"
     ;;
   profile)
-    case "$PROFILE" in
-      assistant)
-        add_folder global/
-        add_folder hermes/ "$DROP_DISCORD"
-        add_folder "hermes-$PROFILE/" "$DROP_DISCORD"
-        ;;
-      *)
-        add_folder global/
-        add_folder hermes/ "$DROP_MESSAGING"
-        add_folder "hermes-$PROFILE/" "$DROP_MESSAGING"
-        ;;
-    esac
+    add_folder global/
+    add_folder hermes/ "$DROP_MESSAGING"
+    add_folder "hermes-$PROFILE/" "$DROP_MESSAGING"
     ;;
 esac
 

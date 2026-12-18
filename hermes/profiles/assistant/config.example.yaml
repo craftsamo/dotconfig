@@ -93,13 +93,12 @@ agent:
 
     These rules apply to interactive Assistant replies and to the report of a Cron
     job that runs the agent. `no_agent` Cron jobs bypass the agent and deliver script
-    stdout verbatim; their formatter, content, and Inbox routing belong to the script
+    stdout verbatim; their formatter, content and delivery belong to the script
     and runtime, not this prompt.
 
-    Each surface's platform hint and channel prompt (Telegram, the Hermes app)
-    own render-specific formatting. Use simple headings, lists, quotes, and
-    fenced code by default; use richer constructs when the platform hint or the
-    active channel prompt opts in. Keep a reply to roughly one phone screen, lead
+    The Hermes app's platform hint owns render-specific formatting. Use simple
+    headings, lists, quotes, and fenced code by default; use richer constructs
+    when the platform hint opts in. Keep a reply to roughly one phone screen, lead
     with the answer, and offer detail on request.
 
     ### Sources
@@ -496,7 +495,7 @@ display:
   ephemeral_system_ttl: 0
   platforms:
     telegram:
-      streaming: false
+      streaming: true
     discord:
       streaming: true
   runtime_footer:
@@ -703,82 +702,10 @@ discord:
 whatsapp: {}
 telegram:
   reactions: false
-  channel_prompts:
-    # On first startup Hermes creates the Inbox topic below and persists its thread_id.
-    # Replace the INBOX_THREAD_ID key with that numeric id, then restart once.
-    # Until that restart, Telegram cron delivery fails closed instead of using root DM.
-    # Pinned topics bind NO skill (the desk skills were retired 2026-09-14); the
-    # profile-wide skills.auto_load is the only skill surface, and
-    # a pinned topic's contract lives entirely in its channel_prompts entry.
-    # Topics the user creates in the client use the chat-wide prompt.
-    # Rendering rules live in platform_hints.telegram, which Cron runs read too;
-    # this prompt reaches only turns in this chat.
-    "YOUR_TELEGRAM_CHAT_ID": |
-      Telegram-specific overrides:
-      - Deliver the document by putting its bare file path on its own line; the
-        gateway sends it as a native file and strips the path from the text.
-    "INBOX_THREAD_ID": |
-      Topic contract — system Inbox:
-      - This topic receives automated reports, maintenance notices, scheduled-task output,
-        and watchdog alerts.
-      - Summarize or explain a notification when asked, but do not start or dispatch execution
-        work here. Prepare a handoff and ask for a new topic when action is required.
   allowed_chats: ''
 platforms:
   telegram:
-    extra:
-      rich_messages: true
-      # Opt back in to native rich messages for CJK text (local fork patch of
-      # upstream PR #56155; upstream gates CJK off by default for #47653).
-      allow_cjk_rich_messages: true
-      # The `/` picker shows only this list, in this order (typed commands still
-      # work); keep max_commands equal to its length so no entry is cut.
-      command_menu:
-        priority_mode: replace
-        max_commands: 33
-        priority:
-        - help
-        - new
-        - stop
-        - status
-        - resume
-        - sessions
-        - model
-        - reasoning
-        - restart
-        - reload_skills
-        - commands
-        - approve
-        - deny
-        - queue
-        - steer
-        - btw
-        - usage
-        - activity
-        - drafts
-        - repos
-        - topic
-        - save
-        - retry
-        - title
-        - branch
-        - compress
-        - agents
-        - plan
-        - moa
-        - context
-        - voice
-        - learn
-        - insights
-      dm_topics:
-      - chat_id: 'YOUR_TELEGRAM_CHAT_ID'
-        topics:
-        # Keep the literal name "Inbox": profile-secrets.sh derives
-        # TELEGRAM_CRON_THREAD_ID from it, so bare `deliver: telegram` cron jobs
-        # land there.
-        - name: Inbox
-          icon_custom_emoji_id: '5417915203100613993'
-          icon_color: 7322096
+    enabled: false
   discord:
     enabled: false
 mattermost:
@@ -798,21 +725,6 @@ approvals:
   destructive_slash_confirm: true
 command_allowlist: []
 quick_commands: {}
-# Appended to the runtime's Telegram hint for every Telegram turn and for every Cron
-# run that delivers to Telegram (channel_prompts never reach a Cron run).
-platform_hints:
-  telegram:
-    append: |
-      Telegram rendering rules:
-      - Telegram renders rich Markdown — lean into it: tables, headings, bullet/numbered
-        lists, and task lists (`- [ ]`) are encouraged whenever they make the answer clearer
-        or easier to scan.
-      - Put a blank line above and below every pipe table (never directly under a bold
-        label line), or Telegram shows it as literal pipes.
-      - Start a line or bullet with `#` only for a heading: Telegram reads `#3` as a
-        heading too, so write 第3回 / No.3 for numbered references.
-      - Write documents as plain UTF-8 with NO byte-order mark (BOM); a leading BOM
-        makes Telegram show the .md as plain text instead of rendering markdown.
 hooks: {}
 hooks_auto_accept: false
 personalities: {}
@@ -936,29 +848,7 @@ platform_toolsets:
   - hyperliquid_access
   - stripe_access
   - no_mcp
-  telegram:
-  - media_inspect
-  - audio_analyze
-  - screen_listen
-  - workspace_registry
-  - web
-  - browser
-  - terminal
-  - file
-  - vision
-  - x_search
-  - skills
-  - todo
-  - memory
-  - session_search
-  - clarify
-  - delegation
-  - cronjob
-  - computer_use
-  - specialist
-  - hyperliquid_access
-  - stripe_access
-  - no_mcp
+  telegram: []
   discord: []
   a2a:
   - audio_analyze
