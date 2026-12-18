@@ -145,10 +145,10 @@ parameters (weights, cold-start, `Enable*` switches), `MAX_POST_AGE`, Notable
 Updates headings, and filter and source files; the daily sync commit alone is
 not a change. When values match, the script prints `{"wakeAgent": false}` and
 no model runs. When values differ, the report wakes the Assistant, which starts
-an OpenCode plan on this repository and opens a Telegram topic with its
-proposal, building nothing. A read failure exits 1 and reaches the Inbox as a
-failure notice. The baseline is refreshed (`x-ranking-watch.py refresh`) in the
-same change that updates the `x-ranking` technic, and `scripts/tests/test_x_ranking_watch.py`
+an OpenCode plan on this repository and files its proposal in the Hermes app's
+Inbox, where a reply continues it, building nothing. A read failure exits 1 and
+reaches the phone as a failure alert (`failure_deliver: push`). The baseline
+is refreshed (`x-ranking-watch.py refresh`) in the same change that updates the `x-ranking` technic, and `scripts/tests/test_x_ranking_watch.py`
 holds the two together. The script remembers the last diff it reported under
 `HERMES_LOCAL` (`x-ranking-watch/state.json`), stays silent while the diff is
 unchanged, reports again when the diff changes, clears the record once values
