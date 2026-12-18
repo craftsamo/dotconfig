@@ -82,6 +82,14 @@ Such a chat is an interactive gateway session, so
 `plugins/_shared/human_gate.py` treats it as one a person can answer: cards
 reach the app as approval prompts, and a refusal there stops the write.
 
+Hermes closes an app conversation once its last viewer has been gone for
+`sessions.orphan_end_grace_s` seconds, and takes no injected turn for it after
+that; reopening it in the app resumes it. The Assistant keeps the conversation
+open for two hours (`7200`; Hermes' default is 300), so the notice opencode-tools
+hands it at a run's stop still arrives after the phone has left the app
+([opencode-tools.md](../opencode-tools.md) "Settings"). Each such notice runs a
+turn, and its reply pushes like any other. A test pins the value.
+
 ## Push notifications
 
 The official `hermes-mobile-app-connector` plugin (installed from the default

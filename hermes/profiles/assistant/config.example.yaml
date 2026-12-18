@@ -877,6 +877,7 @@ sessions:
   vacuum_after_prune: true
   min_interval_hours: 24
   write_json_snapshots: false
+  orphan_end_grace_s: 7200
 onboarding:
   seen:
     busy_input_prompt: true
