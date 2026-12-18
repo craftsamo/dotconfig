@@ -62,7 +62,7 @@ NOT_INSTALLED = f"the yt-dlp engine is not installed; the user runs `{SETUP} ins
 # the Keychain item an earlier version left behind.
 _TERMINAL = re.compile(r"yt-dlp|yt_dlp|youtube-dl|youtube_dl"
                        r"|(?<![\w-])youtube-access(?![\w-])|(?<!\w)youtube_access(?!\w)|YOUTUBE_OAUTH"
-                       r"|dump-keychain|\bsecret\s+export\b",  # whole-Keychain reads carry the item too
+                       r"|dump-keychain",  # whole-Keychain reads carry the item too
                        re.IGNORECASE)
 # the engine venv under the runtime root, in either spelling of the root (`local/`, `$HERMES_LOCAL`)
 _STORE = re.compile(r"\.youtube-access(?![\w-])|YOUTUBE_OAUTH|(?:local|HERMES_LOCAL\}?)/yt-dlp")

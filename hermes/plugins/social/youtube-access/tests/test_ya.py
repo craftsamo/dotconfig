@@ -302,8 +302,8 @@ def test_status_reports_the_engine_and_the_pacing(tmp_path, monkeypatch):
     ("terminal", {"command": "youtube-dl x"}),
     ("terminal", {"command": "cat ~/.youtube-access/state.json"}),
     ("terminal", {"command": "~/.config/hermes/scripts/youtube-access.sh install"}),
-    ("terminal", {"command": "secret get YOUTUBE_OAUTH -p hermes --scope youtube-access"}),
-    ("terminal", {"command": "security find-generic-password -s secret.hermes/youtube-access -w"}),
+    ("terminal", {"command": "keystow get hermes/youtube-access/YOUTUBE_OAUTH"}),
+    ("terminal", {"command": "security find-generic-password -s keystow/hermes/youtube-access -w"}),
     ("terminal", {"command": "ls", "workdir": "/Users/x/.hermes/local/yt-dlp"}),
     ("terminal", {"command": "$HERMES_LOCAL/yt-dlp/venv/bin/python -m yt_dlp"}),
     ("read_file", {"path": "/Users/x/.youtube-access/state.json"}),
@@ -311,7 +311,6 @@ def test_status_reports_the_engine_and_the_pacing(tmp_path, monkeypatch):
     ("search_files", {"pattern": "YOUTUBE_OAUTH"}),
     ("read_file", {"path": "/Users/x/.hermes/local/yt-dlp/venv/bin/python"}),
     ("terminal", {"command": "security dump-keychain -d ~/Library/Keychains/login.keychain-db"}),
-    ("terminal", {"command": "secret export -p hermes --format json"}),
 ])
 def test_bypass_blocked(tool, args):
     assert ya.bypass(tool, args) == ya.BYPASS_MESSAGE
