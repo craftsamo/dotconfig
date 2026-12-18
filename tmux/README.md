@@ -22,18 +22,18 @@ symlink or setup step needed.
 
 ## Key bindings
 
-| Binding                  | Action                                                                                                                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prefix r`               | reload `tmux.conf`                                                                                                                                                                  |
-| `prefix h/j/k/l`         | switch pane (repeatable)                                                                                                                                                            |
-| `prefix C-h/C-j/C-k/C-l` | resize pane by 5 cells (repeatable)                                                                                                                                                 |
-| `Ctrl-Shift-Left/Right`  | move the current window left / right (no prefix)                                                                                                                                    |
-| `prefix e`               | kill every pane except the current one                                                                                                                                              |
-| `prefix f`               | open the pane's directory in Finder                                                                                                                                                 |
-| `prefix g`               | lazygit popup (80% x 80%)                                                                                                                                                           |
-| `prefix o`               | opencode popup — one detached TUI session per directory, connected to OpenCode's shared background service                                                                          |
-| `prefix O` (Shift+o)     | reload OpenCode configuration for every loaded project after confirmation                                                                                                           |
-| `prefix H` (Shift+h)     | hermes popup (modern TUI) — one detached session per directory, launched with `hermes --tui`, through keystow; also starts the shared, tailnet-only web dashboard in the background |
+| Binding                  | Action                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `prefix r`               | reload `tmux.conf`                                                                                            |
+| `prefix h/j/k/l`         | switch pane (repeatable)                                                                                      |
+| `prefix C-h/C-j/C-k/C-l` | resize pane by 5 cells (repeatable)                                                                           |
+| `Ctrl-Shift-Left/Right`  | move the current window left / right (no prefix)                                                              |
+| `prefix e`               | kill every pane except the current one                                                                        |
+| `prefix f`               | open the pane's directory in Finder                                                                           |
+| `prefix g`               | lazygit popup (80% x 80%)                                                                                     |
+| `prefix o`               | opencode popup — one detached TUI session per directory, connected to OpenCode's shared background service    |
+| `prefix O` (Shift+o)     | reload OpenCode configuration for every loaded project after confirmation                                     |
+| `prefix H` (Shift+h)     | hermes popup (modern TUI) — one detached session per directory, launched with `hermes --tui`, through keystow |
 
 ## OpenCode
 
@@ -58,58 +58,6 @@ their next step. Configuration and plugin files are also watched and reloaded
 on change, so `prefix O` is mostly for changes outside those files.
 
 Web and mobile access, the service's password and Tailscale Serve:
-[`opencode/README.md`](../opencode/README.md#web-access).
-
-## Hermes web dashboard
-
-The first `prefix H` also starts the shared Hermes web dashboard in a detached
-`hermes-dashboard` tmux session (background, non-blocking). It survives closing
-every directory's Hermes TUI, so mobile devices on the tailnet can reach it at
-any time. Later `prefix H` presses reuse the running dashboard instead of
-starting another.
-
-The dashboard binds to this machine's **Tailscale IPv4 only** (`--host <ip>`,
-port `9119`) — never `0.0.0.0` or the LAN. Tailscale encrypts the transport,
-and a username/password gate (Hermes' bundled Basic provider) protects the
-sensitive routes; `/api/status` remains public as a liveness probe. Credentials
-come from the Keychain via the `hermes` secret layer
-(`HERMES_DASHBOARD_BASIC_AUTH_PASSWORD` / `_SECRET`); `dashboard.basic_auth.username`
-in `hermes/config.yaml` holds the non-secret username. Provision the two
-Keychain values once on a new machine using the commands in
-[`hermes/docs/ops/install.md`](../hermes/docs/ops/install.md#web-dashboard-tailnet); the browser then
-stays signed in across restarts.
-
-Open the dashboard from any tailnet device:
-
-```sh
-tailscale ip -4                                   # this machine's tailnet IPv4
-# browse:  http://<tailnet-ip>:9119
-```
-
-Verify the gate from any machine (`/api/status` is public even under auth):
-
-```sh
-curl -s http://<tailnet-ip>:9119/api/status | jq '.auth_required, .auth_providers'
-# true
-# ["basic"]
-```
-
-Notes:
-
-- The dashboard's web Chat spins up its **own** TUI process scoped to the
-  selected profile — it does not mirror a directory's live TUI. It shares the
-  same profile and saved sessions, so it is a parallel entry point, not a
-  continuation of an in-progress terminal conversation.
-- A first launch builds the web UI (npm) and can take a while before the server
-  responds; later launches are fast. The startup log is
-  `~/Library/Logs/hermes-dashboard.log`.
-- A session bound to an old Tailscale address is replaced automatically. An
-  unresponsive session on the expected address is preserved to avoid
-  interrupting active web chats; a failed fresh warm-up is removed so the next
-  `prefix H` can retry cleanly.
-- Rotate the password without putting the value in history:
-
-  ```sh
-  keystow set hermes/HERMES_DASHBOARD_BASIC_AUTH_PASSWORD --replace
-  tmux kill-session -t hermes-dashboard   # next prefix H restarts it
-  ```
+[`opencode/README.md`](../opencode/README.md#web-access). Hermes is reached
+from a phone through the gateway's Webapp, not from tmux:
+[`hermes/docs/ops/mobile.md`](../hermes/docs/ops/mobile.md).

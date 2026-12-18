@@ -45,9 +45,12 @@ It writes `~/.hermes/webapp/sign-in-registration.json`, which stays on the
 machine, and sets `webapp.enabled` and `webapp.public_url` in the root
 `config.yaml` where they differ. That file is the private overlay's: commit a
 change it makes there. Only the Nous account that registered can sign in.
-While the tailnet dashboard's Basic items exist in keystow
-([install.md](install.md) "Web dashboard (tailnet)"), the gateway also offers
-that password on the Webapp.
+
+Nous is the only sign-in. Hermes' bundled password provider turns on when
+`dashboard.basic_auth.username` meets a password (`HERMES_DASHBOARD_BASIC_AUTH_*`
+in the gateway's environment, or `password` / `password_hash`), so every
+config leaves those keys empty (a test pins it) and no keystow folder the
+gateway receives holds such an item.
 
 Whoever signs in acts as the owner: every served profile, its chats,
 files, terminal and config. Nothing on the host narrows that; the app's agent
