@@ -12,12 +12,13 @@
 #   1. `global/`            — shared web-search / tool keys. Passed whole to
 #      every profile, so a messaging name kept there would reach all of them.
 #   2. `hermes/`            — shared model/provider keys. The messaging names
-#      (TELEGRAM_*/DISCORD_*) parked there are the ASSISTANT's, the only bot
-#      profile: assistant gets them unfiltered; every other profile drops them
+#      (TELEGRAM_*) parked there are the ASSISTANT's, the only bot profile:
+#      assistant gets them, minus DISCORD_* (no profile receives the Discord
+#      bot names); every other profile drops all messaging names
 #   3. `hermes-<profile>/`  — the assistant's own TELEGRAM_BOT_TOKEN etc. (the
 #      folder may not exist for other profiles; that is fine). Only the
-#      assistant runs a bot: messaging names left in another profile's folder
-#      are dropped.
+#      assistant runs a bot (Telegram): messaging names left in another
+#      profile's folder are dropped, and DISCORD_* in the assistant's.
 # Sub-folders are never read: the access plugins' account credentials live
 # there and must not reach every profile.
 #

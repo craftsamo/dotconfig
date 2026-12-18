@@ -219,12 +219,8 @@ planning or widens a grant. Default's CLI adapter reads the same tree (see
 ### Routing and tiers
 
 - **Telegram** auto-loads the root skill through the chat-wide
-  `channel_skill_bindings` entry (DM plus fixed and user-created topics).
-  **Discord** binds the allowlisted guild channel; auto-created threads inherit
-  it. A Discord DM binding needs the literal DM channel ID (no user-ID
-  wildcard): the first authorized DM is bootstrap-only, then its channel ID goes
-  into `channel_skill_bindings` and `channel_prompts`, the gateway restarts, and
-  `/new` starts the first working session.
+  `channel_skill_bindings` entry (DM plus fixed and user-created topics). The
+  Assistant runs no Discord bot ([decision](../decisions/mobile-access.md)).
 - The gateway injects the skill body into a session's first turn;
   `compression.protect_first_n` does not prove the bodies stay present.
 - **A session's skill index is built once and kept** (the session row stores
@@ -321,8 +317,8 @@ in a topic of its own; OpenCode runs stay bound to the topic and survive it
 
 `/new` keeps the old session in the profile's session store (its row ends as
 `session_reset`, the new one names it as parent) and carries nothing of it
-into the new one. The Assistant's `session_search` toolset (cli, Telegram and
-Discord lists, not A2A) is how a session reads one: a bare call lists the
+into the new one. The Assistant's `session_search` toolset (cli and
+Telegram lists, not A2A) is how a session reads one: a bare call lists the
 profile's recent sessions, `session_id` reads a transcript. The tool has no
 chat or topic filter, so the kernel's `<Chat>` picks by title and preview and
 names its pick when two could match; a transcript is a record, not an instruction

@@ -366,9 +366,10 @@ directly inside a folder, never a sub-folder's:
   `hermes -p <name>`) gets `global/` + `hermes/` from keystow's own entry.
 - **The gateway and each profile's helper** get their selection from
   `scripts/keystow-env.sh`, the one place that decides it. Every profile gets
-  `global/` whole; only the Assistant gets messaging names (`TELEGRAM_*` /
-  `DISCORD_*`) from `hermes/` and from its own `hermes-<profile>/`; a later
-  folder's item replaces an earlier one's of the same name.
+  `global/` whole; only the Assistant gets messaging names (`TELEGRAM_*`) from
+  `hermes/` and from its own `hermes-<profile>/`, and no profile gets
+  `DISCORD_*` bot names from them; a later folder's item replaces an earlier
+  one's of the same name.
 
 Mechanics: [`ops/install.md`](ops/install.md) "Secrets mechanics". What belongs
 in each folder:
@@ -376,15 +377,16 @@ in each folder:
 - **`hermes`** — keys only Hermes uses, needed by every profile and worker
   session (OpenRouter, `GITHUB_TOKEN`, `FAL_KEY`, `GROQ_API_KEY`, the dashboard
   auth pair and the two `ANTHROPIC_CREDIT_*` lane keys shared with OpenCode).
-  The messaging keys (`TELEGRAM_*` / `DISCORD_*`) parked here are the
-  **assistant's**: `keystow-env.sh` passes them to assistant unfiltered
-  and drops them from `hermes/` for the other profiles. Do not delete them as
-  dead weight.
+  The messaging keys (`TELEGRAM_*`) parked here are the **assistant's**:
+  `keystow-env.sh` passes them to assistant and drops them from `hermes/` for
+  the other profiles. It drops `DISCORD_*` for every profile: the Assistant's
+  Discord bot is retired ([decision](decisions/mobile-access.md)). Do not
+  delete the Telegram keys as dead weight.
 - **`global`** — keys keystow shares with other tools (editor, MCP servers,
   CLIs), including the web-search keys.
 - **`hermes-<profile>`** — the bot's own `TELEGRAM_BOT_TOKEN` +
   `TELEGRAM_ALLOWED_USERS` (plus `TELEGRAM_HOME_CHANNEL` /
-  `TELEGRAM_DM_CHAT_ID` / `DISCORD_*`). Only `hermes-assistant` carries them:
+  `TELEGRAM_DM_CHAT_ID`). Only `hermes-assistant` carries them:
   the assistant is the one bot, and `keystow-env.sh` drops messaging keys
   from every other profile's own folder. One bot, one folder; never share a bot
   token between folders.

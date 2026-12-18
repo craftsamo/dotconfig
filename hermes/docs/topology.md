@@ -5,7 +5,7 @@ Process topology, the multiplex gateway and A2A peer graph, delegation layers, t
 ## Topology
 
 ```
-   human (terminal)     human (Telegram + Discord)
+   human (terminal)     human (Telegram)
           │                │
         default        assistant   ← the PRIMARY bot
          (CLI)              │      (all adapters live in ONE multiplex gateway
@@ -80,7 +80,7 @@ is `.` (launch / task workspace) except the assistant's `~/Workspaces`.
 | Profile           | Role                                                                                                                                     | Front door           | Gateway               |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------- |
 | **default**       | CLI front door — neutral baseline for chat and inline work, no specialists; hosts the multiplex gateway                                  | CLI                  | host                  |
-| **assistant**     | primary: messaging front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode-tools.md](./opencode-tools.md)) | Telegram + Discord   | served                |
+| **assistant**     | primary: messaging front door, non-creative quality gate, GitHub bookkeeping; drives OpenCode ([opencode-tools.md](./opencode-tools.md)) | Telegram             | served                |
 | **researcher**    | depth kinds investigate / compare / verify / advise; serves assistant/creator/marketer, cards refused                                    | — (A2A receive-only) | served (a2a :9906)    |
 | **searcher**      | retrieval kinds lookup / sweep / hunt; resident sessions only, cards refused                                                             | — (specialist)       | served (no platforms) |
 | **creator**       | the Assistant's creative advisor: directions and located revisions; never produces or commissions ([creator.md](./profiles/creator.md))  | — (Assistant only)   | served (a2a :9903)    |
@@ -99,9 +99,11 @@ granular: the composite `hermes-cli` / `hermes-telegram` toolsets expand to a
 broad surface and strip default-off tools such as `video` / `video_gen`.
 Top-level `toolsets` mirrors the role.
 
-- **Messaging lists.** Only the assistant, the one bot, carries real
-  `telegram` and `discord` lists. marketer, creator, writer, researcher,
-  searcher, the hands and default keep their Telegram / Discord lists empty.
+- **Messaging lists.** Only the assistant, the one bot, carries a real
+  `telegram` list. marketer, creator, writer, researcher, searcher, the hands
+  and default keep their Telegram lists empty, and every profile keeps its
+  `discord` list empty: no profile runs a Discord bot
+  ([decision](decisions/mobile-access.md)).
 - **A2A lists.** Every A2A-serving profile has an `a2a` list for its inbound peer
   sessions, usually narrower than CLI (Marketer's inbound A2A has no browser,
   terminal or delegation, so its browsing needs a resident session).

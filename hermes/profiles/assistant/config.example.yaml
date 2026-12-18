@@ -131,9 +131,6 @@ agent:
     `~/.hermes/profiles/assistant/skills/technic/writer-commissioning/SKILL.md`,
     and a workflow names its own canonical fallback. Otherwise stop
     the affected action.
-    An unbound Discord DM is bootstrap-only: keep it in Chat mode until its
-    channel ID has a binding and prompt, the gateway has restarted, and the user
-    starts a fresh session with `/new`.
     Baseline until required instructions are present: conversation and quick
     lookups stay inline; start nothing heavy. Heavy work (creation, writing
     that a Writer workflow serves, deep research) runs by
@@ -673,33 +670,12 @@ slack:
 discord:
   require_mention: true
   free_response_channels: ''
-  allowed_channels:
-  - 'YOUR_DISCORD_CHANNEL_ID'
+  allowed_channels: ''
   auto_thread: true
   thread_require_mention: false
   history_backfill: true
   history_backfill_limit: 50
   reactions: true
-  channel_skill_bindings:
-  - id: 'YOUR_DISCORD_CHANNEL_ID'
-    skills:
-    - assistant-pipeline
-  # A bot cannot know its DM channel ID before the first DM creates it. Copy the
-  # channel ID after that bootstrap message, replace this value, restart, then /new.
-  - id: 'YOUR_DISCORD_DM_CHANNEL_ID'
-    skills:
-    - assistant-pipeline
-  channel_prompts:
-    'YOUR_DISCORD_CHANNEL_ID': |
-      Discord-specific overrides:
-      - Prefer short headings, bullets, quotes, and fenced code.
-      - Avoid pipe tables and HTML details; Discord does not render them reliably.
-      - Attach long documents instead of splitting them across many chat messages.
-    'YOUR_DISCORD_DM_CHANNEL_ID': |
-      Discord-specific overrides:
-      - Prefer short headings, bullets, quotes, and fenced code.
-      - Avoid pipe tables and HTML details; Discord does not render them reliably.
-      - Attach long documents instead of splitting them across many chat messages.
   dm_role_auth_guild: ''
   server_actions: ''
   allow_any_attachment: false
@@ -803,6 +779,8 @@ platforms:
         - name: Inbox
           icon_custom_emoji_id: '5417915203100613993'
           icon_color: 7322096
+  discord:
+    enabled: false
 mattermost:
   require_mention: true
   free_response_channels: ''
@@ -980,29 +958,7 @@ platform_toolsets:
   - hyperliquid_access
   - stripe_access
   - no_mcp
-  discord:
-  - media_inspect
-  - audio_analyze
-  - screen_listen
-  - workspace_registry
-  - web
-  - browser
-  - terminal
-  - file
-  - vision
-  - x_search
-  - skills
-  - todo
-  - memory
-  - session_search
-  - clarify
-  - delegation
-  - cronjob
-  - computer_use
-  - specialist
-  - hyperliquid_access
-  - stripe_access
-  - no_mcp
+  discord: []
   a2a:
   - audio_analyze
   - web

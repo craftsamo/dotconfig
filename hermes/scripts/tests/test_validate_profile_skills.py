@@ -1597,155 +1597,86 @@ class AssistantMessagingConfigTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
-    def test_accepts_matching_discord_front_door(self) -> None:
-        config = self.write_config(
-            "platform_toolsets:\n"
-            "  telegram: [web, terminal, no_mcp]\n"
-            "  discord: [web, terminal, no_mcp]\n"
-            "discord:\n"
-            "  require_mention: true\n"
-            "  allowed_channels: ['123']\n"
-            "  auto_thread: true\n"
-            "  channel_skill_bindings:\n"
-            "    - id: '123'\n"
-            "      skills: [assistant-pipeline]\n"
-            "    - id: 'dm-1'\n"
-            "      skills: [assistant-pipeline]\n"
-            "  channel_prompts:\n"
-            "    '123': Discord formatting\n"
-            "    'dm-1': Discord DM formatting\n"
-            "telegram:\n"
-            "  channel_skill_bindings:\n"
-            "    - id: 'tg-1'\n"
-            "      skills: [assistant-pipeline]\n"
-            "  channel_prompts:\n"
-            "    'tg-1': Telegram formatting\n"
+    TELEGRAM = (
+        "telegram:\n"
+        "  channel_skill_bindings:\n"
+        "    - id: 'tg-1'\n"
+        "      skills: [assistant-pipeline]\n"
+        "  channel_prompts:\n"
+        "    'tg-1': Telegram formatting\n"
+    )
+
+    def platforms(self, discord: str = "    enabled: false\n") -> str:
+        return (
             "platforms:\n"
             "  telegram:\n"
             "    extra:\n"
             "      dm_topics:\n"
             "        - chat_id: 'tg-1'\n"
+            "  discord:\n" + discord
         )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_messaging_config(config, errors)
-        self.assertEqual([], errors)
 
-    def test_rejects_discord_permission_drift(self) -> None:
-        config = self.write_config(
-            "platform_toolsets:\n"
-            "  telegram: [web, terminal]\n"
-            "  discord: [web]\n"
-            "discord:\n"
-            "  require_mention: true\n"
-            "  allowed_channels: ['123']\n"
-            "  auto_thread: true\n"
-            "  channel_skill_bindings:\n"
-            "    - id: '123'\n"
-            "      skill: assistant-pipeline\n"
-            "  channel_prompts:\n"
-            "    '123': Discord formatting\n"
-        )
+    def errors_of(self, text: str) -> list[str]:
         errors: list[str] = []
-        VALIDATOR.validate_assistant_messaging_config(config, errors)
-        self.assertTrue(any("must match Telegram" in error for error in errors))
+        VALIDATOR.validate_assistant_messaging_config(self.write_config(text), errors)
+        return errors
 
-    def test_rejects_missing_discord_pipeline_binding(self) -> None:
-        config = self.write_config(
-            "platform_toolsets:\n"
-            "  telegram: [web]\n"
-            "  discord: [web]\n"
-            "discord:\n"
-            "  require_mention: true\n"
-            "  allowed_channels: ['123']\n"
-            "  auto_thread: true\n"
+    def test_accepts_retired_discord_bot(self) -> None:
+        self.assertEqual(
+            [],
+            self.errors_of(
+                "platform_toolsets:\n"
+                "  telegram: [web, terminal, no_mcp]\n"
+                "  discord: []\n" + self.TELEGRAM + self.platforms()
+            ),
         )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_messaging_config(config, errors)
-        self.assertTrue(any("bind assistant-pipeline" in error for error in errors))
 
-    def test_rejects_unbound_allowlisted_discord_channel(self) -> None:
-        config = self.write_config(
-            "platform_toolsets:\n"
-            "  telegram: [web]\n"
-            "  discord: [web]\n"
-            "discord:\n"
-            "  require_mention: true\n"
-            "  allowed_channels: ['123', '456']\n"
-            "  auto_thread: true\n"
-            "  channel_skill_bindings:\n"
-            "    - id: '123'\n"
-            "      skill: assistant-pipeline\n"
-            "  channel_prompts:\n"
-            "    '123': Discord formatting\n"
+    def test_accepts_absent_discord_toolset(self) -> None:
+        self.assertEqual(
+            [],
+            self.errors_of(
+                "platform_toolsets:\n  telegram: [web]\n" + self.TELEGRAM + self.platforms()
+            ),
         )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_messaging_config(config, errors)
-        self.assertTrue(any("channel 456 must bind" in error for error in errors))
-        self.assertTrue(any("channel 456 must have" in error for error in errors))
 
-    def test_rejects_blank_discord_channel_prompt(self) -> None:
-        config = self.write_config(
-            "platform_toolsets:\n"
-            "  telegram: [web]\n"
-            "  discord: [web]\n"
-            "discord:\n"
-            "  require_mention: true\n"
-            "  allowed_channels: ['123']\n"
-            "  auto_thread: true\n"
-            "  channel_skill_bindings:\n"
-            "    - id: '123'\n"
-            "      skill: assistant-pipeline\n"
-            "  channel_prompts:\n"
-            "    '123': '   '\n"
+    def test_rejects_enabled_discord_platform(self) -> None:
+        errors = self.errors_of(
+            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
+            + self.TELEGRAM
+            + self.platforms("    enabled: true\n")
         )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_messaging_config(config, errors)
-        self.assertTrue(any("channel 123 must have" in error for error in errors))
+        self.assertTrue(
+            any("platforms.discord.enabled must be false" in e for e in errors), errors
+        )
+        self.assertTrue(any("mobile-access.md" in e for e in errors), errors)
 
-    def test_rejects_missing_discord_dm_binding(self) -> None:
-        config = self.write_config(
-            "platform_toolsets:\n"
-            "  telegram: [web]\n"
-            "  discord: [web]\n"
-            "discord:\n"
-            "  require_mention: true\n"
-            "  allowed_channels: ['123']\n"
-            "  auto_thread: true\n"
-            "  channel_skill_bindings:\n"
-            "    - id: '123'\n"
-            "      skill: assistant-pipeline\n"
-            "  channel_prompts:\n"
-            "    '123': Discord formatting\n"
+    def test_rejects_missing_discord_enabled_flag(self) -> None:
+        errors = self.errors_of(
+            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
+            + self.TELEGRAM
+            + "platforms:\n  telegram:\n    extra:\n      dm_topics:\n"
+            "        - chat_id: 'tg-1'\n"
         )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_messaging_config(config, errors)
-        self.assertTrue(any("bind at least one DM" in error for error in errors))
+        self.assertTrue(
+            any("platforms.discord.enabled must be false" in e for e in errors), errors
+        )
+
+    def test_rejects_non_empty_discord_toolset(self) -> None:
+        errors = self.errors_of(
+            "platform_toolsets:\n  telegram: [web]\n  discord: [web]\n"
+            + self.TELEGRAM
+            + self.platforms()
+        )
+        self.assertTrue(
+            any("platform_toolsets.discord must be absent or empty" in e for e in errors),
+            errors,
+        )
+        self.assertTrue(any("mobile-access.md" in e for e in errors), errors)
 
     def test_rejects_missing_telegram_front_door(self) -> None:
-        config = self.write_config(
-            "platform_toolsets:\n"
-            "  telegram: [web]\n"
-            "  discord: [web]\n"
-            "discord:\n"
-            "  require_mention: true\n"
-            "  allowed_channels: ['123']\n"
-            "  auto_thread: true\n"
-            "  channel_skill_bindings:\n"
-            "    - id: '123'\n"
-            "      skill: assistant-pipeline\n"
-            "    - id: 'dm-1'\n"
-            "      skill: assistant-pipeline\n"
-            "  channel_prompts:\n"
-            "    '123': Discord formatting\n"
-            "    'dm-1': Discord DM formatting\n"
-            "platforms:\n"
-            "  telegram:\n"
-            "    extra:\n"
-            "      dm_topics:\n"
-            "        - chat_id: 'tg-1'\n"
+        errors = self.errors_of(
+            "platform_toolsets:\n  telegram: [web]\n  discord: []\n" + self.platforms()
         )
-        errors: list[str] = []
-        VALIDATOR.validate_assistant_messaging_config(config, errors)
         self.assertTrue(any("Telegram chat tg-1 must bind" in error for error in errors))
         self.assertTrue(any("Telegram chat tg-1 must have" in error for error in errors))
 
