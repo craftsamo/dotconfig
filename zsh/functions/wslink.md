@@ -23,13 +23,13 @@ No private overlay is required. Initialize your own records with `wsreg init`.
 ```sh
 ghq get github.com/acme/widget        # clone as usual
 wslink add widget -p Personal         # register + symlink into Personal/github
-wslink                                # or: interactive wizard (also C-s)
+wslink                                # or: interactive wizard
 wslink ls -l                          # list every link with status
 wslink sync                           # fix unlinked registered repos; report drift
 ```
 
-`C-s` opens the wizard from any prompt (terminal flow control is disabled in
-[`zsh_user_key_bindings.zsh`](./zsh_user_key_bindings.zsh) so the key reaches zle).
+At a zsh prompt, press `Ctrl-X Ctrl-X` and choose **Manage SymbolicLink** to
+open the wizard ([key bindings](./zsh_user_key_bindings.zsh)).
 
 ## Model
 
@@ -49,11 +49,10 @@ project whose `Projects/<id>` directory exists (`dir_path`).
 | `!`   | conflict      | a real file/dir occupies the link path             |
 | `…`   | missing-clone | registered, but the clone is not on disk           |
 
-## Wizard (bare `wslink` / C-s)
+## Wizard (bare `wslink`)
 
-A nested, step-by-step flow (modelled on `secret`): a full-width action menu,
-then compact full-width pickers — no side preview, so long names never get cut
-off. One action per invocation; press `C-s` again for the next.
+The wizard shows a full-width action menu, then full-width pickers without a
+side preview. Run `wslink` again for the next action.
 
 ```
 wslink › choose an action

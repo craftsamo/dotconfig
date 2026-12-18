@@ -18,9 +18,8 @@
 #   - a real file/directory occupying a link path is never overwritten (abort)
 #   - registry changes always go through `wsreg` (it validates every write)
 #
-# Implementation note: it mirrors secret.zsh — a dispatcher + `_wslink_cmd_*`
-# subcommands, loaded interactively by config.zsh and callable non-interactively
-# through bin/wslink (which is also what fzf's preview invokes).
+# Loading: config.zsh loads this file in interactive shells;
+# bin/wslink provides the command otherwise.
 
 # --------------------------------------------------------------------- helpers
 
@@ -293,7 +292,7 @@ _wslink_group_from_cwd() {
   return 1
 }
 
-# compact, full-width fzf for the wizard (no preview pane, like secret)
+# compact, full-width fzf for the wizard (no preview pane)
 _wslink_fzf() {
   fzf --height=45% --reverse --no-sort "$@"
 }
@@ -750,7 +749,7 @@ _wslink_cmd_preview() {
 }
 
 # ------------------------------------------------------------- wizard (UI)
-# Nested, secret-style: an action menu, then full-width single-column pickers
+# Nested: an action menu, then full-width single-column pickers
 # (no preview pane), one action per invocation. Details live in Show.
 
 # machine rows for a scope ("*" = all groups, else a group id)
