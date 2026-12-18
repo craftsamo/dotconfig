@@ -36,16 +36,19 @@ export MISE_DATA_DIR MISE_CONFIG_DIR MISE_STATE_DIR MISE_CACHE_DIR
 # shells layer `mise activate` on top (config.zsh), which takes precedence.
 path=($MISE_DATA_DIR/shims $path)
 
-# User binaries — ~/.config/bin holds the launchers of the commands that
-# receive secrets (bin/secret-shim) and stays ahead of the real commands.
+# User binaries — ~/.config/bin holds the launchers of the wrapped commands
+# (bin/command-shim: mise pin and guards, no secrets) and stays ahead of the
+# real commands.
 path=($HOME/.config/bin $HOME/.local/bin $HOME/bin $HOME/.docker/bin $path)
 
 # keystow's links come before everything. A command that keystow's
 # configuration wraps (~/.config/keystow/config.toml) starts through its link:
 # keystow passes the secrets and goes on to the next command of that name in
-# PATH, the launcher above. `keystow link` makes the links, in keystow's data
-# directory: XDG_DATA_HOME where that holds an absolute path, as keystow and
-# the launchers read it, and ~/.local/share otherwise.
+# PATH, the launcher above. The launcher injects nothing itself: calling
+# ~/.config/bin/<cmd> directly skips keystow, and a custom PATH needs these
+# links first. `keystow link` makes the links, in keystow's
+# data directory: XDG_DATA_HOME where that holds an absolute path, as keystow
+# reads it, and ~/.local/share otherwise.
 if [[ ${XDG_DATA_HOME:-} == /* ]]; then
   path=($XDG_DATA_HOME/keystow/shims $path)
 else

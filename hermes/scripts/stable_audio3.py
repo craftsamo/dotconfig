@@ -73,10 +73,9 @@ MAX_DURATION = 21.5
 MAX_SEED = 2**32 - 1
 FRAME_TOLERANCE = 1
 UV_CANDIDATES = ("/opt/homebrew/bin/uv", "/usr/local/bin/uv")
-# What a `uv` on PATH may really be: a launcher that passes secrets to the
-# command it starts (a keystow link, or the older secret-shim). The install
-# runs uv itself, so a `uv` that resolves to one of these is refused.
-UV_LAUNCHERS = ("keystow", "secret-shim")
+# The installer needs uv itself. Reject PATH links to current and older
+# launchers, even when the link is named uv.
+UV_LAUNCHERS = ("keystow", "command-shim", "secret-shim")
 DOWNLOAD_CHUNK = 8 * 1024 * 1024
 DOWNLOAD_TIMEOUT_SECONDS = 880
 STDERR_TAIL_BYTES = 4000
@@ -508,7 +507,7 @@ def _find_uv_executable() -> str:
     found = shutil.which("uv")
     if found and os.path.basename(os.path.realpath(found)) not in UV_LAUNCHERS:
         return found
-    raise RenderError("no direct uv executable found (refusing a uv that is a keystow or secret-shim link)")
+    raise RenderError(f"no direct uv executable found (refusing links to {', '.join(UV_LAUNCHERS)})")
 
 
 def _write_marker_if_changed(marker_path: Path, core: dict) -> None:

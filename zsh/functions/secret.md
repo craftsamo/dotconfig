@@ -261,26 +261,22 @@ describe that. Nothing reads this store any more and it stays until it is
 retired: every secret is stored in keystow, and one put in here reaches no
 launch.
 
-[`bin/secret-shim`](../../bin/secret-shim) is the launcher that stands in
+[`bin/command-shim`](../../bin/command-shim) is the launcher that stands in
 front of those commands. `bin/` holds one symlink per command and comes
 right behind keystow's links in `PATH` ([`env.zsh`](../env.zsh)), so keystow
 starts the launcher as the command. The launcher passes no secret itself: it
 pins mise's directories, guards `opencode serve`, and execs the real binary
 (resolved from `PATH`, skipping itself and keystow's links, so e.g. the
-Claude Code self-updater in `~/.local/bin` keeps working). The launcher a
-symlink points at selects one of two modes — there is no name table,
-`ls -l ~/.config/bin` is the truth:
+Claude Code self-updater in `~/.local/bin` keeps working). Every command
+resolves to this one launcher, `pip` and `pip3` included: keystow does not
+wrap them, and they are there only for the mise pin below.
 
-| Mode    | Link target           | Commands (today)                                                                                                                                                                                    | What the mode adds                                                                                                                                                                                                |
-| ------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| keystow | `secret-shim-keystow` | every command keystow wraps: `opencode`, `claude`, `codex`, `copilot`, `grok`, `hermes`, `npm`, `pnpm`, `node`, `bun`, `bunx`, `yarn`, `npx`, `python`, `python3`, `uv`, `docker`, `docker-compose` | where keystow has a link for the command and `PATH` did not lead through it (a shell from before the links came first, a job with `~/.config/bin` first in a `PATH` of its own), it starts that link itself, once |
-| plain   | `secret-shim-plain`   | `pip`, `pip3`                                                                                                                                                                                       | nothing: it never starts keystow's link, and is there only for the mise pin below                                                                                                                                 |
+Calling `~/.config/bin/<cmd>` directly skips keystow. For a job with a custom
+`PATH`, put keystow's links first or call its link explicitly. Open a fresh
+shell if an old one predates the links. Values already in the environment
+pass through untouched.
 
-`secret-shim-keystow` and `secret-shim-plain` are themselves links to
-`secret-shim` (a link to such a link is followed too); a command linked to
-`secret-shim` itself runs in plain mode.
-
-Every mode also pins mise's directories (`MISE_DATA_DIR`, `MISE_CONFIG_DIR`,
+The launcher also pins mise's directories (`MISE_DATA_DIR`, `MISE_CONFIG_DIR`,
 `MISE_STATE_DIR`, `MISE_CACHE_DIR`) to the account's home from the user
 database, not `$HOME`, keeping inherited values — the same paths
 [`env.zsh`](../env.zsh) exports. A caller that swaps `HOME` for a temp dir
@@ -289,13 +285,7 @@ environment from an allowlist) still lands on these launchers first; without
 the pin, the mise shim behind them would see no installed tool and resolve,
 and install, every `latest` tool from the network on each call.
 
-keystow takes the variant from `KEYSTOW_VARIANT` alone. A launch in keystow
-mode that finds `SECRET_STAGE` set without it says so on stderr, once for the
-launch and for what that launch starts:
-
-```text
-secret-shim: SECRET_STAGE is not read any more; ask for the variant with KEYSTOW_VARIANT=<name>
-```
+keystow takes the variant from `KEYSTOW_VARIANT` alone.
 
 OpenCode 2's shared background service is spawned by the first client and
 inherits its environment, so it sees the secrets that client was started
@@ -304,12 +294,12 @@ keeps its own generated password.
 
 Wrapping another command takes an entry in
 [`keystow/config.toml`](../../keystow/config.toml), keystow's link for it,
-and a launcher for the pin:
+and a link to the launcher for the pin:
 
 ```sh
 # after adding [commands.deno] to keystow/config.toml
 keystow link
-ln -s secret-shim-keystow ~/.config/bin/deno
+ln -s command-shim ~/.config/bin/deno
 ```
 
 Containers: `docker` / `docker compose` are wrapped too. Declare names
@@ -330,12 +320,10 @@ environment:
 `OPENCODE_PASSWORD` or `OPENCODE_SERVER_PASSWORD` is set by then, inherited
 or passed by keystow, so the server never starts unauthenticated.
 
-[`bin/secret`](../../bin/secret) is a launcher too, but **not** a shim: it is a
-small wrapper that `source`s `secret.zsh` and dispatches, so the `secret` CLI is
-also callable from non-interactive shells (scripts, `zsh -c`, opencode) where
-`config.zsh` hasn't loaded the function. Interactive shells keep using the
-function directly (a defined function outranks the `bin/secret` command on
-`PATH`), so nothing changes there; the wrapper injects nothing.
+[`bin/secret`](../../bin/secret) sources `secret.zsh` and calls the `secret`
+function in non-interactive shells (scripts, `zsh -c`, opencode). In an
+interactive shell, the function loaded by `config.zsh` takes precedence
+over the wrapper on `PATH`.
 
 ## Import / export
 
@@ -438,18 +426,16 @@ only uses throwaway `secret-selftest*` projects/keychains, isolates the
 master machinery via the `SECRET_MASTER_ACCOUNT` / `SECRET_TEST_ONLY_KC`
 hooks, and cleans up after itself — safe to run on a machine with real data.
 
-[`zsh/tests/secret-shim-keystow-selftest.zsh`](../tests/secret-shim-keystow-selftest.zsh)
-— the launchers, with a stand-in for keystow and no keychain: the handover
-to keystow's link (once, from a `PATH` that does not lead through it, by
-absolute path, nested, under a temporary `HOME`), the mode from the link
-target (plain mode, `secret-shim` itself, a link to a link, no readlink on
-`PATH`), the mise pin under a swapped `HOME`, the `opencode serve` guard,
-the `SECRET_STAGE` notice, exec passthrough (arguments, exit codes, missing
-binaries). Every launch runs in a clean environment, inside one temporary
-directory. It tests the launcher at `~/.config/bin`, or the one
-`SECRET_SHIM_UNDER_TEST` names.
+[`zsh/tests/command-shim-selftest.zsh`](../tests/command-shim-selftest.zsh)
+— the launcher, with a stand-in for keystow and no keychain: a launch by
+name through keystow's link on a normal `PATH`, a direct launch of
+`~/.config/bin/<cmd>` (keystow skipped), a nested launch, the mise pin under
+a swapped `HOME`, the `opencode serve` guard, exec passthrough (arguments,
+exit codes, missing binaries) and variable passthrough. Every launch runs in
+a clean environment, inside one temporary directory. It tests the launcher
+at `~/.config/bin`, or the one `COMMAND_SHIM_UNDER_TEST` names.
 
 ```sh
 zsh -f ~/.config/zsh/tests/secret-selftest.zsh
-zsh -f ~/.config/zsh/tests/secret-shim-keystow-selftest.zsh
+zsh -f ~/.config/zsh/tests/command-shim-selftest.zsh
 ```

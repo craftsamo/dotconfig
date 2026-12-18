@@ -855,9 +855,9 @@ project; configuration and plugin files are also watched and reloaded on
 change. After changing Keychain secrets, run `opencode service restart`: the
 service keeps the environment of the client that started it.
 
-`opencode serve` (a foreground, private server) still exists; the secret shim
-refuses it unless `OPENCODE_PASSWORD` or `OPENCODE_SERVER_PASSWORD` is set, so
-it is never started unauthenticated.
+[`bin/command-shim`](../bin/command-shim) refuses to start `opencode serve`
+(a private foreground server) unless `OPENCODE_PASSWORD` or
+`OPENCODE_SERVER_PASSWORD` is set.
 
 ## Ignored machine state
 

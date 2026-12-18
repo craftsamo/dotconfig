@@ -16,7 +16,7 @@ exec zsh
 (opencode's bash tool, tmux launchers, scripts). It builds `PATH`:
 keystow's links (`~/.local/share/keystow/shims`, through which the wrapped
 commands receive their secrets), `~/.config/bin` (the launchers behind them,
-[`bin/secret-shim`](../bin/secret-shim)), `~/.local/bin`, `~/bin`, Docker,
+[`bin/command-shim`](../bin/command-shim)), `~/.local/bin`, `~/bin`, Docker,
 mise shims (node / pnpm / ...), then the Homebrew prefix. It also exports
 mise's directories (`MISE_DATA_DIR`, `MISE_CONFIG_DIR`, `MISE_STATE_DIR`,
 `MISE_CACHE_DIR`) as absolute paths, keeping an inherited value. A child
@@ -52,7 +52,7 @@ made that a process explosion). The pins equal mise's defaults with the
 | `functions/fzf_change_directory.zsh`                         | fzf picker over `~/.config`, the Workspaces root (every area's groups + grouped repos, from `ws-layout`), ghq repos, and `./*` |
 | `functions/secret.zsh`                                       | macOS Keychain secrets CLI + fzf wizard — see [secret.md](./functions/secret.md)                                               |
 | `tests/secret-selftest.zsh`                                  | self-test for `secret` (not auto-sourced); `zsh -f zsh/tests/secret-selftest.zsh`                                              |
-| `tests/secret-shim-keystow-selftest.zsh`                     | self-test for the `bin/secret-shim` launchers; `zsh -f zsh/tests/secret-shim-keystow-selftest.zsh`                             |
+| `tests/command-shim-selftest.zsh`                            | self-test for the `bin/command-shim` launcher; `zsh -f zsh/tests/command-shim-selftest.zsh`                                    |
 | `tests/opencode-pair-selftest.zsh`                           | self-test for `opencode pair` (not auto-sourced); `zsh -f zsh/tests/opencode-pair-selftest.zsh`                                |
 | `config-osx.zsh` / `config-linux.zsh` / `config-windows.zsh` | fish-era OS snippets; sourced on every OS, mostly commented out / inert                                                        |
 
