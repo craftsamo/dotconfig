@@ -16,7 +16,7 @@ class UserInteractionTests(unittest.TestCase):
 
     def test_long_text_goes_as_a_markdown_file_with_a_short_gist(self):
         text = read("SKILL.md")
-        self.assertIn("**Long text goes as a file.** In a Telegram or Discord chat", text)
+        self.assertIn("**Long text goes as a file.** In a chat (Telegram or the Hermes app), a text the user", text)
         self.assertIn("written to a Markdown file in the job's directory and sent with `MEDIA:`", text)
         self.assertIn("the file goes in that question's `context`, so the user has read it before the card", text)
 
