@@ -71,7 +71,7 @@ class AccountOperations(unittest.TestCase):
 
     def test_it_holds_the_rules_no_plugin_skill_could_know(self):
         text = " ".join(self.text.split())
-        for phrase in ('skill_view(name="whatsapp-accounts")', "are not your bots",
+        for phrase in ('skill_view(name="whatsapp-accounts")', "are separate from this conversation",
                        "their own test server and its test channels", "ask; never pick one",
                        "never promise the user a fresh card",
                        "only what it cannot reach, such as the text of an unpublished draft",

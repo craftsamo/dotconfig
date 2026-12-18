@@ -1,6 +1,6 @@
 ---
 name: cron-jobs
-description: "Use when a request is recurring or deferred to a date, or a scheduled job is listed, changed or removed: which jobs you may change, a job that opens its own topic, and the scripts a job runs."
+description: "Use when a request is recurring or deferred to a date, or a scheduled job is listed, changed or removed: which jobs you may change, a job a webhook fires, and the scripts a job runs."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -60,34 +60,20 @@ Choose `deliver` by what the user needs to do with the result:
 - `local` keeps the output in the job's own record.
 
 An agent run that ends with something to say already raises a phone alert
-through the app, whatever its `deliver` (`inbox`, `local`, `telegram`); a run
+through the app, whatever its `deliver` (`inbox`, `local`); a run
 that ends silent raises none. So an agent job needs `push` only when the alert
 itself is the result, and `inbox,push` adds no second alert for a finished
 run. A script-only run raises no alert unless it names `push`, and neither
 does a run that fails before the agent answers: name `failure_deliver: push`
 when a failure must reach the phone.
 
-While the Telegram bot remains, `telegram` (the Inbox topic) and
-`telegram:<chat id>` stay valid; a job made from a Telegram chat keeps
-delivering back to it.
-
-## A job that opens its own topic
-
-Create it with `attach_to_session: true` and `deliver: telegram:<chat id>`
-(the chat, no thread): each delivery then opens a new Telegram topic, seeded
-with the brief, and a reply there continues with context. A bare
-`deliver: telegram` goes to the Inbox topic instead and opens none. The
-topic is named `Hermes — <name>` unless the run's output contains one line
-`[TITLE: …]` (stripped before delivery): put one there when the run knows a
-better name than the job does ("Dependabot #12 critical: lodash"). The marker
-names only a Telegram topic: an `inbox` delivery strips it and files the run's
-session under its own title, so `thread_title` and `[TITLE: …]` do nothing
-there.
+## A job a webhook fires
 
 Webhooks are not yours to register: a route that fires a job is a tracked
 `webhook.d/` directory in a repository, and the job it names keeps a schedule
 that never comes round (`0 0 29 2 *`), never `paused` (an event cannot fire a
-paused job).
+paused job). The fired job delivers to `inbox`, so each event is its own
+unread item the user can continue as a chat.
 
 ## Job scripts you write
 
