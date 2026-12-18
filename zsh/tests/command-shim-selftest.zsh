@@ -3,7 +3,7 @@
 # and whoever starts it gets the mise pin, the `opencode serve` guard and the
 # exec of the real command.
 #
-# Needs no keychain, no `secret` library, no real keystow and no network:
+# Needs no keychain, no real keystow and no network:
 # keystow is a stand-in script, and everything lives in one temporary
 # directory that a trap removes on EXIT. Every launch runs in a clean
 # environment (env -i) with a PATH built from the temporary directories plus
@@ -17,7 +17,7 @@ setopt pipefail
 SHIM=${COMMAND_SHIM_UNDER_TEST:-$HOME/.config/bin/command-shim}
 SHIM=${SHIM:a}
 [[ -f $SHIM && -x $SHIM ]] || { print -ru2 -- "launcher under test is not an executable file: $SHIM"; exit 2; }
-unset SECRET_STAGE KEYSTOW_VARIANT XDG_DATA_HOME OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD
+unset KEYSTOW_VARIANT XDG_DATA_HOME OPENCODE_PASSWORD OPENCODE_SERVER_PASSWORD
 
 typeset -i fails=0 TO=0 RC=0 KN=0
 ok()  { print -r -- "ok   - $1"; }
@@ -97,16 +97,6 @@ cp "$TD/outer.sh" "$TD/real/outer"
 for c in fakecmd opencode outer renamed odd missing; do
   ln -s "$SHIM" "$TD/bin/$c"
 done
-# The older store's library, where a launcher that read secrets itself would
-# source it (every launch below runs with HOME=$TD/fakehome). It is a trap:
-# sourcing it leaves a line in $TD/legacy.log, and its `secret env` would
-# hand LEGACY_INJECTED to the command.
-mkdir -p "$TD/fakehome/.config/zsh/functions"
-cat > "$TD/fakehome/.config/zsh/functions/secret.zsh" <<EOF
-print -r -- sourced >> "$TD/legacy.log"
-secret() { print -r -- 'export LEGACY_INJECTED=1' }
-_secret_resolve_project() { print -r -- legacy }
-EOF
 # a link to a launcher's link (a bin elsewhere pointing at ~/.config/bin/node)
 mkdir -p "$TD/bin2"
 ln -s "$TD/bin/fakecmd" "$TD/bin2/fakecmd"
@@ -189,13 +179,14 @@ launch PATH=$DP XDG_DATA_HOME=$TD/data REAL_EXIT=7 -- fakecmd x
 [[ $RC == 7 && $(nreal) == 1 ]]
 ck "launcher first: the real command's exit status comes back" $?
 
-# --- 3. SECRET_STAGE alone is not a signal ------------------------------------
-launch PATH=$DP XDG_DATA_HOME=$TD/data SECRET_STAGE=dev SHOW=SECRET_STAGE -- fakecmd x
-[[ -z $ERR && $KN == 0 && $(nreal) == 1 && $OUT == *'SECRET_STAGE=dev' ]]
-ck "SECRET_STAGE=dev alone: silent, passed through, no keystow" $?
-launch PATH=$KP XDG_DATA_HOME=$TD/data SECRET_STAGE=production -- fakecmd x
-[[ -z $ERR && $KN == 1 && $(nreal) == 1 ]]
-ck "SECRET_STAGE alone with keystow first: silent" $?
+# --- 3. KEYSTOW_VARIANT is passed through unchanged ---------------------------
+# The stand-in resolves no variant; the launcher only has to leave the variable alone.
+launch PATH=$DP XDG_DATA_HOME=$TD/data KEYSTOW_VARIANT=dev SHOW=KEYSTOW_VARIANT -- fakecmd x
+[[ -z $ERR && $KN == 0 && $(nreal) == 1 && $OUT == *'KEYSTOW_VARIANT=dev' ]]
+ck "KEYSTOW_VARIANT=dev with the launcher first: silent, passed through, no keystow" $?
+launch PATH=$KP XDG_DATA_HOME=$TD/data KEYSTOW_VARIANT=dev SHOW=KEYSTOW_VARIANT -- fakecmd x
+[[ -z $ERR && $KN == 1 && $(nreal) == 1 && $OUT == *'KEYSTOW_VARIANT=dev' ]]
+ck "KEYSTOW_VARIANT=dev with keystow first: silent, passed through to the command" $?
 
 # --- 4. mise pin --------------------------------------------------------------
 launch PATH=$KP SHOW="MISE_DATA_DIR MISE_CONFIG_DIR MISE_STATE_DIR MISE_CACHE_DIR" -- fakecmd x
@@ -251,7 +242,7 @@ ck "exec: 127 when no real command of that name exists" $?
 # command in place of the caller's value, or drop the variable where it
 # unsets its own.
 typeset -a cvars cenvs cwant
-cvars=(name mode self real c h lib base _p _t _i _mark _first _data _stage)
+cvars=(name mode self real c h lib base _p _t _i _mark _first _data)
 for cv in $cvars; do cenvs+=("$cv=caller-$cv"); cwant+=("$cv=caller-$cv"); done
 launch PATH=$KP XDG_DATA_HOME=$TD/data "${cenvs[@]}" SHOW="$cvars" -- fakecmd x
 [[ $(nreal) == 1 && $KN == 1 && $OUT == *"${(F)cwant}" ]]
@@ -262,13 +253,6 @@ ck "env: the caller's variables reach the command as they came, with the launche
 launch PATH=$AP "${cenvs[@]}" SHOW="$cvars" -- "$TD/bin/fakecmd" x
 [[ $(nreal) == 1 && $KN == 0 && $OUT == *"${(F)cwant}" ]]
 ck "env: the caller's variables reach the command as they came, on the absolute-path route" $?
-
-# --- 8. the older store -----------------------------------------------------------
-if [[ ! -e $TD/legacy.log ]]; then
-  ok "no launch above read the older store's library"
-else
-  bad "no launch above read the older store's library"
-fi
 
 print ''
 if (( fails == 0 )); then
