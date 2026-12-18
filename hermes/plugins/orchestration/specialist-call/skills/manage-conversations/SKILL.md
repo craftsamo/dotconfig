@@ -41,9 +41,12 @@ may release are your pipeline's and are not repeated here.
 Let the plugin choose the execution lifetime; it follows where you run. A
 context it cannot verify is refused and launches nothing.
 
-- **A verified live Telegram or Discord chat:** the call returns an accepted
-  job at once, and the result arrives later as a completion notification.
-- **A terminal, or a turn that is itself a specialist conversation:** the call
+- **A verified live Telegram, Discord or Hermes app chat** (Mobile, Webapp,
+  Desktop): the call returns an accepted job at once, and the result arrives
+  later as a completion turn in the same conversation. If the chat is closed
+  or reset first, the result is never delivered into another conversation.
+- **A terminal (the CLI or TUI, even as a gateway client), or a turn that is
+  itself a specialist conversation:** the call
   waits synchronously, up to the turn's deadline. Do not promise notifications
   there. It can return early with the turn still running: `detached` when a
   new message arrived (collect it with `wait`), or `cancel_requested` when you
@@ -97,8 +100,8 @@ your pipeline requires.
   `unknown` conversation counts as settled for waiting, not as finished.
 - **A completion notification of a grouped conversation** carries
   `group_progress` (settled, total, pending). A result that `wait` or `cancel`
-  already returned in a live chat is marked consumed on a best effort, so it
-  may still arrive once more as a notification.
+  already returned in a live chat (messaging or app) is marked consumed on a
+  best effort, so it may still arrive once more as a notification.
 
 ## Cancel
 

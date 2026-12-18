@@ -118,6 +118,13 @@ WAIT_POLL = 1.0
 MAX_ACTIVE = 4
 DEFAULT_TOOL_TIMEOUT = 420
 GROUP = re.compile(r"[A-Za-z0-9._-]{1,40}")
+# Chats a completion can come back to as a later turn: a messaging platform, or a Hermes app chat
+# (Mobile, Webapp, Desktop): a gateway-hosted `local` session whose frozen launch policy is the GUI's.
+LIVE_MESSAGING = {"telegram", "discord"}
+APP_PLATFORM = "local"
+APP_POLICY_SOURCE = "gui"
+# Owner mark of a conversation opened from an app chat; see _owner_matches.
+APP_SURFACE = "app"
 _REGISTRATION = contextvars.ContextVar("specialist_registration", default=None)
 _TURN_SESSION = contextvars.ContextVar("specialist_turn_session", default="")
 _STOP_SIGNAL = False
@@ -157,6 +164,30 @@ def _profile(home):
     return home.name
 
 
+def _app_session(platform):
+    """Whether this turn is a Hermes app chat. A CLI or TUI that is a gateway client reports `local`
+    too, under its own launch policy (`cli`, `tui`), and a `local` turn with no policy is none of
+    them: both keep the synchronous path."""
+    if platform != APP_PLATFORM:
+        return False
+    try:
+        from gateway.session_policy import active_policy
+    except ImportError:
+        return False
+    return getattr(active_policy(), "source", None) == APP_POLICY_SOURCE
+
+
+def _owner_matches(stored, owner):
+    """Whether a record's stored owner is this caller's. An app conversation opened before app chats
+    took the live path has neither the surface mark nor a turn id; with the same profile, session
+    and route it is still its app caller's, and nobody else's."""
+    if stored == owner:
+        return True
+    if not isinstance(owner, dict) or owner.get("surface") != APP_SURFACE:
+        return False
+    return stored == {k: v for k, v in owner.items() if k not in {"surface", "turn_session_id"}}
+
+
 def _scope():
     from gateway.session_context import get_session_env, session_context_engaged, async_delivery_supported
     from hermes_constants import get_hermes_home, get_hermes_home_override
@@ -178,20 +209,24 @@ def _scope():
     platform, source = route["PLATFORM"], route["SOURCE"]
     if platform and source and platform != source:
         raise ValueError("Caller platform and source do not match")
+    app = _app_session(platform)
     live = bool(
         (get_hermes_home_override() or single) and session_context_engaged()
-        and platform in {"telegram", "discord"} and source in {"", platform}
+        and (platform in LIVE_MESSAGING or app) and source in {"", platform}
         and (route["PROFILE"] == profile or (single and not route["PROFILE"]))
         and route["KEY"] and route["CHAT_ID"]
         and async_delivery_supported()
     )
     inbound = platform == "a2a" or source == "a2a"
     # A CLI turn reports `cli` where it runs in the CLI process and `local` where the CLI is a
-    # gateway client; either way the caller polls for the result.
+    # gateway client; either way the caller polls for the result. An app chat that does not verify
+    # as live (no route, no async delivery) polls the same way.
     if not live and not inbound and (platform not in {"", "cli", "local"} or source not in {"", "cli", "local"}):
         raise ValueError("Unverified caller delivery context; no specialist launched")
     owner = {"profile": profile, "session_id": route["ID"], "routing_digest":
              hashlib.sha256(json.dumps([str(home.resolve()), route], sort_keys=True).encode()).hexdigest()}
+    if live and app:
+        owner["surface"] = APP_SURFACE
     if (live or inbound) and _TURN_SESSION.get():
         # Gateway passes ctx.session_id as task_id even when an agent is reused
         # across conversations. Keep that reset boundary as well as agent.session_id.
@@ -323,7 +358,7 @@ def _read(path):
 
 def _owned(root, cid, owner):
     data = _read(root / (_id(cid) + ".json"))
-    if data["owner"] != owner:
+    if not _owner_matches(data["owner"], owner):
         raise ValueError("Conversation belongs to another originating session")
     return data
 
@@ -697,7 +732,7 @@ def _run(request_path):
     result = _public(data, root)
     if data.get("group"):
         # Read by the caller from the completion notification of a parallel batch.
-        result["group_progress"] = _group_progress(root, data["owner"], data["group"])
+        result["group_progress"] = _group_progress(root, request["owner"], data["group"])
     return result
 
 
@@ -713,7 +748,7 @@ def _owned_rows(root, owner):
     for path in root.glob("*.json"):
         with contextlib.suppress(OSError, ValueError, KeyError):
             data = _read(path)
-            if data["owner"] == owner:
+            if _owner_matches(data["owner"], owner):
                 rows.append(data)
     return rows
 
@@ -875,6 +910,9 @@ def specialist_call(args, **kwargs):
         with _locked(root, cid):
             if args.get("conversation_id"):
                 data = _owned(root, cid, owner)
+                # An older app conversation takes the live owner with its next turn, so the reset
+                # boundary (the turn id) holds for it from then on.
+                data["owner"] = owner
                 if data["target"] != target:
                     raise ValueError("Target mismatch; no dispatch")
                 # The record, not the status, decides: a reconcile turn can itself end `failed`,
@@ -936,8 +974,8 @@ def specialist_call(args, **kwargs):
             _write(request_path, request)
             _write(root / (cid + ".json"), data)
         if not live:
-            # Messaging callers are always notified in the background; wait=false is the
-            # CLI's way to start several conversations and collect them with wait.
+            # Messaging and app callers are always notified in the background; wait=false is the
+            # terminal's way to start several conversations and collect them with wait.
             return json.dumps(_execute_sync(request_path, detach=True) if not wait else _execute_sync(request_path))
         from tools.terminal_tool import terminal_tool
 
@@ -965,8 +1003,8 @@ def specialist_call(args, **kwargs):
 
 
 def _consume_notifications(root, rows):
-    """A messaging caller that already holds a settled result (wait/cancel) must not get
-    the same completion again as a separate turn: mark the background runner consumed."""
+    """A live (messaging or app) caller that already holds a settled result (wait/cancel) must
+    not get the same completion again as a separate turn: mark the background runner consumed."""
     try:
         from tools.process_registry import process_registry
     except ImportError:
@@ -1036,7 +1074,7 @@ def _wait(home, root, owner, live, args):
                           "or let the completions arrive.")
     elif not done:
         result["note"] = ("Wait limit reached; nothing was stopped. Report that the work is still in progress; "
-                          "wait again later (CLI) or let the completions arrive (messaging).")
+                          "wait again later (terminal) or let the completions arrive (messaging or app chat).")
     return result
 
 
@@ -1106,7 +1144,7 @@ def specialist_session(args, **kwargs):
             rows = []
             for path in root.glob("*.json"):
                 data = _read(path)
-                if data["owner"] == owner:
+                if _owner_matches(data["owner"], owner):
                     try:
                         _policy(home, data["target"], data["backend"], data.get("endpoint"), data.get("tenant", ""))
                     except ValueError:
@@ -1227,7 +1265,7 @@ def register(ctx):
          {"target": {"type": "string"}, "message": {"type": "string"},
           "conversation_id": {"type": "string"}, "kind": {"type": "string", "enum": ["inquiry", "work", "reconcile"],
                                                      "description": "Required on initial calls; continuations retain their backend. reconcile: one inspect-and-reconcile turn on a conversation already recorded as interrupted (no work)."},
-          "wait": {"type": "boolean", "description": "CLI only (messaging always runs in the background). false: return at once with the conversation_id so several conversations run in parallel; collect them with specialist_session wait before this turn ends."},
+          "wait": {"type": "boolean", "description": "Terminal only (a Telegram, Discord or Hermes app chat always runs in the background). false: return at once with the conversation_id so several conversations run in parallel; collect them with specialist_session wait before this turn ends."},
           "group": {"type": "string", "description": "Optional label ([A-Za-z0-9._-], max 40) shared by parallel conversations, e.g. one comparison; wait and completion notices report its progress."}},
          ["target", "message"], "Call an allowed specialist. Short inquiry uses a configured A2A peer; all released/metered work uses resident. Continue with the returned conversation_id. Independent conversations may run in parallel (up to specialist_call.max_active per session). Never retry uncertain work. A cancelled conversation may be continued with a corrected message; an interrupted one accepts only kind=reconcile, so its owning session can reconcile the child runs it holds. How the tools behave: skill_view(name=\"specialist-call:manage-conversations\")."),
         ("specialist_session", specialist_session,

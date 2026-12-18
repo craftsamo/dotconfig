@@ -803,6 +803,227 @@ def test_cli_has_no_ambient_async_promise(tmp_path, monkeypatch):
     assert contextvars.Context().run(p._scope)[2:] == (False, False)
 
 
+def app_policy(monkeypatch, source="gui"):
+    """The frozen launch policy the gateway binds for a turn, as `_scope` reads it (None: no policy)."""
+    from gateway import session_policy
+    monkeypatch.setattr(session_policy, "active_policy", lambda: SimpleNamespace(source=source) if source else None)
+
+
+# (policy source, platform, source, session key, chat id, matching profile, stateless channel) -> live,
+# or None where the Telegram equivalent is refused too. An app chat that cannot be verified live is
+# not refused: `local` is an accepted polling context, as for a CLI that is a gateway client.
+@pytest.mark.parametrize("policy,platform,source,key,chat,matching,stateless,expected", [
+    ("gui", "local", "", "key", "chat", True, False, True),
+    ("gui", "local", "local", "key", "chat", True, False, True),
+    (None, "local", "", "key", "chat", True, False, False),
+    ("cli", "local", "", "key", "chat", True, False, False),
+    ("tui", "local", "", "key", "chat", True, False, False),
+    ("gui", "local", "", "key", "chat", False, False, None),
+    ("gui", "local", "", "", "chat", True, False, False),
+    ("gui", "local", "", "key", "", True, False, False),
+    ("gui", "local", "", "key", "chat", True, True, False),
+    ("gui", "local", "cli", "key", "chat", True, False, None),
+    ("gui", "", "", "key", "chat", True, False, False),
+    ("gui", "", "gui", "key", "chat", True, False, None),
+    ("gui", "cli", "", "key", "chat", True, False, False),
+    ("gui", "telegram", "", "key", "chat", True, False, True),
+    ("gui", "slack", "", "key", "chat", True, False, None),
+])
+def test_app_chat_context_scope(tmp_path, monkeypatch, policy, platform, source, key, chat, matching, stateless,
+                                expected):
+    from hermes_constants import set_hermes_home_override, reset_hermes_home_override
+    from gateway import session_context as sc
+
+    home = tmp_path / "profiles" / "assistant"
+    monkeypatch.setattr(sc, "_session_context_engaged", False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profiles" / "wrong"))
+    app_policy(monkeypatch, policy)
+
+    def check():
+        token = set_hermes_home_override(home)
+        sc.set_session_vars(platform=platform, source=source, profile="assistant" if matching else "wrong",
+                            session_id="agent-1", session_key=key, chat_id=chat)
+        if stateless:
+            sc.declare_stateless_channel()
+        p._TURN_SESSION.set("turn-1")
+        try:
+            if expected is None:
+                with pytest.raises(ValueError):
+                    p._scope()
+                return
+            actual_home, owner, live, inbound = p._scope()
+            assert actual_home == home and live is expected and not inbound
+            assert owner["session_id"] == "agent-1"
+            assert owner.get("turn_session_id") == ("turn-1" if live else None)
+            assert owner.get("surface") == (p.APP_SURFACE if live and platform == "local" else None)
+        finally:
+            reset_hermes_home_override(token)
+
+    contextvars.Context().run(check)
+
+
+def test_an_app_chat_without_a_task_scoped_home_is_refused(tmp_path, monkeypatch):
+    from gateway import session_context as sc
+    monkeypatch.setattr(sc, "_session_context_engaged", False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profiles" / "assistant"))
+    app_policy(monkeypatch)
+
+    def check():
+        sc.set_session_vars(platform="local", profile="assistant", session_id="sid", session_key="key", chat_id="chat")
+        with pytest.raises(ValueError, match="profile home"):
+            p._scope()
+
+    contextvars.Context().run(check)
+
+
+def test_owner_matching_is_exact_except_for_an_app_conversation_older_than_live_app_chats():
+    base = {"profile": "assistant", "session_id": "s", "routing_digest": "d"}
+    app = {**base, "surface": p.APP_SURFACE, "turn_session_id": "t"}
+    assert p._owner_matches(app, app) and p._owner_matches(base, base)
+    assert p._owner_matches(base, app)
+    # A messaging caller or a plain CLI never inherits a record that lacks a turn id.
+    assert not p._owner_matches(base, {**base, "turn_session_id": "t"})
+    assert not p._owner_matches(app, base)
+    assert not p._owner_matches({**base, "turn_session_id": "old"}, app)
+    assert not p._owner_matches({**base, "routing_digest": "other"}, app)
+    assert not p._owner_matches(base, {**app, "session_id": "other"})
+    assert not p._owner_matches(base, "owner-one")
+
+
+@pytest.fixture
+def app_chat(tmp_path, monkeypatch):
+    """A gateway-hosted Hermes app chat of the Assistant calling Creator, with the terminal tool and the
+    resident turn stubbed. `bind(chat, policy)` binds the chat's session context in the current context."""
+    import tools.process_registry as registry
+    import tools.terminal_tool
+    from gateway import session_context as sc
+    from hermes_constants import set_hermes_home_override
+
+    home = tmp_path / "profiles" / "assistant"
+    home.mkdir(parents=True)
+    (home / "config.yaml").write_text(yaml.safe_dump({"specialist_call": {"resident_targets": ["creator"]}}))
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setattr(sc, "_session_context_engaged", False)
+    monkeypatch.setattr(p, "_execute_sync", p._run)
+    monkeypatch.setattr(p, "_resident", lambda home, data, message: data.update(
+        status="completed", resident_id="resident-sid", result="reply"))
+    launches, consumed = [], []
+
+    def terminal(**kwargs):
+        launches.append(kwargs)
+        return json.dumps({"session_id": f"process-{len(launches)}", "notify_on_complete": True})
+
+    monkeypatch.setattr(tools.terminal_tool, "terminal_tool", terminal)
+    monkeypatch.setattr(registry, "process_registry",
+                        SimpleNamespace(wait=lambda process_id, timeout=None: consumed.append(process_id)))
+    handlers = {}
+    p.register(SimpleNamespace(profile_name="assistant",
+                               register_tool=lambda **kw: handlers.update({kw["name"]: kw["handler"]})))
+
+    def bind(chat="chat-1", policy="gui"):
+        set_hermes_home_override(home)
+        sc.set_session_vars(platform="local", chat_id=chat, session_key=f"agent:assistant:local:dm:{chat}",
+                            profile="assistant")
+        app_policy(monkeypatch, policy)
+
+    def run(name, args, turn="turn-1", agent="agent-1"):
+        return json.loads(handlers[name](args, task_id=turn, session_id=agent))
+
+    def settle(index):
+        return p._run(Path(shlex.split(launches[index]["command"])[-1]))
+
+    return SimpleNamespace(home=home, bind=bind, run=run, settle=settle, launches=launches, consumed=consumed)
+
+
+WORK = {"target": "creator", "message": "make it", "kind": "work"}
+
+
+def test_an_app_chat_gets_the_accepted_job_and_keeps_its_conversation(app_chat):
+    def check():
+        app_chat.bind()
+        first = app_chat.run("specialist_call", WORK)
+        cid = first["conversation_id"]
+        assert first["status"] == "accepted" and first["notify_on_complete"] is True
+        launch = app_chat.launches[0]
+        assert launch["background"] and launch["notify_on_complete"] and launch["_host_local"]
+        assert launch["task_id"] == "turn-1"
+        owner = p._read(app_chat.home / "specialist-sessions" / (cid + ".json"))["owner"]
+        assert owner["surface"] == p.APP_SURFACE and owner["turn_session_id"] == "turn-1"
+        assert app_chat.settle(0)["status"] == "completed"
+        status = {"action": "status", "conversation_id": cid}
+        assert app_chat.run("specialist_session", status)["status"] == "completed"
+        assert [r["conversation_id"] for r in app_chat.run("specialist_session", {"action": "list"})] == [cid]
+        # The same chat continues it as another accepted job.
+        again = app_chat.run("specialist_call", {**WORK, "conversation_id": cid, "message": "next"})
+        assert again["status"] == "accepted" and again["notify_on_complete"] is True
+        assert len(app_chat.launches) == 2
+
+    contextvars.Context().run(check)
+
+
+@pytest.mark.parametrize("who", ["reset turn", "reset agent", "another chat", "no policy", "no agent"])
+def test_an_app_conversation_reaches_nobody_but_its_owning_chat(app_chat, who):
+    def check():
+        app_chat.bind()
+        cid = app_chat.run("specialist_call", WORK)["conversation_id"]
+        app_chat.settle(0)
+        status = {"action": "status", "conversation_id": cid}
+        close = {"action": "close", "conversation_id": cid}
+        cancel = {"action": "cancel", "conversation_id": cid}
+        wait = {"action": "wait", "conversation_id": cid}
+        mine = app_chat.run("specialist_session", status)
+        assert mine["status"] == "completed"
+        if who == "another chat":
+            app_chat.bind("chat-2")
+        elif who == "no policy":
+            app_chat.bind(policy=None)  # a CLI or TUI client of the same gateway chat route
+        kwargs = {"reset turn": dict(turn="reset-turn"), "reset agent": dict(agent="reset-agent"),
+                  "no agent": dict(agent=None)}.get(who, {})
+        for args in (status, close, cancel, wait):
+            assert "error" in app_chat.run("specialist_session", args, **kwargs)
+        assert "error" in app_chat.run("specialist_call", {**WORK, "conversation_id": cid}, **kwargs)
+        listed = app_chat.run("specialist_session", {"action": "list"}, **kwargs)
+        assert listed == [] or "error" in listed  # no agent session: no scope at all
+        assert len(app_chat.launches) == 1
+
+    contextvars.Context().run(check)
+
+
+def test_an_app_conversation_opened_before_app_chats_were_live_stays_readable(app_chat):
+    def check():
+        app_chat.bind(policy=None)  # how an app chat was handled: polling, no turn id, no surface mark
+        opened = app_chat.run("specialist_call", WORK)
+        cid = opened["conversation_id"]
+        assert opened["status"] == "completed" and not app_chat.launches
+        owner = p._read(app_chat.home / "specialist-sessions" / (cid + ".json"))["owner"]
+        assert "surface" not in owner and "turn_session_id" not in owner
+        app_chat.bind("chat-2")
+        assert "error" in app_chat.run("specialist_session", {"action": "status", "conversation_id": cid})
+        app_chat.bind()
+        assert app_chat.run("specialist_session", {"action": "status", "conversation_id": cid})["status"] == "completed"
+        assert [r["conversation_id"] for r in app_chat.run("specialist_session", {"action": "list"})] == [cid]
+        again = app_chat.run("specialist_call", {**WORK, "conversation_id": cid, "message": "next"})
+        assert again["status"] == "accepted"
+        assert app_chat.settle(0)["status"] == "completed"
+        assert "error" in app_chat.run("specialist_session", {"action": "status", "conversation_id": cid},
+                                       turn="reset-turn")
+
+    contextvars.Context().run(check)
+
+
+def test_wait_in_an_app_chat_marks_the_completion_consumed_once(app_chat):
+    def check():
+        app_chat.bind()
+        cid = app_chat.run("specialist_call", WORK)["conversation_id"]
+        app_chat.settle(0)
+        waited = app_chat.run("specialist_session", {"action": "wait", "conversation_id": cid})
+        assert waited["pending"] == [] and waited["conversations"][0]["status"] == "completed"
+        # The runner's process is the one the gateway watcher would otherwise wake this chat for.
+        assert app_chat.consumed == ["process-1"]
+
+    contextvars.Context().run(check)
+
+
 def test_profile_configuration_and_plugin_api():
     from hermes_cli.plugins import PluginContext
     import inspect

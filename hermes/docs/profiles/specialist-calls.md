@@ -64,7 +64,8 @@ lock refuses a second turn). Each originating session may have at most
 cap dispatches nothing. An optional `group` label ties a batch together for
 `wait` and for the `group_progress` in each completion.
 
-- **Launch.** Messaging callers are always background. A CLI caller passes
+- **Launch.** Live callers (Telegram, Discord and Hermes app chats, see
+  "Completion and deadlines") are always background. A CLI caller passes
   `wait=false` to get the `conversation_id` at once (upstream runs plugin tools
   one at a time, so a parallel batch would not launch in parallel); the runner stays its child,
   so it dies with a one-shot caller — collect before the turn ends.
@@ -72,8 +73,8 @@ cap dispatches nothing. An optional `group` label ties a batch together for
   passes, or a new user message / interrupt arrives; it never stops a
   specialist. Its limit is the smallest of `specialist_call.wait_timeout`, the
   request, the caller's tool deadline minus 30 s and the inherited resident
-  deadline. On messaging it marks settled completions consumed so they do not
-  return as extra turns (best effort).
+  deadline. For a live caller it marks settled completions consumed so they do
+  not return as extra turns (best effort).
 - **`cancel`** stops a resident turn. Not yet picked up: cancelled in place,
   nothing ran. Otherwise it leaves a stop request for the runner that owns the
   turn; only that runner signals its group: TERM the shell once, which forwards
@@ -101,11 +102,33 @@ cap dispatches nothing. An optional `group` label ties a batch together for
 
 ### Completion and deadlines
 
-Live Telegram/Discord contexts use the official terminal background completion
-notification. A multiplex gateway must provide an explicit task-scoped home;
+Live contexts use the official terminal background completion notification: the
+call returns the accepted job and the completion arrives later as a turn of the
+same conversation. A context is live only when the plugin verifies all of: a
+task-local profile home, an engaged session context, a matching profile, the
+route key and chat id, and async delivery support. Which surfaces qualify:
+
+| Context (`HERMES_SESSION_PLATFORM` / source)                                                                | Path                                                  |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `telegram`, `discord` (source empty or the same)                                                            | live                                                  |
+| Hermes app chat: gateway-hosted `local`, source empty, launch policy source `gui` (Mobile, Webapp, Desktop) | live                                                  |
+| `local` with no policy or a `cli` / `tui` policy (a CLI or TUI as gateway client), `cli`, empty             | synchronous; `wait=false` detaches with no completion |
+| `a2a` inbound                                                                                               | synchronous inquiry only                              |
+| any other platform or source                                                                                | refused, nothing launched                             |
+
+An app chat's completion is a turn of that chat's conversation: with the app
+connected it runs there, and with it disconnected the gateway still runs it
+while the conversation is open; a conversation the user closed or reset
+(`/new`, exit) keeps the result as a note on that conversation, never in
+another. A TUI or CLI as gateway client stays synchronous until the same
+verification is made for its policy.
+
+A multiplex gateway must provide an explicit task-scoped home;
 unbound routing or ambiguous multiplex flags fail closed. Check completions for
 secondary profiles in a topic that existed before the last gateway restart: a
-restored session is the case that breaks, a fresh topic hides it.
+restored session is the case that breaks, a fresh topic hides it. Check an app
+chat the same way: a conversation restored after a gateway restart, opened in
+the app, and a call from it that completes while the app is closed.
 
 CLI callers — including creator nested under the assistant's resident child —
 wait for a short-lived runner with a maximum 5400-second deadline (the
@@ -131,8 +154,8 @@ it long before the runner's 5400 s and degrade it into `specialist_session`
 polling. `creator` and `marketer` (CLI callers of long Researcher turns)
 therefore set `sequential_call` / `concurrent_batch` to 5460 — the runner
 deadline plus its cleanup allowance. The key applies to every tool of that
-profile. Telegram/Discord
-launches are background completions and never hit this deadline; a `wait` does,
+profile. Live
+launches (Telegram, Discord, app chats) are background completions and never hit this deadline; a `wait` does,
 so the Assistant sets `wait_timeout: 900` (wait in place up to 15 min, then
 report progress and collect the rest by notification) under a 960 s tool
 deadline, which must stay above `wait_timeout` + 30 s. `/stop` releases a stuck
@@ -152,6 +175,14 @@ it is not a durable queue.
 Gateway ownership uses the framework-dispatched agent session ID and the gateway
 turn's session ID, never a model argument or a process-environment fallback.
 Resetting a chat does not grant access to its previous specialist conversations.
+A live caller's owner record also carries the gateway turn's session id
+(`turn_session_id`), so a cached agent that survives a reset reaches nothing of
+the old conversation; an app chat's owner carries a `surface` mark besides. An
+app conversation opened before app chats were live has neither: it stays
+readable by the app chat of the same profile, session and route, and by no
+other caller. A completion never wakes a different conversation: the gateway
+pins it to the session that launched the process, so after `/new` it is dropped
+or kept as a note on the closed one.
 
 ## Shared work continuity
 

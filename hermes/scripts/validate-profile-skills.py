@@ -1015,6 +1015,18 @@ def validate_profile_configs(profile: str, profile_root: Path, errors: list[str]
         validate_plugin_enabled(profile, real, errors)
 
 
+def bound_skill_names(binding: dict) -> list[str]:
+    """Skill names a channel binding loads, as the runtime reads them
+    (`gateway/platforms/base.py` `resolve_channel_skills`): `skills` or else
+    `skill`, a string or a list, names stripped, non-strings and blanks dropped."""
+    skills = binding.get("skills") or binding.get("skill")
+    if isinstance(skills, str):
+        skills = [skills]
+    if not isinstance(skills, list):
+        return []
+    return [name.strip() for name in skills if isinstance(name, str) and name.strip()]
+
+
 def validate_assistant_messaging_config(
     config: Path, errors: list[str]
 ) -> None:
@@ -1039,21 +1051,36 @@ def validate_assistant_messaging_config(
         )
 
     telegram = data.get("telegram", {})
-    telegram_bindings = (
-        telegram.get("channel_skill_bindings", [])
-        if isinstance(telegram, dict)
-        else []
+    platforms = data.get("platforms", {})
+    telegram_platform = (
+        platforms.get("telegram", {}) if isinstance(platforms, dict) else {}
     )
+    telegram_extra = (
+        telegram_platform.get("extra", {})
+        if isinstance(telegram_platform, dict)
+        else {}
+    )
+    # The runtime reads channel_skill_bindings from the root `telegram:` block and
+    # from `platforms.telegram.extra`; a binding in either one loads its skills.
     telegram_pipeline_chats: set[str] = set()
-    if isinstance(telegram_bindings, list):
-        for binding in telegram_bindings:
-            if not isinstance(binding, dict):
-                continue
-            skills = binding.get("skills")
-            if binding.get("skill") == "assistant-pipeline" or (
-                isinstance(skills, list) and "assistant-pipeline" in skills
+    for holder in (telegram, telegram_extra):
+        bindings = (
+            holder.get("channel_skill_bindings") if isinstance(holder, dict) else None
+        )
+        if not isinstance(bindings, list):
+            continue
+        for binding in bindings:
+            if isinstance(binding, dict) and "assistant-pipeline" in bound_skill_names(
+                binding
             ):
-                telegram_pipeline_chats.add(str(binding.get("id")))
+                telegram_pipeline_chats.add(str(binding.get("id", "")))
+
+    skills_config = data.get("skills", {})
+    auto_load = skills_config.get("auto_load") if isinstance(skills_config, dict) else None
+    if not isinstance(auto_load, list) or "assistant-pipeline" not in auto_load:
+        errors.append(
+            f"Assistant skills.auto_load must include assistant-pipeline: {config}"
+        )
 
     telegram_prompts = (
         telegram.get("channel_prompts", {}) if isinstance(telegram, dict) else {}
@@ -1066,7 +1093,6 @@ def validate_assistant_messaging_config(
             if isinstance(prompt, str) and prompt.strip()
         }
 
-    platforms = data.get("platforms", {})
     discord_platform = (
         platforms.get("discord", {}) if isinstance(platforms, dict) else {}
     )
@@ -1078,14 +1104,6 @@ def validate_assistant_messaging_config(
             "Assistant Discord bot is retired: platforms.discord.enabled must be"
             f" false (docs/decisions/mobile-access.md): {config}"
         )
-    telegram_platform = (
-        platforms.get("telegram", {}) if isinstance(platforms, dict) else {}
-    )
-    telegram_extra = (
-        telegram_platform.get("extra", {})
-        if isinstance(telegram_platform, dict)
-        else {}
-    )
     dm_topics = (
         telegram_extra.get("dm_topics", [])
         if isinstance(telegram_extra, dict)
@@ -1100,9 +1118,10 @@ def validate_assistant_messaging_config(
         }
     if not telegram_root_chats:
         errors.append(f"Assistant Telegram root chat must be configured: {config}")
-    for chat in sorted(telegram_root_chats - telegram_pipeline_chats):
+    for chat in sorted(telegram_pipeline_chats):
         errors.append(
-            f"Assistant Telegram chat {chat} must bind assistant-pipeline: {config}"
+            f"Assistant Telegram chat {chat} must not bind assistant-pipeline:"
+            f" skills.auto_load already loads it, so it would be injected twice: {config}"
         )
     for chat in sorted(telegram_root_chats - telegram_prompt_chats):
         errors.append(

@@ -196,6 +196,97 @@ def test_create_from_a_chat_delivers_back_to_it(home: Path, monkeypatch):
     assert job["origin"] == origin and job["deliver"] == "origin" and job["attach_to_session"] is True
 
 
+@pytest.fixture
+def surface(monkeypatch):
+    """Pick the creating chat's surface for the runtime's Inbox default: ``gui`` is an app chat
+    (not the Bot Chat), anything else another kind of chat."""
+    inbox = pytest.importorskip("cron.inbox")
+    session_policy = pytest.importorskip("gateway.session_policy")
+
+    def pick(source: str):
+        monkeypatch.setattr(session_policy, "active_policy", lambda: type("P", (), {"source": source})())
+        monkeypatch.setattr(inbox, "_in_bot_chat", lambda: False)
+    return pick
+
+
+def _create(home: Path, name: str, **extra) -> dict:
+    return call({"action": "create", "schedule": "1h", "name": name, "prompt": "Report.", **extra}, home)
+
+
+def test_an_app_chat_job_without_a_deliver_goes_to_the_inbox(home: Path, surface):
+    surface("gui")
+    assert _create(home, "a")["success"]
+    assert spec_of(home, "a")["deliver"] == "inbox"
+    assert jobs(home)[0]["deliver"] == "inbox"
+
+
+def test_an_explicit_origin_from_an_app_chat_goes_to_the_inbox(home: Path, surface):
+    surface("gui")
+    assert _create(home, "a", deliver="origin")["success"]
+    assert spec_of(home, "a")["deliver"] == "inbox"
+
+
+def test_another_chat_keeps_its_origin_delivery(home: Path, surface, monkeypatch):
+    surface("telegram")
+    origin = {"platform": "telegram", "chat_id": "-100", "chat_name": None, "thread_id": None,
+              "user_id": None, "scope_id": None}
+    monkeypatch.setattr(job_args, "_origin_from_env", lambda schedule=None: origin)
+    assert _create(home, "a")["success"]
+    assert spec_of(home, "a")["deliver"] == "origin"
+
+
+@pytest.mark.parametrize("deliver", ["push", "inbox,push", "local"])
+def test_an_explicit_deliver_from_an_app_chat_is_kept(home: Path, surface, deliver):
+    surface("gui")
+    assert _create(home, "a", deliver=deliver)["success"]
+    assert spec_of(home, "a")["deliver"] == deliver
+
+
+def test_a_script_only_job_is_not_given_the_inbox_default(home: Path, surface):
+    surface("gui")
+    (home / "scripts" / "adhoc" / "ping.sh").write_text("echo x\n")
+    out = call({"action": "create", "schedule": "1h", "name": "ping", "no_agent": True,
+                "script": "adhoc/ping.sh"}, home)
+    assert out["success"], out
+    assert spec_of(home, "ping")["deliver"] == "local"
+
+
+@pytest.mark.parametrize("extra", [
+    {"deliver": "inbox"}, {"deliver": "push,inbox"}, {"failure_deliver": "inbox"},
+])
+def test_a_script_only_job_cannot_be_given_the_inbox(home: Path, extra):
+    (home / "scripts" / "adhoc" / "ping.sh").write_text("echo x\n")
+    out = call({"action": "create", "schedule": "1h", "name": "ping", "no_agent": True,
+                "script": "adhoc/ping.sh", **extra}, home)
+    assert not out["success"] and "needs an agent run" in out["error"]
+    assert jobs(home) == [] and not list((home / S.MANIFEST_DIR).iterdir())
+
+
+def test_an_update_cannot_put_a_script_only_job_on_the_inbox(home: Path):
+    (home / "scripts" / "adhoc" / "ping.sh").write_text("echo x\n")
+    out = call({"action": "create", "schedule": "1h", "name": "ping", "no_agent": True,
+                "script": "adhoc/ping.sh"}, home)
+    before = spec_of(home, "ping")
+    for change in ({"deliver": "inbox"}, {"failure_deliver": "inbox"}):
+        refused = call({"action": "update", "job_id": out["job_id"], **change}, home)
+        assert not refused["success"] and "needs an agent run" in refused["error"], change
+    assert spec_of(home, "ping") == before
+
+
+def test_an_update_to_script_only_is_refused_while_the_inbox_is_the_delivery(home: Path):
+    (home / "scripts" / "adhoc" / "ping.sh").write_text("echo x\n")
+    out = _create(home, "ping", deliver="inbox")
+    assert out["success"], out
+    before = spec_of(home, "ping")
+    refused = call({"action": "update", "job_id": out["job_id"], "no_agent": True,
+                    "script": "adhoc/ping.sh"}, home)
+    assert not refused["success"] and "needs an agent run" in refused["error"]
+    assert spec_of(home, "ping") == before
+    ok = call({"action": "update", "job_id": out["job_id"], "no_agent": True, "script": "adhoc/ping.sh",
+               "deliver": "push"}, home)
+    assert ok["success"], ok
+
+
 def test_create_paused_holds_the_job(home: Path):
     out = call({"action": "create", "schedule": "1h", "name": "held", "prompt": "p", "paused": True}, home)
     assert out["success"] and "PAUSED" in out["message"]

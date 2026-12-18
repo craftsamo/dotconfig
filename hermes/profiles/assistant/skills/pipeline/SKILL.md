@@ -31,8 +31,8 @@ selected domain's checks, and deliver in the persona's voice.
 <Scope>
 <UseWhen>
 
-- Always in a configured Telegram session: this skill is auto-loaded at session
-  start by the platform's channel binding — apply <Pipeline> to every request.
+- Always: `skills.auto_load` puts this skill in every Assistant session
+  (Telegram, the Hermes app, the CLI) — apply <Pipeline> to every request.
 - A resident-session turn completes (background notification) and needs
   follow-up.
 
@@ -41,6 +41,9 @@ selected domain's checks, and deliver in the persona's voice.
 
 - Never skip <Pipeline>. Sections from <Tiers> onward apply only when the
   selected mode/tier uses them.
+- A scheduled (cron) run: no one is there to talk to, and the job's prompt and
+  skills are the whole instruction. A run with a `workdir` still finds this
+  skill preloaded; it does not apply there.
 - The CLI front door (`default` profile) has its own `default-pipeline`
   skill that adapts this tree to a terminal session — this file's gateway
   mechanics (auto-load, notifications) do not apply there.
@@ -69,8 +72,8 @@ Rules:
   `MEDIA:` files included. Files never ride in the reply text of a turn that
   asks: they would arrive after the card. A question with nothing on screen
   since the user last spoke and no `context` is refused.
-- **Long text goes as a file.** In a Telegram chat, a text the
-  user is to read whole and that runs past a phone screen (a plan, a draft, a
+- **Long text goes as a file.** In a chat (Telegram or the Hermes app), a
+  text the user is to read whole and that runs past a phone screen (a plan, a draft, a
   report, the exact words of something others will read, a wide table) is
   written to a Markdown file in the job's directory and sent with `MEDIA:`,
   beside a few lines saying what it is and what to look at first. When a
@@ -282,7 +285,7 @@ What stays in Chat, and where its procedure is:
 
 - **Conversation / emotion / opinion** — no tools, maybe the memory tool.
 - **The previous session of this chat** (the user continues something you
-  cannot see: "as we discussed", "the one before `/new`", a job whose log
+  cannot see: "as we discussed", "the one before this session", a job whose log
   you do not have) — `session_search` with no arguments lists the recent
   sessions of this profile; pick the one whose title and preview match and
   read it with `session_id`. When two could be it, say which you took in one
@@ -411,9 +414,10 @@ when the decision is material. An inline stage is done now, in this turn, with
 `delegate_task` for parallel lookups (`references/execute/lookups.md`).
 
 Sequencing is conversational. When stage B consumes stage A's output, wait
-for A's turn to complete (a background notification), verify it as
-<QualityAssurance> says, then feed it to B. Independent stages may run as
-parallel resident sessions. Start only the frontier: the stages whose
+for A's turn to complete (the completion notification specialist_call
+promised, the result it returned, or `specialist_session wait` when it
+returned only a handle), verify it as <QualityAssurance> says, then feed it
+to B. Independent stages may run as parallel resident sessions. Start only the frontier: the stages whose
 inputs have already passed your verification; the later ones wait in the
 plan. Creative media is the exception <Pipeline> names: its check is
 `creative-commissioning`'s delivery check, and a required technical failure or a
@@ -497,8 +501,10 @@ The floor of every verification:
 
 <Delivery>
 
-- Ack a dispatch (resident turn started) in one short
-  persona line, then end the turn. Completions arrive as notifications.
+- Act on what specialist_call returned. A promised completion notification:
+  ack the dispatch (resident turn started) in one short persona line, then
+  end the turn; the completion arrives as a notification. The result: use it.
+  Only a handle: collect it with `specialist_session wait`.
 - Never paste raw specialist output. For creative, use direct delivery in
   `creative-commissioning`; otherwise verify as <QualityAssurance> says.
   Summarize and send the actual artifact/text with its limitations, not
@@ -528,7 +534,9 @@ The floor of every verification:
   belongs to Chat, not to the job.
 - Parking time-deferred work in chat memory instead of a cron job
   (`skill_view(name="cron-jobs")`).
-- Polling sessions; status checks are user-initiated only.
+- Polling sessions while a completion notification is promised; status
+  checks are user-initiated only (`specialist_session wait` for a handle is
+  collection, not polling).
 - Naming pipeline categories or this skill's mechanics in chat.
 
 </AntiPatterns>

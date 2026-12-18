@@ -81,9 +81,11 @@ results live and how the work reads in the chat.
 - **Collect a comparison in one message.** After launching, call
   `specialist_session(action="wait", group=<label>)` in the same turn; here it
   waits up to 15 minutes. All settled: compare and reply once.
-  Limit reached: reply once that the drafts are in progress, then answer each
-  following completion notification of that group with `[SILENT]` until its
-  `group_progress` shows nothing pending, and only then send the comparison.
+  Limit reached: reply once that the drafts are in progress. If
+  specialist_call promised completion notifications, answer each following
+  one of that group with `[SILENT]` until its `group_progress` shows nothing
+  pending, and only then send the comparison; if it returned only handles,
+  call the wait again until nothing is pending, then send it.
   A notification for a conversation you already reported is also `[SILENT]`.
 - **A wait released by a new user message** (`released_by`): answer the
   message; do not cancel unless asked.

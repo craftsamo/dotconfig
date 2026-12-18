@@ -1597,11 +1597,10 @@ class AssistantMessagingConfigTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    AUTO_LOAD = "skills:\n  auto_load: [assistant-pipeline]\n"
     TELEGRAM = (
-        "telegram:\n"
-        "  channel_skill_bindings:\n"
-        "    - id: 'tg-1'\n"
-        "      skills: [assistant-pipeline]\n"
+        AUTO_LOAD
+        + "telegram:\n"
         "  channel_prompts:\n"
         "    'tg-1': Telegram formatting\n"
     )
@@ -1677,8 +1676,64 @@ class AssistantMessagingConfigTest(unittest.TestCase):
         errors = self.errors_of(
             "platform_toolsets:\n  telegram: [web]\n  discord: []\n" + self.platforms()
         )
-        self.assertTrue(any("Telegram chat tg-1 must bind" in error for error in errors))
+        self.assertTrue(any("skills.auto_load must include" in error for error in errors))
         self.assertTrue(any("Telegram chat tg-1 must have" in error for error in errors))
+
+    def test_rejects_missing_auto_load(self) -> None:
+        errors = self.errors_of(
+            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
+            "telegram:\n  channel_prompts:\n    'tg-1': Telegram formatting\n"
+            + self.platforms()
+        )
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn("skills.auto_load must include assistant-pipeline", errors[0])
+
+    def test_rejects_telegram_binding_of_the_pipeline(self) -> None:
+        forms = {
+            "skills list": "skills: [assistant-pipeline]",
+            "skills string": "skills: assistant-pipeline",
+            "padded name": "skills: ['  assistant-pipeline ']",
+            "padded string": "skills: ' assistant-pipeline'",
+            "skill key": "skill: assistant-pipeline",
+            "skill key after empty skills": "skills: []\n      skill: assistant-pipeline",
+            "among others": "skills: [other, assistant-pipeline]",
+        }
+        for name, entry in forms.items():
+            binding = f"    - id: 'tg-1'\n      {entry}\n"
+            root = (
+                "telegram:\n  channel_skill_bindings:\n" + binding
+                + "  channel_prompts:\n    'tg-1': Telegram formatting\n"
+                + self.platforms()
+            )
+            extra = (
+                "telegram:\n  channel_prompts:\n    'tg-1': Telegram formatting\n"
+                "platforms:\n  telegram:\n    extra:\n"
+                "      channel_skill_bindings:\n"
+                + "".join("    " + line + "\n" for line in binding.splitlines())
+                + "      dm_topics:\n        - chat_id: 'tg-1'\n"
+                "  discord:\n    enabled: false\n"
+            )
+            for place, text in (("telegram", root), ("platforms extra", extra)):
+                with self.subTest(form=name, place=place):
+                    errors = self.errors_of(
+                        "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
+                        + self.AUTO_LOAD
+                        + text
+                    )
+                    self.assertEqual(1, len(errors), errors)
+                    self.assertIn("must not bind assistant-pipeline", errors[0])
+
+    def test_accepts_telegram_binding_of_another_skill(self) -> None:
+        text = (
+            "platform_toolsets:\n  telegram: [web]\n  discord: []\n"
+            + self.AUTO_LOAD
+            + "telegram:\n  channel_skill_bindings:\n"
+            "    - id: 'tg-1'\n      skills: [other]\n"
+            "    - id: 'tg-2'\n      skill: assistant-pipeline-extra\n"
+            "  channel_prompts:\n    'tg-1': Telegram formatting\n"
+            + self.platforms()
+        )
+        self.assertEqual([], self.errors_of(text))
 
 
 class LearnedPlacementTest(unittest.TestCase):
