@@ -124,6 +124,13 @@ def test_mobile_connector_pairs_the_root_and_the_assistant():
     assert enabled == {"default", "assistant"}, f"{MOBILE_CONNECTOR} belongs to default and assistant, not {sorted(enabled)}"
 
 
+def test_the_assistant_keeps_an_app_conversation_open_for_a_run():
+    # Hermes closes an app conversation this long after its last viewer left, then refuses the
+    # notice opencode-tools hands it at a run's stop; the default 300 s ends before most runs.
+    sessions = _load(HERMES / "profiles" / "assistant" / "config.example.yaml").get("sessions") or {}
+    assert sessions.get("orphan_end_grace_s") == 7200, "keep sessions.orphan_end_grace_s: 7200 in the Assistant"
+
+
 def test_webapp_listener_is_root_only_and_loopback():
     root = HERMES / "config.example.yaml"
     # The multiplex gateway reads only the root home's webapp block.
