@@ -2,7 +2,7 @@
 
 A plugin's ``approve`` directive carries a ``message`` that Hermes shows as the reason on its own
 approval prompt, right after "Why it was flagged: " and before the deadline line. The prompt is
-plain text there (Telegram escapes markup), so a card has nothing but lines to read by. Every card
+plain text there (a chat escapes markup), so a card has nothing but lines to read by. Every card
 is built the same way, so the person answering reads them all alike:
 
     <Service> · <Action>              the title, which reads as one after the reason label
@@ -17,8 +17,8 @@ is built the same way, so the person answering reads them all alike:
     --- Text ---                      the free text last, under its own heading, cut with the rest
     the message as written            counted when it does not fit
 
-Telegram cuts the reason at 500 escaped UTF-16 units and Discord at 300, so a card is fitted to
-``budget()`` for the platform the turn runs on. The patched runtime gives the reason the room its
+A chat platform cuts the reason at 500 escaped UTF-16 units (300 on a platform with a small
+budget), so a card is fitted to ``budget()`` for the platform the turn runs on. The patched runtime gives the reason the room its
 short command leaves (``ea_reason_budget``), most of the message; there a card may be ``ROOMY``
 long. Everything but the free text must fit whole; a card that cannot is refused (``CardError``),
 never shown cut.
@@ -36,12 +36,12 @@ import sys
 SAFE, CAUTION, DANGER = "safe", "caution", "danger"
 MARKERS = {SAFE: "✅", CAUTION: "⚠️", DANGER: "🚨"}
 
-BUDGET = 480            # Telegram shows 500 escaped UTF-16 units of the reason
-COMPACT_BUDGET = 290    # Discord shows 300
+BUDGET = 480            # a chat shows 500 escaped UTF-16 units of the reason
+COMPACT_BUDGET = 290    # a platform with a small budget shows 300
 COMPACT_PLATFORMS = {"discord"}
-# On the patched runtime: what Telegram's 4096 and Discord's 2000 leave once the prompt's own lines
+# On the patched runtime: what a 4096-unit and a 2000-unit message leave once the prompt's own lines
 # are drawn (about 3890 and 1740), less room for a translated header, a smart-deny line and, on
-# Discord, approval mentions (about 23 units each); past it the gateway would cut the card itself.
+# the smaller one, approval mentions (about 23 units each); past it the gateway would cut the card itself.
 ROOMY = {"telegram": 3500, "discord": 1200}
 TEXT_MIN = 40           # room the free text keeps on a card that carries any
 
@@ -98,7 +98,7 @@ def platform() -> str:
 def roomy() -> bool:
     """Whether the gateway showing this turn's card gives the reason the room its command leaves.
     Read from the gateway already loaded, never imported: only a running gateway shows a card on
-    Telegram or Discord, and a runtime without the patch keeps the short budgets."""
+    a chat platform, and a runtime without the patch keeps the short budgets."""
     return hasattr(sys.modules.get("gateway.platforms.base_exec_approval"), "ea_reason_budget")
 
 
