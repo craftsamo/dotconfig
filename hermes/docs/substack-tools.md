@@ -100,11 +100,11 @@ are not read, and no subscriber's address is.
 
 ## Profiles and toolsets
 
-| Profile   | Toolsets                                                                    | Writes                | Platforms                                 | Inbound A2A   |
-| --------- | --------------------------------------------------------------------------- | --------------------- | ----------------------------------------- | ------------- |
-| Assistant | `account`, `posts`, `inbox`, `publication`, `drafts`, `publishing`, `notes` | on the package's card | `cli`, `telegram`, `discord`, never `a2a` | refused       |
-| Marketer  | `account`, `posts`, `inbox`, `publication`, `drafts`, `read_only: true`     | none                  | `cli`, `a2a`                              | reads allowed |
-| Searcher  | `account`, `posts`, `read_only: true`                                       | none                  | `cli`                                     | refused       |
+| Profile   | Toolsets                                                                    | Writes                | Platforms          | Inbound A2A   |
+| --------- | --------------------------------------------------------------------------- | --------------------- | ------------------ | ------------- |
+| Assistant | `account`, `posts`, `inbox`, `publication`, `drafts`, `publishing`, `notes` | on the package's card | `cli`, never `a2a` | refused       |
+| Marketer  | `account`, `posts`, `inbox`, `publication`, `drafts`, `read_only: true`     | none                  | `cli`, `a2a`       | reads allowed |
+| Searcher  | `account`, `posts`, `read_only: true`                                       | none                  | `cli`              | refused       |
 
 A toolset is `substack-tools-<toolset>` in Hermes. `grants` stays off and
 `unattended` unset: no job writes to Substack unattended.

@@ -2,13 +2,15 @@
 
 Hermes design docs — index: [`../../PROFILES.md`](../../PROFILES.md).
 
-Everything that reaches Telegram goes through one adapter `send()`: a reply,
-a `no_agent` cron job's stdout ([cron.md](cron.md)), a webhook route's
-rendered text ([webhook.md](webhook.md)). The adapter takes **ordinary
-Markdown** and renders it one of two ways, chosen per message by what the
-message contains. A producer that knows which path its message takes writes
-the right thing; one that does not gets bullets where it wanted a table, or
-backslashes where it wanted none.
+The `tgmd` helper and these rules serve one reader: the business-prospects
+digest the private overlay writes. No profile delivers to Telegram (the
+gateway's Telegram platform is off), so no reply, cron delivery or webhook
+route of a profile goes through this path; those reach the app's Inbox or the
+phone ([cron.md](cron.md), [webhook.md](webhook.md)). Telegram's adapter takes
+**ordinary Markdown** and renders it one of two ways, chosen per message by
+what the message contains. A producer that knows which path its message takes
+writes the right thing; one that does not gets bullets where it wanted a
+table, or backslashes where it wanted none.
 
 ## The two paths
 
@@ -52,10 +54,8 @@ lines), `tgmd list [--ordered]`, `tgmd quote` (lines on stdin), `tgmd fence
 A producer that emits a table or a `<details>` builds every dynamic string
 through `esc` (or lets `table` / `details` do it) and writes its fixed text
 plain; a producer that emits prose only writes plain Markdown and never
-escapes. A webhook route's `prompt` template is prose: it is written plain,
-and the substituted fields are escaped by the adapter. The inline and block
-pieces are for inside such a message: on the plain path the adapter
-escapes once more, and the backslashes they carry show.
+escapes. The inline and block pieces are for inside such a message: on the
+plain path the adapter escapes once more, and the backslashes they carry show.
 
 ## What the rich parser trips on
 
@@ -83,8 +83,8 @@ escapes once more, and the backslashes they carry show.
 
 ## The standalone sender
 
-When the gateway is not running, cron delivers through the standalone sender
-instead (`tools/send_message_senders.py`): a message holding an HTML-looking
+When the gateway is not running, a delivery goes through the runtime's
+standalone sender instead (`tools/send_message_senders.py`): a message holding an HTML-looking
 tag (`<details>`, `<b>`) is sent as Telegram **HTML**, everything else through
 the same MarkdownV2 conversion. A `<details>` block there is rejected by
 Telegram and re-sent as plain text. Nothing to design for — the gateway is a

@@ -161,7 +161,7 @@ restart the gateway and `opencode service restart`.
    `plugins.enabled` (the profile validator refuses the first without the
    second, and without the guard in `require_plugins`), with
    `whatsapp-tools-account`, `-chats`, `-contacts`, `-history`, `-sends`,
-   `-files` and `-actions` in `toolsets` and the `cli`, `telegram` and `discord`
-   lists of `platform_toolsets`, never `a2a`.
+   `-files` and `-actions` in `toolsets` and the `cli`
+   list of `platform_toolsets`, never `a2a`.
 4. Restart the gateway; `whatsapp-tools-cli service status --account <label>`
    checks the service, and the Assistant's `whatsapp_account_read` the account.

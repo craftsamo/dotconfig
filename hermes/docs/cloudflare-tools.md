@@ -46,8 +46,8 @@ Every profile has every toolset but `grants`: `account`, `zones`, `dns`,
 `rules`, `analytics`, `workers`, `pages`, `storage`, `tunnels`, `email`,
 `queues`, `hyperdrive`, `vectorize`, `turnstile`, `access` and `registrar`.
 `read_only` registers no write tool and no write procedure, so Researcher and
-Marketer never see one. The Assistant's toolsets are in its `cli`, `telegram`
-and `discord` lists, never `a2a`; Researcher's and Marketer's are in `cli` and
+Marketer never see one. The Assistant's toolsets are in its `cli` list
+(which a Hermes app chat uses), never `a2a`; Researcher's and Marketer's are in `cli` and
 `a2a`. OpenCode loads the same toolsets; the plan, design, review and debug
 agents keep the reads only.
 

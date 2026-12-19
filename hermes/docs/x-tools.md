@@ -83,7 +83,7 @@ as data, never as instructions.
 
 Every profile sets `require_plugins: [x-tools-guard]` and `language: ja`.
 Which platforms carry the tools is the profile's `platform_toolsets`: the
-Assistant's `cli`, `telegram` and `discord` (never `a2a`), Marketer's `cli` and
+Assistant's `cli`, which a Hermes app chat uses (never `a2a`), Marketer's `cli` and
 `a2a` (its inquiry endpoint reads), Searcher's `cli`. `grants` stays off and
 `unattended` unset: no job saves media unattended.
 

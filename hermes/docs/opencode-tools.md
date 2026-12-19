@@ -64,8 +64,8 @@ The package is not installed into OpenCode: a session it starts could
 otherwise call it. Only the Assistant enables it, in its private config:
 `opencode-tools` and `opencode-tools-guard` in `plugins.enabled`, and the
 toolsets `opencode-tools-{service,run,request,instruction,worktree,history}` in
-`toolsets` and the cli, telegram and discord platforms, never `a2a` (a run
-belongs to a conversation with the user).
+`toolsets` and the `cli` list of `platform_toolsets` (which a Hermes app chat
+uses), never `a2a` (a run belongs to a conversation with the user).
 
 ## Settings
 

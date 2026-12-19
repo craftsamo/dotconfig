@@ -78,7 +78,7 @@ profile home is its own, failing closed otherwise.
 ## Approval gate
 
 A change that gets a card goes through Hermes' own gate
-(`request_tool_approval`): the inline card on Telegram, a prompt in the CLI.
+(`request_tool_approval`): the card in a Hermes app chat, a prompt in the CLI.
 Denial, silence, a gate error and contexts without a human all mean nothing
 was changed.
 
@@ -110,7 +110,7 @@ was changed.
   are not ours, so only the guards' hooks refuse, and the profile validator refuses a
   config that enables a package without its guard.
 - **A card must outlast a tap.** The Assistant keeps `approvals.timeout` at
-  600 s so a card stays answerable on Telegram.
+  600 s so a card stays answerable from the phone.
 - **Every card has one shape** ([below](#card-shape)), so the user reads
   them all alike. Names and quotes are collapsed to one line and control,
   bidi-override and invisible characters are spelled out (`⟨U+202E⟩`), so other
@@ -137,8 +137,8 @@ To try a write, ask the Assistant in a chat where its card reaches the user;
 ### Card shape
 
 Hermes shows a card as the reason on its own prompt, right after "Why it was
-flagged: " and before the deadline line, as plain text (Telegram escapes
-markup). So a card has only lines to read by, and every one is laid out alike:
+flagged: " and before the deadline line, as plain text (the chat does not
+render markup in it). So a card has only lines to read by, and every one is laid out alike:
 
 ```
 Signal · Send message            title: service · action, never "Label: value"
@@ -161,15 +161,16 @@ The marker means the same on every card, web3's included:
 | ⚠️     | it reaches or shows to others, or replaces what is there, and can still be dealt with afterwards: a message, a comment, a replaced draft, someone else's repository, added exposure |
 | 🚨     | it cannot be undone or leaves the user's hands: a delete, publishing that cannot be taken back (an emailed post), funds leaving, a ban, an admin change, a mandate                  |
 
-A card fits what the chat shows of a reason: 480 escaped UTF-16 units on
-Telegram and the CLI, 290 on Discord (Hermes cuts at 500 and 300). The
+A card fits what the chat shows of a reason: 480 escaped UTF-16 units by
+default, which is what the Hermes app and the CLI get (Hermes cuts at 500), and
+a compact 290 for a messaging platform that shows less (Discord's limit, cut
+at 300). On the Telegram and Discord platforms, which no profile serves, the
 patched runtime gives the reason the room its short command leaves, most of
-the message, so there a card may take 3500 units on Telegram and 1200 on
-Discord (room kept for its approval mentions); `card.py` reads that from the gateway it runs in, and a runtime
-without the patch keeps the short budgets. Facts the
-card marks as context go first when it is short of room, then the free text is
-cut with the rest counted (on Discord's shorter card the facts keep their room
-first, so less of the text shows); a card whose facts still do not fit is
+the message: 3500 units and 1200 (room kept for its approval mentions);
+`card.py` reads that from the gateway it runs in, and every other surface, or a
+runtime without the patch, keeps the short budgets. Facts the card marks as context go first when it is short of
+room, then the free text is cut with the rest counted (on the compact card the
+facts keep their room first, so less of the text shows); a card whose facts still do not fit is
 refused, never shown cut. `plugins/_shared/card.py` builds this shape for the
 access plugins, and the Hyperliquid trader builds its own cards in it
 ([hyperliquid.md](hyperliquid.md)). A wallet transfer on EVM or Solana keeps

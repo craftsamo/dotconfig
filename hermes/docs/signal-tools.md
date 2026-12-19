@@ -120,7 +120,7 @@ npm version in `opencode.jsonc` together, run `install`, then
    `signal-tools-guard` in the Assistant's `plugins.enabled` (the profile
    validator refuses the first without the second, and without the guard in
    `require_plugins`), with the toolsets in
-   `toolsets` and the `cli`, `telegram` and `discord` lists of
+   `toolsets` and the `cli` list of
    `platform_toolsets`, never `a2a` (`signal-tools-account`, `-chats`,
    `-contacts`, `-sends`, `-files`).
 3. `signal-tools-cli link --account default`, scan the code on the phone,

@@ -23,7 +23,7 @@ target code work in OpenCode. Why this split:
 ## Toolsets
 
 The Assistant enables only `repo` and `worktree` (`git-tools-repo` and
-`git-tools-worktree`) on `cli`, `telegram` and `discord`, never `a2a`.
+`git-tools-worktree`) on `cli` (which a Hermes app chat uses), never `a2a`.
 `commit`, `rebase` and `push` stay off: committing, rebasing and pushing a
 target repository belong to OpenCode, commissioned through the engineering
 pipeline. The Assistant never writes target code.
@@ -113,8 +113,7 @@ versions equal), run `install`, then restart the gateway and
 1. Install Node 24 or later and the pinned plugin (above).
 2. Enable `git-tools` and `git-tools-guard` in the Assistant's
    `plugins.enabled`. Add `git-tools-repo` and `git-tools-worktree` to
-   `toolsets` and the `cli`, `telegram` and `discord` lists of
-   `platform_toolsets`, never `a2a`.
+   `toolsets` and the `cli` list of `platform_toolsets`, never `a2a`.
 3. Set `plugins.entries.git-tools.settings` as in "Toolsets" and restart the
    gateway.
 
