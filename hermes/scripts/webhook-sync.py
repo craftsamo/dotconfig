@@ -159,7 +159,7 @@ def validate_spec(name: str, spec: Any, filter_script: Optional[Path], cron_name
         if skills:
             raise ManifestError(f"{name}: mode notify runs no model; drop `skills`")
         if not deliver or deliver == "log":
-            raise ManifestError(f"{name}: mode notify needs a real `deliver` target (telegram, discord, ...)")
+            raise ManifestError(f"{name}: mode notify needs a real `deliver` target (github_comment or a platform name)")
         if cron_job:
             raise ManifestError(f"{name}: `cron_job` belongs to mode job")
     elif mode == "agent":

@@ -123,7 +123,7 @@ def _lines(quote: dict) -> list[str]:
 
 
 def _short(quote: dict) -> str:
-    """Every term that decides, in Discord's budget: the purpose is the one line it leaves out."""
+    """Every term that decides, in the compact budget: the purpose is the one line it leaves out."""
     terms = quote["built"]
     lines = [f"{_title(quote)} · 🚨 orders without a card", f"Perps: {','.join(terms['markets'])}",
              f"Order ≤{terms['max_order_usd']} · total ≤{terms['max_exposure_usd']} USDC · ≤{terms['max_leverage']}x"

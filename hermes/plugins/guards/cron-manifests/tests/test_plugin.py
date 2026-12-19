@@ -182,7 +182,7 @@ def test_create_a_monitor_by_url_or_by_script(home: Path):
 
 
 def test_create_from_a_chat_delivers_back_to_it(home: Path, monkeypatch):
-    origin = {"platform": "telegram", "chat_id": "-100", "chat_name": None, "thread_id": "7",
+    origin = {"platform": "slack", "chat_id": "-100", "chat_name": None, "thread_id": "7",
               "user_id": None, "scope_id": None}
     monkeypatch.setattr(job_args, "_origin_from_env", lambda schedule=None: origin)
     out = call({"action": "create", "schedule": "*/15 * * * *", "name": "gate", "prompt": "Follow the report.",
@@ -227,8 +227,8 @@ def test_an_explicit_origin_from_an_app_chat_goes_to_the_inbox(home: Path, surfa
 
 
 def test_another_chat_keeps_its_origin_delivery(home: Path, surface, monkeypatch):
-    surface("telegram")
-    origin = {"platform": "telegram", "chat_id": "-100", "chat_name": None, "thread_id": None,
+    surface("slack")
+    origin = {"platform": "slack", "chat_id": "-100", "chat_name": None, "thread_id": None,
               "user_id": None, "scope_id": None}
     monkeypatch.setattr(job_args, "_origin_from_env", lambda schedule=None: origin)
     assert _create(home, "a")["success"]
@@ -333,12 +333,12 @@ def test_update_rewrites_the_manifest_and_the_job_follows(home: Path):
     out = call({"action": "create", "schedule": "1h", "name": "j", "prompt": "p"}, home)
     (home / "scripts" / "adhoc" / "pre.sh").write_text("echo x\n")
     out = call({"action": "update", "job_id": out["job_id"], "schedule": "2h", "script": "adhoc/pre.sh",
-                "deliver": "telegram"}, home)
+                "deliver": "push"}, home)
     assert out["success"], out
-    assert spec_of(home, "j") == {"schedule": "2h", "mode": "prompt", "prompt": "p", "deliver": "telegram"}
+    assert spec_of(home, "j") == {"schedule": "2h", "mode": "prompt", "prompt": "p", "deliver": "push"}
     assert (home / S.MANIFEST_DIR / "j" / S.RUN_SCRIPT).exists()
     [job] = jobs(home)
-    assert job["schedule"]["minutes"] == 120 and job["script"] == "cron/j.sh" and job["deliver"] == "telegram"
+    assert job["schedule"]["minutes"] == 120 and job["script"] == "cron/j.sh" and job["deliver"] == "push"
     out = call({"action": "update", "job_id": job["id"], "script": "", "deliver": ""}, home)
     assert out["success"], out
     assert not (home / S.MANIFEST_DIR / "j" / S.RUN_SCRIPT).exists()

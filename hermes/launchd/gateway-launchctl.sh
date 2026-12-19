@@ -1,8 +1,8 @@
 #!/bin/sh
 # Install / restart / uninstall the Hermes multiplex gateway LaunchAgent on THIS host.
 #
-# Run on the GATEWAY HOST ONLY — one bot token = one live connection per bot,
-# so don't load this where another machine already runs these gateways.
+# Run on the GATEWAY HOST ONLY — one gateway serves the Webapp, the webhook and
+# A2A listeners, so don't load this where another machine already runs it.
 #
 # `install` renders the template (substituting __HOME__ -> $HOME, since launchd
 # can't expand ~) into ~/Library/LaunchAgents/ and loads it. The rendered plist
@@ -21,8 +21,8 @@
 #
 # Older agents (ai.hermes.keychain-multiplex, local.hermes.gateway.multiplex,
 # local.hermes.gateway.assistant)
-# are unloaded and removed on install so two pollers never run at once
-# (Telegram getUpdates 409).
+# are unloaded and removed on install so two gateways never compete for the
+# same listeners.
 set -e
 
 LABEL=ai.hermes.multiplex

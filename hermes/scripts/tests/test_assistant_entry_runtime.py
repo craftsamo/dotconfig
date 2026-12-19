@@ -145,7 +145,7 @@ def test_assistant_entry_runtime(case):
             "PYTHONPATH": str(source), "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONNOUSERSITE": "1", "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
             "TERMINAL_ENV": "local", "TERMINAL_CWD": str(home),
-            "HERMES_NATIVE_FILE_READ": "1", "HERMES_PLATFORM": "telegram",
+            "HERMES_NATIVE_FILE_READ": "1", "HERMES_PLATFORM": "local",
             "LANG": "en_US.UTF-8",
         }
         result = subprocess.run(

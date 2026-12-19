@@ -670,7 +670,7 @@ def test_the_session_names_an_inbound_peer(monkeypatch, name):
     reader.get_session_env = lambda key, default="": "a2a" if key == name else default
     monkeypatch.setitem(sys.modules, SESSION_READER, reader)
     assert REAL_INBOUND_PEER() is True
-    reader.get_session_env = lambda key, default="": "telegram" if key == name else default
+    reader.get_session_env = lambda key, default="": "local" if key == name else default
     assert REAL_INBOUND_PEER() is False
 
 

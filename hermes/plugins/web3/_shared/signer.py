@@ -80,8 +80,8 @@ SYMBOL = re.compile(r"^[A-Za-z0-9.$_-]{1,12}$")
 MEMO_CLIP = 40
 L1_ORACLES = fees.L1_ORACLES  # chains.py "fee": an L1 fee on top of gas
 L1_MARGIN = 2              # the L1 base fee moves between quote and send
-CARD_BUDGET = 480          # Telegram cuts an approval card's reason at 500 escaped UTF-16 units
-SHORT_BUDGET = 290         # Discord cuts it at 300
+CARD_BUDGET = 480          # a chat cuts an approval card's reason at 500 escaped UTF-16 units
+SHORT_BUDGET = 290         # a platform with a small budget cuts it at 300
 SETUP = ("make a Hermes-only wallet with the create_wallet action (or `hermes/scripts/web3.sh new-wallet HERMES_MAIN -j "
          "<purpose> -p <project>`) in a project whose folder wallets/<project>/ already holds an item, or store one "
          "under a name with HERMES in it, like `keystow set "
@@ -372,7 +372,7 @@ def one_line(text, clip: int) -> str | None:
 
 
 def card_units(text: str) -> int:
-    """Length as Telegram's approval card counts it: HTML-escaped, in UTF-16 units."""
+    """Length as a chat's approval card counts it: HTML-escaped, in UTF-16 units."""
     return len(html.escape(text).encode("utf-16-le")) // 2
 
 
@@ -428,7 +428,7 @@ def _party_lines(party: dict | None, address: str, drop: tuple) -> list[str]:
 
 
 def card(quote: dict, drop: tuple = ()) -> str:
-    """The detailed approval card (Telegram, CLI): the transfer first, then a block per side with the
+    """The detailed approval card (a chat, the app, CLI): the transfer first, then a block per side with the
     Keychain's project, name, address and memo; every value from this quote, addresses in full.
     A token's symbol is whatever its contract says, so it is quoted and the token's address shown."""
     info = chains.info(quote["chain"])
@@ -449,7 +449,7 @@ def card(quote: dict, drop: tuple = ()) -> str:
 
 
 def card_short(quote: dict) -> str:
-    """The compact approval card for surfaces with a small reason budget (Discord): the facts that
+    """The compact approval card for surfaces with a small reason budget (the compact platforms): the facts that
     decide, addresses still in full."""
     info = chains.info(quote["chain"])
     net = "" if info["testnet"] else "MAINNET "
@@ -504,7 +504,7 @@ def revoke_card(quote: dict, drop: tuple = ()) -> str:
 
 
 def revoke_card_short(quote: dict) -> str:
-    """The compact card of a revoke, inside Discord's budget: the amount goes before any address does."""
+    """The compact card of a revoke, inside the compact budget: the amount goes before any address does."""
     info = chains.info(quote["chain"])
     _, asset_label, side = REVOKE_WHAT[quote["revoke"]["standard"]]
     head = ("" if info["testnet"] else "MAINNET ") + f"Revoke an approval on {info['name']}"
@@ -560,7 +560,7 @@ def deposit_card_short(quote: dict) -> str:
 
 
 def cards(quote: dict) -> tuple[str, str]:
-    """(detailed, compact): the detailed card sheds the memos to fit Telegram's budget, and falls back to
+    """(detailed, compact): the detailed card sheds the memos to fit a chat message's budget, and falls back to
     the compact one."""
     kind = quote.get("kind")
     detailed = {"revoke": revoke_card, "deposit": deposit_card}.get(kind, card)

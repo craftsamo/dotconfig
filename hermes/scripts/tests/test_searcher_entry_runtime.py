@@ -77,7 +77,7 @@ def test_searcher_entry_runtime(case):
             "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1",
             "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "TERMINAL_ENV": "local",
             "TERMINAL_CWD": str(home), "HERMES_NATIVE_FILE_READ": "1",
-            "HERMES_PLATFORM": "telegram",
+            "HERMES_PLATFORM": "local",
         }
         result = subprocess.run(
             [sys.executable, "-B", str(Path(__file__).resolve()), "--child",

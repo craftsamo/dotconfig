@@ -48,7 +48,7 @@ DECISION_TTL = 1200          # a decision outlives the 600 s approval wait, not 
 ENGINE_PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 NOT_INSTALLED = "the web3 engine is not installed; the user runs hermes/scripts/web3.sh install"
 QUOTE_ID = re.compile(r"^q[0-9a-f]{8}$")
-COMPACT_PLATFORMS = {"discord"}  # approval reason cut at 300 units there
+COMPACT_PLATFORMS = {"discord"}  # platforms whose approval reason is cut at 300 units
 UNATTENDED = {"webhook", "msgraph_webhook", "api_server"}
 
 PROFILES = ("assistant", "researcher", "searcher", "marketer")
