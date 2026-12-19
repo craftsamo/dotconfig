@@ -461,24 +461,28 @@ def test_launch_exception_retains_queryable_identity(caller, monkeypatch):
     assert "error" in call(conversation_id=result["conversation_id"])
 
 
-@pytest.mark.parametrize("profile,platform,source,matching,expected", [
-    ("assistant", "telegram", "", True, True),
-    ("creator", "discord", "discord", True, True),
-    ("assistant", "telegram", "cli", True, None),
-    ("assistant", "telegram", "", False, None),
-    ("creator", "", "cli", True, False),
-    ("creator", "local", "", True, False),  # a CLI that is a gateway client binds platform `local`
-    ("assistant", "local", "telegram", True, None),
-    ("creator", "a2a", "", True, False),
-    ("writer", "telegram", "", True, None),
+@pytest.mark.parametrize("profile,platform,source,policy,matching,expected", [
+    ("assistant", "local", "", "gui", True, True),
+    ("creator", "local", "local", "gui", True, True),
+    ("assistant", "local", "cli", "gui", True, None),
+    ("assistant", "local", "", "gui", False, None),
+    ("creator", "", "cli", None, True, False),
+    ("creator", "local", "", None, True, False),  # a CLI that is a gateway client binds platform `local`
+    ("assistant", "local", "telegram", "gui", True, None),
+    ("creator", "a2a", "", None, True, False),
+    ("assistant", "telegram", "", "gui", True, None),  # a retired messaging platform is never live
+    ("creator", "discord", "discord", "gui", True, None),
+    ("assistant", "telegram", "", None, True, None),
+    ("writer", "telegram", "", None, True, None),
 ])
-def test_actual_context_scope(tmp_path, monkeypatch, profile, platform, source, matching, expected):
+def test_actual_context_scope(tmp_path, monkeypatch, profile, platform, source, policy, matching, expected):
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     from gateway import session_context as sc
 
     home = tmp_path / "profiles" / profile
     monkeypatch.setattr(sc, "_session_context_engaged", False)
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profiles" / "wrong"))
+    app_policy(monkeypatch, policy)
 
     def check():
         token = set_hermes_home_override(home)
@@ -513,7 +517,7 @@ def test_reset_context_sentinel_cannot_fall_back_to_inherited_route(tmp_path, mo
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     monkeypatch.setattr(sc, "_session_context_engaged", True)
     monkeypatch.setenv("HERMES_SESSION_ID", "stale-owner")
-    monkeypatch.setenv("HERMES_SESSION_PLATFORM", "telegram")
+    monkeypatch.setenv("HERMES_SESSION_PLATFORM", "local")
     monkeypatch.setenv("HERMES_SESSION_PROFILE", "assistant")
 
     def check():
@@ -558,8 +562,8 @@ def test_runner_real_subprocess_scrubs_injected_scope(caller, monkeypatch, tmp_p
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env = {**env, "HOME": str(user_home), "PATH": f"{decoy}:/usr/bin:/bin", "HERMES_PYTHON": "/not/a/binary",
            "HERMES_HOME": "/spoof/profiles/writer", "HERMES_SESSION_PROFILE": "writer",
-           "HERMES_SESSION_PLATFORM": "telegram", "HERMES_SESSION_ID": "stale-owner",
-           "HERMES_SESSION_SOURCE": "telegram", "HERMES_KANBAN_TASK": "spoofed",
+           "HERMES_SESSION_PLATFORM": "local", "HERMES_SESSION_ID": "stale-owner",
+           "HERMES_SESSION_SOURCE": "local", "HERMES_KANBAN_TASK": "spoofed",
            "RESIDENT_SESSION_DIR": str(tmp_path / "wrong"), "TURN_TIMEOUT": "0"}
     run = subprocess.run(shlex.split(commands[0]["command"]), env=env, capture_output=True, text=True, timeout=15)
     assert run.returncode == exit_code, run.stderr
@@ -776,15 +780,39 @@ def test_live_requires_explicit_home_and_async_support(tmp_path, monkeypatch):
     monkeypatch.setattr(sc, "_session_context_engaged", False)
     home = tmp_path / "profiles" / "assistant"
     monkeypatch.setenv("HERMES_HOME", str(home))
+    app_policy(monkeypatch)
 
     def check():
-        sc.set_session_vars(platform="telegram", profile="assistant", session_id="sid", session_key="key", chat_id="chat")
+        sc.set_session_vars(platform="local", profile="assistant", session_id="sid", session_key="key", chat_id="chat")
         with pytest.raises(ValueError, match="profile home"):
             p._scope()
         token = set_hermes_home_override(home)
         try:
+            assert p._scope()[2] is True
             sc.declare_stateless_channel()
-            with pytest.raises(ValueError, match="delivery context"):
+            assert p._scope()[2] is False
+        finally:
+            reset_hermes_home_override(token)
+
+    contextvars.Context().run(check)
+
+
+@pytest.mark.parametrize("platform", ["telegram", "discord"])
+@pytest.mark.parametrize("policy", ["gui", None])
+def test_a_retired_messaging_caller_is_never_live(tmp_path, monkeypatch, platform, policy):
+    from gateway import session_context as sc
+    from hermes_constants import set_hermes_home_override, reset_hermes_home_override
+    monkeypatch.setattr(sc, "_session_context_engaged", False)
+    home = tmp_path / "profiles" / "assistant"
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    app_policy(monkeypatch, policy)
+
+    def check():
+        token = set_hermes_home_override(home)
+        try:
+            sc.set_session_vars(platform=platform, source=platform, profile="assistant", session_id="sid",
+                                session_key="key", chat_id="chat")
+            with pytest.raises(ValueError, match="Unverified caller delivery context"):
                 p._scope()
         finally:
             reset_hermes_home_override(token)
@@ -810,8 +838,9 @@ def app_policy(monkeypatch, source="gui"):
 
 
 # (policy source, platform, source, session key, chat id, matching profile, stateless channel) -> live,
-# or None where the Telegram equivalent is refused too. An app chat that cannot be verified live is
-# not refused: `local` is an accepted polling context, as for a CLI that is a gateway client.
+# or None where the caller is refused. An app chat that cannot be verified live is not refused:
+# `local` is an accepted polling context, as for a CLI that is a gateway client. A messaging
+# platform is refused whatever the policy says.
 @pytest.mark.parametrize("policy,platform,source,key,chat,matching,stateless,expected", [
     ("gui", "local", "", "key", "chat", True, False, True),
     ("gui", "local", "local", "key", "chat", True, False, True),
@@ -826,7 +855,8 @@ def app_policy(monkeypatch, source="gui"):
     ("gui", "", "", "key", "chat", True, False, False),
     ("gui", "", "gui", "key", "chat", True, False, None),
     ("gui", "cli", "", "key", "chat", True, False, False),
-    ("gui", "telegram", "", "key", "chat", True, False, True),
+    ("gui", "telegram", "", "key", "chat", True, False, None),
+    ("gui", "discord", "discord", "key", "chat", True, False, None),
     ("gui", "slack", "", "key", "chat", True, False, None),
 ])
 def test_app_chat_context_scope(tmp_path, monkeypatch, policy, platform, source, key, chat, matching, stateless,
@@ -855,7 +885,7 @@ def test_app_chat_context_scope(tmp_path, monkeypatch, policy, platform, source,
             assert actual_home == home and live is expected and not inbound
             assert owner["session_id"] == "agent-1"
             assert owner.get("turn_session_id") == ("turn-1" if live else None)
-            assert owner.get("surface") == (p.APP_SURFACE if live and platform == "local" else None)
+            assert owner.get("surface") == (p.APP_SURFACE if live else None)
         finally:
             reset_hermes_home_override(token)
 
@@ -881,7 +911,7 @@ def test_owner_matching_is_exact_except_for_an_app_conversation_older_than_live_
     app = {**base, "surface": p.APP_SURFACE, "turn_session_id": "t"}
     assert p._owner_matches(app, app) and p._owner_matches(base, base)
     assert p._owner_matches(base, app)
-    # A messaging caller or a plain CLI never inherits a record that lacks a turn id.
+    # A caller without the app mark, a plain CLI included, never inherits a record that lacks a turn id.
     assert not p._owner_matches(base, {**base, "turn_session_id": "t"})
     assert not p._owner_matches(app, base)
     assert not p._owner_matches({**base, "turn_session_id": "old"}, app)
@@ -920,9 +950,9 @@ def app_chat(tmp_path, monkeypatch):
     p.register(SimpleNamespace(profile_name="assistant",
                                register_tool=lambda **kw: handlers.update({kw["name"]: kw["handler"]})))
 
-    def bind(chat="chat-1", policy="gui"):
+    def bind(chat="chat-1", policy="gui", platform="local"):
         set_hermes_home_override(home)
-        sc.set_session_vars(platform="local", chat_id=chat, session_key=f"agent:assistant:local:dm:{chat}",
+        sc.set_session_vars(platform=platform, chat_id=chat, session_key=f"agent:assistant:local:dm:{chat}",
                             profile="assistant")
         app_policy(monkeypatch, policy)
 
@@ -1011,6 +1041,19 @@ def test_an_app_conversation_opened_before_app_chats_were_live_stays_readable(ap
     contextvars.Context().run(check)
 
 
+@pytest.mark.parametrize("platform", ["telegram", "discord"])
+def test_a_retired_messaging_caller_launches_nothing(app_chat, platform):
+    def check():
+        app_chat.bind(platform=platform)
+        refused = app_chat.run("specialist_call", WORK)
+        assert "Unverified caller delivery context" in refused["error"]
+        assert "error" in app_chat.run("specialist_session", {"action": "list"})
+        assert not app_chat.launches
+        assert not list((app_chat.home / "specialist-sessions").glob("*.json"))
+
+    contextvars.Context().run(check)
+
+
 def test_wait_in_an_app_chat_marks_the_completion_consumed_once(app_chat):
     def check():
         app_chat.bind()
@@ -1040,7 +1083,7 @@ def test_profile_configuration_and_plugin_api():
         platforms = config["platform_toolsets"]
         if path.parent.name == "creator":
             # advisor without a bot: only the CLI and A2A surfaces carry tools
-            assert platforms["telegram"] == [] and platforms["discord"] == []
+            assert platforms.get("telegram", []) == [] and platforms.get("discord", []) == []
             assert platforms["a2a"] == platforms["cli"]
         else:
             # inbound A2A gets neither local inspection, this Mac's audio, the registry, nor
@@ -1070,11 +1113,12 @@ def test_same_session_key_does_not_merge_owners(tmp_path, monkeypatch):
     from gateway import session_context as sc
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     monkeypatch.setattr(sc, "_session_context_engaged", False)
+    app_policy(monkeypatch)
 
     def owner(profile, session_id, chat_id):
         token = set_hermes_home_override(tmp_path / "profiles" / profile)
         try:
-            sc.set_session_vars(platform="telegram", profile=profile, session_id=session_id,
+            sc.set_session_vars(platform="local", profile=profile, session_id=session_id,
                                 session_key="same-key", chat_id=chat_id)
             return p._scope()[1]
         finally:
@@ -1088,11 +1132,10 @@ def test_same_session_key_does_not_merge_owners(tmp_path, monkeypatch):
     assert owners[0]["session_id"] == "session-one"
 
 
-@pytest.mark.parametrize("platform", ["telegram", "discord"])
 @pytest.mark.parametrize("mode,allowed", [("single", True), ("config", False), ("env", False),
                                          ("ambiguous", False), ("runtime", False), ("mismatch", False),
                                          ("config_ambiguous", False), ("config_string_false", True)])
-def test_registered_single_profile_gateway(tmp_path, monkeypatch, platform, mode, allowed):
+def test_registered_single_profile_gateway(tmp_path, monkeypatch, mode, allowed):
     from gateway import session_context as sc
     from agent import secret_scope
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
@@ -1105,13 +1148,14 @@ def test_registered_single_profile_gateway(tmp_path, monkeypatch, platform, mode
     monkeypatch.setattr(secret_scope, "is_multiplex_active", lambda: mode == "runtime")
     monkeypatch.setenv("GATEWAY_MULTIPLEX_PROFILES", {"env": "true", "ambiguous": "not-a-bool"}.get(mode, ""))
     monkeypatch.setattr(sc, "_session_context_engaged", False)
+    app_policy(monkeypatch)
 
     def check():
         token = set_hermes_home_override(None)
         try:
             tools = []
             p.register(SimpleNamespace(profile_name="assistant", register_tool=lambda **kw: tools.append(kw)))
-            sc.set_session_vars(platform=platform, source="", profile="creator" if mode == "mismatch" else "",
+            sc.set_session_vars(platform="local", source="", profile="creator" if mode == "mismatch" else "",
                                 session_id="gateway-session", session_key="gateway-key", chat_id="chat")
             original = p.specialist_call
             # Exercise the registration closure and the real upstream ContextVars,
@@ -1329,7 +1373,8 @@ def test_real_framework_dispatch_fresh_cached_and_reset_gateway(tmp_path, monkey
 
     def bind():
         # Exact gateway shape: no session_id passed by _set_session_env.
-        sc.set_session_vars(platform="telegram", chat_id="chat1", session_key="k", profile="")
+        sc.set_session_vars(platform="local", chat_id="chat1", session_key="k", profile="")
+        app_policy(monkeypatch)
         assert sc.get_session_env("HERMES_SESSION_ID") == ""
 
     def check():
@@ -2517,7 +2562,7 @@ def test_runner_finds_hermes_without_pythonpath(tmp_path):
                      "print(json.dumps({'argv': sys.argv, 'name': __name__}))\n")
     command = p.runner_command(probe, tmp_path / "job.request")
     assert "-I" in command, "runners must not depend on the caller's environment"
-    # Messaging launches go through the terminal tool; an inline `python -c` there asks
+    # App chat launches go through the terminal tool; an inline `python -c` there asks
     # the user to approve every specialist call.
     from tools.approval_detection import detect_dangerous_command
     assert detect_dangerous_command(shlex.join(command))[0] is False

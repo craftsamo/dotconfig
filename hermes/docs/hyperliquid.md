@@ -156,9 +156,9 @@ carries it in lower case. The card names the venue's own id of a spot pair
 beside its tickers, and the compact card keeps the title with the effect and
 every signed leg, dropping only context and, when it is long, clipping the
 account's name before anything else. The detailed card sheds memos to fit
-Telegram's budget and otherwise falls back to the compact one. A quote that
-will ask on a card is refused when its compact card would not fit Discord's
-limit, rather than shown cut.
+a chat message's budget and otherwise falls back to the compact one. A quote
+that will ask on a card is refused when its compact card would not fit the
+compact budget, rather than shown cut.
 
 ## Moving funds
 

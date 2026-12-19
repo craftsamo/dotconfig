@@ -41,7 +41,7 @@ may release are your pipeline's and are not repeated here.
 Let the plugin choose the execution lifetime; it follows where you run. A
 context it cannot verify is refused and launches nothing.
 
-- **A verified live Telegram, Discord or Hermes app chat** (Mobile, Webapp,
+- **A verified live Hermes app chat** (Mobile, Webapp,
   Desktop): the call returns an accepted job at once, and the result arrives
   later as a completion turn in the same conversation. If the chat is closed
   or reset first, the result is never delivered into another conversation.
@@ -100,7 +100,7 @@ your pipeline requires.
   `unknown` conversation counts as settled for waiting, not as finished.
 - **A completion notification of a grouped conversation** carries
   `group_progress` (settled, total, pending). A result that `wait` or `cancel`
-  already returned in a live chat (messaging or app) is marked consumed on a
+  already returned in a live app chat is marked consumed on a
   best effort, so it may still arrive once more as a notification.
 
 ## Cancel

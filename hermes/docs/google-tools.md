@@ -41,7 +41,7 @@ with the YouTube scopes. No other profile holds a Google account.
 `account`, `sheets`, `gmail`, `drive`, `comments`, `run` (Cloud Run) and
 `youtube` are on.
 `grants` stays off: no job writes to Google unattended. The toolsets sit in
-the Assistant's `cli`, `telegram` and `discord` lists, never `a2a`. What each
+the Assistant's `cli` list (which a Hermes app chat uses), never `a2a`. What each
 tool does, and the scopes each toolset asks for, is the package's README. Two
 limits to know here: Drive writes reach only files the tools created or opened
 (`drive.file`) and never change sharing, and Cloud Run is the only Google

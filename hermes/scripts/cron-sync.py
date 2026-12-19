@@ -62,7 +62,6 @@ INBOX_TARGET = "inbox"
 KNOWN_KEYS = frozenset({
     "schedule", "mode", "prompt", "skills", "deliver", "failure_deliver", "repeat", "paused",
     "monitor_url", "workdir", "context_from", "enabled_toolsets", "attach_to_session", "origin",
-    "thread_title",
 })
 # Keys only a profile's own (local) manifest may carry: they name the conversation the job was
 # asked in, so a tracked manifest never holds them (test_cron_manifests refuses it).
@@ -71,7 +70,7 @@ LOCAL_ONLY_KEYS = frozenset({"origin"})
 DEFINITION_FIELDS = (
     "schedule", "no_agent", "script", "monitor_script", "monitor_url", "prompt", "skills",
     "deliver", "failure_deliver", "repeat", "workdir", "context_from", "enabled_toolsets",
-    "attach_to_session", "thread_title",
+    "attach_to_session",
 )
 
 
@@ -113,7 +112,6 @@ class Manifest:
             "context_from": list(spec["context_from"]) if spec.get("context_from") else None,
             "enabled_toolsets": list(spec["enabled_toolsets"]) if spec.get("enabled_toolsets") is not None else None,
             "attach_to_session": spec.get("attach_to_session"),
-            "thread_title": spec.get("thread_title"),
         }
 
 
@@ -184,9 +182,6 @@ def validate_spec(name: str, spec: Any, run_script: Optional[Path]) -> dict[str,
             f"{name}: deliver 'inbox' needs an agent run: a no_agent (script-only) job writes no run "
             "session for the Inbox to file, so every fire would fail delivery; use 'push', 'local' or a "
             "platform target instead")
-    thread_title = _text(spec.get("thread_title"), "thread_title", name)
-    if thread_title:
-        clean["thread_title"] = " ".join(thread_title.split())  # a forum topic name is one line
     repeat = spec.get("repeat")
     if repeat is not None:
         if not isinstance(repeat, int) or isinstance(repeat, bool) or repeat < 1:
@@ -201,10 +196,10 @@ def validate_spec(name: str, spec: Any, run_script: Optional[Path]) -> dict[str,
         if value is not None:
             clean[key] = value  # [] is kept: an explicit zero-tool allowlist
     if mode == "no_agent" and (clean.get("context_from") or clean.get("enabled_toolsets") is not None
-                               or clean.get("attach_to_session") is not None or clean.get("thread_title")):
+                               or clean.get("attach_to_session") is not None):
         raise ManifestError(
             f"{name}: mode no_agent runs no model; drop `context_from`, `enabled_toolsets`, "
-            "`attach_to_session`, `thread_title`")
+            "`attach_to_session`")
     origin = spec.get("origin")
     if origin is not None:
         if not isinstance(origin, dict) or not origin.get("platform") or not origin.get("chat_id"):
@@ -310,7 +305,6 @@ def _stored_definition(job: dict[str, Any]) -> dict[str, Any]:
         "context_from": list(job["context_from"]) if job.get("context_from") else None,
         "enabled_toolsets": list(job["enabled_toolsets"]) if job.get("enabled_toolsets") is not None else None,
         "attach_to_session": job.get("attach_to_session"),
-        "thread_title": job.get("thread_title") or None,
     }
 
 
@@ -427,12 +421,7 @@ def apply_plan(plan: Plan, jobs_api, now: str) -> list[str]:
         if manifest.paused is True:
             kwargs.update(paused=True, paused_reason=MANIFEST_PAUSE_REASON)
         job = jobs_api.create_job(**kwargs)
-        # thread_title is a field the pinned runtime learns from a local patch; set through the
-        # update path (any key) so a stock runtime still creates the job and merely ignores it.
-        stamp: dict[str, Any] = {MARKER: _marker(manifest, now)}
-        if d["thread_title"]:
-            stamp["thread_title"] = d["thread_title"]
-        jobs_api.update_job(job["id"], stamp)
+        jobs_api.update_job(job["id"], {MARKER: _marker(manifest, now)})
         done.append(f"created {manifest.name} ({job['id']}, {manifest.source})")
     for manifest, job, updates in plan.update:
         jobs_api.update_job(job["id"], {**updates, MARKER: _marker(manifest, now)})

@@ -25,8 +25,8 @@ of our own: [decision](decisions/github-tools-plugin.md). Common rules:
 
 Only the Assistant has it. The settings enable all six toolsets (`issues`,
 `pull_requests`, `projects`, `repos`, `releases`, `actions`) with
-`language: ja`, and the toolsets are in `toolsets` and the `cli`, `telegram`
-and `discord` lists of `platform_toolsets`, never `a2a`.
+`language: ja`, and the toolsets are in `toolsets` and the `cli` list
+of `platform_toolsets` (which a Hermes app chat uses), never `a2a`.
 
 The `grants` toolset stays off and `unattended` unset in both Hermes and
 OpenCode (OpenCode lists its toolsets rather than `all`, which would include

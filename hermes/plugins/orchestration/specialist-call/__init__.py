@@ -118,9 +118,8 @@ WAIT_POLL = 1.0
 MAX_ACTIVE = 4
 DEFAULT_TOOL_TIMEOUT = 420
 GROUP = re.compile(r"[A-Za-z0-9._-]{1,40}")
-# Chats a completion can come back to as a later turn: a messaging platform, or a Hermes app chat
-# (Mobile, Webapp, Desktop): a gateway-hosted `local` session whose frozen launch policy is the GUI's.
-LIVE_MESSAGING = {"telegram", "discord"}
+# The only chat a completion can come back to as a later turn: a Hermes app chat (Mobile, Webapp,
+# Desktop), a gateway-hosted `local` session whose frozen launch policy is the GUI's.
 APP_PLATFORM = "local"
 APP_POLICY_SOURCE = "gui"
 # Owner mark of a conversation opened from an app chat; see _owner_matches.
@@ -212,7 +211,7 @@ def _scope():
     app = _app_session(platform)
     live = bool(
         (get_hermes_home_override() or single) and session_context_engaged()
-        and (platform in LIVE_MESSAGING or app) and source in {"", platform}
+        and app and source in {"", platform}
         and (route["PROFILE"] == profile or (single and not route["PROFILE"]))
         and route["KEY"] and route["CHAT_ID"]
         and async_delivery_supported()
@@ -225,7 +224,7 @@ def _scope():
         raise ValueError("Unverified caller delivery context; no specialist launched")
     owner = {"profile": profile, "session_id": route["ID"], "routing_digest":
              hashlib.sha256(json.dumps([str(home.resolve()), route], sort_keys=True).encode()).hexdigest()}
-    if live and app:
+    if live:
         owner["surface"] = APP_SURFACE
     if (live or inbound) and _TURN_SESSION.get():
         # Gateway passes ctx.session_id as task_id even when an agent is reused
@@ -811,7 +810,7 @@ def runner_command(script, *args):
     inside its own bootstrap, so a bare `sys.executable script` child cannot even import
     hermes_yaml. launch.py repeats upstream's launcher bootstrap from a file: the same
     code passed as `python -c` makes the terminal guard ask for approval on every
-    messaging call. The bootstrap finds the dependencies through HERMES_HOME, so pin it
+    app-chat call. The bootstrap finds the dependencies through HERMES_HOME, so pin it
     to this process's root rather than trust an inherited value (runners read their home
     from the request and strip HERMES_* for their own children). Outside a PM-managed
     install the plain interpreter is all there is."""
@@ -974,7 +973,7 @@ def specialist_call(args, **kwargs):
             _write(request_path, request)
             _write(root / (cid + ".json"), data)
         if not live:
-            # Messaging and app callers are always notified in the background; wait=false is the
+            # App chat callers are always notified in the background; wait=false is the
             # terminal's way to start several conversations and collect them with wait.
             return json.dumps(_execute_sync(request_path, detach=True) if not wait else _execute_sync(request_path))
         from tools.terminal_tool import terminal_tool
@@ -1003,7 +1002,7 @@ def specialist_call(args, **kwargs):
 
 
 def _consume_notifications(root, rows):
-    """A live (messaging or app) caller that already holds a settled result (wait/cancel) must
+    """A live (app chat) caller that already holds a settled result (wait/cancel) must
     not get the same completion again as a separate turn: mark the background runner consumed."""
     try:
         from tools.process_registry import process_registry
@@ -1074,7 +1073,7 @@ def _wait(home, root, owner, live, args):
                           "or let the completions arrive.")
     elif not done:
         result["note"] = ("Wait limit reached; nothing was stopped. Report that the work is still in progress; "
-                          "wait again later (terminal) or let the completions arrive (messaging or app chat).")
+                          "wait again later (terminal) or let the completions arrive (app chat).")
     return result
 
 
@@ -1265,7 +1264,7 @@ def register(ctx):
          {"target": {"type": "string"}, "message": {"type": "string"},
           "conversation_id": {"type": "string"}, "kind": {"type": "string", "enum": ["inquiry", "work", "reconcile"],
                                                      "description": "Required on initial calls; continuations retain their backend. reconcile: one inspect-and-reconcile turn on a conversation already recorded as interrupted (no work)."},
-          "wait": {"type": "boolean", "description": "Terminal only (a Telegram, Discord or Hermes app chat always runs in the background). false: return at once with the conversation_id so several conversations run in parallel; collect them with specialist_session wait before this turn ends."},
+          "wait": {"type": "boolean", "description": "Terminal only (a Hermes app chat always runs in the background). false: return at once with the conversation_id so several conversations run in parallel; collect them with specialist_session wait before this turn ends."},
           "group": {"type": "string", "description": "Optional label ([A-Za-z0-9._-], max 40) shared by parallel conversations, e.g. one comparison; wait and completion notices report its progress."}},
          ["target", "message"], "Call an allowed specialist. Short inquiry uses a configured A2A peer; all released/metered work uses resident. Continue with the returned conversation_id. Independent conversations may run in parallel (up to specialist_call.max_active per session). Never retry uncertain work. A cancelled conversation may be continued with a corrected message; an interrupted one accepts only kind=reconcile, so its owning session can reconcile the child runs it holds. How the tools behave: skill_view(name=\"specialist-call:manage-conversations\")."),
         ("specialist_session", specialist_session,

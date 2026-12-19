@@ -66,12 +66,12 @@ and an issue's relations are not read here; the Assistant reads them with
   period and `--group`; `--help` lists the options.
 - `/repos [prs|issues|commits] [today|week|month|N] [<group>]`, words in any
   order; `commits` alone means today, and a period without `commits`, `prs` or
-  `issues` answers with those three. In Assistant sessions (Telegram included)
-  it answers without a model turn as plain Markdown, like `/drafts`: a per-Group
+  `issues` answers with those three. In Assistant sessions (a gateway chat
+  command, which a Hermes app chat runs like any plugin command) it answers without a model turn as plain Markdown, like `/drafts`: a per-Group
   table, the repos needing attention folded, and for `prs` / `issues` /
   `commits` one folded section per repository with linked items. A Group name
   matches case-insensitively by name, then prefix, then substring; an unknown
-  name answers with the choices, and every answer folds tap-to-copy next
-  commands. `/repos` is in the Assistant command menu.
+  name answers with the choices, and every answer folds the next commands to
+  copy.
 - Enabled per profile: plugin `workspace-repos`, toolset `workspace_repos`
   (never on `a2a`); registration is limited to the Assistant in code.

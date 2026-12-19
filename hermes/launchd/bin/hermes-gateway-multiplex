@@ -1,10 +1,9 @@
 #!/bin/sh
-# Hermes multiplex gateway launcher — keychain-pure, one process, many bots.
+# Hermes multiplex gateway launcher — keychain-pure, one process serving every profile.
 #
 # Runs `hermes gateway run` as the DEFAULT profile with
 # `gateway.multiplex_profiles: true` (root config.yaml): the single process
-# hosts every served profile's adapters — assistant (Telegram + Discord)
-# and the A2A peer endpoints
+# serves the Webapp, the webhook listener and the A2A peer endpoints
 # (creator/marketer/writer/researcher and the media hands) — plus each
 # served profile's cron ticker.
 #
@@ -13,12 +12,12 @@
 # ProgramArguments[0] (not `/bin/sh <script>`), so the login item / process
 # reads as "hermes-gateway-multiplex" instead of a bare "sh".
 #
-# Secrets: under multiplex, scope-aware reads (bot tokens, provider keys, web
+# Secrets: under multiplex, scope-aware reads (provider keys, web
 # search keys, …) resolve ONLY from each profile's secret scope — which
 # `secrets.command` fills from the Keychain via scripts/profile-secrets.sh.
 # The last line starts the gateway through scripts/keystow-env.sh, which puts
 # the keystow folders into the process env (below) for the raw-env readers
-# (dashboard auth) and for the subprocesses that inherit the gateway env (A2A
+# (the webhook secret) and for the subprocesses that inherit the gateway env (A2A
 # forwards). The values go from keystow straight into that environment, never
 # through this shell. No .env anywhere.
 # BU_CDP_URL must NOT be in those folders: the browser-use driver copies it raw
@@ -72,10 +71,9 @@ unset WORKSPACES_DIR
 # The environment is `global/` and `hermes/` of keystow, plus the Cloudflare pairs of
 # `hermes/cloudflare-tools/`. The messaging names (TELEGRAM_/DISCORD_) are dropped from `hermes/`
 # only (`global/` keeps its own, bar the unlabeled Cloudflare pair): with such a token in the
-# PROCESS env, the DEFAULT profile itself would enable those adapters and collide with the
-# assistant's (one credential cannot be consumed twice — the secondary is refused). Bot tokens
-# reach each profile through its secrets.command scope instead; the env keeps only the raw-env
-# readers' keys (dashboard auth, provider keys for inheriting subprocesses).
+# PROCESS env, the DEFAULT profile itself would enable those adapters, which no profile here runs.
+# Messaging credentials would reach a profile through its secrets.command scope instead; the env
+# keeps only the raw-env readers' keys (the webhook secret, provider keys for inheriting subprocesses).
 # The cloudflare-tools plugin reads its API tokens from the process env only (it starts its
 # command line with a copy of os.environ, never the profile's secret scope), so the pairs in
 # `hermes/cloudflare-tools/` go here. Only the UNLABELED pair (CLOUDFLARE_API_TOKEN and

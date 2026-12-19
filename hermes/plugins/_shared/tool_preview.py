@@ -1,6 +1,6 @@
 """tool_preview: the one-line preview Hermes shows for a call of a plugin tool.
 
-Hermes builds a progress line (Telegram, CLI) from a tool's arguments. With no builder
+Hermes builds a progress line (the app, CLI) from a tool's arguments. With no builder
 of its own for a tool it takes the first argument named like `query`, `text`, `path` or
 `name`, so a message body, a search or a local path reaches the line as written, and a
 tool with none of those names shows only `tool...`. A plugin installs its tools' builders

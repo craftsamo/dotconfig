@@ -64,7 +64,7 @@ lock refuses a second turn). Each originating session may have at most
 cap dispatches nothing. An optional `group` label ties a batch together for
 `wait` and for the `group_progress` in each completion.
 
-- **Launch.** Live callers (Telegram, Discord and Hermes app chats, see
+- **Launch.** Live callers (Hermes app chats, see
   "Completion and deadlines") are always background. A CLI caller passes
   `wait=false` to get the `conversation_id` at once (upstream runs plugin tools
   one at a time, so a parallel batch would not launch in parallel); the runner stays its child,
@@ -102,15 +102,15 @@ cap dispatches nothing. An optional `group` label ties a batch together for
 
 ### Completion and deadlines
 
-Live contexts use the official terminal background completion notification: the
-call returns the accepted job and the completion arrives later as a turn of the
-same conversation. A context is live only when the plugin verifies all of: a
-task-local profile home, an engaged session context, a matching profile, the
-route key and chat id, and async delivery support. Which surfaces qualify:
+Only a Hermes app chat is live, through the official terminal background
+completion notification: the call returns the accepted job and the completion
+arrives later as a turn of the same conversation. A context is live only when
+the plugin verifies all of: a task-local profile home, an engaged session
+context, a matching profile, the route key and chat id, and async delivery
+support. Which surfaces qualify:
 
 | Context (`HERMES_SESSION_PLATFORM` / source)                                                                | Path                                                  |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `telegram`, `discord` (source empty or the same)                                                            | live                                                  |
 | Hermes app chat: gateway-hosted `local`, source empty, launch policy source `gui` (Mobile, Webapp, Desktop) | live                                                  |
 | `local` with no policy or a `cli` / `tui` policy (a CLI or TUI as gateway client), `cli`, empty             | synchronous; `wait=false` detaches with no completion |
 | `a2a` inbound                                                                                               | synchronous inquiry only                              |
@@ -124,11 +124,10 @@ another. A TUI or CLI as gateway client stays synchronous until the same
 verification is made for its policy.
 
 A multiplex gateway must provide an explicit task-scoped home;
-unbound routing or ambiguous multiplex flags fail closed. Check completions for
-secondary profiles in a topic that existed before the last gateway restart: a
-restored session is the case that breaks, a fresh topic hides it. Check an app
-chat the same way: a conversation restored after a gateway restart, opened in
-the app, and a call from it that completes while the app is closed.
+unbound routing or ambiguous multiplex flags fail closed. Check completions of
+an app chat that existed before the last gateway restart: a restored session is
+the case that breaks, a fresh chat hides it. Open the restored conversation in
+the app and make a call from it that completes while the app is closed.
 
 CLI callers — including creator nested under the assistant's resident child —
 wait for a short-lived runner with a maximum 5400-second deadline (the
@@ -155,7 +154,7 @@ polling. `creator` and `marketer` (CLI callers of long Researcher turns)
 therefore set `sequential_call` / `concurrent_batch` to 5460 — the runner
 deadline plus its cleanup allowance. The key applies to every tool of that
 profile. Live
-launches (Telegram, Discord, app chats) are background completions and never hit this deadline; a `wait` does,
+launches (app chats) are background completions and never hit this deadline; a `wait` does,
 so the Assistant sets `wait_timeout: 900` (wait in place up to 15 min, then
 report progress and collect the rest by notification) under a 960 s tool
 deadline, which must stay above `wait_timeout` + 30 s. `/stop` releases a stuck

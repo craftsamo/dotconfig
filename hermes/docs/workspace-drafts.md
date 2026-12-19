@@ -68,14 +68,13 @@ Stdlib only, loaded by path, so the tool, the launcher and cron run the same cod
   `ws-drafts inbox` filter and sort (`--help` lists the options), the inbox
   oldest first.
 - `/drafts [inbox|stale|misnamed|legacy|<group>]` in Assistant sessions
-  (Telegram included) answers without a model turn as plain Markdown: an
-  overview table, then one folded `<details>` section per place. `/drafts
+  (a gateway chat command, which a Hermes app chat runs like any plugin
+  command) answers without a model turn as plain Markdown: an overview table,
+  then one folded `<details>` section per place. `/drafts
 inbox` has a Source table and one fold per source; the word `inbox` wins over
-  a Group of that name. Chats with Telegram rich messages (the Assistant's)
-  render the tables and folds; elsewhere they degrade to plain lines. Telegram
-  has no argument completion, so a Group name matches case-insensitively by
-  name, then prefix, then substring (`/drafts tech`), an unknown name answers
-  with the choices, and the summary folds tap-to-copy commands. `/drafts`,
-  `/repos` and `/activity` are in the Assistant command menu.
+  a Group of that name. A command has no argument completion, so a Group name
+  matches case-insensitively by name, then prefix, then substring
+  (`/drafts tech`), an unknown name answers with the choices, and the summary
+  folds the next commands to copy.
 - Enabled per profile: plugin `workspace-drafts`, toolset `workspace_drafts`
   (never on `a2a`); registration is limited to the Assistant in code.

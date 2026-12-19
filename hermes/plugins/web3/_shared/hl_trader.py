@@ -585,7 +585,7 @@ def _to(quote: dict) -> tuple[str, str] | None:
 
 
 def card(quote: dict, drop: tuple = ()) -> str:
-    """The detailed card (Telegram, CLI), shaped like a wallet transfer's: the title and the effect first,
+    """The detailed card (a chat, the app, CLI), shaped like a wallet transfer's: the title and the effect first,
     one fact a line, then a block per side with the Keychain's project, name, address and memo."""
     expires = datetime.fromtimestamp(quote["expires"]).astimezone().strftime("%H:%M UTC%z")
     to = _to(quote)
@@ -599,7 +599,7 @@ def card(quote: dict, drop: tuple = ()) -> str:
 
 
 def card_short(quote: dict) -> str:
-    """The compact card (Discord): the title with the effect, then everything that is signed, the account
+    """The compact card (for a small reason budget): the title with the effect, then everything that is signed, the account
     and, for a move out of the account, its destination."""
     head = f"{_title(quote)} · {EFFECTS[quote['effect']][1]}"
     to = _to(quote)
@@ -615,7 +615,7 @@ def card_short(quote: dict) -> str:
 
 def cards(quote: dict) -> tuple[str, str]:
     """(detailed, compact). A quote that will ask on a card is refused when its compact card does not fit
-    Discord's limit, rather than shown cut."""
+    the compact limit, rather than shown cut."""
     short = card_short(quote)
     if quote["effect"] in ("increase", "external") and signer.card_units(short) > signer.SHORT_BUDGET:
         raise ChainError("its compact approval card would not fit Discord's limit, so it is refused; a shorter "

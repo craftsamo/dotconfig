@@ -55,7 +55,8 @@ def test_a_tracked_manifest_holds_no_secret_and_no_chat():
     """A route's secret is the gateway's global one (a Keychain item); a chat id names a
     person's conversation. Neither belongs in a repository: the validator refuses `secret`
     outright, and here `deliver` must be a bare platform (its home channel) with no
-    `deliver_extra` — the `telegram:<chat>` forms are the private overlay's."""
+    `deliver_extra` — a webhook target's chat or thread belongs in `deliver_extra`, which
+    is the private overlay's."""
     for d in manifest_dirs():
         spec = S.yaml.safe_load((d / S.MANIFEST_FILE).read_text(encoding="utf-8")) or {}
         assert "secret" not in spec and "deliver_extra" not in spec, d

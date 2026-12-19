@@ -22,7 +22,7 @@ a profile sees only its `config.yaml`, `SOUL.md` and skills.
 | add or change a scheduled (cron) job                         | [`docs/ops/cron.md`](docs/ops/cron.md)                                                                         |
 | receive a webhook from an outside service                    | [`docs/ops/webhook.md`](docs/ops/webhook.md)                                                                   |
 | connect Hermes Mobile or a browser to the Webapp             | [`docs/ops/mobile.md`](docs/ops/mobile.md)                                                                     |
-| write a report a script posts to Telegram                    | [`docs/ops/telegram-markdown.md`](docs/ops/telegram-markdown.md)                                               |
+| format the private business-prospects digest (`tgmd`)        | [`docs/ops/telegram-markdown.md`](docs/ops/telegram-markdown.md)                                               |
 | add or change skills; why a worker command is refused        | [`docs/ops/skills.md`](docs/ops/skills.md)                                                                     |
 | enable or configure a plugin                                 | [`docs/ops/plugins.md`](docs/ops/plugins.md)                                                                   |
 | run or repair a LaunchAgent, a launcher or an engine script  | [`docs/ops/services.md`](docs/ops/services.md)                                                                 |
@@ -61,8 +61,8 @@ the configs still load, but some parts fail silently or not at all:
   which a long card (a stack merge with several layers) is refused
   ([`docs/access-common.md`](docs/access-common.md) "Card shape");
 - a cron job's `thread_title` and a run's `[TITLE: …]` line, which name the
-  thread a continuable delivery opens; without the patch every such thread
-  is `Hermes — <job name>` ([`docs/ops/cron.md`](docs/ops/cron.md)).
+  thread a delivery to a thread-capable chat opens; no profile delivers to
+  one and cron-sync no longer sets the field, so nothing here uses it.
 
 The base is a `pin/main-<date>` branch: upstream `main` fixed at one commit,
 the first parent at the root of `local`. `origin/main` moves on past it and is

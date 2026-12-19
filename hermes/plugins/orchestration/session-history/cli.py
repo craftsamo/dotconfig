@@ -194,7 +194,7 @@ def _waits(t):
 
 
 def render_summary_rich(result, top=10):
-    """Markdown for a chat that renders tables and <details> (Telegram rich messages):
+    """Markdown for a chat that renders tables and <details> (the Hermes app):
     the combined figure, one table per tool, and each breakdown folded."""
     lines = [f"## AI activity · {_window_line(result['window'])}", "",
              f"**{_dur(result['active_union_seconds'])}** agents running, overlap removed"

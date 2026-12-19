@@ -11,9 +11,9 @@ card. It runs on the third-party package
 the same release the person's OpenCode loads, and a dotconfig guard adds what
 this setup requires of every access plugin. Why the package and not a plugin
 of our own: [decision](decisions/discord-tools-plugin.md). Common rules:
-[access-common.md](access-common.md). It is not the Assistant's Discord bot
-(the gateway's Discord platform); nothing here changes how people talk to
-Hermes through that bot. Part of the Hermes design docs — index:
+[access-common.md](access-common.md). The Assistant has no Discord bot (the
+gateway's Discord platform is off); the user talks to Hermes in the Hermes
+app, and this access acts as the user's own account. Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
 The package automates a user account, which Discord's terms forbid; the
@@ -146,8 +146,8 @@ and `opencode service restart`.
    the second, and without the guard in `require_plugins`), with
    `discord-tools-account`, `-sync`, `-chats`, `-search`, `-inbox`,
    `-people`, `-sends`, `-history`, `-files`, `-actions` and `-roles` in
-   `toolsets` and the `cli`, `telegram` and `discord` lists of
-   `platform_toolsets`, never `a2a`.
+   `toolsets` and the `cli` list of `platform_toolsets` (which a Hermes app
+   chat uses), never `a2a`.
 5. Restart the gateway; `discord-tools-cli service status --account default`
    checks the service, and the Assistant's `discord_account_read` the account.
 
