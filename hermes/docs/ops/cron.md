@@ -49,6 +49,20 @@ finds code by its own real path (`cd "$(dirname "$0")" && pwd -P`, which
 resolves the link into the repository, never into a profile). Changes to
 `run.sh` apply at the next tick; nothing is copied.
 
+## Gated runs
+
+A fire that never wakes the model (a `prompt` job whose `run.sh` prints
+`{"wakeAgent": false}`, or a `monitor` tick with nothing new) still leaves its
+session behind: ended, with no messages and the end reason `cron_suppressed`,
+plus a retry receipt in the store. The Hermes app lists each one among its
+routine runs, so a gate that fires every few minutes buries the runs that said
+something. The Assistant's tracked `prune-gated-runs` job (`no_agent`) deletes
+those rows every 15 minutes with Hermes' own `hermes sessions prune --source
+cron --end-reason cron_suppressed --max-messages 0`; the live gateway carries
+out the delete, a row's receipt goes with it, and a run with messages is never
+matched. The prune reads the store of the profile it runs in, so another
+profile whose jobs gate needs the same job of its own.
+
 ## cron-sync
 
 `bin/hermes-python hermes/scripts/cron-sync.py [--profile <p> | --home <dir>] [sync|validate|adopt|…]`
