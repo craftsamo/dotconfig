@@ -17,7 +17,7 @@ CLI, GATEWAY, ASK, NOBODY = (None, True, False, False), (None, False, True, Fals
     (None, False, False, False)
 
 
-def hermes(monkeypatch, *, yolo=False, mode="manual", cron=False, single=False, platform="telegram",
+def hermes(monkeypatch, *, yolo=False, mode="manual", cron=False, single=False, platform="local",
            presence=GATEWAY):
     """A stand-in for Hermes' approval modules, so each situation can be set up on its own."""
     approval = types.SimpleNamespace(_yolo_active=lambda: yolo, _presence=lambda: presence)

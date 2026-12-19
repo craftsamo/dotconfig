@@ -25,9 +25,9 @@ SPEC.loader.exec_module(S)
 
 pytest.importorskip("hermes_cli.webhook")
 
-NOTIFY = {"mode": "notify", "events": ["push"], "prompt": "push on {repository.full_name}", "deliver": "telegram"}
+NOTIFY = {"mode": "notify", "events": ["push"], "prompt": "push on {repository.full_name}", "deliver": "slack"}
 AGENT = {"mode": "agent", "events": ["pull_request"], "prompt": "Review {pull_request.html_url}.",
-         "skills": ["review"], "deliver": "telegram", "mirror_to_session": True}
+         "skills": ["review"], "deliver": "log", "mirror_to_session": True}
 JOB = {"mode": "job", "events": ["dependabot_alert"],
        "filters": [{"field": "alert.security_advisory.severity", "in": ["high", "critical"]}],
        "cron_job": "fix", "prompt": "Alert {alert.html_url}"}
@@ -93,7 +93,7 @@ def test_each_mode_derives_the_runtime_route_shape(root: Path):
     assert done == ["created gh-alert (assistant, local)", "created gh-pr (assistant, local)",
                     "created gh-push (assistant, local)"]
     r = records(root)
-    assert r["gh-push"]["deliver_only"] is True and r["gh-push"]["deliver"] == "telegram"
+    assert r["gh-push"]["deliver_only"] is True and r["gh-push"]["deliver"] == "slack"
     assert r["gh-push"]["prompt"] == "push on {repository.full_name}" and r["gh-push"]["events"] == ["push"]
     assert "cron_job" not in r["gh-push"] and r["gh-push"]["profile"] == "assistant" and r["gh-push"]["enabled"]
     assert r["gh-pr"]["deliver_only"] is False and r["gh-pr"]["skills"] == ["review"]
@@ -162,15 +162,15 @@ def test_a_second_sync_changes_nothing(root: Path):
 
 
 @pytest.mark.parametrize("spec,message", [
-    ({"mode": "notify", "deliver": "telegram"}, "`prompt`"),
+    ({"mode": "notify", "deliver": "github_comment"}, "`prompt`"),
     ({"mode": "notify", "prompt": "p"}, "real `deliver`"),
     ({"mode": "notify", "prompt": "p", "deliver": "log"}, "real `deliver`"),
-    ({"mode": "notify", "prompt": "p", "deliver": "telegram", "skills": ["x"]}, "drop `skills`"),
+    ({"mode": "notify", "prompt": "p", "deliver": "github_comment", "skills": ["x"]}, "drop `skills`"),
     ({"mode": "agent"}, "`prompt` or `skills`"),
     ({"mode": "agent", "prompt": "p", "cron_job": "fix"}, "belongs to mode job"),
     ({"mode": "job"}, "needs `cron_job`"),
     ({"mode": "job", "cron_job": "nope"}, "not a cron.d/ directory"),
-    ({"mode": "job", "cron_job": "fix", "deliver": "telegram"}, "whose own skills, delivery"),
+    ({"mode": "job", "cron_job": "fix", "deliver": "github_comment"}, "whose own skills, delivery"),
     ({"mode": "watch", "prompt": "p"}, "`mode` must be one of"),
     ({"mode": "agent", "prompt": "p", "secret": "s"}, "unknown key(s) secret"),
     ({"mode": "agent", "prompt": "p", "deliver_extra": {"chat": "1"}}, "takes chat_id"),
@@ -238,10 +238,11 @@ def test_an_edit_is_applied_and_check_reports_it_first(root: Path):
     d = write_route(root, "assistant", "gh-push", NOTIFY)
     sync(root)
     (d / S.MANIFEST_FILE).write_text(S.yaml.safe_dump({**NOTIFY, "events": ["push", "create"],
-                                                       "deliver": "discord"}), encoding="utf-8")
+                                                       "deliver": "github_comment"}), encoding="utf-8")
     plan, done = sync(root, check=True)
-    assert done is None and [u for _r, u in plan.update] == [{"events": ["push", "create"], "deliver": "discord"}]
-    assert records(root)["gh-push"]["deliver"] == "telegram"  # --check wrote nothing
+    assert done is None and [u for _r, u in plan.update] == [{"events": ["push", "create"],
+                                                              "deliver": "github_comment"}]
+    assert records(root)["gh-push"]["deliver"] == "slack"  # --check wrote nothing
     plan, done = sync(root)
     assert done == ["updated gh-push: deliver, events"]
     assert records(root)["gh-push"]["events"] == ["push", "create"]
