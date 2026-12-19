@@ -75,7 +75,7 @@ def sync(home: Path, **kw):
 # ---------------------------------------------------------------------------
 
 def test_each_mode_loads_and_maps_to_the_runtime_fields(home: Path):
-    write_job(home, "snap", {"schedule": "0 */6 * * *", "mode": "no_agent", "deliver": "telegram"})
+    write_job(home, "snap", {"schedule": "0 */6 * * *", "mode": "no_agent", "deliver": "push"})
     write_job(home, "watch", {"schedule": "*/15 * * * *", "mode": "monitor", "prompt": "Report.",
                               "skills": ["watcher:interpret"]})
     write_job(home, "page", {"schedule": "1h", "mode": "monitor", "prompt": "Report.",
@@ -84,7 +84,7 @@ def test_each_mode_loads_and_maps_to_the_runtime_fields(home: Path):
     manifests, errors = S.load_manifests(home)
     assert errors == []
     by = {m.name: m.definition() for m in manifests}
-    assert by["snap"]["no_agent"] and by["snap"]["script"] == "cron/snap.sh" and by["snap"]["deliver"] == "telegram"
+    assert by["snap"]["no_agent"] and by["snap"]["script"] == "cron/snap.sh" and by["snap"]["deliver"] == "push"
     assert by["watch"]["monitor_script"] == "cron/watch.sh" and by["watch"]["script"] is None
     assert by["watch"]["skills"] == ["watcher:interpret"] and by["watch"]["prompt"] == "Report."
     assert by["page"]["monitor_url"] == "https://example.com/status" and by["page"]["monitor_script"] is None
@@ -132,11 +132,11 @@ def test_a_broken_manifest_blocks_neither_the_others_nor_its_own_job(home: Path)
 # ---------------------------------------------------------------------------
 
 def test_sync_creates_marked_jobs_and_executable_wrappers_at_the_real_script(home: Path):
-    run = write_job(home, "snap", {"schedule": "0 */6 * * *", "mode": "no_agent", "deliver": "telegram"})
+    run = write_job(home, "snap", {"schedule": "0 */6 * * *", "mode": "no_agent", "deliver": "push"})
     plan, done = sync(home)
     assert done == [f"created snap ({job(home, 'snap')['id']}, local)"]
     j = job(home, "snap")
-    assert j["no_agent"] and j["script"] == "cron/snap.sh" and j["deliver"] == "telegram"
+    assert j["no_agent"] and j["script"] == "cron/snap.sh" and j["deliver"] == "push"
     assert j[S.MARKER]["manifest"] == "snap" and j[S.MARKER]["source"] == "local" and j[S.MARKER]["synced_at"]
     assert j["enabled"] and j["next_run_at"]
     wrapper = home / "scripts" / "cron" / "snap.sh"
@@ -198,20 +198,20 @@ def test_an_edited_manifest_updates_only_the_definition(home: Path):
     sync(home)
     first = job(home, "snap")
     (home / S.MANIFEST_DIR / "snap" / S.MANIFEST_FILE).write_text(
-        S.yaml.safe_dump({"schedule": "0 */3 * * *", "mode": "no_agent", "deliver": "telegram"}),
+        S.yaml.safe_dump({"schedule": "0 */3 * * *", "mode": "no_agent", "deliver": "push"}),
         encoding="utf-8")
     plan, done = sync(home)
     assert done == ["updated snap: deliver, schedule"]
     after = job(home, "snap")
     assert after["id"] == first["id"] and after["created_at"] == first["created_at"]
-    assert after["schedule"]["expr"] == "0 */3 * * *" and after["deliver"] == "telegram"
+    assert after["schedule"]["expr"] == "0 */3 * * *" and after["deliver"] == "push"
 
 
 def test_an_out_of_band_edit_is_reverted(home: Path):
     write_job(home, "snap", {"schedule": "0 */6 * * *", "mode": "no_agent"})
     sync(home)
     with jobs_api.use_cron_store(home):
-        jobs_api.update_job(job(home, "snap")["id"], {"schedule": "0 9 * * *", "deliver": "discord"})
+        jobs_api.update_job(job(home, "snap")["id"], {"schedule": "0 9 * * *", "deliver": "push"})
     plan, done = sync(home)
     assert done == ["updated snap: deliver, schedule"]
     assert job(home, "snap")["schedule"]["expr"] == "0 */6 * * *"
@@ -423,7 +423,7 @@ def test_unmanaged_jobs_are_never_touched(home: Path):
 def test_a_same_named_unmanaged_job_is_a_conflict_until_adopted(home: Path):
     with jobs_api.use_cron_store(home):
         old = jobs_api.create_job(None, "0 */6 * * *", name="snap", script="x-snapshot.sh", no_agent=True)
-    write_job(home, "snap", {"schedule": "0 */6 * * *", "mode": "no_agent", "deliver": "telegram"})
+    write_job(home, "snap", {"schedule": "0 */6 * * *", "mode": "no_agent", "deliver": "push"})
     plan, done = sync(home)
     assert plan.conflicts and "cron-sync adopt snap" in plan.conflicts[0]
     assert done == [] and len(jobs_of(home)) == 1 and S.MARKER not in jobs_of(home)[0]
@@ -431,7 +431,7 @@ def test_a_same_named_unmanaged_job_is_a_conflict_until_adopted(home: Path):
     plan, done = sync(home)
     assert done == ["updated snap: deliver, script"]
     j = job(home, "snap")
-    assert j["id"] == old["id"] and j["script"] == "cron/snap.sh" and j["deliver"] == "telegram"
+    assert j["id"] == old["id"] and j["script"] == "cron/snap.sh" and j["deliver"] == "push"
     with pytest.raises(S.ManifestError, match="already managed"):
         S.adopt(home, "snap")
 
@@ -485,21 +485,12 @@ def test_write_local_validates_before_leaving_anything_behind(home: Path):
     assert done[0].startswith("paused orphan job")
 
 
-def test_thread_title_names_the_thread_a_continuable_delivery_opens(home: Path):
-    """A field the runtime learns from a local patch, so it is set through update_job (any key)
-    and a stock runtime merely carries it."""
+def test_a_thread_title_key_is_refused_as_unknown(home: Path):
     write_job(home, "fix", {"schedule": "0 0 29 2 *", "mode": "prompt", "prompt": "Fix it.",
-                            "attach_to_session": True, "thread_title": "  Dependency\nfix "})
-    sync(home)
-    assert job(home, "fix")["thread_title"] == "Dependency fix"
-    (home / S.MANIFEST_DIR / "fix" / S.MANIFEST_FILE).write_text(S.yaml.safe_dump({
-        "schedule": "0 0 29 2 *", "mode": "prompt", "prompt": "Fix it.", "attach_to_session": True}),
-        encoding="utf-8")
-    _plan, done = sync(home)
-    assert done == ["updated fix: thread_title"] and job(home, "fix").get("thread_title") is None
-    write_job(home, "snap", {"schedule": "1h", "mode": "no_agent", "thread_title": "x"})
-    _manifests, errors = S.load_manifests(home)
-    assert len(errors) == 1 and "thread_title" in errors[0]
+                            "attach_to_session": True, "thread_title": "Dependency fix"})
+    manifests, errors = S.load_manifests(home)
+    assert manifests == []
+    assert len(errors) == 1 and errors[0].startswith("fix:") and "unknown key(s) thread_title" in errors[0]
 
 
 def test_a_local_manifest_carries_the_conversation_and_the_agent_fields(home: Path):
@@ -507,18 +498,18 @@ def test_a_local_manifest_carries_the_conversation_and_the_agent_fields(home: Pa
         "schedule": "*/15 * * * *", "mode": "prompt", "prompt": "Follow the gate report.",
         "deliver": "origin", "attach_to_session": True, "enabled_toolsets": ["skills"],
         "context_from": ["self"],
-        "origin": {"platform": "telegram", "chat_id": "-100", "thread_id": "7", "chat_name": None},
+        "origin": {"platform": "slack", "chat_id": "-100", "thread_id": "7", "chat_name": None},
     })
     sync(home)
     j = job(home, "gate")
-    assert j["origin"] == {"platform": "telegram", "chat_id": "-100", "thread_id": "7", "chat_name": None}
+    assert j["origin"] == {"platform": "slack", "chat_id": "-100", "thread_id": "7", "chat_name": None}
     assert j["deliver"] == "origin" and j["attach_to_session"] is True
     assert j["enabled_toolsets"] == ["skills"] and j["context_from"] == ["self"]
     plan, done = sync(home)
     assert done == []
     (home / S.MANIFEST_DIR / "gate" / S.MANIFEST_FILE).write_text(S.yaml.safe_dump({
         "schedule": "*/15 * * * *", "mode": "prompt", "prompt": "Follow the gate report.",
-        "deliver": "origin", "enabled_toolsets": [], "origin": {"platform": "telegram", "chat_id": "-100"},
+        "deliver": "origin", "enabled_toolsets": [], "origin": {"platform": "slack", "chat_id": "-100"},
     }), encoding="utf-8")
     plan, done = sync(home)
     assert done == ["updated gate: attach_to_session, context_from, enabled_toolsets"]
@@ -527,7 +518,7 @@ def test_a_local_manifest_carries_the_conversation_and_the_agent_fields(home: Pa
 
 @pytest.mark.parametrize("spec,message", [
     ({"schedule": "1h", "mode": "no_agent", "enabled_toolsets": ["x"]}, "runs no model"),
-    ({"schedule": "1h", "mode": "prompt", "prompt": "p", "origin": {"platform": "telegram"}}, "`origin` must be"),
+    ({"schedule": "1h", "mode": "prompt", "prompt": "p", "origin": {"platform": "slack"}}, "`origin` must be"),
     ({"schedule": "1h", "mode": "prompt", "prompt": "p", "context_from": "self"}, "list of non-empty"),
     ({"schedule": "1h", "mode": "prompt", "prompt": "p", "attach_to_session": "yes"}, "true or false"),
 ])
