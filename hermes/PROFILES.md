@@ -92,4 +92,6 @@ look arbitrary:
 [Writing tools](./docs/decisions/writing-tools-plugin.md) ·
 [OpenCode tools](./docs/decisions/opencode-tools-plugin.md) ·
 [Mobile access](./docs/decisions/mobile-access.md) ·
-[Assistant workflows and technics](./docs/decisions/assistant-workflows-and-technics.md).
+[Assistant workflows and technics](./docs/decisions/assistant-workflows-and-technics.md) ·
+[Agent team](./docs/decisions/agent-team.md), whose design under construction
+is [`agents/README.md`](./agents/README.md).

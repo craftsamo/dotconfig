@@ -1,0 +1,153 @@
+# Ownership table of the agent team (design: README.md in this directory).
+#
+# owner:  the one agent that writes through the capability, or spends on it;
+#         `overlay` means the private overlay's own table names that agent.
+# users:  agents that may read or use it without writing; empty when only the
+#         owner has it.
+# A capability is a plugin, a plugin toolset (`<plugin>/<toolset>`), a native
+# toolset, a browser identity, a tracked job or route, or a collaboration
+# surface. `support` lists the plugins that hold no domain, and `dropped` what
+# the team does not carry over.
+#
+# The overlay's table (its own hermes/agents/ownership.yaml) is read on top of
+# this one: an `owner` there replaces `overlay` here, its `users` are added to
+# these, and its other rows are capabilities of its own. Every `overlay` owner
+# here must be filled there.
+
+agents:
+  assistant:
+    title: Assistant
+    domain: >-
+      Secretary: the person's own communication, records and money, and the
+      split of a request that spans several domains.
+  engineer:
+    title: Engineer
+    domain: >-
+      Engineering: repositories, code changes through OpenCode, GitHub,
+      infrastructure and dependency alerts.
+  writer:
+    title: Writer
+    domain: >-
+      Writing: articles, posts and scripts, saved as drafts on their services
+      and published or scheduled where a service allows it.
+  marketer:
+    title: Marketer
+    domain: >-
+      Marketing: strategy, analysis and the operation of the channels.
+  researcher:
+    title: Researcher
+    domain: >-
+      Research: investigation, comparison, verification and guidance.
+  searcher:
+    title: Searcher
+    domain: >-
+      Search: lookups, sweeps and source maps.
+  creator:
+    title: Creator
+    domain: >-
+      Creative advice to the person and to the media agents; makes no assets.
+  image-creator:
+    title: Image Creator
+    domain: >-
+      Still images from brief to delivery.
+  video-creator:
+    title: Video Creator
+    domain: >-
+      Video from brief to delivery, and inspection of existing videos.
+  audio-creator:
+    title: Audio Creator
+    domain: >-
+      Speech, sound effects, music and mixes from brief to delivery.
+  default:
+    title: Hermes
+    domain: >-
+      Neutral host of the gateway and the Webapp; no domain of its own.
+
+capabilities:
+  # Engineering
+  opencode-tools: { owner: engineer, users: [] }
+  github-tools: { owner: engineer, users: [] }
+  git-tools: { owner: engineer, users: [] }
+  workspace-repos: { owner: engineer, users: [] }
+  cloudflare-tools: { owner: engineer, users: [marketer, researcher] }
+  google-tools/run: { owner: engineer, users: [] }
+
+  # Secretary
+  signal-tools: { owner: assistant, users: [] }
+  telegram-tools: { owner: assistant, users: [] }
+  discord-tools: { owner: assistant, users: [] }
+  whatsapp-tools: { owner: assistant, users: [] }
+  google-tools/gmail: { owner: assistant, users: [] }
+  google-tools/drive: { owner: assistant, users: [] }
+  google-tools/sheets: { owner: assistant, users: [] }
+  google-tools/comments: { owner: assistant, users: [] }
+  google-tools/account:
+    { owner: null, users: [assistant, engineer, marketer, searcher] }
+  stripe-access: { owner: assistant, users: [researcher, marketer] }
+  workspace-registry: { owner: assistant, users: [] }
+  workspace-drafts: { owner: assistant, users: [] }
+  session-history: { owner: assistant, users: [] }
+  screen-listen: { owner: assistant, users: [] }
+  browser/assistant: { owner: assistant, users: [] }
+  route/ping: { owner: assistant, users: [] }
+
+  # Writing and publishing
+  note-access: { owner: writer, users: [marketer, searcher] }
+  substack-tools: { owner: writer, users: [marketer, searcher] }
+  writing-tools: { owner: writer, users: [assistant, engineer] }
+  x-tools: { owner: null, users: [writer, marketer, searcher] }
+  x-tools/media: { owner: marketer, users: [] }
+  x_search: { owner: null, users: [writer, marketer, searcher] }
+  browser/writer: { owner: writer, users: [] }
+
+  # Marketing
+  google-tools/youtube: { owner: marketer, users: [searcher] }
+  youtube-access: { owner: marketer, users: [searcher, video-creator] }
+  browser/marketer: { owner: marketer, users: [] }
+
+  # Trading
+  evm-access: { owner: overlay, users: [researcher, searcher, marketer] }
+  solana-access: { owner: overlay, users: [researcher, searcher, marketer] }
+  hyperliquid-access:
+    { owner: overlay, users: [researcher, searcher, marketer] }
+
+  # Media
+  image_gen: { owner: image-creator, users: [] }
+  video_gen: { owner: video-creator, users: [] }
+  tts: { owner: audio-creator, users: [] }
+  music-gen: { owner: audio-creator, users: [] }
+  sfx-gen: { owner: audio-creator, users: [] }
+  character-voice: { owner: audio-creator, users: [] }
+  media-inspect: { owner: null, users: [creator, image-creator, video-creator] }
+  audio-analyze: { owner: null, users: [assistant, researcher, audio-creator] }
+  video-analyze-mimo: { owner: null, users: [researcher, video-creator] }
+
+  # Scheduling
+  # Each agent manages its own routines; a gating job carries prune-gated-runs
+  # in the same home, since the prune reads the store of the agent it runs in.
+  cronjob: { owner: null, users: [assistant, engineer, marketer, overlay] }
+
+  # Collaboration and notifications
+  message_agent: { owner: null, users: [all] }
+  hermes-mobile-app-connector: { owner: null, users: [all] }
+
+# Plugins with no domain: each agent enables those its own work needs. A
+# `<tool>-guard` goes wherever its tool is enabled.
+support:
+  - skill-topology
+  - keystow-interactive
+  - cascade
+  - clarify-context
+  - cron-manifests
+  - stt-fallback
+  - tts-fallback
+  - irodori-tts
+  - qwen3-tts
+  - vision-window
+  - image-fallback
+  - video-fallback
+  - google # a model provider, enabled where a model chain names it
+
+dropped:
+  - specialist-call
+  - a2a
