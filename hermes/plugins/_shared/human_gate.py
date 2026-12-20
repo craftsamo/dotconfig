@@ -40,8 +40,18 @@ def no_human() -> str | None:
         return "Hermes' approval context could not be read"
 
 
+def _agent() -> str:
+    """How to name the agent that is running: "the <profile> agent", or "this agent" when that cannot be read."""
+    try:
+        from hermes_cli.profiles import get_active_profile_name
+        name = get_active_profile_name()
+    except Exception:  # noqa: BLE001 - the wording is never worth failing the refusal
+        name = None
+    return f"the {name} agent" if isinstance(name, str) and name else "this agent"
+
+
 def refusal(tool: str, reason: str) -> str:
     """The message a refused write ends with: what did not happen, why, and what to do instead."""
     return (f"{tool}: not done. A write needs an approval card that a person answers, and none can be answered "
-            f"here ({reason}). Nothing was sent or changed; ask the user to make this request in a chat with "
-            "the Assistant, where the card reaches them.")
+            f"here ({reason}). Nothing was sent or changed; ask the user to make this request directly in "
+            f"their own chat with {_agent()}, where the card reaches them.")
