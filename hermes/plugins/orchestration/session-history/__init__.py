@@ -27,6 +27,8 @@ HERE = Path(__file__).resolve().parent
 cli = _load("hermes_session_history_cli", HERE / "cli.py")
 reader = cli.hermes
 tool_preview = _load("hermes_tool_preview", HERE.parents[1] / "_shared" / "tool_preview.py")
+owner = _load("hermes_plugin_owner", HERE.parents[1] / "_shared" / "owner.py")
+# Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
 PROFILES = {"assistant"}
 PERIODS = {"": 1, "today": 1, "week": 7, "month": 30}
 
@@ -114,7 +116,7 @@ async def activity_command(raw):
 
 
 def register(ctx):
-    if ctx.profile_name not in PROFILES:
+    if not owner.is_owner(ctx):
         return
     schema = {"name": "hermes_history", "description": DESCRIPTION, "parameters": {
         "type": "object", "properties": PROPERTIES, "required": ["action"], "additionalProperties": False}}
