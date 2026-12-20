@@ -27,10 +27,14 @@ NEW = {"action": "create_wallet", "name": "HERMES_TESTNET", "purpose": "Testnet 
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.tools = {}
         self.hooks = []
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs
@@ -514,3 +518,106 @@ def test_the_progress_line_shows_the_action_only(monkeypatch, family):
     assert line(action="accounts", name="HERMES wallet", address="0xabc") == "accounts"
     assert line(action="quote", kind="transfer", amount="5", to="0xabc") == "quote transfer"
     assert line(action="anything else", address="0xabc") is None
+
+
+# --- settings.owner: the profile that signs follows the configured owner -------------------------
+
+READERS = ("assistant", "researcher", "searcher", "marketer")
+
+
+def registered(profile, family="evm", **settings):
+    ctx = Ctx(profile, **settings)
+    access.register(ctx, family)
+    return ctx
+
+
+def actions_of(ctx, family="evm"):
+    return ctx.tools[family]["schema"]["parameters"]["properties"]["action"]["enum"]
+
+
+@pytest.mark.parametrize("family", ["evm", "solana"])
+def test_the_owner_signs_even_without_a_reader_row_and_the_assistant_only_reads(family):
+    owner_ctx = registered("owner-x", family, owner="owner-x")
+    assert actions_of(owner_ctx, family) == list(access.READS[family] + access.WALLET)
+    assert "'once'" in owner_ctx.tools[family]["description"]
+    assert [hook for hook, _ in owner_ctx.hooks] == ["pre_tool_call"]
+    reader = registered("assistant", family, owner="owner-x")
+    assert actions_of(reader, family) == list(access.READS[family])
+    assert "nothing is signed" in reader.tools[family]["description"]
+
+
+def test_an_owner_who_already_read_gets_the_wallet_actions():
+    ctx = registered("researcher", owner="researcher")
+    assert actions_of(ctx) == list(access.READS["evm"] + access.WALLET)
+    assert actions_of(registered("marketer", owner="researcher")) == list(access.READS["evm"])
+
+
+def test_the_owners_hook_decides_its_transfers_and_the_readers_hook_refuses_them(monkeypatch):
+    fake_engine(monkeypatch)
+    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
+    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    assert owner_gate(tool_name="evm", args=transfer())["action"] == "approve"
+    refused = reader_gate(tool_name="evm", args=transfer())
+    assert refused["action"] == "block" and "not available here" in refused["message"]
+    assert owner_gate(tool_name="evm", args=NEW)["action"] == "approve"
+    assert reader_gate(tool_name="evm", args=NEW)["action"] == "block"
+
+
+def test_the_owners_hook_guards_the_keychain_and_the_readers_does_not(monkeypatch):
+    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
+    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    keychain = {"command": "keystow get work/API_TOKEN"}
+    assert owner_gate(tool_name="terminal", args=keychain)["action"] == "block"
+    assert reader_gate(tool_name="terminal", args=keychain) is None
+
+
+def test_the_owners_handler_runs_the_signer_and_the_readers_refuses(monkeypatch):
+    seen = fake_engine(monkeypatch)
+    owner_ctx, reader = registered("owner-x", owner="owner-x"), registered("assistant", owner="owner-x")
+    args = {"action": "accounts", "count": 1}
+    assert json.loads(owner_ctx.tools["evm"]["handler"](args))["ok"] is True
+    assert seen[-1]["script"] == "signer.py"
+    seen.clear()
+    reply = json.loads(reader.tools["evm"]["handler"](args))
+    assert reply["ok"] is False and "not available here" in reply["error"] and seen == []
+
+
+@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
+def test_an_invalid_owner_leaves_nobody_signing(monkeypatch, value):
+    fake_engine(monkeypatch)
+    assert registered("creator", owner=value).tools == {}
+    assert registered("owner-x", owner=value).tools == {}
+    for profile in READERS:
+        ctx = registered(profile, owner=value)
+        assert actions_of(ctx) == list(access.READS["evm"])
+        gate_ = ctx.hooks[0][1]
+        assert gate_(tool_name="evm", args=transfer())["action"] == "block"
+        assert gate_(tool_name="evm", args=NEW)["action"] == "block"
+
+
+def test_profiles_with_different_owners_keep_their_own_policy(monkeypatch):
+    """One gateway process registers the module for every profile: nothing one registration decides
+    reaches another, and the module's own tables stay today's."""
+    fake_engine(monkeypatch)
+    before = (access.PROFILES, set(access.SIGNING))
+    elsewhere = registered("owner-x", owner="owner-x")
+    default = registered("assistant")
+    other = registered("assistant", owner="owner-x")
+    assert actions_of(elsewhere) == list(access.READS["evm"] + access.WALLET)
+    assert actions_of(default) == list(access.READS["evm"] + access.WALLET)
+    assert actions_of(other) == list(access.READS["evm"])
+    assert registered("owner-x").tools == {}
+    assert (access.PROFILES, access.SIGNING) == before
+    for ctx in (elsewhere, default):
+        assert ctx.hooks[0][1](tool_name="evm", args=transfer())["action"] == "approve"
+
+
+def test_the_skills_follow_the_owner():
+    skills = {"read": set(access.PROFILES), "wallet": set(access.SIGNING)}
+    pick = lambda profile, **settings: access.skills_for(Ctx(profile, **settings), profile, skills, {"wallet"})
+    assert pick("assistant") == ["read", "wallet"] and pick("researcher") == ["read"] and pick("creator") == []
+    assert pick("owner-x", owner="owner-x") == ["read", "wallet"]
+    assert pick("assistant", owner="owner-x") == ["read"]
+    assert pick("researcher", owner="researcher") == ["read", "wallet"]
+    for value in ("", "X Y", 5):
+        assert pick("owner-x", owner=value) == [] and pick("assistant", owner=value) == ["read"]

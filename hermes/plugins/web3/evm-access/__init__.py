@@ -33,15 +33,15 @@ FAMILY = "evm"
 PLUGIN = "evm-access"
 logger = logging.getLogger(__name__)
 # Skill -> the profiles it is registered for. A skill is read-only to Hermes (not editable through
-# skill_manage); the wallet procedure reaches only the profiles that can sign.
+# skill_manage); the wallet procedure reaches only the profile that can sign: today's table here,
+# the plugin's configured owner at registration (``access.skills_for``).
 SKILLS = {"read": set(access.PROFILES), "manage-wallets": set(access.SIGNING)}
+OWNER_SKILLS = {"manage-wallets"}
 
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name, profiles in SKILLS.items():
-        if profile not in profiles:
-            continue
+    for name in access.skills_for(ctx, profile, SKILLS, OWNER_SKILLS):
         try:
             from agent.skill_utils import parse_frontmatter
 

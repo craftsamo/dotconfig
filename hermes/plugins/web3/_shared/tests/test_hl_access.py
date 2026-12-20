@@ -22,10 +22,14 @@ access = hl_access.access
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.tools = {}
         self.hooks = []
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs
@@ -408,3 +412,84 @@ def test_a_timed_out_submit_says_it_may_have_reached_the_venue(monkeypatch):
     hl_access.check("assistant", tool_name="hyperliquid", args=submit())
     reply = json.loads(hl_access.run("assistant", submit()))
     assert "may have reached the venue" in reply["error"] and "never submit or quote it again" in reply["error"]
+
+
+# --- settings.owner: the profile that trades follows the configured owner ------------------------
+
+def registered(profile, **settings):
+    ctx = Ctx(profile, **settings)
+    hl_access.register(ctx)
+    return ctx
+
+
+def actions_of(ctx):
+    return ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
+
+
+def test_the_owner_trades_even_without_a_reader_row_and_the_assistant_only_reads():
+    owner_ctx = registered("owner-x", owner="owner-x")
+    assert actions_of(owner_ctx) == list(hl_access.READS + hl_access.TRADES)
+    assert "'once'" in owner_ctx.tools["hyperliquid"]["description"]
+    assert [hook for hook, _ in owner_ctx.hooks] == ["pre_tool_call"]
+    reader = registered("assistant", owner="owner-x")
+    assert actions_of(reader) == list(hl_access.READS)
+    assert "nothing is signed or sent" in reader.tools["hyperliquid"]["description"]
+    assert "side" not in reader.tools["hyperliquid"]["schema"]["parameters"]["properties"]
+
+
+def test_an_owner_who_already_read_gets_the_trade_actions():
+    assert actions_of(registered("researcher", owner="researcher")) == list(hl_access.READS + hl_access.TRADES)
+    assert actions_of(registered("marketer", owner="researcher")) == list(hl_access.READS)
+
+
+def test_the_owners_hook_decides_its_submits_and_the_readers_hook_refuses_them(monkeypatch):
+    fake_engine(monkeypatch)
+    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
+    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    assert owner_gate(tool_name="hyperliquid", args=submit())["action"] == "approve"
+    refused = reader_gate(tool_name="hyperliquid", args=submit())
+    assert refused["action"] == "block" and "not available here" in refused["message"]
+
+
+def test_the_owners_handler_runs_the_trader_and_the_readers_refuses(monkeypatch):
+    seen = fake_engine(monkeypatch)
+    args = {"action": "mandates"}
+    assert json.loads(registered("owner-x", owner="owner-x").tools["hyperliquid"]["handler"](args))["ok"] is True
+    assert seen[-1]["script"] == "hl_trader.py"
+    seen.clear()
+    reply = json.loads(registered("assistant", owner="owner-x").tools["hyperliquid"]["handler"](args))
+    assert reply["ok"] is False and "not available here" in reply["error"] and seen == []
+
+
+def test_the_owners_hook_guards_the_keychain_and_the_readers_does_not():
+    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
+    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    keychain = {"command": "keystow get work/API_TOKEN"}
+    assert owner_gate(tool_name="terminal", args=keychain)["action"] == "block"
+    assert reader_gate(tool_name="terminal", args=keychain) is None
+
+
+@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
+def test_an_invalid_owner_leaves_nobody_trading(monkeypatch, value):
+    fake_engine(monkeypatch)
+    assert registered("creator", owner=value).tools == {} and registered("owner-x", owner=value).tools == {}
+    for profile in ("assistant", "researcher", "searcher", "marketer"):
+        ctx = registered(profile, owner=value)
+        assert actions_of(ctx) == list(hl_access.READS)
+        assert ctx.hooks[0][1](tool_name="hyperliquid", args=submit())["action"] == "block"
+
+
+def test_profiles_with_different_owners_keep_their_own_policy(monkeypatch):
+    """One gateway process registers the module for every profile: nothing one registration decides
+    reaches another (and the approval record is the one web3 module's, shared)."""
+    fake_engine(monkeypatch)
+    before = (access.PROFILES, set(access.SIGNING))
+    elsewhere = registered("owner-x", owner="owner-x")
+    default = registered("assistant")
+    other = registered("assistant", owner="owner-x")
+    assert actions_of(elsewhere) == actions_of(default) == list(hl_access.READS + hl_access.TRADES)
+    assert actions_of(other) == list(hl_access.READS)
+    assert registered("owner-x").tools == {} and (access.PROFILES, access.SIGNING) == before
+    for ctx in (elsewhere, default):
+        assert ctx.hooks[0][1](tool_name="hyperliquid", args=submit())["action"] == "approve"
+    assert hl_access.access is access
