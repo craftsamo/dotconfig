@@ -15,9 +15,11 @@ import logging
 from pathlib import Path
 import sys
 
+# Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
 PROFILES = {"assistant"}
 # Skill -> the profiles it is registered for. A skill is read-only to Hermes (not editable through
-# skill_manage); a profile that cannot do what a skill describes is not given it.
+# skill_manage); a profile that cannot do what a skill describes is not given it. Every skill here goes
+# to the owner alone.
 SKILLS = {"manage": set(PROFILES)}
 LIMIT = 60000
 PLUGIN = "workspace-registry"
@@ -34,6 +36,7 @@ def _load(name, path):
 
 
 registry = _load("hermes_workspace_registry_engine", Path(__file__).resolve().parent / "registry.py")
+owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
 
 DESCRIPTION = (
     "The registry of people, projects (the ~/Workspaces/Projects groups and their organizations), "
@@ -109,9 +112,9 @@ def workspace_registry(args, **kwargs):
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name, profiles in SKILLS.items():
-        if profile not in profiles:
-            continue
+    if profile != owner.resolve(ctx):
+        return
+    for name in SKILLS:
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -123,7 +126,7 @@ def register_skills(ctx, profile):
 
 
 def register(ctx):
-    if ctx.profile_name not in PROFILES:
+    if not owner.is_owner(ctx):
         return
     ctx.register_tool(name="workspace_registry", toolset="workspace_registry", handler=workspace_registry,
                       description=DESCRIPTION, emoji="📇",

@@ -15,8 +15,11 @@ spec.loader.exec_module(plugin)
 
 
 class Ctx:
-    def __init__(self, profile):
-        self.profile_name, self.tools, self.skills = profile, [], {}
+    def __init__(self, profile, **settings):
+        self.profile_name, self.tools, self.skills, self.settings = profile, [], {}, settings
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, **kwargs):
         self.tools.append(kwargs)
@@ -47,6 +50,27 @@ class RegisterTest(unittest.TestCase):
             plugin.register_skills(ctx, profile)
             plugin.register_skills(ctx, profile)
             self.assertEqual(ctx.skills, {}, profile)
+
+    def test_the_configured_owner_alone_gets_the_tool_and_the_skill(self):
+        cases = [("engineer", {"owner": "engineer"}, 1), ("assistant", {"owner": "engineer"}, 0),
+                 ("creator", {"owner": "engineer"}, 0), ("assistant", {}, 1), ("engineer", {}, 0),
+                 *[(profile, {"owner": value}, 0) for profile in ("assistant", "engineer")
+                   for value in ("", "Not An Id", 7, ["assistant"])]]
+        for profile, settings, n in cases:
+            with self.subTest(profile=profile, settings=settings):
+                ctx = Ctx(profile, **settings)
+                plugin.register(ctx)
+                self.assertEqual((len(ctx.tools), len(ctx.skills)), (n, n))
+                skills = Ctx(profile, **settings)
+                plugin.register_skills(skills, profile)
+                self.assertEqual(len(skills.skills), n)
+
+    def test_two_profiles_with_different_owners_keep_their_own_policy(self):
+        contexts = [Ctx("engineer", owner="engineer"), Ctx("assistant", owner="engineer"), Ctx("assistant")]
+        for ctx in contexts:
+            plugin.register(ctx)
+        self.assertEqual([len(ctx.tools) for ctx in contexts], [1, 0, 1])
+        self.assertEqual(plugin.PROFILES, {"assistant"})
 
     def test_failed_skill_registration_keeps_the_tool(self):
         ctx = Ctx("assistant")

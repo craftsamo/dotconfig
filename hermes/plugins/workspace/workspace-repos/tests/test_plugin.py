@@ -303,8 +303,11 @@ def test_tool_refuses_inbound_a2a(monkeypatch):
 
 
 class Ctx:
-    def __init__(self, profile):
-        self.profile_name, self.tools, self.commands = profile, [], []
+    def __init__(self, profile, **settings):
+        self.profile_name, self.tools, self.commands, self.settings = profile, [], [], settings
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, **kwargs):
         self.tools.append(kwargs)
@@ -321,3 +324,22 @@ def test_registers_only_for_the_assistant():
     schema = Ctx("assistant")
     plugin.register(schema)
     assert schema.tools[0]["schema"]["parameters"]["properties"]["action"]["enum"] == ["summary", "prs", "issues", "commits"]
+
+
+@pytest.mark.parametrize("profile, settings, expected", [
+    ("engineer", {"owner": "engineer"}, 1), ("assistant", {"owner": "engineer"}, 0), ("creator", {"owner": "engineer"}, 0),
+    ("assistant", {}, 1), ("engineer", {}, 0),
+    *[(profile, {"owner": value}, 0) for profile in ("assistant", "engineer") for value in ("", "Not An Id", 7, ["assistant"])],
+])
+def test_the_configured_owner_alone_gets_the_tool(profile, settings, expected):
+    ctx = Ctx(profile, **settings)
+    plugin.register(ctx)
+    assert len(ctx.tools) == expected and ctx.commands == ["repos"] * expected
+
+
+def test_two_profiles_with_different_owners_keep_their_own_policy():
+    owner_ctx, other, default = Ctx("engineer", owner="engineer"), Ctx("assistant", owner="engineer"), Ctx("assistant")
+    for ctx in (owner_ctx, other, default):
+        plugin.register(ctx)
+    assert [len(ctx.tools) for ctx in (owner_ctx, other, default)] == [1, 0, 1]
+    assert plugin.PROFILES == {"assistant"}

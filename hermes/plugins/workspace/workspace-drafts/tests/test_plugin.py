@@ -410,8 +410,12 @@ def test_drafts_inbox_command(inbox, monkeypatch):
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name, self.tools, self.commands, self.skills = profile, [], [], {}
+        self.settings = settings
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, **kw):
         self.tools.append(kw)
@@ -447,6 +451,29 @@ def test_register_skills_skips_other_profiles(profile):
     ctx = Ctx(profile)
     plugin.register_skills(ctx, profile)
     assert ctx.skills == {}
+
+
+@pytest.mark.parametrize("profile, settings, expected", [
+    ("engineer", {"owner": "engineer"}, True), ("assistant", {"owner": "engineer"}, False),
+    ("creator", {"owner": "engineer"}, False), ("assistant", {}, True), ("engineer", {}, False),
+    *[(profile, {"owner": value}, False) for profile in ("assistant", "engineer")
+      for value in ("", "Not An Id", 7, ["assistant"])],
+])
+def test_the_configured_owner_alone_gets_the_tool_the_command_and_the_skill(profile, settings, expected):
+    ctx = Ctx(profile, **settings)
+    plugin.register(ctx)
+    assert bool(ctx.tools) is expected and bool(ctx.commands) is expected and bool(ctx.skills) is expected
+    skills = Ctx(profile, **settings)
+    plugin.register_skills(skills, profile)
+    assert bool(skills.skills) is expected
+
+
+def test_two_profiles_with_different_owners_keep_their_own_policy():
+    owner_ctx, other, default = Ctx("engineer", owner="engineer"), Ctx("assistant", owner="engineer"), Ctx("assistant")
+    for ctx in (owner_ctx, other, default):
+        plugin.register(ctx)
+    assert [bool(ctx.tools) for ctx in (owner_ctx, other, default)] == [True, False, True]
+    assert set(owner_ctx.skills) == {"inventory"} and other.skills == {} and plugin.PROFILES == {"assistant"}
 
 
 def test_failed_skill_registration_keeps_tool_and_command(monkeypatch, caplog):
