@@ -83,10 +83,11 @@ def actions_for(profile: str | None) -> tuple[str, ...]:
     return PROFILE_ACTIONS.get(profile or "", ())
 
 
-def action_of(args: dict, profile: str | None = None) -> str:
-    """The exact action, checked against the profile's own list; the gate and the engine share it."""
+def action_of(args: dict, profile: str | None = None, actions: tuple[str, ...] | None = None) -> str:
+    """The exact action, checked against the profile's own list (``actions`` when the registration decided
+    it, else ``PROFILE_ACTIONS``); the gate and the engine share it."""
     action = args.get("action")
-    allowed = actions_for(profile) if profile is not None else ACTIONS
+    allowed = actions if actions is not None else actions_for(profile) if profile is not None else ACTIONS
     if action not in allowed:
         raise YouTubeError("action must be one of " + ", ".join(allowed))
     return action
@@ -331,18 +332,20 @@ def download(args: dict, home: Path | None) -> dict:
                     "own use."}
 
 
-def status(home: Path | None, profile: str | None) -> dict:
+def status(home: Path | None, profile: str | None, actions: tuple[str, ...] | None = None) -> dict:
+    listed = actions if actions is not None else actions_for(profile) if profile else ACTIONS
     return {"ok": True, "engine_installed": VENV_PYTHON.exists(), "download_dir": str(download_dir(home)),
-            "usage": usage(), "actions": list(actions_for(profile) if profile else ACTIONS),
+            "usage": usage(), "actions": list(listed),
             "note": None if VENV_PYTHON.exists() else NOT_INSTALLED}
 
 
-def execute(args: dict, home: Path | None = None, profile: str | None = None) -> dict:
-    """Run one call of the profile's own actions."""
+def execute(args: dict, home: Path | None = None, profile: str | None = None,
+            actions: tuple[str, ...] | None = None) -> dict:
+    """Run one call of the profile's own actions (``actions`` when the registration decided them)."""
     args = args if isinstance(args, dict) else {}
-    action = action_of(args, profile)
+    action = action_of(args, profile, actions)
     if action == "status":
-        return status(home, profile)
+        return status(home, profile, actions)
     if action == "transcript":
         return transcript(args, home)
     return download(args, home)

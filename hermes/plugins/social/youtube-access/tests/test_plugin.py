@@ -33,11 +33,15 @@ def isolated(monkeypatch, tmp_path):
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.tools = {}
         self.hooks = []
         self.skills = {}
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_skill(self, name, path, description="", frontmatter=None):
         assert path.is_file() and frontmatter["name"] == name and description
@@ -50,8 +54,8 @@ class Ctx:
         self.hooks.append((name, callback))
 
 
-def registered(profile):
-    ctx = Ctx(profile)
+def registered(profile, **settings):
+    ctx = Ctx(profile, **settings)
     plugin.register(ctx)
     return ctx
 
@@ -191,3 +195,67 @@ def test_the_studio_skill_points_at_the_google_tools():
     for name in ("google_youtube_channel_edit", "google_youtube_video_edit", "google_youtube_watermark_set",
                  "google_youtube_playlist_*"):
         assert name in body
+
+
+def test_the_studio_skill_names_no_profile_of_its_own():
+    assert "Assistant" not in registered("assistant").skills["configure-studio"].read_text()
+
+
+# --- settings.owner: the Studio procedure follows the configured owner --------------------------
+
+def test_the_owner_gets_the_whole_tool_and_the_studio_skill_even_without_a_row():
+    ctx = registered("writer", owner="writer")
+    tool = ctx.tools["youtube"]
+    assert tool["schema"]["parameters"]["properties"]["action"]["enum"] == ["status", "transcript", "download"]
+    assert "download (" in tool["description"] and [name for name, _ in ctx.hooks] == ["pre_tool_call"]
+    assert set(ctx.skills) == {"read", "configure-studio"}
+    handler, gate = tool["handler"], ctx.hooks[0][1]
+    assert gate(tool_name="youtube", args={"action": "download", "video": VID}) is None
+    assert json.loads(handler({"action": "status"}))["actions"] == ["status", "transcript", "download"]
+    assert gate(tool_name="youtube", args={"action": "search"})["action"] == "block"
+
+
+def test_an_owner_who_could_only_read_transcripts_gets_every_action():
+    ctx = registered("searcher", owner="searcher")
+    assert ctx.tools["youtube"]["schema"]["parameters"]["properties"]["action"]["enum"] == \
+        ["status", "transcript", "download"]
+    assert set(ctx.skills) == {"read", "configure-studio"}
+
+
+def test_the_assistant_keeps_its_reader_row_but_not_the_studio_skill_when_it_is_not_the_owner():
+    ctx = registered("assistant", owner="writer")
+    assert ctx.tools["youtube"]["schema"]["parameters"]["properties"]["action"]["enum"] == \
+        ["status", "transcript", "download"]
+    assert set(ctx.skills) == {"read"}
+
+
+@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
+def test_an_invalid_owner_leaves_nobody_the_studio_skill_and_adds_no_profile(value):
+    assert registered("writer", owner=value).tools == {} and registered("writer", owner=value).skills == {}
+    for profile in ("assistant", "marketer", "searcher"):
+        assert set(registered(profile, owner=value).skills) == {"read"}
+    assert registered("searcher", owner=value).tools["youtube"]["schema"]["parameters"]["properties"]["action"][
+        "enum"] == ["status", "transcript"]
+
+
+def test_an_owner_outside_the_a2a_readers_never_serves_a_peer(monkeypatch, tmp_path):
+    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    home = tmp_path / "writer"
+    home.mkdir()
+    monkeypatch.setattr(plugin, "_home", lambda: home)
+    ctx = registered("writer", owner="writer")
+    assert ctx.hooks[0][1](tool_name="youtube", args={"action": "status"})["action"] == "block"
+    assert "A2A" in json.loads(ctx.tools["youtube"]["handler"]({"action": "status"}))["error"]
+
+
+def test_profiles_with_different_owners_keep_their_own_policy():
+    """One gateway process registers the module for every profile: nothing one registration decides
+    reaches another, and the module's own tables stay today's."""
+    before = dict(ya.PROFILE_ACTIONS)
+    writer = registered("writer", owner="writer")
+    searcher = registered("searcher")
+    assistant = registered("assistant")
+    assert set(writer.skills) == {"read", "configure-studio"} and set(assistant.skills) == {"read", "configure-studio"}
+    assert searcher.tools["youtube"]["schema"]["parameters"]["properties"]["action"]["enum"] == ["status", "transcript"]
+    assert searcher.hooks[0][1](tool_name="youtube", args={"action": "download", "video": VID})["action"] == "block"
+    assert registered("writer").tools == {} and ya.PROFILE_ACTIONS == before
