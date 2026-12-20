@@ -59,9 +59,13 @@ def public_roster(tmp_path, monkeypatch):
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.skills = {}
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_skill(self, name, path, description="", frontmatter=None):
         assert path.is_file() and frontmatter["name"] == name and description
@@ -123,6 +127,51 @@ def test_each_profile_gets_exactly_its_skills(plugin):
         ctx = Ctx(profile)
         module.register_skills(ctx, profile)
         assert set(ctx.skills) == {n for n, who in EXPECTED[plugin].items() if profile in who}, (plugin, profile)
+
+
+OWNER = "example"
+# Plugins whose Assistant row is also a reader's: when another profile is the configured owner the
+# Assistant keeps the skills it reads with, and only the owner-only ones move. Everywhere else the
+# Assistant's row is the owner's, and every skill of it moves with the owner.
+READER_ROW_PLUGINS = {"social/youtube-access", "web3/evm-access", "web3/solana-access", "web3/hyperliquid-access"}
+# specialist-call has a roster of its own, not an owner.
+NOT_OWNED = {"orchestration/specialist-call"}
+OWNED = sorted(set(EXPECTED) - NOT_OWNED)
+
+
+def audience_with_owner(plugin, who, owner):
+    """``who``, the default audience of a skill, once ``owner`` is the plugin's configured owner."""
+    if plugin in READER_ROW_PLUGINS and who != {"assistant"}:
+        return who | {owner}
+    return {owner if profile == "assistant" else profile for profile in who}
+
+
+def audience_without_owner(plugin, who):
+    """``who`` when the configured owner is invalid: nobody holds the owner's row."""
+    return who if plugin in READER_ROW_PLUGINS and who != {"assistant"} else who - {"assistant"}
+
+
+@pytest.mark.parametrize("plugin", OWNED)
+def test_a_configured_owner_gets_the_assistants_skills(plugin):
+    module = load(plugin)
+    for profile in [*profiles(), OWNER]:
+        ctx = Ctx(profile, owner=OWNER)
+        module.register_skills(ctx, profile)
+        assert set(ctx.skills) == {
+            n for n, who in EXPECTED[plugin].items() if profile in audience_with_owner(plugin, who, OWNER)
+        }, (plugin, profile)
+
+
+@pytest.mark.parametrize("plugin", OWNED)
+@pytest.mark.parametrize("value", ["", "Not An Id", 7])
+def test_an_invalid_owner_leaves_the_owner_only_skills_with_nobody(plugin, value):
+    module = load(plugin)
+    for profile in [*profiles(), OWNER]:
+        ctx = Ctx(profile, owner=value)
+        module.register_skills(ctx, profile)
+        assert set(ctx.skills) == {
+            n for n, who in EXPECTED[plugin].items() if profile in audience_without_owner(plugin, who)
+        }, (plugin, profile)
 
 
 @pytest.mark.parametrize("plugin", sorted(EXPECTED))
