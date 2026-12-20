@@ -108,7 +108,10 @@ skills.
   in a task worktree with its own overlay links and isolated `HOME`; never
   repoint live links, run candidate install scripts against the live
   configuration, or weaken the live symlink/Git ownership checks to make a
-  temporary copy pass.
+  temporary copy pass. The agent team's staging root is the one place a
+  candidate runs online, within the limits of
+  [agents/build.md](agents/build.md): its own home, nothing linked into live
+  paths, no ownership check weakened.
 
 ## Profiles and config
 
@@ -229,7 +232,9 @@ skills.
   plus its `platforms` / `a2a_agents` / toolset entries — never a second
   gateway process (one bot token = one live connection). Never run
   `hermes -p <role> gateway stop` on a specialist that
-  must stay reachable: it parks that profile in the shared gateway.
+  must stay reachable: it parks that profile in the shared gateway. The agent
+  team's staging root runs the one other gateway process, and it carries no
+  messaging token ([agents/build.md](agents/build.md)).
 - **A profile kept in the private overlay is never named in tracked code.** It
   joins `specialist-call`'s roster through the `local_targets.json` the
   overlay links into `~/.hermes/plugin-data/specialist-call/` (read once at
@@ -253,6 +258,10 @@ skills.
   running turns with no cap, so the launcher's wait never falls back to a kill;
   keep it that way. `RESTART_WAIT` only bounds the launcher, and its expiry is
   reported as not a failure (the restart stays pending inside the gateway).
+  The agent team's staging root is the one other gateway on this Mac: it runs
+  from its own home, lock directory and ports through its staging script,
+  never from a terminal against `~/.hermes`
+  ([agents/build.md](agents/build.md)).
 - **The Webapp (what Hermes Mobile and a browser sign in to) stays on loopback
   behind Tailscale Serve.** The gateway reads only the root home's `webapp:`
   block; never bind it beyond loopback, route it through the Cloudflare tunnel
@@ -307,10 +316,12 @@ skills.
   ([docs/profiles/writer.md "Writer workflows"](docs/profiles/writer.md#writer-workflows)).
   Creator's `advise` is such an entry: run `../install.sh` the same way after
   adding it ([docs/profiles/creator.md](docs/profiles/creator.md)).
-- **Each Marketer workflow has exactly one Assistant marketing workflow of the
-  same name** at `profiles/assistant/skills/marketing/<verb>/<object>/`; add or
+- **In the live `profiles/` tree, each Marketer workflow has exactly one
+  Assistant marketing workflow of the same name** at
+  `profiles/assistant/skills/marketing/<verb>/<object>/`; add or
   retire them together (the validator checks the pairs; see
   [docs/profiles/assistant.md "Assistant workflow routing"](docs/profiles/assistant.md#assistant-workflow-routing)).
+  The agent team (`agents/`) has no such mirrors.
 - **Writing worker playbooks:** worker terminal approvals cannot prompt, so a
   flagged command just fails. Build playbooks on scripts and wrapper CLIs,
   never inline interpreters or one-liners, and keep `command_allowlist` empty
@@ -425,10 +436,11 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
   everything). A subject must be unique across all hands, because the Assistant
   and Creator read them through one `external_dirs` list; the validator enforces
   the shape.
-- Each served subject has one Assistant commissioning workflow
-  (`commission-<subject>`) and one Creator workflow (`advise-<subject>`); both mirror
-  subjects, not forms, and land with their hands family, never as placeholder
-  stubs.
+- In the live `profiles/` tree, each served subject has one Assistant
+  commissioning workflow (`commission-<subject>`) and one Creator workflow
+  (`advise-<subject>`); both mirror subjects, not forms, and land with their
+  hands family, never as placeholder stubs. In the agent team (`agents/`) each
+  media agent takes its own commissions, and Creator keeps `advise-<subject>`.
 - Creator stays an advisor: never give it a generation toolset, a hands target,
   or a bot. New creative capability is a hands leaf, never a Creator technic.
 - An execution-environment trap goes into the Procedure of the leaf that hits

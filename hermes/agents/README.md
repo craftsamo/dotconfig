@@ -1,0 +1,178 @@
+# The agent team
+
+Hermes design docs — index: [`../PROFILES.md`](../PROFILES.md). Why:
+[`../docs/decisions/agent-team.md`](../docs/decisions/agent-team.md).
+
+This tree holds the team the rebuild builds. Until the switch, the live
+profiles run as [`../docs/topology.md`](../docs/topology.md) describes, and
+nothing here is linked into `~/.hermes`. At the switch this document becomes
+the topology. How the team is built, tried and switched over:
+[`build.md`](build.md).
+
+## Principles
+
+- **One domain, one owner.** Each agent takes requests for its domain directly
+  in its own Bot Chat in Hermes Mobile, plans and does the work with its own
+  workflows, checks what it made, and delivers it. Nobody accepts another
+  domain's work on the person's behalf.
+- **One writer per capability.** The owner of a capability is the one agent
+  that writes through it or spends on it; other agents may read where their
+  domain needs the evidence. [`ownership.yaml`](ownership.yaml) is the table.
+- **The owner writes in a direct turn with the person.** An external write,
+  through a tool or a browser, is made in the owner's own Bot Chat, in a turn
+  the person started there. A turn that another agent's `message_agent`
+  started, a group-chat turn and a Kanban run make no external write, even
+  where the runtime could show a card: the agent says what it would do and
+  asks the person to approve it in its own chat. The guards refuse such a
+  turn's writes where the runtime tells the turn apart; every agent's
+  operating prompt carries the rule everywhere.
+- **Asked for another domain's write**, an agent hands the request to the
+  owner and tells the person where to approve it.
+- **Reads are shared, approvals are not.** A grant, mandate or standing rule
+  belongs to the agent whose card made it and covers that agent's writes only.
+
+## Roster
+
+| Agent           | Domain                                                                                      | Writes behind its cards                                                          | Browser identity                    | Routines and routes                         |
+| --------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------- |
+| `assistant`     | Secretary: messages, mail, files, sheets, records, reports, money; splits multi-domain work | messaging-account sends, Gmail drafts, Drive, Sheets, Workspaces records, Stripe | its own (Sheets views, Apps Script) | its own reminders and reports; `ping` route |
+| `engineer`      | Repositories, OpenCode work, GitHub, infrastructure, dependency alerts                      | OpenCode requests, GitHub, worktrees, Cloudflare, Cloud Run                      | none                                | dependency-alert route and job              |
+| `writer`        | Articles, posts and scripts through to their services                                       | note, Substack, Zenn and X drafts; Substack publishing, scheduling and Notes     | a new one of its own (X, Zenn)      | none                                        |
+| `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes (API and Studio)                                         | its own (Studio, research browsing) | the X ranking watch                         |
+| `researcher`    | Investigation, comparison, verification, guidance                                           | none                                                                             | none                                | none                                        |
+| `searcher`      | Lookups, sweeps, source maps                                                                | none                                                                             | none                                | none                                        |
+| `creator`       | Creative advice to the person and the media agents                                          | none                                                                             | none                                | none                                        |
+| `image-creator` | Still images                                                                                | image generation spend                                                           | none                                | none                                        |
+| `video-creator` | Video, and inspection of existing videos                                                    | video generation spend                                                           | none                                | none                                        |
+| `audio-creator` | Speech, sound effects, music, mixes                                                         | speech, music and sound-effect generation spend                                  | none                                | none                                        |
+| trading agent   | Trading, wallets, strategies (kept in the private overlay)                                  | wallet signing, Hyperliquid orders, strategy changes                             | none                                | the strategy gate                           |
+| `default`       | Neutral host of the gateway and the Webapp                                                  | none                                                                             | none                                | none                                        |
+
+Every agent keeps its present profile name; `engineer` is new. Each one's
+roster title and description come from `ownership.yaml`. Model chains stay as
+today's profiles have them, and Engineer starts from the Assistant's chain.
+Secrets reach an agent as today: the shared `global/` and `hermes/` folders,
+its own `hermes-<agent>/`, and an access plugin's own sub-folder in whichever
+agent enables that plugin. Every agent enables the Hermes Mobile connector,
+with `mobile_device` off, so its cards and replies reach the phone.
+
+## Each agent
+
+What each agent takes from today's skills. "Folded in" means the useful
+steps of a dropped skill move into the named leaf; a dropped skill's
+references that hold acceptance or evidence rules go with them.
+
+- **Assistant.** Keeps its secretary technics (`account-operations` narrowed
+  to its own services, `gmail-draft`, `message-reply`, `sheets-apps-script`,
+  `cron-jobs`) and its private account guide. Its chat and mail writing
+  workflows absorb Writer's `chat/message` and `mail/message`. Its kernel is
+  rewritten around the secretary work, the Workspaces lifecycle and the split
+  of multi-domain requests. Everything else on its shelves moves to an owner
+  or is dropped (below), and its broad upstream skill mounts are narrowed to
+  the secretary's own.
+- **Engineer.** Takes the engineering workflows (`build/product`,
+  `change/repository`, `create/repository`, `diagnose/failure`,
+  `explain/code`, `review/change`, `survey/report`), the technics
+  `engineering-commissioning`, `github`, `github-tracking`, `content-site`,
+  `rendered-web-ui`, `stateful-webapp` and `script-automation`, and Writer's
+  `github/issue`, `github/pull-request` and `github-markdown`. OpenCode stays
+  its execution tool; the GitHub writes stay Engineer's own. Engineer and the
+  Assistant write and send their own issues, pull requests, mail and chat;
+  either may ask Writer for the wording of a piece through `message_agent`.
+- **Writer.** Keeps its destination workflows, scripts and writing technics,
+  and folds in the Assistant's article and X workflows and the technics
+  `article-commissioning`, `service-drafts`, `x-draft-post`,
+  `x-draft-article` and `zenn-dev`, so one leaf carries a piece from the brief
+  to its saved draft. A draft and its release stay separate decisions. note,
+  Zenn and X offer no publishing tool: their drafts are published by the
+  person.
+- **Marketer.** Keeps its strategy, review and analysis workflows and
+  technics; its kernel, `plan/channels`, `plan/campaign` and channel technics
+  are rewritten for direct requests and for channel operations. The
+  Assistant's `marketing/plan/campaign` and `marketing-commissioning` fold into
+  them. Campaign pieces are asked of Writer and the media agents.
+- **Researcher and Searcher.** Keep their workflows and technics; their
+  kernels and the leaves that assumed a resident session are rewritten for a
+  person's or a peer's request. Researcher asks Searcher with `message_agent`.
+- **Creator.** Keeps its `advise/<subject>` leaves; its kernel takes requests
+  from the person and from the media agents. It mounts the craft and the
+  media agents' form references it advises on, not their production
+  instructions.
+- **Image, Video and Audio Creator.** Each kernel and every leaf that assumed
+  a commissioning Assistant is rewritten: the agent fills its own form from
+  the person's brief, presents its proposal, takes approval and budget consent
+  in its own chat, produces and delivers. The Assistant's
+  `creative/commission/<subject>` wrappers and `creative-commissioning` fold
+  their subject questions into these leaves. Video Creator also takes the
+  Assistant's `video-inspection` technic.
+- **Trading agent.** Designed in the overlay: it holds the trading skills and
+  plugin skills, the strategies and the gate, and signs behind its own cards.
+- **`default`.** Stays neutral: its adapter onto the Assistant's kernel is
+  dropped, and its upstream mounts shrink to the neutral CLI's own.
+
+## Working together
+
+| Need                                                           | Use                                                                                                                                                    |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| An answer or a small piece from another agent                  | `message_agent` from the Bot Chat, with what the answer must respect and what is needed back; the sender waits up to 30 minutes                        |
+| Work that runs longer (a video, a large survey)                | the person talks to the owner directly, or the asker tells the person that the owner continues in its own chat; the reply reaches the phone from there |
+| Several agents deciding together                               | a group chat; each member turn stops after about 30 minutes and nobody can `clarify`; a write it decides waits for the owner's own chat                |
+| Preparation that outlasts a conversation and needs no approval | Kanban, with the result handed back on the board                                                                                                       |
+| A write in another domain                                      | the owner's own chat, where the person answers its card                                                                                                |
+
+- `message_agent` is available only in an agent's canonical Bot Chat, on a
+  root whose homes carry the managed-install marker, with
+  `agent.bot_mode_protocol` on ([`build.md`](build.md) "The tree"). A request
+  is answered by the recipient's final reply; after 30 minutes the sender stops
+  waiting and the reply stays in the recipient's chat. An exchange stops after
+  four hops unless the person writes again.
+- The Assistant splits a request that spans domains into one request per owner
+  and reports the combined result. It leads a group chat when the person wants
+  one lead; otherwise everyone in the room answers.
+- Each owner checks what it made against its own acceptance rules. An agent
+  that receives a piece checks only that it fits its own work; there is no
+  second acceptance by the Assistant.
+
+## Memory
+
+- **Work memory** is divided by domain: each entry of today's `MEMORY.md` files
+  goes to the agent that now owns its domain, and the person reviews the
+  division before the switch.
+- **User-profile memory** is on for every agent and seeded at the switch from
+  the Assistant's `USER.md`; each agent grows its own copy afterwards.
+- **Learned skills** go to the owner of their domain or are dropped, in the
+  same review.
+
+## Not carried over
+
+- `specialist-call`, the resident runner and its handoff scripts, the
+  specialist roster files, and the rules that make the Assistant the only
+  front door.
+- The A2A listeners and the `a2a_agents` peer entries: the agents reach each
+  other through `message_agent`, and no other framework calls them.
+- The Assistant's mirror workflows of Researcher's, Searcher's and Marketer's
+  (`research/*`, `marketing/*` except `plan/campaign`), its
+  `creative/commission/*` wrappers and its `research-commissioning`,
+  `writer-commissioning` and `creative-commissioning` technics, once their
+  subject questions and acceptance rules are folded into the owners' leaves.
+- The trading-advisor routing technic: the advisor becomes the owner.
+- Grants, approvals and mandates in force: what they cover is approved again on
+  the new owner's cards.
+
+## State map outline
+
+The migration unit turns this outline into a map and a script with a dry run.
+
+| Store                                                    | From                              | To                                                                               |
+| -------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
+| `memories/MEMORY.md` entries                             | every profile                     | the agent that owns each entry's domain, after review                            |
+| `memories/USER.md`                                       | Assistant                         | every agent, as its seed                                                         |
+| `skills/learned/`                                        | every profile                     | the owner of each skill's domain, or dropped, after review                       |
+| strategy files (`hl-strategies/`)                        | Assistant                         | the trading agent                                                                |
+| wallet stores (`web3-wallet/`)                           | Assistant                         | not moved: quotes and mandates are made again; ledgers are reviewed case by case |
+| tracked cron jobs and webhook routes                     | Assistant's `cron.d`, `webhook.d` | their owners' directories; a route's sender gets its new `/p/<agent>/` URL       |
+| browser identities                                       | Assistant, Marketer               | kept where they are; Writer gets a new one                                       |
+| sessions, Bot Chats, cron run history                    | every profile                     | not moved: they stay in the old homes at the recovery location                   |
+| work in flight (OpenCode runs, specialist conversations) | Assistant and specialists         | finished or recorded before the switch                                           |
+| push pairing                                             | root, Assistant                   | made again for every agent                                                       |
+| Workspaces files, package state under `~/.local/state`   | the machine                       | unchanged                                                                        |
