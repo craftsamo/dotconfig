@@ -299,7 +299,11 @@ their deltas to this shared contract:
 - Validate paired public/private candidates offline in worktrees with an
   isolated HOME and their own overlay links. Never install or link candidates
   into live paths, run candidate install scripts against live homes, repoint live
-  links, or weaken live Git/symlink ownership checks for a test.
+  links, or weaken live Git/symlink ownership checks for a test. The agent
+  team is the one candidate also tried online: its staging root runs its own
+  gateway beside the live one, from its own home, lock directory and ports,
+  links nothing into live paths and weakens no check
+  ([`../agents/build.md`](../agents/build.md)).
 - `scripts/verify-work-continuity.py` runs the strict Git/topology validator,
   paired tests and runtime regressions before cutover and after an upstream
   update; it never installs, restarts or migrates jobs. Offline suites prove

@@ -6,7 +6,8 @@ Hermes design docs — index: [`../PROFILES.md`](../PROFILES.md). Why:
 This tree holds the team the rebuild builds. Until the switch, the live
 profiles run as [`../docs/topology.md`](../docs/topology.md) describes, and
 nothing here is linked into `~/.hermes`. At the switch this document becomes
-the topology.
+the topology. How the team is built, tried and switched over:
+[`build.md`](build.md).
 
 ## Principles
 
@@ -147,6 +148,8 @@ references that hold acceptance or evidence rules go with them.
 - `specialist-call`, the resident runner and its handoff scripts, the
   specialist roster files, and the rules that make the Assistant the only
   front door.
+- The A2A listeners and the `a2a_agents` peer entries: the agents reach each
+  other through `message_agent`, and no other framework calls them.
 - The Assistant's mirror workflows of Researcher's, Searcher's and Marketer's
   (`research/*`, `marketing/*` except `plan/campaign`), its
   `creative/commission/*` wrappers and its `research-commissioning`,
