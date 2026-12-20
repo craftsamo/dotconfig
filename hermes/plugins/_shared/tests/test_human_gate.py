@@ -89,7 +89,42 @@ def test_a_check_that_itself_breaks_fails_closed(monkeypatch):
     assert hg.no_human() == "Hermes' approval context could not be read"
 
 
-def test_the_refusal_says_what_did_not_happen_why_and_what_to_do():
+def active_profile(monkeypatch, name):
+    """A stand-in for the runtime's ``hermes_cli.profiles.get_active_profile_name``."""
+    profiles = types.ModuleType("hermes_cli.profiles")
+    profiles.get_active_profile_name = name if callable(name) else (lambda: name)
+    monkeypatch.setitem(sys.modules, "hermes_cli", types.ModuleType("hermes_cli"))
+    monkeypatch.setitem(sys.modules, "hermes_cli.profiles", profiles)
+
+
+def test_the_refusal_says_what_did_not_happen_why_and_what_to_do(monkeypatch):
+    active_profile(monkeypatch, "example")
     text = hg.refusal("discord_message_send", "yolo mode is on")
     assert text.startswith("discord_message_send: not done.") and "yolo mode is on" in text
-    assert "Nothing was sent or changed" in text and "chat with the Assistant" in text
+    assert "Nothing was sent or changed" in text
+    assert text.endswith("ask the user to make this request directly in their own chat with the example agent, "
+                         "where the card reaches them.")
+    assert "Assistant" not in text
+
+
+def test_the_refusal_names_the_agent_that_is_running(monkeypatch):
+    active_profile(monkeypatch, "writer")
+    assert "chat with the writer agent," in hg.refusal("tool", "cron")
+    active_profile(monkeypatch, "assistant")
+    assert "chat with the assistant agent," in hg.refusal("tool", "cron")
+
+
+@pytest.mark.parametrize("name", [None, ""])
+def test_the_refusal_stays_neutral_when_the_name_is_unknown(monkeypatch, name):
+    active_profile(monkeypatch, name)
+    assert "directly in their own chat with this agent, where" in hg.refusal("tool", "cron")
+
+
+def test_the_refusal_stays_neutral_when_the_runtime_cannot_be_read(monkeypatch):
+    def boom():
+        raise RuntimeError("no home")
+
+    active_profile(monkeypatch, boom)
+    assert "directly in their own chat with this agent, where" in hg.refusal("tool", "cron")
+    monkeypatch.setitem(sys.modules, "hermes_cli.profiles", None)        # the import itself fails
+    assert "directly in their own chat with this agent, where" in hg.refusal("tool", "cron")
