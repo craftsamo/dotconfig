@@ -1,5 +1,7 @@
 import importlib.util
 from pathlib import Path
+import sys
+import types
 
 import pytest
 
@@ -7,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("opencode_tools_guard_test", ROOT / "__init__.py")
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
+REAL_NO_HUMAN = plugin.human_gate.no_human
+REAL_INBOUND_PEER = plugin._inbound_peer
 
 READ_TOOLS = {
     "opencode_service_read",
@@ -105,6 +109,59 @@ def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, tool):
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_pass_with_a_human(tool):
     assert gate(tool, brief="a brief") is None
+
+
+def a_person_can_answer(monkeypatch, automatic):
+    """Hermes' approval modules say a person sits at a terminal; ``automatic`` is what the turn's signals say."""
+    approval = types.SimpleNamespace(_yolo_active=lambda: False, _presence=lambda: (None, True, False, False))
+    context = types.SimpleNamespace(
+        _get_approval_mode=lambda: "manual", _is_cron_approval_context=lambda: False,
+        _is_single_query_approval_context=lambda: False, _get_session_platform=lambda: "local")
+    tools = types.ModuleType("tools")
+    tools.approval, tools.approval_context = approval, context
+    monkeypatch.setitem(sys.modules, "tools", tools)
+    monkeypatch.setattr(plugin.human_gate, "no_human", REAL_NO_HUMAN)
+    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda: automatic)
+
+
+@pytest.mark.parametrize("automatic", [None, "this is a Kanban run", "this is a group-chat turn"])
+def test_the_inbound_peer_check_only_recognizes_a2a(monkeypatch, automatic):
+    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda: automatic)
+    assert REAL_INBOUND_PEER() is False
+
+
+def test_the_adapter_lane_and_the_forwarded_lane_are_both_an_inbound_peer(monkeypatch):
+    """The shared check names both (the adapter's platform and the forwarded policy) with one reason."""
+    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda: plugin.human_gate.AUTOMATIC_LABELS["a2a"])
+    assert REAL_INBOUND_PEER() is True
+    monkeypatch.setattr(plugin, "_inbound_peer", REAL_INBOUND_PEER)
+    for tool in WRITES:
+        assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests")
+    for tool in sorted(READ_TOOLS):
+        assert gate(tool, method="list") is None
+
+
+@pytest.mark.parametrize("reason", ["another agent's message_agent request started this turn",
+                                    "this is a group-chat turn", "this is a Kanban run", "this is a cron run",
+                                    "a webhook started this turn"])
+@pytest.mark.parametrize("tool", WRITES)
+def test_a_write_in_a_turn_an_automatic_door_started_is_blocked_with_a_card_available(monkeypatch, tool, reason):
+    a_person_can_answer(monkeypatch, reason)
+    assert gate(tool, brief="a brief") == block_with(plugin.human_gate.refusal(tool, reason))
+    for read in sorted(READ_TOOLS):
+        assert gate(read, method="list") is None
+
+
+@pytest.mark.parametrize("tool", WRITES)
+def test_a_write_in_a_turn_the_person_started_goes_on(monkeypatch, tool):
+    a_person_can_answer(monkeypatch, None)
+    assert gate(tool, brief="a brief") is None
+
+
+@pytest.mark.parametrize("tool", WRITES)
+def test_a_write_whose_turn_signals_cannot_be_read_is_blocked(monkeypatch, tool):
+    a_person_can_answer(monkeypatch, plugin.human_gate.UNREADABLE_TURN)
+    assert gate(tool, brief="a brief") == block_with(plugin.human_gate.refusal(tool, plugin.human_gate.UNREADABLE_TURN))
 
 
 @pytest.mark.parametrize("tool", RECONCILE_BLOCKED)

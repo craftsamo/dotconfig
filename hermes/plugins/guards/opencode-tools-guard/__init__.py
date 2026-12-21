@@ -9,8 +9,9 @@ the a2a, api_server and webhook surfaces, and leaves "is a person there to answe
 approves a card unasked under YOLO, ``approvals.mode: off``, cron and ``hermes -z``. This plugin stays
 separate so that a plugin update never touches the policy, and it adds what that plugin does not do:
 
-- an ``opencode-tools`` write is refused where nobody can answer a card (``human_gate``) and to an inbound
-  A2A request; the reads stay open to both. The reads are named one by one, and any other ``opencode_*``
+- an ``opencode-tools`` write is refused where nobody can answer a card or a turn an automatic door started
+  (``human_gate``: another agent's delivery, a group chat, Kanban, cron, a webhook) and to an inbound A2A
+  request, forwarded ones included; the reads stay open to all of them. The reads are named one by one, and any other ``opencode_*``
   tool counts as a write, so a tool the plugin adds later fails closed.
 - a write in a resident reconcile-only turn is refused, except ``opencode_run_interrupt``: the turn may read
   its runs and stop any that still run, never start, steer, fork, answer or change one. The turn kind is
@@ -98,12 +99,10 @@ turn_env = _load("hermes_turn_env", PLUGINS / "_shared" / "turn_env.py")
 
 
 def _inbound_peer() -> bool:
-    """A peer agent's A2A request never writes on the user's machine through opencode-tools."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
+    """A peer agent's A2A request, the adapter's or a forwarded named-profile's, never writes on the user's
+    machine through opencode-tools. ``human_gate`` recognizes both; any other automatic door, and a turn whose
+    signals cannot be read, is refused by ``human_gate.no_human`` below."""
+    return human_gate.automatic_turn() == human_gate.AUTOMATIC_LABELS["a2a"]
 
 
 def _is_write(tool: str) -> bool:
