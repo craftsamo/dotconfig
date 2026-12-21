@@ -1,0 +1,232 @@
+# State map of the agent team's switch (design: README.md "State map outline",
+# build.md "The switch"). It says what becomes of each store of an old profile
+# home when the homes move to the recovery location and fresh ones are made;
+# scripts/team-state-migrate.py reads it.
+#
+# divided:  old homes whose split entries start as needing review; any other
+#           home that is an agent of the roster starts them owned by itself.
+# stores:   a name for each row, in order: the first row whose path matches
+#           decides. A path is a glob on a home-relative path; it matches a path
+#           equal to it and everything under it. A path deeper than a top-level
+#           entry makes the inventory look inside that entry.
+#   paths:  the home-relative globs the row covers.
+#   rule:   split  each entry or skill goes to the owner a review file names;
+#           seed   the file from `from` becomes the same file in every agent's
+#                  home;
+#           copy   the paths from `from` are copied unchanged to `to`;
+#           carry  the paths in each old home go unchanged to the new home of
+#                  the agent with the same name; a home that is no agent of
+#                  the team is left for review;
+#           keep   nothing moves: the store stays in the old home.
+#   from:   the one old home a seed or copy row is read from.
+#   to:     the agent a copy row writes to; `overlay` means the private
+#           overlay's own map names that agent.
+#   reason: why a keep row is not moved (required there).
+# remake:   state that is made again on the new owner's cards, not moved; `by`
+#           is the agent that makes it, `all` for every agent, or `overlay`
+#           for the one the overlay's map names.
+#
+# The overlay's map (its own hermes/agents/state-map.yaml) is read on top of
+# this one: it fills a `to` or `by` that is `overlay` with an agent, or adds
+# rows of its own; it never replaces what is here. A path no row covers is
+# listed by the dry run as unmapped, for review.
+
+divided: [assistant]
+
+stores:
+  memories:
+    paths:
+      - memories/MEMORY.md
+    rule: split
+  user-profile:
+    paths:
+      - memories/USER.md
+    rule: seed
+    from: assistant
+  learned-skills:
+    paths:
+      - skills/learned
+    rule: split
+  strategies:
+    paths:
+      - hl-strategies
+    rule: copy
+    from: assistant
+    to: overlay
+  wallet-records:
+    paths:
+      - web3-wallet/ledger.jsonl
+      - web3-wallet/hyperliquid.jsonl
+      - web3-wallet/wallets.jsonl
+      - web3-wallet/hl-nonce.json
+    rule: copy
+    from: assistant
+    to: overlay
+
+  wallet-authority:
+    paths:
+      - web3-wallet/quotes
+      - web3-wallet/hl-quotes
+      - web3-wallet/hl-mandates
+      - web3-wallet/hl-mandates.jsonl
+      - web3-wallet/.lock
+    rule: keep
+    reason: >-
+      Quotes and mandates are made again on the owner's cards.
+  installed-from-tree:
+    paths:
+      - config.yaml
+      - SOUL.md
+      - profile.yaml
+      - scripts
+      - plugins
+      - bin
+      - hooks
+      - .no-bundled-skills
+      - skills/*
+    rule: keep
+    reason: >-
+      Installed from the new tree; the managed skills and their curator state
+      (skills/.usage.json, .curator_*, .archive, .hub, .locks, .bundled_manifest)
+      are rebuilt there, and only skills/learned is carried.
+  sessions-and-gateway:
+    paths:
+      - state.db*
+      - sessions
+      - session-exports
+      - terminal-sessions
+      - platforms
+      - pairing
+      - channel_directory.json
+      - discord_threads.json
+      - telegram_update_receipts_*.json
+      - pending_messages
+      - a2a_conversations
+      - a2a_audit.jsonl
+      - worker-outboxes
+      - gateway*
+      - .gateway_state_*.tmp
+      - .clean_shutdown
+      - .restart_last_processed.json
+      - processes.json*
+    rule: keep
+    reason: >-
+      Sessions, Bot Chats and gateway state stay in the old home at the
+      recovery location.
+  cron-history:
+    paths:
+      - cron
+      - cron.d
+      - webhook.d
+    rule: keep
+    reason: >-
+      Cron run history stays; jobs and routes are derived from their owners'
+      manifests.
+  credentials:
+    paths:
+      - auth.json*
+      - auth.lock
+      - .env*
+      - credentials
+      - vault
+    rule: keep
+    reason: >-
+      Credentials are set up in the new home, never copied.
+  approvals-waiting:
+    paths:
+      - pending
+    rule: keep
+    reason: >-
+      Approvals in waiting are not moved.
+  work-in-flight:
+    paths:
+      - specialist-sessions
+      - resident-sessions
+      - opencode-locks
+    rule: keep
+    reason: >-
+      Work in flight is finished or recorded before the switch.
+  plugin-state:
+    paths:
+      - plugin-data
+    rule: keep
+    reason: >-
+      Plugin state is not carried.
+  browser-identities:
+    paths:
+      - browser-profile
+    rule: keep
+    reason: >-
+      Browser identities stay where they are.
+  memory-locks:
+    paths:
+      - memories/*.lock
+    rule: keep
+    reason: >-
+      Locks belong to the old home's running process.
+  runtime-state:
+    paths:
+      - home
+      - state
+      - projects.db*
+    rule: keep
+    reason: >-
+      Runtime state and the subprocess home stay: `state` holds the gateway's
+      markers, `projects.db` holds no project (the project toolset is off in
+      every agent), and `home` holds child programs' settings and caches,
+      credentials possibly among them; a file someone needs from it is
+      recovered by hand.
+  runtime-caches:
+    paths:
+      - cache
+      - image_cache
+      - audio_cache
+      - "*_cache.json*"
+      - "*_cache.yaml*"
+      - models_dev_cache.etag
+      - sticker_cache.json
+      - runtime
+      - sandboxes
+      - lsp
+      - logs
+      - backups
+      - .curator_backups
+      - state-snapshots
+      - source-checks
+      - plugin-update-checks
+      - .update_check
+      - .codex_*_notice
+      - .backup.lock
+      - .mcp-discovery.lock
+      - log_hash_salt
+      - verification_evidence.db*
+      - .skills_prompt_snapshot.json
+      - skins
+      - gateway_voice_mode.json
+      - "*.guard"
+      - config.yaml.bak-*
+      - pets/.thumbs
+    rule: keep
+    reason: >-
+      Runtime caches, logs, backups and thumbnails that the new home rebuilds.
+  own-work:
+    paths:
+      - workspace
+      - plans
+      - assets
+      - pets
+      - attachments
+      - composer-pastes
+      - images
+      - youtube-downloads
+    rule: carry
+
+remake:
+  - what: a mandate for each strategy, and the wallet's card rules
+    by: overlay
+  - what: push pairing in Hermes Mobile
+    by: all
+  - what: browser sign-ins, as the sign-in unit says
+    by: all
+  - what: grants and approvals in force
+    by: all

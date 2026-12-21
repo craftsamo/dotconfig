@@ -152,8 +152,8 @@ rollback first.
 7. **Install.** Both installers create fresh homes from the new tree; cron-sync
    and webhook-sync derive the jobs and routes, rewriting the root's webhook
    subscriptions.
-8. **Migrate.** The migration script carries the reviewed state into the new
-   homes and writes its reconcile report.
+8. **Migrate.** `scripts/team-state-migrate.py` carries the reviewed state into
+   the new homes and writes its reconcile report.
 9. **Start and check.** The launcher starts the gateway; the continuity check
    passes; every agent answers in Hermes Mobile on the live connection.
 10. **Repoint the outside.** A webhook sender whose route moved to another agent
