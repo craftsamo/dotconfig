@@ -1,0 +1,84 @@
+"""human_gate.automatic_turn reads the real runtime: every signal it relies on must still exist.
+
+No stand-ins here. A re-pin that renames or reshapes one of these accessors would make ``automatic_turn``
+refuse every write (it fails closed), or worse, stop recognizing a door; this file fails first. The probe
+runs in a process of its own (``turn_signals_probe.py``): importing the gateway into the test run would
+change what other tests see loaded. The doors themselves are covered with stand-ins in ``test_human_gate.py``.
+"""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+HUMAN_GATE = HERE.parent / "human_gate.py"
+PROBE = HERE / "turn_signals_probe.py"
+SIGNAL_ENV = ("HERMES_SESSION_SOURCE", "HERMES_SESSION_PLATFORM", "HERMES_CRON_SESSION", "HERMES_KANBAN_TASK")
+PROBE_DEADLINE = 120
+
+MESSAGE_AGENT = "another agent's message_agent request started this turn"
+LABELS = {"a2a": "inbound A2A started this turn", "bot_room": "this is a group-chat turn",
+          "kanban": "this is a Kanban run", "cron": "this is a cron run", "webhook": "a webhook started this turn",
+          "api_server": "an API-server request started this turn"}
+
+
+@pytest.fixture(scope="module")
+def seen():
+    """What the probe saw in a plain process, as the launching shell leaves it (a CLI turn)."""
+    env = {name: value for name, value in os.environ.items() if name not in SIGNAL_ENV}
+    done = subprocess.run([sys.executable, str(PROBE), str(HUMAN_GATE)], capture_output=True, text=True,
+                          env=env, cwd=str(HERE), timeout=PROBE_DEADLINE)
+    assert done.returncode == 0, done.stderr[-2000:]
+    return json.loads(done.stdout.splitlines()[-1])
+
+
+def test_a_cli_turn_outside_any_gateway_turn_is_a_persons_turn(seen):
+    assert seen["outside"] is None and seen["after"] is None
+
+
+def test_every_accessor_the_gate_reads_exists_and_answers_outside_a_turn(seen):
+    assert seen["author_default"] is True
+    assert seen["outside_accessors"] == [None, "", None, None, "", "", "", "", False]
+
+
+def test_a_bot_author_is_what_the_gate_looks_for(seen):
+    """``message_agent`` stamps ``{"id": "bot:<profile>", "is_bot": True}``; a person's author is neither."""
+    assert seen["bot_author"]["is_bot"] is True and seen["bot_author"]["id"] == "bot:writer"
+    assert seen["peer_bot_id"] == "bot:host/writer"
+    assert seen["person_author"]["is_bot"] is False and seen["person_author"]["id"] == "42"
+
+
+def test_a_bot_authored_delivery_is_automatic_and_a_persons_message_is_not(seen):
+    assert seen["bot_turn"] == MESSAGE_AGENT
+    assert seen["person_turn"] is None
+
+
+def test_a_forwarded_a2a_policy_is_recognized_by_its_policy_alone(seen):
+    assert seen["forward"] == [True, {"id": "peer", "name": "peer", "is_bot": True}]
+
+
+def test_a_room_execution_policy_makes_a_group_chat_turn(seen):
+    assert seen["room_turn"] == LABELS["bot_room"]
+
+
+@pytest.mark.parametrize("door", ["a2a", "webhook", "api_server", "kanban", "cron"])
+def test_a_bound_session_names_its_door(seen, door):
+    assert seen[f"{door}_turn"] == LABELS[door]
+
+
+def test_only_a_cron_run_can_be_let_through(seen):
+    assert seen["cron_turn_cron_allowed"] is None
+    for door in ("a2a", "webhook", "api_server", "kanban"):
+        assert seen[f"{door}_turn_cron_allowed"] == LABELS[door]
+
+
+def test_a_messaging_chat_is_not_a_door(seen):
+    assert seen["telegram_turn"] is None
+
+
+def test_the_environment_of_a_kanban_worker_process_is_automatic(seen):
+    assert seen["kanban_process"] == LABELS["kanban"] and seen["kanban_task"] == LABELS["kanban"]

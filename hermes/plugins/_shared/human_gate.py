@@ -7,19 +7,108 @@ on by itself because "an approval prompt would hang forever"). A write the card 
 would then run unasked. ``no_human`` names that situation so the plugin can refuse the write itself,
 before any card is built: the same checks as the web3 tools' ``_no_human``.
 
+A card is not enough on its own: a write also needs a turn a person started in a conversation with the
+agent (its Bot Chat, another app chat or the CLI). ``automatic_turn`` names the turns an automatic door
+started instead (another agent's ``message_agent`` delivery or any bot-authored one, a group-chat member,
+a Kanban run, cron, a webhook or API-server run, inbound A2A), where the runtime could still show a
+card; ``no_human`` includes it, so every caller refuses those turns too. The one write a door may still
+make is web3's no-card write in a cron run (a reduce, a mandate order): its caller passes ``allow={CRON}``,
+and no other door and no unreadable signal is let through. A door the runtime adds later is
+not recognized and passes as a person's turn: after a Hermes re-pin, teach ``automatic_turn`` the new one
+(hermes/AGENTS.md "After `hermes update`").
+
 Shared by the plugins that return an ``approve`` directive (each loads this file by path; it is not a
-plugin and has no manifest). It fails closed: if Hermes' approval context cannot be read, nobody is
-assumed present.
+plugin and has no manifest). It fails closed: if Hermes' approval context or the turn's signals cannot
+be read, nobody is assumed present and the turn counts as automatic.
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 # Programmatic platforms: a session there never has a person who can answer a card.
 UNATTENDED = {"webhook", "msgraph_webhook", "api_server"}
 
+# The automatic doors, by the code ``automatic_turn(allow=...)`` takes.
+A2A, BOT_ROOM, KANBAN, CRON, BOT_AUTHOR = "a2a", "bot_room", "kanban", "cron", "bot_author"
+
+# A session source or platform a turn carries when an automatic door started it, with what to tell.
+AUTOMATIC_LABELS = {
+    A2A: "inbound A2A started this turn",
+    BOT_ROOM: "this is a group-chat turn",
+    KANBAN: "this is a Kanban run",
+    CRON: "this is a cron run",
+    "webhook": "a webhook started this turn",
+    "msgraph_webhook": "a webhook started this turn",
+    "api_server": "an API-server request started this turn",
+}
+BOT_AUTHOR_PREFIX = "bot:"
+TRUTHY = {"1", "true", "yes", "on"}
+UNREADABLE_TURN = "Hermes' turn context could not be read"
+
+
+def _truthy(value: str) -> bool:
+    return value.strip().lower() in TRUTHY
+
+
+def _labelled_doors(*labels: str) -> list[tuple[str, str]]:
+    """The ``(door, reason)`` of each label that names an automatic door."""
+    return [(label, AUTOMATIC_LABELS[label]) for label in labels if label in AUTOMATIC_LABELS]
+
+
+def _bot_authored(author) -> bool:
+    """Whether the turn's admitted author is a bot (``{"id": "bot:<profile>", "is_bot": True}``, which a
+    ``message_agent`` delivery, a bot-authored Bot Chat delivery and a forwarded A2A peer all carry); a
+    person's author, or none, is not. An author that is neither a mapping nor absent cannot be read."""
+    if author is None:
+        return False
+    if not isinstance(author, dict):
+        raise TypeError("the turn's author is not a mapping")
+    return bool(author.get("is_bot")) or str(author.get("id") or "").startswith(BOT_AUTHOR_PREFIX)
+
+
+def _read_doors() -> list[tuple[str, str]]:
+    """Every automatic door this turn carries, as ``(door, reason)``; the first is the one named."""
+    from agent.delegation_context import owned_kanban_task
+    from cron.execution_identity import current_cron_execution
+    from gateway.hosted_room_execution_policy import current_room_execution_policy
+    from gateway.session_a2a import is_forward_policy
+    from gateway.session_context import bound_session_env, get_session_env
+    from gateway.session_ingress import admission_author
+    from gateway.session_policy import active_policy
+    from hermes_cli.plugin_session import session_source
+
+    policy = active_policy()
+    doors = _labelled_doors(
+        session_source(), getattr(policy, "platform", "") or "", bound_session_env("HERMES_SESSION_PLATFORM"),
+        get_session_env("HERMES_SESSION_SOURCE", ""))
+    if is_forward_policy(policy):
+        doors.append((A2A, AUTOMATIC_LABELS[A2A]))
+    if current_room_execution_policy() is not None:
+        doors.append((BOT_ROOM, AUTOMATIC_LABELS[BOT_ROOM]))
+    if current_cron_execution() is not None or _truthy(get_session_env("HERMES_CRON_SESSION", "")):
+        doors.append((CRON, AUTOMATIC_LABELS[CRON]))
+    if owned_kanban_task():
+        doors.append((KANBAN, AUTOMATIC_LABELS[KANBAN]))
+    if _bot_authored(admission_author.get()):
+        doors.append((BOT_AUTHOR, "another agent's message_agent request started this turn"))
+    return doors
+
+
+def automatic_turn(allow: Collection[str] = ()) -> str | None:
+    """Why this turn was started by an automatic door rather than by a person, or None for a person's turn
+    (typed in an app chat, a Bot Chat or the CLI). ``allow`` names doors the caller lets through (``CRON``
+    for a write that runs with no card in a scheduled job); a turn that carries any other door, say a cron
+    run another agent's delivery also started, is still named. Fails closed, and never allowed: a signal that
+    cannot be read names the turn automatic, since the runtime lets a call go on when a hook raises."""
+    try:
+        return next((reason for door, reason in _read_doors() if door not in allow), None)
+    except Exception:  # noqa: BLE001 - fail closed on any doubt
+        return UNREADABLE_TURN
+
 
 def no_human() -> str | None:
-    """Why no person can answer an approval card here, or None when one can."""
+    """Why no person can answer an approval card here or started this turn, or None when one can."""
     try:
         from tools import approval, approval_context
         if approval._yolo_active():
@@ -35,7 +124,7 @@ def no_human() -> str | None:
         _, is_cli, is_gateway, is_ask = approval._presence()
         if not (is_cli or is_gateway or is_ask):
             return "nobody is present to answer"
-        return None
+        return automatic_turn()
     except Exception:  # noqa: BLE001 - fail closed on any doubt
         return "Hermes' approval context could not be read"
 
@@ -52,6 +141,6 @@ def _agent() -> str:
 
 def refusal(tool: str, reason: str) -> str:
     """The message a refused write ends with: what did not happen, why, and what to do instead."""
-    return (f"{tool}: not done. A write needs an approval card that a person answers, and none can be answered "
-            f"here ({reason}). Nothing was sent or changed; ask the user to make this request directly in "
-            f"their own chat with {_agent()}, where the card reaches them.")
+    return (f"{tool}: not done. A write needs an approval card that a person answers in a turn they started, and "
+            f"this turn offers none ({reason}). Nothing was sent or changed; ask the user to make this request "
+            f"directly in their own chat with {_agent()}, where the card reaches them.")

@@ -64,6 +64,9 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_researcher_entries.py",
     "hermes/scripts/tests/test_audio_creator_routing.py",
     "hermes/plugins/image_gen/image-fallback/tests/test_plugin.py",
+    # Every runtime signal human_gate.automatic_turn reads to tell a person's turn from an automatic one must
+    # still exist, or the gate refuses every write (it fails closed) or stops recognizing a door.
+    "hermes/plugins/_shared/tests/test_turn_signals.py",
 )
 
 # Local patches carried on the runtime's `local` branch, plus the upstream contracts they lean on.

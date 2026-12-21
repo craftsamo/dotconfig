@@ -605,6 +605,11 @@ alone ([README "Runtime dependency: local patches"](README.md#runtime-dependency
    outlived its clone keeps a dead port (unpatched upstream;
    [docs/ops/browser.md](docs/ops/browser.md)), and whether shutdown /
    `/restart` notifications reach secondary profiles.
+5. Check whether the runtime added a new way to start a turn (a new delivery
+   door, room or worker kind) and teach `human_gate.automatic_turn` to refuse
+   it: an unknown door passes as a person's turn, since only the doors it
+   names are refused. `plugins/_shared/tests/test_turn_signals.py` (in the
+   continuity check) fails when a signal it reads is renamed.
 
 ## Maintenance loop
 
