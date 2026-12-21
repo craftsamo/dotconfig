@@ -27,8 +27,9 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   once, so a change it needs keeps today's behavior unless a configuration in
   the new tree asks for the new one: a write owner read from configuration
   defaults to today's owner.
-- The validator and the tests reach the new tree through one root setting, so
-  the switch flips that setting instead of every path.
+- The validator and the tests reach the new tree through one root setting
+  (`scripts/source_tree.py`), so the switch flips that setting instead of every
+  path.
 
 ## The staging root
 
