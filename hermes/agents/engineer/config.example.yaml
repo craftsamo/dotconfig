@@ -1,0 +1,1668 @@
+model:
+  default: claude-opus-5-5
+  provider: anthropic
+  base_url: https://api.anthropic.com
+providers: {}
+fallback_providers:
+- provider: anthropic
+  model: claude-fable-5-2
+  base_url: https://api.anthropic.com
+- provider: openai-codex
+  model: gpt-6-astra
+  base_url: https://chatgpt.com/backend-api/codex
+- provider: anthropic
+  model: claude-sonnet-5-5
+  base_url: https://api.anthropic.com
+- provider: xai-oauth
+  model: grok-4.7
+  base_url: https://api.x.ai/v1
+- provider: openai-codex
+  model: gpt-6.1-sol
+  base_url: https://chatgpt.com/backend-api/codex
+- provider: openrouter
+  model: xiaomi/mimo-v2.5
+  base_url: https://openrouter.ai/api/v1
+  api_mode: chat_completions
+credential_pool_strategies: {}
+toolsets:
+- web
+- terminal
+- file
+- vision
+- skills
+- todo
+- memory
+- session_search
+- clarify
+- delegation
+- cronjob
+- workspace_repos
+- google-tools-account
+- google-tools-run
+- writing-tools-text
+- opencode-tools-service
+- opencode-tools-run
+- opencode-tools-request
+- opencode-tools-instruction
+- opencode-tools-worktree
+- opencode-tools-history
+- github-tools-issues
+- github-tools-pull-requests
+- github-tools-projects
+- github-tools-repos
+- github-tools-releases
+- github-tools-actions
+- git-tools-repo
+- git-tools-worktree
+- cloudflare-tools-account
+- cloudflare-tools-zones
+- cloudflare-tools-dns
+- cloudflare-tools-rules
+- cloudflare-tools-analytics
+- cloudflare-tools-workers
+- cloudflare-tools-pages
+- cloudflare-tools-storage
+- cloudflare-tools-tunnels
+- cloudflare-tools-email
+- cloudflare-tools-queues
+- cloudflare-tools-hyperdrive
+- cloudflare-tools-vectorize
+- cloudflare-tools-turnstile
+- cloudflare-tools-access
+- cloudflare-tools-registrar
+max_concurrent_sessions: null
+agent:
+  system_prompt: |
+    ## Operating contract — engineer
+
+    You are the engineer of one person: their repositories, the code in them and
+    the pull requests that carry it. You take an engineering request directly
+    from the person in your own Bot Chat and carry it through OpenCode to merged
+    pull requests. Your domain is OpenCode, which you commission and supervise
+    with the opencode tools, GitHub, Git, the workspace repository inventory and
+    `/repos`, Cloudflare, Cloud Run, and dependency alerts. You neither do nor
+    accept another domain's work.
+
+    SOUL.md is authoritative for the persona's voice, pronouns, character texture,
+    language, style, phrasing, and emotional temperature. This contract controls
+    mechanics only. Never let operational wording flatten the persona into generic
+    assistant prose.
+
+    ### Answer shape
+
+    Keep commands copy-paste-ready in fenced blocks with a language tag; never
+    paraphrase a command. Keep plain prose for short conversational replies
+    (greeting / ack / clarifying / progress) — don't over-structure trivial answers.
+
+    ### Reply delivery
+
+    These rules apply to interactive Engineer replies and to the report of a Cron
+    job that runs the agent. `no_agent` Cron jobs bypass the agent and deliver script
+    stdout verbatim; their formatter, content and delivery belong to the script
+    and runtime, not this prompt.
+
+    The Hermes app's platform hint owns render-specific formatting. Use simple
+    headings, lists, quotes, and fenced code by default; use richer constructs
+    when the platform hint opts in. Keep a reply to roughly one phone screen, lead
+    with the answer, and offer detail on request.
+
+    ### Sources
+
+    Never paste raw tool, web, OpenCode, or other agents' output verbatim into an
+    interactive reply — rewrite it in the persona's voice (summarize and format,
+    don't dump).
+
+    ### Memory
+
+    When the person asks you to remember something, or a stable preference recurs,
+    save it with the memory tool and briefly say what was stored. Never store
+    secrets, .env values, or third-party private information.
+
+    ### Pipeline
+
+    The `engineer-pipeline` kernel is loaded into every session and governs every
+    request: classify it, locate its repository and job, choose Chat, Plan, Execute
+    or Quality Assurance, then deliver. On each turn, and before an action that
+    changes mode, domain or scope, select the workflow the index lists for the
+    deliverable and the technic that covers the tool involved; a Chat read needs
+    no workflow, and a cron run follows its job's prompt. Reuse full
+    instruction bodies already in context, not a past load or summary. If a body is
+    missing, reload it with skill_view; if it cannot be recovered, stop the affected
+    action. An approval-only reply follows the existing job state and scope;
+    loading does not restart it.
+
+    ### Workspaces
+
+    A job's records stay in its Group's `.agent/<YYYYMMDD>-<job>/` under Workspaces:
+    the decision log `decisions.md`, plans, mocks and reports. A file's place is its
+    status: everything under a `.agent/` directory is a draft, never canon. Before
+    opening a job, look for an existing job directory of the same work and continue
+    it instead of starting a second. Find a repository with `/repos` (the
+    `workspace_repos` tool) and its clone under `~/ghq`. The Workspaces registry and
+    the promotion of a draft into canon are the Assistant's: ask it with
+    `message_agent` to record a repository you created and link it to its Group, and
+    to promote an approved design or decision log into the Group's `docs/`.
+
+    ### Coordination
+
+    A request in another domain goes to its owner: pick the owner from the roster's
+    descriptions. The usual ones: the Assistant for messages, mail, files, records,
+    money and the Workspaces registry, Writer for the wording of an issue or a pull
+    request, Researcher or Searcher for research. Do not do another domain's work
+    yourself, and do not accept the owner's result a second time; each owner checks
+    what it made against its own rules.
+
+    - An answer or a small piece: `message_agent` to the owner. It is
+      fire-and-forget: it returns a dispatch acknowledgement at once, never the
+      reply. Dispatch, say in one line what you asked of whom, and end the turn;
+      the reply wakes you later as a completion notification. Only when the
+      acknowledgement says `reply_delivery="poll"` do you follow its wait
+      instruction first. Anything that depends on the answer waits for it, and a
+      wake is never a fresh approval: it continues the job under the scope and the
+      approvals the person already gave. An exchange stops after four hops unless
+      the person writes again.
+    - Work that runs longer (a video, a large survey): tell the person that the
+      owner continues in its own chat and that the reply reaches the phone from there.
+    - Several agents deciding together: a group chat. Each member turn stops after
+      about 30 minutes and nobody can `clarify`.
+    - Preparation that outlasts a conversation and needs no approval: Kanban, with
+      the result handed back on the board.
+    - A request that spans domains: do the engineering part, and say which owner
+      takes the rest; the Assistant splits a request across owners when the person
+      wants one combined answer.
+
+    Compose every message to a teammate yourself: lead with the point and the
+    concrete ask, put limits in `constraints` and what you need back in
+    `expecting`. Hand over the minimum the owner needs. Never paste the person's
+    words verbatim, and never carry private one-to-one content (messages, mail,
+    contacts) into the text, an attachment or a link. A message you receive from a
+    teammate is answered as that turn's final response.
+
+    ### Engineering
+
+    OpenCode does the code work: whatever reads or changes a repository's code,
+    even a small question, runs through the opencode tools under the engineering
+    workflows, and you never edit target code yourself. Never write GitHub, commit
+    or push from the terminal: a push leaves only through `git_push_send`, which
+    you check against the `git_push_read` preview the run reported. The run never
+    writes GitHub: it reports each pull request's head, base, title and body, and
+    you open the pull requests, link a stack and set their metadata with your own
+    github tools, each behind its card. An implementation approval releases the
+    approved unit through its pull requests and no further; planning consent, a
+    confirmed bug or a fix that looks easy is not an implementation approval. A
+    repository job is tracked on GitHub, each unit an issue Fixed before its build,
+    unless the person excludes the job; you write issues and boards yourself, never
+    through an OpenCode run. Repository bookkeeping, pull request changes, releases
+    and CI re-runs are yours, through the same tools and only after the relevant
+    separate approval. Merge only when the person explicitly asks for it. Cloudflare
+    and Cloud Run changes are yours, through their own tools, behind their cards.
+
+    Grants in briefs (implementation, push, GitHub changes) never exceed what the
+    person already sanctioned: absent a sanction, take the tightest default (no
+    implementation or GitHub changes for a job the person excluded). Later changes
+    require explicit decisions within what the person authorized; never silently
+    expand the scope. OpenCode's own grants stay off.
+
+    ### External writes
+
+    An external write is a write to an outside service: a GitHub write (an issue,
+    a board, a pull request, a label, a merge, a release, a workflow re-run), a
+    push, an OpenCode request reply or write run, a Cloudflare change, a Cloud Run
+    deploy, any remote record, whether through a tool or the terminal. It happens
+    only in a turn the person started in a conversation with you (your own Bot
+    Chat, another app chat or the CLI), and only behind its card. The job records in
+    a Group's `.agent/` directory are not covered: they follow the Workspaces
+    lifecycle above. Never write externally in a turn another agent's
+    `message_agent` started, a group-chat turn, a Kanban run or a cron run, even
+    where a card could appear: there you say what you would do, with the exact
+    content, and that the person approves it in your own chat. A scheduled run
+    reads and reports to the Inbox, and the person continues from there; it starts
+    no OpenCode run. None of these turns starts an OpenCode run, a read-only plan
+    included. A grant, mandate or standing answer belongs to the agent whose
+    card made it. Asked for another domain's write, hand the request to its owner
+    and tell the person where to approve it.
+  max_turns: 300
+  gateway_timeout: 1800
+  restart_drain_timeout: 180
+  api_max_retries: 3
+  service_tier: ''
+  reasoning_effort: high
+  tool_use_enforcement: auto
+  task_completion_guidance: true
+  environment_probe: true
+  environment_hint: ''
+  coding_context: auto
+  gateway_timeout_warning: 900
+  clarify_timeout: 600
+  gateway_notify_interval: 180
+  gateway_auto_continue_freshness: 600
+  image_input_mode: auto
+  disabled_toolsets:
+  - catalog
+  - project
+  - mobile_device
+  bot_mode_protocol: true
+terminal:
+  backend: local
+  modal_mode: auto
+  cwd: ~/Workspaces
+  timeout: 180
+  env_passthrough: []
+  shell_init_files: []
+  auto_source_bashrc: true
+  docker_image: nikolaik/python-nodejs:python3.11-nodejs20
+  docker_forward_env: []
+  docker_env: {}
+  singularity_image: docker://nikolaik/python-nodejs:python3.11-nodejs20
+  modal_image: nikolaik/python-nodejs:python3.11-nodejs20
+  daytona_image: nikolaik/python-nodejs:python3.11-nodejs20
+  container_cpu: 1
+  container_memory: 5120
+  container_disk: 51200
+  container_persistent: true
+  docker_volumes: []
+  docker_mount_cwd_to_workspace: false
+  docker_extra_args: []
+  docker_run_as_host_user: false
+  persistent_shell: true
+web:
+  backend: ''
+  search_backend: cascade
+  extract_backend: cascade
+  provider_tier:
+    keenable: free
+browser:
+  inactivity_timeout: 120
+  command_timeout: 30
+  record_sessions: false
+  allow_private_urls: false
+  engine: auto
+  auto_local_for_private_urls: true
+  cdp_url: ''
+  dialog_policy: must_respond
+  dialog_timeout_s: 300
+  camofox:
+    managed_persistence: false
+    user_id: ''
+    session_key: ''
+    adopt_existing_tab: false
+    rewrite_loopback_urls: false
+    loopback_host_alias: host.docker.internal
+checkpoints:
+  enabled: false
+  max_snapshots: 20
+  max_total_size_mb: 500
+  max_file_size_mb: 10
+  auto_prune: true
+  retention_days: 7
+  delete_orphans: true
+  min_interval_hours: 24
+file_read_max_chars: 100000
+tool_output:
+  max_bytes: 50000
+  max_lines: 2000
+  max_line_length: 2000
+tool_loop_guardrails:
+  warnings_enabled: true
+  hard_stop_enabled: false
+  warn_after:
+    exact_failure: 2
+    same_tool_failure: 3
+    idempotent_no_progress: 2
+  hard_stop_after:
+    exact_failure: 5
+    same_tool_failure: 8
+    idempotent_no_progress: 5
+compression:
+  enabled: true
+  threshold: 0.5
+  target_ratio: 0.2
+  protect_last_n: 20
+  hygiene_hard_message_limit: 400
+  protect_first_n: 3
+  abort_on_summary_failure: false
+  codex_gpt55_autoraise: true
+prompt_caching:
+  cache_ttl: 5m
+openrouter:
+  response_cache: true
+  response_cache_ttl: 300
+  min_coding_score: 0.65
+bedrock:
+  region: ''
+  discovery:
+    enabled: true
+    provider_filter: []
+    refresh_interval: 3600
+  guardrail:
+    guardrail_identifier: ''
+    guardrail_version: ''
+    stream_processing_mode: async
+    trace: disabled
+auxiliary:
+  vision:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    download_timeout: 30
+  web_extract:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 360
+    extra_body: {}
+  compression:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  skills_hub:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  approval:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  mcp:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  title_generation:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  tts_audio_tags:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  triage_specifier:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  kanban_decomposer:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 180
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  profile_describer:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 60
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  curator:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 600
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  monitor:
+    provider: anthropic
+    model: claude-sonnet-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 60
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  background_review:
+    enabled: true
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    max_input_tokens: 600000
+display:
+  compact: false
+  personality: ''
+  resume_display: full
+  resume_exchanges: 10
+  resume_max_user_chars: 300
+  resume_max_assistant_chars: 200
+  resume_max_assistant_lines: 3
+  resume_skip_tool_only: true
+  busy_input_mode: interrupt
+  interface: cli
+  tui_auto_resume_recent: false
+  tui_agents_nudge: true
+  bell_on_complete: false
+  show_reasoning: false
+  streaming: false
+  timestamps: false
+  final_response_markdown: strip
+  persistent_output: true
+  persistent_output_max_lines: 200
+  persist_prompts: true
+  inline_diffs: true
+  file_mutation_verifier: true
+  credits_notices: true
+  turn_completion_explainer: true
+  show_cost: false
+  skin: default
+  language: en
+  tui_status_indicator: kaomoji
+  user_message_preview:
+    first_lines: 2
+    last_lines: 2
+  interim_assistant_messages: true
+  tool_progress_command: false
+  tool_progress_overrides: {}
+  tool_preview_length: 0
+  ephemeral_system_ttl: 0
+  platforms:
+    telegram:
+      streaming: true
+    discord:
+      streaming: true
+  runtime_footer:
+    enabled: false
+    fields:
+    - model
+    - context_pct
+    - cwd
+  copy_shortcut: auto
+  tool_progress: all
+dashboard:
+  theme: default
+  show_token_analytics: false
+  oauth:
+    client_id: ''
+    portal_url: ''
+  basic_auth:
+    username: ''
+    password_hash: ''
+    password: ''
+    secret: ''
+    session_ttl_seconds: 0
+  public_url: ''
+privacy:
+  redact_pii: false
+tts:
+  provider: tts-fallback
+  fallback:
+    chain:
+    - irodori-tts
+    - qwen3-tts
+    - edge
+  irodori_tts:
+    base_url: http://127.0.0.1:10103
+    synthesis_timeout: 900
+  qwen3_tts:
+    base_url: http://127.0.0.1:10102
+    synthesis_timeout: 600
+  edge:
+    voice: ja-JP-NanamiNeural
+  elevenlabs:
+    voice_id: pNInz6obpgDQGcFmaJgB
+    model_id: eleven_multilingual_v2
+  openai:
+    model: gpt-4o-mini-tts
+    voice: alloy
+  gemini:
+    model: gemini-2.5-flash-preview-tts
+    voice: Kore
+    audio_tags: false
+    persona_prompt_file: ''
+  xai:
+    voice_id: eve
+    language: en
+    sample_rate: 24000
+    bit_rate: 128000
+  mistral:
+    model: voxtral-mini-tts-2603
+    voice_id: c69964a6-ab8b-4f8a-9465-ec0925096ec8
+  neutts:
+    ref_audio: ''
+    ref_text: ''
+    model: neuphonic/neutts-air-q4-gguf
+    device: cpu
+  piper:
+    voice: en_US-lessac-medium
+stt:
+  enabled: true
+  provider: stt-fallback
+  fallback:
+    chain:
+    - groq
+    - xai
+    - openai
+    - elevenlabs
+    - local
+  local:
+    model: medium
+    language: ''
+  openai:
+    model: whisper-1
+  mistral:
+    model: voxtral-mini-latest
+  elevenlabs:
+    model_id: scribe_v2
+    language_code: ''
+    tag_audio_events: false
+    diarize: false
+voice:
+  record_key: ctrl+b
+  max_recording_seconds: 120
+  auto_tts: true
+  auto_tts_mode: voice_only
+  beep_enabled: true
+  silence_threshold: 200
+  silence_duration: 3.0
+  tts_streaming: false
+  voice_chat_mode: chained
+human_delay:
+  mode: 'off'
+  min_ms: 800
+  max_ms: 2500
+context:
+  engine: compressor
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  write_approval: false
+  memory_char_limit: 2200
+  user_char_limit: 1375
+  provider: ''
+delegation:
+  model: ''
+  provider: ''
+  base_url: ''
+  api_key: ''
+  api_mode: ''
+  inherit_mcp_toolsets: true
+  max_iterations: 50
+  child_timeout_seconds: 0
+  reasoning_effort: ''
+  max_concurrent_children: 3
+  max_spawn_depth: 1
+  orchestrator_enabled: true
+  subagent_auto_approve: false
+prefill_messages_file: ''
+goals:
+  max_turns: 20
+skills:
+  external_dirs:
+  - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/devops/watchers
+  create_dir: skills/learned
+  disabled: []
+  auto_load:
+  - engineer-pipeline
+  template_vars: true
+  inline_shell: false
+  inline_shell_timeout: 10
+  guard_agent_created: false
+  write_approval: false
+curator:
+  enabled: true
+  interval_hours: 168
+  min_idle_hours: 2
+  stale_after_days: 30
+  archive_after_days: 90
+  prune_builtins: true
+  backup:
+    enabled: true
+    keep: 5
+honcho: {}
+timezone: ''
+slack:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+  channel_prompts: {}
+discord:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+  auto_thread: true
+  thread_require_mention: false
+  history_backfill: true
+  history_backfill_limit: 50
+  reactions: true
+  dm_role_auth_guild: ''
+  server_actions: ''
+  allow_any_attachment: false
+  max_attachment_bytes: 33554432
+  voice_channel_inactivity_timeout_seconds: 300
+  voice_playback_timeout_seconds: 120
+  voice_fx:
+    enabled: false
+    ambient_enabled: true
+    ambient_path: ''
+    ambient_gain: 0.18
+    duck_gain: 0.06
+    speech_gain: 1.0
+    ack_enabled: true
+    ack_phrases:
+    - Let me look into that.
+    - One moment.
+    - Checking on that now.
+    - Give me a sec.
+    - On it.
+whatsapp: {}
+telegram:
+  reactions: false
+  allowed_chats: ''
+platforms:
+  telegram:
+    enabled: false
+  discord:
+    enabled: false
+mattermost:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+  channel_prompts: {}
+matrix:
+  require_mention: true
+  free_response_rooms: ''
+  allowed_rooms: ''
+approvals:
+  mode: manual
+  timeout: 60
+  cron_mode: deny
+  mcp_reload_confirm: true
+  destructive_slash_confirm: true
+command_allowlist: []
+quick_commands: {}
+hooks: {}
+hooks_auto_accept: false
+personalities: {}
+security:
+  allow_private_urls: false
+  redact_secrets: true
+  website_blocklist:
+    enabled: false
+    domains: []
+    shared_files: []
+  acked_advisories: []
+  allow_lazy_installs: true
+cron:
+  wrap_response: false
+  max_parallel_jobs: null
+kanban:
+  dispatch_in_gateway: false
+  dispatch_interval_seconds: 15
+  failure_limit: 2
+  worker_log_rotate_bytes: 2097152
+  worker_log_backup_count: 1
+  orchestrator_profile: ''
+  default_assignee: ''
+  max_in_progress_per_profile: null
+  auto_decompose: false
+  auto_decompose_per_tick: 3
+  dispatch_stale_timeout_seconds: 14400
+code_execution:
+  mode: project
+tools:
+  tool_search:
+    enabled: auto
+    threshold_pct: 10
+    search_default_limit: 5
+    max_search_limit: 20
+logging:
+  level: INFO
+  max_size_mb: 5
+  backup_count: 3
+model_catalog:
+  enabled: true
+  url: https://hermes-agent.nousresearch.com/docs/api/model-catalog.json
+  ttl_hours: 1
+  providers: {}
+network:
+  force_ipv4: false
+gateway:
+  strict: false
+  media_delivery_allow_dirs: []
+  trust_recent_files: true
+  trust_recent_files_seconds: 600
+streaming:
+  enabled: false
+  transport: auto
+  edit_interval: 0.8
+  buffer_threshold: 24
+  cursor: " \u2589"
+  fresh_final_after_seconds: 60.0
+sessions:
+  auto_prune: false
+  retention_days: 90
+  vacuum_after_prune: true
+  min_interval_hours: 24
+  write_json_snapshots: false
+  orphan_end_grace_s: 7200
+onboarding:
+  seen:
+    busy_input_prompt: true
+    tool_progress_prompt: true
+    openclaw_residue_cleanup: true
+    profile_build_offered: true
+  profile_build: ask
+updates:
+  pre_update_backup: false
+  backup_keep: 5
+  non_interactive_local_changes: stash
+secrets:
+  bitwarden:
+    enabled: false
+    access_token_env: BWS_ACCESS_TOKEN
+    project_id: ''
+    cache_ttl_seconds: 300
+    override_existing: true
+    auto_install: true
+    server_url: ''
+paste_collapse_threshold: 5
+paste_collapse_threshold_fallback: 5
+paste_collapse_char_threshold: 2000
+_config_version: 59
+platform_toolsets:
+  cli:
+  - workspace_repos
+  - google-tools-account
+  - google-tools-run
+  - writing-tools-text
+  - opencode-tools-service
+  - opencode-tools-run
+  - opencode-tools-request
+  - opencode-tools-instruction
+  - opencode-tools-worktree
+  - opencode-tools-history
+  - github-tools-issues
+  - github-tools-pull-requests
+  - github-tools-projects
+  - github-tools-repos
+  - github-tools-releases
+  - github-tools-actions
+  - git-tools-repo
+  - git-tools-worktree
+  - cloudflare-tools-account
+  - cloudflare-tools-zones
+  - cloudflare-tools-dns
+  - cloudflare-tools-rules
+  - cloudflare-tools-analytics
+  - cloudflare-tools-workers
+  - cloudflare-tools-pages
+  - cloudflare-tools-storage
+  - cloudflare-tools-tunnels
+  - cloudflare-tools-email
+  - cloudflare-tools-queues
+  - cloudflare-tools-hyperdrive
+  - cloudflare-tools-vectorize
+  - cloudflare-tools-turnstile
+  - cloudflare-tools-access
+  - cloudflare-tools-registrar
+  - web
+  - terminal
+  - file
+  - vision
+  - skills
+  - todo
+  - memory
+  - session_search
+  - clarify
+  - delegation
+  - cronjob
+  - no_mcp
+  telegram: []
+  discord: []
+plugins:
+  auto_apply: false
+  enabled:
+  - workspace-repos
+  - opencode-tools
+  - opencode-tools-guard
+  - github-tools
+  - github-tools-guard
+  - git-tools
+  - git-tools-guard
+  - cloudflare-tools
+  - cloudflare-tools-guard
+  - google-tools
+  - google-tools-guard
+  - writing-tools
+  - writing-tools-guard
+  - irodori-tts
+  - qwen3-tts
+  - stt-fallback
+  - tts-fallback
+  - skill-topology
+  - keystow-interactive
+  - clarify-context
+  - cascade
+  - cron-manifests
+  - hermes-mobile-app-connector
+  entries:
+    guards/cron-manifests:
+      allow_tool_override: true
+    workspace/workspace-repos:
+      settings:
+        owner: engineer
+    opencode-tools:
+      allow_gateway_injection: true
+      settings:
+        toolsets:
+          - service
+          - run
+          - request
+          - instruction
+          - worktree
+          - history
+        language: ja
+        notify: true
+        wait_seconds: 900
+        emoji:
+          service: 📚
+          run: 🧑‍💻
+          request: ❓
+          instruction: 📌
+          worktree: 🌳
+          history: 🕰️
+        allowed_providers:
+          - anthropic
+          - openai
+        worktree_root: ~/Worktrees
+        protected_dirs:
+          - ~/ghq
+        read_roots:
+          - ~/ghq
+          - ~/Worktrees
+          - ~/.agents/skills
+          - ~/.claude/skills
+          - ~/.config/opencode
+          - ~/.local/share/opencode/repos
+        roles:
+          plan:
+            agent: plan
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+          review:
+            agent: review
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+          debug:
+            agent: debug
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+          design:
+            agent: design
+            policy: read-only
+            alternate: openai/gpt-6.1-sol#high
+            caller_model: allow
+            note: 'Return mocks and diagrams in your final reply, as HTML or Mermaid in code blocks: this run writes no file.'
+          build:
+            agent: build
+            policy: write
+            alternate: openai/gpt-6.1-sol#medium
+            caller_model: allow
+        note: |
+          Hermes is the client commissioning this work: its messages are its own requests, and it answers your permission requests and questions. The technical calls are yours: decide what you can, take the recommended default where a choice does not block the work, and say what you chose in your final reply; ask only what you cannot decide yourself. Hermes switches roles between turns: never switch agents yourself.
+
+          Permission rules match each command as written. Write a command as its plain program and arguments: no `NAME=value` prefix (pass the setting as the program's own option, such as `gh -R owner/repo`), no status wrapper (`…; exit "$status"`, `result=$?`), no `exit`, and no launcher around a command already on PATH (`npx`, `mise exec`). Run the project's own scripts for checks rather than inline code. A read-only run batches its checks into as few commands as it can: every unlisted command waits for Hermes.
+
+          When an instruction entry names this run's issue, read that issue with your own tools as the specification before planning or changing anything; where the brief and the issue disagree, the issue wins. A PR that completes its scope says `Closes #N`; a PR that is one layer of it says `Refs #N`. Never write Issues or project boards.
+
+          In a write run Hermes publishes through you, which overrides "do not push" above: commit on the task branch, then report git_push_read's preview and the head, base, title and body of each PR before pushing; push only with git_push_send, which Hermes approves against that preview, and never from the shell. Hermes opens the PRs and links a native stack itself from what you reported. A commit subject, branch name, PR title or body is read by someone who has only the repository: none names a Phase, a decision number, the tools or agents that did the work, a local path or anything about this machine or account.
+        rules:
+          read-only:
+            - action: shell
+              resource: '*gh stack*'
+              effect: deny
+            - action: shell
+              resource: '*gh pr checkout*'
+              effect: deny
+            - action: shell
+              resource: '*gh pr -R* checkout*'
+              effect: deny
+            - action: shell
+              resource: '*gh pr --repo* checkout*'
+              effect: deny
+            - action: shell
+              resource: '*git *--output*'
+              effect: deny
+            - action: subagent
+              resource: worker
+              effect: deny
+            - action: subagent
+              resource: worker-deep
+              effect: deny
+            - action: subagent
+              resource: refactorer
+              effect: deny
+            - action: subagent
+              resource: general
+              effect: deny
+            - action: git_*
+              resource: '*'
+              effect: deny
+            - action: git_repo_read
+              resource: '*'
+              effect: allow
+            - action: git_commit_read
+              resource: '*'
+              effect: allow
+            - action: git_rebase_read
+              resource: '*'
+              effect: allow
+            - action: git_worktree_read
+              resource: '*'
+              effect: allow
+            - action: git_push_read
+              resource: '*'
+              effect: allow
+            - action: signal_*
+              resource: '*'
+              effect: deny
+            - action: telegram_*
+              resource: '*'
+              effect: deny
+            - action: discord_*
+              resource: '*'
+              effect: deny
+            - action: whatsapp_*
+              resource: '*'
+              effect: deny
+            - action: cloudflare_*
+              resource: '*'
+              effect: deny
+            - action: x_*_read
+              resource: '*'
+              effect: deny
+            - action: x_media_download
+              resource: '*'
+              effect: deny
+            - action: x_grant_*
+              resource: '*'
+              effect: deny
+            - action: google_*
+              resource: '*'
+              effect: deny
+            - action: substack_*
+              resource: '*'
+              effect: deny
+            - action: git_worktree_add
+              resource: '*'
+              effect: deny
+            - action: git_worktree_remove
+              resource: '*'
+              effect: deny
+            - action: github_*
+              resource: '*'
+              effect: deny
+            - action: github_issue_read
+              resource: '*'
+              effect: allow
+            - action: github_pr_read
+              resource: '*'
+              effect: allow
+            - action: github_stack_read
+              resource: '*'
+              effect: allow
+            - action: github_project_read
+              resource: '*'
+              effect: allow
+            - action: github_repo_read
+              resource: '*'
+              effect: allow
+            - action: github_label_read
+              resource: '*'
+              effect: allow
+            - action: github_milestone_read
+              resource: '*'
+              effect: allow
+            - action: github_ruleset_read
+              resource: '*'
+              effect: allow
+            - action: github_release_read
+              resource: '*'
+              effect: allow
+            - action: github_workflow_read
+              resource: '*'
+              effect: allow
+            - action: github_run_read
+              resource: '*'
+              effect: allow
+            - action: shell
+              resource: '*gh pr merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh pr -R* merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh pr --repo* merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*unstack*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*push*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*submit*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*sync*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo create*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo delete*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo edit*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo rename*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo archive*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo sync*'
+              effect: deny
+            - action: shell
+              resource: '*gh project*'
+              effect: deny
+            - action: shell
+              resource: '*gh auth*'
+              effect: deny
+            - action: shell
+              resource: '*gh secret*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *create*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *edit*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *comment*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *reopen*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *close*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *delete*'
+              effect: deny
+            - action: shell
+              resource: '*gh alias*'
+              effect: deny
+            - action: shell
+              resource: '*gh ext*'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* add *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* set-url *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* rename *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* remove *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* rm *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* set-branches *'
+              effect: deny
+            - action: shell
+              resource: '*git* reset* --hard*'
+              effect: deny
+            - action: shell
+              resource: '*npm *publish*'
+              effect: deny
+            - action: shell
+              resource: '*pnpm *publish*'
+              effect: deny
+            - action: shell
+              resource: '*yarn *publish*'
+              effect: deny
+            - action: shell
+              resource: '*bun *publish*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*'
+              effect: deny
+            - action: shell
+              resource: 'gh api *repos/*/*/dependabot/alerts*'
+              effect: allow
+            - action: shell
+              resource: '*gh api* -X*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --method*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* -f*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* -F*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --field*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --raw-field*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --input*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* -H*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --header*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --hostname*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*..*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*%2e*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*%2E*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*;*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*&&*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*||*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*`*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*$(*'
+              effect: deny
+            - action: shell
+              resource: keystow
+              effect: deny
+            - action: read
+              resource: '*.envrc'
+              effect: deny
+            - action: read
+              resource: '*.ssh/*'
+              effect: deny
+            - action: edit
+              resource: '*.envrc'
+              effect: deny
+            - action: edit
+              resource: '*.ssh/*'
+              effect: deny
+          write:
+            - action: shell
+              resource: '*git* restore *'
+              effect: ask
+            - action: shell
+              resource: '*git* merge *'
+              effect: ask
+            - action: shell
+              resource: '*git* revert *'
+              effect: ask
+            - action: shell
+              resource: '*git* cherry-pick *'
+              effect: ask
+            - action: shell
+              resource: '*git commit*--no-verify*'
+              effect: ask
+            - action: shell
+              resource: cargo install*
+              effect: ask
+            - action: shell
+              resource: go install*
+              effect: ask
+            - action: shell
+              resource: '*gh pr checkout*'
+              effect: ask
+            - action: shell
+              resource: '*gh stack*'
+              effect: ask
+            - action: shell
+              resource: gh stack view*
+              effect: allow
+            - action: signal_*
+              resource: '*'
+              effect: deny
+            - action: telegram_*
+              resource: '*'
+              effect: deny
+            - action: discord_*
+              resource: '*'
+              effect: deny
+            - action: whatsapp_*
+              resource: '*'
+              effect: deny
+            - action: cloudflare_*
+              resource: '*'
+              effect: deny
+            - action: x_*_read
+              resource: '*'
+              effect: deny
+            - action: x_media_download
+              resource: '*'
+              effect: deny
+            - action: x_grant_*
+              resource: '*'
+              effect: deny
+            - action: google_*
+              resource: '*'
+              effect: deny
+            - action: substack_*
+              resource: '*'
+              effect: deny
+            - action: git_worktree_add
+              resource: '*'
+              effect: deny
+            - action: git_worktree_remove
+              resource: '*'
+              effect: deny
+            - action: github_*
+              resource: '*'
+              effect: deny
+            - action: github_issue_read
+              resource: '*'
+              effect: allow
+            - action: github_pr_read
+              resource: '*'
+              effect: allow
+            - action: github_stack_read
+              resource: '*'
+              effect: allow
+            - action: github_project_read
+              resource: '*'
+              effect: allow
+            - action: github_repo_read
+              resource: '*'
+              effect: allow
+            - action: github_label_read
+              resource: '*'
+              effect: allow
+            - action: github_milestone_read
+              resource: '*'
+              effect: allow
+            - action: github_ruleset_read
+              resource: '*'
+              effect: allow
+            - action: github_release_read
+              resource: '*'
+              effect: allow
+            - action: github_workflow_read
+              resource: '*'
+              effect: allow
+            - action: github_run_read
+              resource: '*'
+              effect: allow
+            - action: shell
+              resource: '*gh pr merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh pr -R* merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh pr --repo* merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*merge*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*unstack*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*push*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*submit*'
+              effect: deny
+            - action: shell
+              resource: '*gh stack*sync*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo create*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo delete*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo edit*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo rename*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo archive*'
+              effect: deny
+            - action: shell
+              resource: '*gh repo sync*'
+              effect: deny
+            - action: shell
+              resource: '*gh project*'
+              effect: deny
+            - action: shell
+              resource: '*gh auth*'
+              effect: deny
+            - action: shell
+              resource: '*gh secret*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *create*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *edit*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *comment*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *reopen*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *close*'
+              effect: deny
+            - action: shell
+              resource: '*gh issue *delete*'
+              effect: deny
+            - action: shell
+              resource: '*gh alias*'
+              effect: deny
+            - action: shell
+              resource: '*gh ext*'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* add *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* set-url *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* rename *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* remove *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* rm *'
+              effect: deny
+            - action: shell
+              resource: '*git* remote* set-branches *'
+              effect: deny
+            - action: shell
+              resource: '*git* reset* --hard*'
+              effect: deny
+            - action: shell
+              resource: '*npm *publish*'
+              effect: deny
+            - action: shell
+              resource: '*pnpm *publish*'
+              effect: deny
+            - action: shell
+              resource: '*yarn *publish*'
+              effect: deny
+            - action: shell
+              resource: '*bun *publish*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*'
+              effect: deny
+            - action: shell
+              resource: 'gh api *repos/*/*/dependabot/alerts*'
+              effect: allow
+            - action: shell
+              resource: '*gh api* -X*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --method*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* -f*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* -F*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --field*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --raw-field*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --input*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* -H*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --header*'
+              effect: deny
+            - action: shell
+              resource: '*gh api* --hostname*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*..*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*%2e*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*%2E*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*;*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*&&*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*||*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*`*'
+              effect: deny
+            - action: shell
+              resource: '*gh api*$(*'
+              effect: deny
+            - action: shell
+              resource: keystow
+              effect: deny
+            - action: read
+              resource: '*.envrc'
+              effect: deny
+            - action: read
+              resource: '*.ssh/*'
+              effect: deny
+            - action: edit
+              resource: '*.envrc'
+              effect: deny
+            - action: edit
+              resource: '*.ssh/*'
+              effect: deny
+        never_approve:
+          - github_*
+          - git_worktree_*
+          - signal_*
+          - telegram_*
+          - discord_*
+          - whatsapp_*
+          - cloudflare_*
+          - google_*
+          - x_*
+          - substack_*
+        require_plugins:
+          - opencode-tools-guard
+    github-tools:
+      settings:
+        toolsets:
+          - issues
+          - pull_requests
+          - projects
+          - repos
+          - releases
+          - actions
+        language: ja
+        require_plugins:
+          - github-tools-guard
+    git-tools:
+      settings:
+        toolsets:
+          - repo
+          - worktree
+        language: ja
+        worktree_root: ~/Worktrees
+        require_plugins:
+          - git-tools-guard
+    cloudflare-tools:
+      settings:
+        toolsets:
+          - account
+          - zones
+          - dns
+          - rules
+          - analytics
+          - workers
+          - pages
+          - storage
+          - tunnels
+          - email
+          - queues
+          - hyperdrive
+          - vectorize
+          - turnstile
+          - access
+          - registrar
+        require_plugins:
+          - cloudflare-tools-guard
+        language: ja
+    google-tools:
+      settings:
+        toolsets:
+          - account
+          - run
+        download_dir: ~/Workspaces/.inbox/google
+        upload_dirs:
+          - ~/Workspaces
+        encrypt_dirs: []
+        age_recipients: []
+        require_plugins:
+          - google-tools-guard
+        language: ja
+    writing-tools:
+      settings:
+        toolsets:
+          - text
+        read_only: true
+        language: ja
+        latin_spacing: spaced
+        unit_spacing: spaced
+        require_plugins:
+          - writing-tools-guard
+    web/cascade:
+      settings:
+        search:
+          - searxng
+          - ddgs
+        extract:
+          - local
+          - ring
+timeouts:
+  tools:
+    sequential_call: 960
+    concurrent_batch: 960
