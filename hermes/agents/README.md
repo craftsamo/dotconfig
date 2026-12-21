@@ -107,8 +107,14 @@ references that hold acceptance or evidence rules go with them.
   reports to its Inbox with a request for Engineer. Its Brave identity is added
   in the switch pull requests.
 - **Researcher and Searcher.** Keep their workflows and technics; their
-  kernels and the leaves that assumed a resident session are rewritten for a
-  person's or a peer's request. Researcher asks Searcher with `message_agent`.
+  kernels and leaves are rewritten for a person's or a teammate's request, and
+  the Assistant's acceptance checks fold into their own checks. In a turn the
+  person started in its Bot Chat, Researcher asks Searcher with `message_agent`,
+  naming a folder of its job (a new one per request), where Searcher
+  saves its answer too: an answer past the 30-minute wait is read from that
+  folder when the person says to continue.
+  In a teammate's turn Researcher names the retrieval still needed instead of
+  asking Searcher.
 - **Creator.** Keeps its `advise/<subject>` leaves; its kernel takes requests
   from the person and from the media agents. It mounts the craft and the
   media agents' form references it advises on, not their production
