@@ -36,11 +36,24 @@ TREE = source_tree.team_dir(HERMES) / AGENT
 SKILLS = TREE / "skills"
 KERNEL = SKILLS / "pipeline" / "SKILL.md"
 KERNEL_NAME = "engineer-pipeline"
+KERNEL_CALL = f'skill_view(name="{KERNEL_NAME}")'
+COMMISSIONING_SKILL = "engineering-commissioning"
+COMMISSIONING_CALL = f'skill_view(name="{COMMISSIONING_SKILL}")'
+SOUL = TREE / "SOUL.example.md"
 
-# The skills the tree holds, by their place below ``skills/``. The kernel alone is built; the workflows and
-# technics of the engineering domain are added to these lists as they land.
-WORKFLOWS: tuple[str, ...] = ()
-TECHNICS: tuple[str, ...] = ()
+# The skills the tree holds, by their place below ``skills/``: the kernel, the engineering workflows, the
+# issue and pull-request writing workflows, and the technics.
+WORKFLOWS = (
+    "engineering/build/product", "engineering/change/repository", "engineering/create/repository",
+    "engineering/diagnose/failure", "engineering/explain/code", "engineering/review/change",
+    "engineering/survey/report", "writing/github/issue", "writing/github/pull-request",
+)
+TECHNICS = (
+    COMMISSIONING_SKILL, "github", "github-tracking", "github-markdown", "content-site", "rendered-web-ui",
+    "stateful-webapp", "script-automation",
+)
+# The workflows that hand the code work to OpenCode, so they load its procedure beside the kernel.
+OPENCODE_WORKFLOWS = tuple(path for path in WORKFLOWS if path.startswith("engineering/"))
 SKILL_PATHS = ("pipeline", *WORKFLOWS, *(f"technic/{name}" for name in TECHNICS))
 
 CONFIG = TREE / "config.example.yaml"
@@ -66,9 +79,10 @@ CLOUDFLARE_TOOLSETS = (
     "account", "zones", "dns", "rules", "analytics", "workers", "pages", "storage", "tunnels", "email", "queues",
     "hyperdrive", "vectorize", "turnstile", "access", "registrar",
 )
+GOOGLE_TOOLSETS = ("google-tools-account", "google-tools-run")
 TOOLSETS = (
     "web", "terminal", "file", "vision", "skills", "todo", "memory", "session_search", "clarify", "delegation",
-    "cronjob", "workspace_repos", "google-tools-account", "google-tools-run", "writing-tools-text",
+    "cronjob", "workspace_repos", *GOOGLE_TOOLSETS, "writing-tools-text",
     *(f"opencode-tools-{name}" for name in ("service", "run", "request", "instruction", "worktree", "history")),
     *(f"github-tools-{name}" for name in ("issues", "pull-requests", "projects", "repos", "releases", "actions")),
     "git-tools-repo", "git-tools-worktree",
@@ -88,6 +102,8 @@ FOREIGN_PLUGINS = (
 )
 # What a Webapp or mobile session would add to an agent's tools; every agent keeps them off.
 DISABLED_TOOLSETS = ("catalog", "project", "mobile_device")
+ORPHAN_END_GRACE_SECONDS = 7200
+WAIT_MARGIN_SECONDS = 30
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents")
 # The layers of web search that cost nothing, and the vendors the keyless ring walk may start at.
@@ -105,6 +121,8 @@ KERNEL_SECTIONS = (
 OLD_STRUCTURE_TERMS = (
     "specialist_call", "specialist-call", "specialist_session", "resident", "a2a", "writer-commissioning",
     "sessionbrief", "front door", "assistant-pipeline", "writer-pipeline",
+    # The Assistant's own tools and workflows, which Engineer asks of it instead of running them.
+    "account-operations", "creative-commissioning", "workspace-registry:", "workspace_registry", "workspace-drafts",
 )
 # (path below the Engineer's tree, term) -> why this one use is meant. Empty: the tree has none.
 ALLOWED_OLD_TERMS: dict[tuple[str, str], str] = {}
@@ -189,7 +207,8 @@ NAMED_SKILLS = (
 
 # A sentence that lets a scheduled job or run do an outside write: it names the job, a write and a permission,
 # and holds no word of refusal. The tree's own sentences about cron are refusals, so none may match.
-SCHEDULED_WORDS = re.compile(r"\b(cron|scheduled|schedule|job|jobs)\b", re.IGNORECASE)
+# A job's directory is where a job keeps its records, not a scheduled job.
+SCHEDULED_WORDS = re.compile(r"\b(cron|scheduled|schedule)\b|\bjobs?\b(?!\s+director)", re.IGNORECASE)
 # Engineer's own writes besides the generic ones: an OpenCode run start or request reply, a push, a merge, a
 # pull request opened, a deploy.
 WRITE_WORDS = re.compile(
@@ -233,11 +252,11 @@ def test_the_engineer_tree_holds_the_kernel_and_its_skills() -> None:
 
 def test_the_tree_holds_a_configuration_and_a_persona_example() -> None:
     assert CONFIG.is_file()
-    assert (TREE / "SOUL.example.md").is_file()
+    assert SOUL.is_file()
 
 
 def test_the_persona_names_itself_engineer() -> None:
-    soul = (TREE / "SOUL.example.md").read_text(encoding="utf-8")
+    soul = SOUL.read_text(encoding="utf-8")
     assert "You are Engineer —" in soul
     assert '<Role name="engineer">' in soul
 
@@ -338,9 +357,9 @@ def test_the_kernel_names_each_workflow_and_technic_it_selects() -> None:
 
 
 def test_the_kernel_reads_a_skill_only_by_a_name_the_tree_or_a_plugin_holds() -> None:
-    """A literal ``skill_view`` call of the kernel names a plugin skill, never a skill still to come."""
+    """A literal ``skill_view`` call of the kernel names a plugin skill or one of the tree's own skills."""
     calls = re.findall(r'skill_view\(name="([^"]*)"', KERNEL.read_text(encoding="utf-8"))
-    assert [name for name in calls if ":" not in name] == []
+    assert [name for name in calls if ":" not in name and name not in NAMED_SKILLS] == []
 
 
 def test_the_kernel_keeps_nothing_beside_its_own_file() -> None:
@@ -348,6 +367,24 @@ def test_the_kernel_keeps_nothing_beside_its_own_file() -> None:
 
 
 # ── the skills ───────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("workflow", WORKFLOWS)
+def test_a_workflow_requires_the_kernel(workflow: str) -> None:
+    text = (SKILLS / workflow / "SKILL.md").read_text(encoding="utf-8")
+    assert KERNEL_CALL in text
+
+
+@pytest.mark.parametrize("workflow", OPENCODE_WORKFLOWS)
+def test_an_engineering_workflow_loads_the_opencode_procedure(workflow: str) -> None:
+    text = (SKILLS / workflow / "SKILL.md").read_text(encoding="utf-8")
+    assert COMMISSIONING_CALL in text
+
+
+@pytest.mark.parametrize("technic", TECHNICS)
+def test_a_technic_is_a_skill_of_its_own_name(technic: str) -> None:
+    text = (SKILLS / "technic" / technic / "SKILL.md").read_text(encoding="utf-8")
+    assert re.search(rf"^name: {re.escape(technic)}$", text, re.MULTILINE)
 
 
 def grants_a_scheduled_write(text: str) -> list[str]:
@@ -381,6 +418,7 @@ def test_the_scheduled_write_check_reads_a_grant_and_passes_a_refusal() -> None:
     assert not grants_a_scheduled_write("A scheduled run makes no external write: it never sends.")
     assert not grants_a_scheduled_write("The person can send it from your own chat.")
     assert not grants_a_scheduled_write("A scheduled run reads and reports; it starts no OpenCode run.")
+    assert not grants_a_scheduled_write("Save the text in the job directory, so it can be filed unchanged.")
 
 
 def test_the_validators_team_pass_reports_the_engineers_skills_without_error() -> None:
@@ -536,7 +574,7 @@ def test_the_agent_has_no_toolset_or_plugin_of_another_domain() -> None:
     assert set(FOREIGN_TOOLSETS).isdisjoint(config["toolsets"])
     assert not [
         name for name in config["toolsets"]
-        if name.startswith(FOREIGN_TOOLSET_PREFIXES) and name not in ("google-tools-account", "google-tools-run")
+        if name.startswith(FOREIGN_TOOLSET_PREFIXES) and name not in GOOGLE_TOOLSETS
     ]
     assert "screen_listen" not in config
     assert set(FOREIGN_PLUGINS).isdisjoint(config["plugins"]["enabled"])
@@ -545,10 +583,10 @@ def test_the_agent_has_no_toolset_or_plugin_of_another_domain() -> None:
 
 def test_the_orphan_grace_and_the_tool_deadlines_outlast_an_opencode_wait() -> None:
     config = read_config(CONFIG)
-    assert config["sessions"]["orphan_end_grace_s"] == 7200
+    assert config["sessions"]["orphan_end_grace_s"] == ORPHAN_END_GRACE_SECONDS
     wait = plugin_entry(config, "opencode-tools")["settings"]["wait_seconds"]
-    assert wait + 30 < config["timeouts"]["tools"]["sequential_call"]
-    assert wait + 30 < config["timeouts"]["tools"]["concurrent_batch"]
+    assert wait + WAIT_MARGIN_SECONDS < config["timeouts"]["tools"]["sequential_call"]
+    assert wait + WAIT_MARGIN_SECONDS < config["timeouts"]["tools"]["concurrent_batch"]
 
 
 def test_no_path_of_the_configuration_names_a_live_home() -> None:
