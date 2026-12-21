@@ -164,18 +164,25 @@ references that hold acceptance or evidence rules go with them.
 
 ## State map outline
 
-The migration unit turns this outline into a map and a script with a dry run.
+The outline is held as [`state-map.yaml`](state-map.yaml); the private overlay's
+own map fills the rows that name the overlay. `scripts/team-state-migrate.py`
+reads the old homes against it: its dry run writes a review file (the owner of
+each memory entry and learned skill) and a report into a working directory
+outside every repository, and nothing anywhere else.
 
-| Store                                                    | From                              | To                                                                               |
-| -------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
-| `memories/MEMORY.md` entries                             | every profile                     | the agent that owns each entry's domain, after review                            |
-| `memories/USER.md`                                       | Assistant                         | every agent, as its seed                                                         |
-| `skills/learned/`                                        | every profile                     | the owner of each skill's domain, or dropped, after review                       |
-| strategy files (`hl-strategies/`)                        | Assistant                         | the trading agent                                                                |
-| wallet stores (`web3-wallet/`)                           | Assistant                         | not moved: quotes and mandates are made again; ledgers are reviewed case by case |
-| tracked cron jobs and webhook routes                     | Assistant's `cron.d`, `webhook.d` | their owners' directories; a route's sender gets its new `/p/<agent>/` URL       |
-| browser identities                                       | Assistant, Marketer               | kept where they are; Writer gets a new one                                       |
-| sessions, Bot Chats, cron run history                    | every profile                     | not moved: they stay in the old homes at the recovery location                   |
-| work in flight (OpenCode runs, specialist conversations) | Assistant and specialists         | finished or recorded before the switch                                           |
-| push pairing                                             | root, Assistant                   | made again for every agent                                                       |
-| Workspaces files, package state under `~/.local/state`   | the machine                       | unchanged                                                                        |
+| Store                                                                   | From                              | To                                                                                   |
+| ----------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------ |
+| `memories/MEMORY.md` entries                                            | every profile                     | the agent that owns each entry's domain, after review                                |
+| `memories/USER.md`                                                      | Assistant                         | every agent, as its seed                                                             |
+| `skills/learned/`                                                       | every profile                     | the owner of each skill's domain, or dropped, after review                           |
+| strategy files (`hl-strategies/`)                                       | Assistant                         | the trading agent                                                                    |
+| wallet records (send ledger, order log, new wallets, nonce)             | Assistant                         | the trading agent, so its caps and unresolved sends carry on                         |
+| wallet quotes and mandates (`web3-wallet/`)                             | Assistant                         | not moved: made again on the trading agent's cards                                   |
+| tracked cron jobs and webhook routes                                    | Assistant's `cron.d`, `webhook.d` | their owners' directories; a route's sender gets its new `/p/<agent>/` URL           |
+| browser identities                                                      | Assistant, Marketer               | kept where they are; Writer gets a new one                                           |
+| the agent's own work files (`workspace/`, `plans/`, `assets/`, `pets/`) | every profile                     | the same agent, unchanged                                                            |
+| caches, runtime state and the subprocess home (`home/`)                 | every profile                     | not moved: rebuilt in the new homes; a file needed from `home/` is recovered by hand |
+| sessions, Bot Chats, cron run history                                   | every profile                     | not moved: they stay in the old homes at the recovery location                       |
+| work in flight (OpenCode runs, specialist conversations)                | Assistant and specialists         | finished or recorded before the switch                                               |
+| push pairing                                                            | root, Assistant                   | made again for every agent                                                           |
+| Workspaces files, package state under `~/.local/state`                  | the machine                       | unchanged                                                                            |

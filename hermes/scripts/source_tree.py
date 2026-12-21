@@ -29,6 +29,7 @@ LIVE = "profiles"
 TEAM = "agents"
 
 OWNERSHIP_FILE = "ownership.yaml"
+STATE_MAP_FILE = "state-map.yaml"
 OVERLAY_ENV = "HERMES_PRIVATE_ROOT"
 DEFAULT_OVERLAY = Path.home() / "ghq" / "github.com" / "craftsamo" / "private-dotconfig"
 
@@ -51,6 +52,11 @@ def team_dir(hermes: Path | None = None) -> Path:
 def team_table(hermes: Path | None = None) -> Path:
     """The ownership table under a ``hermes/`` root; the overlay's holds its own rows."""
     return team_dir(hermes) / OWNERSHIP_FILE
+
+
+def team_state_map(hermes: Path | None = None) -> Path:
+    """The state map under a ``hermes/`` root; the overlay's fills the rows that name it."""
+    return team_dir(hermes) / STATE_MAP_FILE
 
 
 def overlay_root() -> Path | None:
