@@ -9,7 +9,7 @@
 | Issues and boards | You, through the `github_issue_*` and `github_project_*` tools (`skill_view(name="github-tracking")`), as the record of every job on a repository the user owns or belongs to (below) unless the user excluded it; someone else's repository gets only what its conventions ask (below); a build writes none of it: you mirror its progress (below) |
 | Repo creation and settings, labels, milestones, branch protection, clone, workspace registry | Assistant, when separately requested/approved; GitHub changes through the `github_repo_*`, `github_label_*`, `github_milestone_*` and `github_ruleset_*` tools (`skill_view(name="github-tools:repos")`; the user's conventions `skill_view(name="github", file_path="references/repository.md")`) |
 | CI: why a run failed, re-running it | You read it (`github_run_read`); a real failure goes back to the build session. A re-run (`github_run_rerun`) when the user asks, or proposed by you only for a failure that looks transient; its card is their go |
-| Merge | Assistant, only when the user asks, after readiness checks: `github_pr_merge`, whose card is their go; method and message as `skill_view(name="github", file_path="references/merge.md")` says |
+| Merge | Assistant, only when the user asks, after readiness checks: `github_pr_merge`, whose card is their go; method and message as `skill_view(name="github", file_path="references/merge.md")` says. A stack of two or more layers serving one goal: the user, from a clone, with the handoff that reference gives |
 | Deploy/publish (publishing a release, starting a workflow that deploys) | Outside the implementation grant; separately scoped work. When the user asks for it: `github_release_create` / `github_release_publish` (`skill_view(name="github-tools:releases")`) or `github_workflow_run` (`skill_view(name="github-tools:actions")`), each on its own card |
 
 Do not create Issues or change boards for a job the user excluded from
@@ -171,9 +171,10 @@ No credentials or private records belong in the repository or public description
 
 Use [acceptance](acceptance.md) before the
 `github_pr_merge` card, and `skill_view(name="github", file_path="references/merge.md")`
-for its method and message, how a finished stack lands on one card, and the
-worktrees and branches left after it. After the merge, verify actual state
-with `github_pr_read` `view`. If further stacked work was requested, tell the
+for its method and message, how a finished stack is handed to the user to
+land as one merge commit, and the worktrees and branches left after it.
+After the merge, verify actual state with `github_pr_read` `view`. If further
+stacked work was requested, tell the
 build session what changed so it can propose the appropriate update; do not
 grant history rewriting implicitly: with the user's explicit go, you
 commission the repair from a build as

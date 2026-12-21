@@ -105,8 +105,10 @@ only when the plan's publish timing says so, and asks at the layer boundary
 when the plan does not say. A narrower restriction from the user or the
 session's instructions (local commit only, no push) wins. When the layers
 form a native stack, the report of the publication that completes its goal
-ends with the merge title and message for landing it in one merge, written
-out in full (pullrequest `<MergeMessageHandoff>`); Build never merges. At phase
+ends with its landing plan: the merge title and message written out in full
+and the commands that land it as one merge commit (pullrequest
+`<MergeMessageHandoff>`); Build lands it only when the user asks, and never
+in a run Hermes commissions. At phase
 boundaries and handoffs, restate unfinished items, blockers, and the next step
 in the reply, since only the TUI shows the list.
 

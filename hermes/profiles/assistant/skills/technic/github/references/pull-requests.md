@@ -86,12 +86,14 @@ user's go, so do not ask first and then raise the card.
    decision, GitHub's merge state, and the issues the merge will close. For a
    pull request in a stack (`stack` in the view), merging it also merges every
    open layer below it: name those layers, and what the layers above still
-   hold. A stack whose layers serve one goal lands whole, on one card from its
-   top layer, once every layer is green; a lower part lands first only when
-   the user asks.
-2. Then `github_pr_merge` as [merge](merge.md) says: it sets the `method`,
-   the `subject` and `body`, the arguments for two or more layers landing
-   together, and what to do when the repository does not allow the method.
+   hold. A stack whose layers serve one goal lands whole, once every layer is
+   green, as one merge commit the user makes from a clone: hand it over as
+   [merge](merge.md) says and stop there, with no card; a lower part lands
+   first only when the user asks.
+2. For a single pull request, or two or more layers once the user chose
+   GitHub's merge for them, `github_pr_merge` as [merge](merge.md) says: it
+   sets the `method`, the `subject` and `body`, the arguments for two or more
+   layers, and what to do when the repository does not allow the method.
    Pass the `head_sha` of the commit whose checks you read, and
    `delete_branch` when the user wants the branch gone. When the repository
    already deletes branches on merge (`delete_branch_on_merge` in the view),
