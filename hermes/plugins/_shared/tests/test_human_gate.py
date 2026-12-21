@@ -16,6 +16,54 @@ spec.loader.exec_module(hg)
 CLI, GATEWAY, ASK, NOBODY = (None, True, False, False), (None, False, True, False), (None, False, False, True), \
     (None, False, False, False)
 
+PERSON_AUTHOR = {"id": "42", "name": "A person", "is_bot": False}
+BOT_AUTHOR = {"id": "bot:writer", "name": "writer", "is_bot": True}
+AUTOMATIC = hg.AUTOMATIC_LABELS
+MESSAGE_AGENT = "another agent's message_agent request started this turn"
+
+
+def turn(monkeypatch, *, author=None, source="", policy_platform=None, platform="", env=None, room=None, cron=None,
+         kanban="", forward=False, without=None, broken=None):
+    """A stand-in for the runtime's signals of who started the turn; the defaults are a plain CLI turn.
+    ``without`` removes one accessor (a re-pin renamed it), ``broken`` makes one raise."""
+    env = env or {}
+    policy = None if policy_platform is None else types.SimpleNamespace(platform=policy_platform, source=source)
+    accessors = {
+        "agent.delegation_context": {"owned_kanban_task": lambda: kanban},
+        "cron.execution_identity": {"current_cron_execution": lambda: cron},
+        "gateway.hosted_room_execution_policy": {"current_room_execution_policy": lambda: room},
+        "gateway.session_a2a": {"is_forward_policy": lambda candidate: forward and candidate is policy},
+        "gateway.session_context": {
+            "bound_session_env": lambda name: platform if name == "HERMES_SESSION_PLATFORM" else "",
+            "get_session_env": lambda name, default="": env.get(name, default)},
+        "gateway.session_ingress": {"admission_author": types.SimpleNamespace(get=lambda: author)},
+        "gateway.session_policy": {"active_policy": lambda: policy},
+        "hermes_cli.plugin_session": {"session_source": lambda: source},
+    }
+    for package in ("agent", "cron", "gateway", "hermes_cli"):
+        stub = types.ModuleType(package)
+        stub.__path__ = []
+        monkeypatch.setitem(sys.modules, package, stub)
+    for name, attributes in accessors.items():
+        module = types.ModuleType(name)
+        for attribute, value in attributes.items():
+            if (name, attribute) == without:
+                continue
+            if (name, attribute) == broken:
+                value = _raise
+            setattr(module, attribute, value)
+        monkeypatch.setitem(sys.modules, name, module)
+
+
+def _raise(*_args, **_kwargs):
+    raise RuntimeError("boom")
+
+
+@pytest.fixture(autouse=True)
+def a_persons_turn(monkeypatch):
+    """Unless a test says otherwise, the turn is a plain CLI turn."""
+    turn(monkeypatch)
+
 
 def hermes(monkeypatch, *, yolo=False, mode="manual", cron=False, single=False, platform="local",
            presence=GATEWAY):
@@ -89,6 +137,141 @@ def test_a_check_that_itself_breaks_fails_closed(monkeypatch):
     assert hg.no_human() == "Hermes' approval context could not be read"
 
 
+# --- a turn an automatic door started ---------------------------------------------------------------
+
+PERSON_TURNS = {
+    "a CLI turn": {"source": "cli", "policy_platform": "cli"},
+    "an app chat turn": {"source": "gui", "policy_platform": "desktop", "author": PERSON_AUTHOR},
+    "a Bot Chat turn typed by the person": {"source": "tui", "policy_platform": "tui", "author": PERSON_AUTHOR},
+    "a turn outside any session": {},
+    "a messaging chat turn": {"platform": "telegram", "author": PERSON_AUTHOR},
+}
+
+
+@pytest.mark.parametrize("where", sorted(PERSON_TURNS))
+def test_a_turn_the_person_started_is_not_automatic(monkeypatch, where):
+    turn(monkeypatch, **PERSON_TURNS[where])
+    assert hg.automatic_turn() is None
+
+
+@pytest.mark.parametrize("door, signals, reason", [
+    ("a message_agent delivery", {"author": BOT_AUTHOR}, MESSAGE_AGENT),
+    ("a peer's message_agent delivery", {"author": {"id": "bot:host/writer", "name": "w", "is_bot": True}}, MESSAGE_AGENT),
+    ("a bot id without the flag", {"author": {"id": "bot:writer", "name": "writer", "is_bot": False}}, MESSAGE_AGENT),
+    ("a flagged bot without an id", {"author": {"id": None, "name": "writer", "is_bot": True}}, MESSAGE_AGENT),
+    ("a group-chat member turn", {"source": "bot_room", "policy_platform": "bot_room"}, AUTOMATIC["bot_room"]),
+    ("a group-chat source alone", {"source": "bot_room"}, AUTOMATIC["bot_room"]),
+    ("a group-chat platform alone", {"policy_platform": "bot_room"}, AUTOMATIC["bot_room"]),
+    ("a remote room's execution policy", {"room": object()}, AUTOMATIC["bot_room"]),
+    ("a Kanban run in the gateway", {"source": "kanban", "policy_platform": "cli"}, AUTOMATIC["kanban"]),
+    ("a Kanban worker process", {"env": {"HERMES_SESSION_SOURCE": "kanban"}}, AUTOMATIC["kanban"]),
+    ("a task the worker owns", {"kanban": "t_1"}, AUTOMATIC["kanban"]),
+    ("a cron run", {"cron": object()}, AUTOMATIC["cron"]),
+    ("a cron run's delegated child", {"env": {"HERMES_CRON_SESSION": "1"}}, AUTOMATIC["cron"]),
+    ("a webhook", {"platform": "webhook"}, AUTOMATIC["webhook"]),
+    ("an MS Graph webhook", {"platform": "msgraph_webhook"}, AUTOMATIC["msgraph_webhook"]),
+    ("an API-server run", {"platform": "api_server"}, AUTOMATIC["api_server"]),
+    ("the A2A adapter", {"platform": "a2a"}, AUTOMATIC["a2a"]),
+    ("an A2A session source", {"source": "a2a", "policy_platform": "a2a"}, AUTOMATIC["a2a"]),
+    ("a forwarded A2A request", {"source": "cli", "policy_platform": "local", "forward": True}, AUTOMATIC["a2a"]),
+])
+def test_each_automatic_door_is_named(monkeypatch, door, signals, reason):
+    turn(monkeypatch, **signals)
+    assert hg.automatic_turn() == reason
+
+
+OTHER_DOORS = [
+    {"author": BOT_AUTHOR}, {"source": "bot_room", "policy_platform": "bot_room"}, {"room": object()},
+    {"source": "kanban"}, {"kanban": "t_1"}, {"platform": "webhook"}, {"platform": "msgraph_webhook"},
+    {"platform": "api_server"}, {"platform": "a2a"}, {"forward": True, "policy_platform": "local"},
+]
+
+
+@pytest.mark.parametrize("cron", [{"cron": object()}, {"env": {"HERMES_CRON_SESSION": "1"}}])
+def test_a_caller_may_let_a_cron_run_through(monkeypatch, cron):
+    turn(monkeypatch, **cron)
+    assert hg.automatic_turn(allow={hg.CRON}) is None
+    assert hg.automatic_turn(allow=[hg.CRON]) is None
+    assert hg.automatic_turn() == AUTOMATIC["cron"]
+    assert hg.automatic_turn(allow={hg.KANBAN}) == AUTOMATIC["cron"]
+
+
+@pytest.mark.parametrize("signals", OTHER_DOORS)
+def test_letting_cron_through_lets_no_other_door_through(monkeypatch, signals):
+    turn(monkeypatch, **signals)
+    reason = hg.automatic_turn()
+    assert reason and hg.automatic_turn(allow={hg.CRON}) == reason
+
+
+@pytest.mark.parametrize("signals", OTHER_DOORS)
+def test_a_cron_run_another_door_also_started_is_still_refused(monkeypatch, signals):
+    turn(monkeypatch, cron=object(), **signals)
+    assert hg.automatic_turn(allow={hg.CRON}) not in (None, AUTOMATIC["cron"])
+
+
+def test_an_unreadable_turn_is_never_let_through(monkeypatch):
+    turn(monkeypatch, cron=object(), broken=("gateway.session_policy", "active_policy"))
+    every_door = {hg.CRON, hg.A2A, hg.BOT_ROOM, hg.KANBAN, hg.BOT_AUTHOR, *AUTOMATIC}
+    assert hg.automatic_turn(allow=every_door) == hg.UNREADABLE_TURN
+
+
+def test_no_human_refuses_a_cron_run_as_it_does_every_door(monkeypatch):
+    hermes(monkeypatch)
+    turn(monkeypatch, cron=object())
+    assert hg.no_human() == AUTOMATIC["cron"]
+
+
+def test_a_cron_flag_that_is_off_is_not_cron(monkeypatch):
+    turn(monkeypatch, env={"HERMES_CRON_SESSION": "0"})
+    assert hg.automatic_turn() is None
+
+
+@pytest.mark.parametrize("accessor", [
+    ("agent.delegation_context", "owned_kanban_task"), ("cron.execution_identity", "current_cron_execution"),
+    ("gateway.hosted_room_execution_policy", "current_room_execution_policy"),
+    ("gateway.session_a2a", "is_forward_policy"), ("gateway.session_context", "bound_session_env"),
+    ("gateway.session_context", "get_session_env"), ("gateway.session_ingress", "admission_author"),
+    ("gateway.session_policy", "active_policy"), ("hermes_cli.plugin_session", "session_source"),
+])
+def test_a_signal_that_cannot_be_read_fails_closed(monkeypatch, accessor):
+    turn(monkeypatch, without=accessor)                                  # a re-pin renamed it
+    assert hg.automatic_turn() == hg.UNREADABLE_TURN
+    turn(monkeypatch, broken=accessor)                                   # it raises
+    assert hg.automatic_turn() == hg.UNREADABLE_TURN
+
+
+def test_a_runtime_that_cannot_be_imported_fails_closed(monkeypatch):
+    monkeypatch.setitem(sys.modules, "gateway.session_ingress", None)
+    assert hg.automatic_turn() == hg.UNREADABLE_TURN
+
+
+@pytest.mark.parametrize("author", ["someone", 7, ["bot:writer"]])
+def test_an_author_that_is_not_a_mapping_fails_closed(monkeypatch, author):
+    turn(monkeypatch, author=author)
+    assert hg.automatic_turn() == hg.UNREADABLE_TURN
+
+
+def test_no_human_names_an_automatic_turn_after_the_other_checks(monkeypatch):
+    hermes(monkeypatch)
+    turn(monkeypatch, author=BOT_AUTHOR)
+    assert hg.no_human() == MESSAGE_AGENT
+    hermes(monkeypatch, yolo=True)
+    assert hg.no_human() == "yolo mode is on"
+
+
+@pytest.mark.parametrize("where", sorted(PERSON_TURNS))
+def test_no_human_lets_a_turn_the_person_started_through(monkeypatch, where):
+    hermes(monkeypatch)
+    turn(monkeypatch, **PERSON_TURNS[where])
+    assert hg.no_human() is None
+
+
+def test_no_human_fails_closed_when_the_turn_cannot_be_read(monkeypatch):
+    hermes(monkeypatch)
+    turn(monkeypatch, broken=("gateway.session_policy", "active_policy"))
+    assert hg.no_human() == hg.UNREADABLE_TURN
+
+
 def active_profile(monkeypatch, name):
     """A stand-in for the runtime's ``hermes_cli.profiles.get_active_profile_name``."""
     profiles = types.ModuleType("hermes_cli.profiles")
@@ -105,6 +288,13 @@ def test_the_refusal_says_what_did_not_happen_why_and_what_to_do(monkeypatch):
     assert text.endswith("ask the user to make this request directly in their own chat with the example agent, "
                          "where the card reaches them.")
     assert "Assistant" not in text
+
+
+def test_the_refusal_reads_right_for_a_turn_nobody_started(monkeypatch):
+    active_profile(monkeypatch, "example")
+    text = hg.refusal("discord_message_send", MESSAGE_AGENT)
+    assert f"in a turn they started, and this turn offers none ({MESSAGE_AGENT})." in text
+    assert text.endswith("directly in their own chat with the example agent, where the card reaches them.")
 
 
 def test_the_refusal_names_the_agent_that_is_running(monkeypatch):
