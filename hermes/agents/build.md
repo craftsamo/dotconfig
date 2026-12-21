@@ -102,17 +102,18 @@ live Webapp's.
    off, and the helper of this tree. A configuration that still names a path of
    the live home is reported, since it would read that home. Before it seeds
    the agents' homes, it installs the pinned third-party packages those
-   configurations enable (`scripts/external-plugins.json` and the overlay's
+   configurations enable or name as a model provider (`scripts/external-plugins.json` and the overlay's
    manifest, which it links as `plugin-data/external-plugins/local.json`) into
    the staging root's own `plugins/`, through the live checkout's
    `scripts/external-plugins.py`: the runtime refuses that install for a
    package a home already enables. It installs only when `plugins/` and
-   `plugin-data/external-plugins/` are real directories and `local.json` is the
-   overlay's manifest or absent; where `plugins/` is not a real directory, it
+   `plugin-data/external-plugins/` are real directories and `local.json` is not
+   a real file: a link there is pointed at the overlay's manifest, or removed
+   when the overlay has none; where `plugins/` is not a real directory, it
    seeds no agent home either, since every home links it. The pins are the live checkout's: a package
    whose pin in this tree differs is reported and not installed until the pin
    is merged. After the install each package is checked at its pin, and an
-   agent that enables one that is not in place gets no new home in that run,
+   agent that needs one that is not in place gets no new home in that run,
    so a rerun can install it; either way the script names the package and
    exits 1. A rerun with the pins in place installs nothing; after a pin
    moves, the runtime refuses the package while a home enables it.

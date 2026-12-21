@@ -815,6 +815,51 @@ def test_no_enabled_package_means_no_installer_call_and_no_need_for_one(tmp_path
     assert installer_calls(home) == [] and "nothing to install" in done.stdout
 
 
+PROVIDER_CONFIGS = {
+    "model": "model:\n  default: m\n  provider: own-pkg\n",
+    "fallback": "model:\n  default: m\n  provider: anthropic\nfallback_providers:\n  - provider: anthropic\n    model: m\n  - provider: own-pkg\n    model: m\n",
+    "auxiliary": "model:\n  default: m\n  provider: anthropic\nauxiliary:\n  compression:\n    provider: own-pkg\n    model: m\n",
+}
+
+
+def overlay_with_private_package(tmp_path: Path, config: str) -> Path:
+    """An overlay whose real ``alpha`` configuration is ``config`` and whose private manifest pins ``own-pkg``."""
+    overlay = make_overlay(tmp_path)
+    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    write(overlay / "agents" / "alpha" / "config.yaml", config)
+    return overlay
+
+
+@pytest.mark.parametrize("where", sorted(PROVIDER_CONFIGS))
+def test_a_package_a_configuration_names_only_as_a_model_provider_is_installed(tmp_path: Path, where: str):
+    home = make_home(tmp_path)
+    overlay = overlay_with_private_package(tmp_path, PROVIDER_CONFIGS[where])
+    done = run(home, "install", tree=make_tree(tmp_path), HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    assert installer_calls(home) == [install_call(home, "own-pkg")]
+
+
+def test_a_provider_that_is_in_no_manifest_installs_and_blocks_nothing(tmp_path: Path):
+    home = make_home(tmp_path)
+    overlay = overlay_with_private_package(tmp_path, "model:\n  default: m\n  provider: anthropic\n")
+    done = run(home, "install", tree=make_tree(tmp_path), HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    assert installer_calls(home) == [] and "no new home" not in done.stderr
+    assert (staging_of(home) / "profiles" / "alpha" / "config.yaml").is_file()
+
+
+def test_an_agent_whose_provider_package_is_not_in_place_gets_no_new_home(tmp_path: Path):
+    home = make_home(tmp_path)
+    overlay = overlay_with_private_package(tmp_path, PROVIDER_CONFIGS["model"])
+    write(home / "bin" / "installer-fails")
+    done = run(home, "install", tree=make_tree(tmp_path), HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1
+    assert "agent alpha is given no new home in this run" in done.stderr and "it needs own-pkg" in done.stderr
+    staging = staging_of(home)
+    assert not (staging / "profiles" / "alpha").exists()
+    assert (staging / "profiles" / "beta" / "profile.yaml").is_file()
+
+
 def test_a_dry_run_prints_the_installer_command_and_runs_nothing(tmp_path: Path):
     home = make_home(tmp_path)
     tree = tree_enabling(tmp_path, "pkg-one", "pkg-two")
@@ -850,7 +895,7 @@ def test_a_failed_install_does_not_block_the_retry_and_the_agent_is_seeded_then(
     staging = staging_of(home)
     assert (staging / "plugins" / "pkg-one").is_dir() and not (staging / "plugins" / "pkg-two").exists()
     assert not (staging / "profiles" / "alpha").exists()
-    assert "it enables pkg-two, not installed at its pin" in first.stderr
+    assert "it needs pkg-two, not installed at its pin" in first.stderr
     fails.unlink()
     second = run(home, "install", tree=tree)
     assert second.returncode == 0, second.stderr
@@ -1073,18 +1118,41 @@ def test_a_linked_private_manifest_directory_stops_the_installer_and_is_never_wa
         (overlay / "external-plugins.json").unlink(missing_ok=True)
 
 
-def test_a_private_manifest_link_that_is_not_the_overlays_refuses_the_install(tmp_path: Path):
+def test_a_private_manifest_link_left_by_another_tree_is_repointed_and_the_install_goes_on(tmp_path: Path):
+    """A run from another tree (another overlay checkout) left the link pointing there, as it leaves every link."""
     home = make_home(tmp_path)
     tree = make_tree(tmp_path)
     overlay = overlay_enabling(tmp_path, "pkg-one")
-    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
-    other = write(home / "other.json", "{}")
+    manifest = overlay / "external-plugins.json"
+    write_json(manifest, pinned_manifest("own-pkg"))
+    other = write(home / "other-overlay" / "external-plugins.json", "{}")
     link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
     link.parent.mkdir(parents=True)
     link.symlink_to(other)
+    dry = run(home, "install", "--dry-run", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert dry.returncode == 0, dry.stderr
+    assert f"would link {link} -> {manifest}" in dry.stdout and os.readlink(link) == str(other)
     done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
-    assert done.returncode == 1 and f"{link} is a link to {other}" in done.stderr
-    assert installer_calls(home) == [] and os.readlink(link) == str(other)
+    assert done.returncode == 0, done.stderr
+    assert os.readlink(link) == str(manifest) and other.read_text() == "{}"
+    assert installer_calls(home) == [install_call(home, "pkg-one")]
+
+
+def test_a_private_manifest_link_goes_when_the_overlay_has_no_manifest(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    other = write(home / "other-overlay" / "external-plugins.json", "{}")
+    link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(other)
+    dry = run(home, "install", "--dry-run", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert dry.returncode == 0, dry.stderr
+    assert f"would remove {link}" in dry.stdout and link.is_symlink()
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    assert not link.is_symlink() and not link.exists() and other.read_text() == "{}"
+    assert installer_calls(home) == [install_call(home, "pkg-one")]
 
 
 @pytest.mark.parametrize("overlay_has_manifest", [True, False])

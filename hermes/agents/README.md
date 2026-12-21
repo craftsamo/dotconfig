@@ -82,6 +82,10 @@ references that hold acceptance or evidence rules go with them.
   its execution tool; the GitHub writes stay Engineer's own. Engineer and the
   Assistant write and send their own issues, pull requests, mail and chat;
   either may ask Writer for the wording of a piece through `message_agent`.
+  Engineer keeps its job records in the Group's `.agent/` and asks the
+  Assistant, which owns the registry and the promotion of a draft, to record a
+  repository it created and to move an approved design into the Group's
+  `docs/`.
 - **Writer.** Keeps its destination workflows, scripts and writing technics,
   and folds in the Assistant's article and X workflows and the technics
   `article-commissioning`, `service-drafts`, `x-draft-post`,

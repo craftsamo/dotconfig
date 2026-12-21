@@ -284,6 +284,20 @@ def test_the_plan_names_the_enabled_packages_in_manifest_order_and_marks_another
         0, ["install pkg-a", "differs pkg-c", "install own-pkg"], "")
 
 
+def test_the_plan_and_blocked_also_take_a_package_named_as_a_model_provider(trees, tmp_path: Path, capsys):
+    public, _overlay = trees
+    (public / "agents" / "example").mkdir()
+    (public / "agents" / "example" / "config.example.yaml").write_text(
+        "model:\n  provider: anthropic\nfallback_providers:\n  - provider: pkg-b\nauxiliary:\n  vision:\n    provider: pkg-a\n"
+    )
+    tracked = manifest(tmp_path / "tracked.json", **{"pkg-a": A, "pkg-b": A, "pkg-c": A})
+    assert planned(public, [tracked], tracked, capsys) == (0, ["install pkg-a", "install pkg-b"], "")
+    root = tmp_path / "root"
+    root.mkdir()
+    assert run_meta(public, ["--plugin-blocked", tracked, "--plugins-home", str(root)], capsys) == (
+        0, ["example pkg-a", "example pkg-b"], "")
+
+
 def test_a_private_package_is_never_compared_with_the_live_manifest_and_an_unneeded_one_is_not_read(trees, tmp_path: Path, capsys):
     public, overlay = trees
     (overlay / "agents" / "extra").mkdir()
