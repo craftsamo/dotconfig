@@ -27,9 +27,12 @@ def _load(name, path):
 
 
 drafts = _load("hermes_workspace_drafts", Path(__file__).resolve().parent / "drafts.py")
+owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
+# Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
 PROFILES = {"assistant"}
 # Skill -> the profiles it is registered for. A skill is read-only to Hermes (not editable through
-# skill_manage); a profile that cannot do what a skill describes is not given it.
+# skill_manage); a profile that cannot do what a skill describes is not given it. Every skill here goes
+# to the owner alone.
 SKILLS = {"inventory": set(PROFILES)}
 PLUGIN = "workspace-drafts"
 logger = logging.getLogger(__name__)
@@ -116,9 +119,9 @@ async def drafts_command(raw):
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name, profiles in SKILLS.items():
-        if profile not in profiles:
-            continue
+    if profile != owner.resolve(ctx):
+        return
+    for name in SKILLS:
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -130,7 +133,7 @@ def register_skills(ctx, profile):
 
 
 def register(ctx):
-    if ctx.profile_name not in PROFILES:
+    if not owner.is_owner(ctx):
         return
     ctx.register_tool(name="workspace_drafts", toolset="workspace_drafts", handler=workspace_drafts,
                       description=DESCRIPTION, emoji="📝",

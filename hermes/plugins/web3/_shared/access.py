@@ -3,7 +3,8 @@
 Pure Python in Hermes' own interpreter, loaded by path by both plugins (this directory has no
 ``plugin.yaml``: it is code, not a plugin). One tool per chain family, as the other access plugins
 have one tool per platform: ``evm`` (toolset ``evm_access``) and ``solana`` (toolset
-``solana_access``). Every profile in ``PROFILES`` reads; the Assistant also has the wallet actions
+``solana_access``). Every profile in ``PROFILES`` reads; the plugin's owner (the Assistant unless
+``settings.owner`` names another profile, which then has the tool too) also has the wallet actions
 (``accounts``, ``quote``, ``transfer``, ``status``, ``create_wallet``). Reads run ``reader.py`` and wallet
 actions run
 ``signer.py``, once per call, with the web3 venv's interpreter and a minimal environment.
@@ -12,7 +13,9 @@ The ``pre_tool_call`` hook applies the inbound A2A rule (reads only, only on the
 decides every ``transfer`` from the quote as the signer verifies it — a transfer to one of the Hermes
 wallets' own addresses runs, any other asks on that authentic approval card under a rule key of its
 own and is blocked outright where no human can answer — puts every ``create_wallet`` on a card of
-the new item's metadata under the same presence rule, and blocks terminal, code and file calls
+the new item's metadata under the same presence rule, refuses every transfer (an own one too) and every
+new wallet in a turn an automatic door started (``human_gate.automatic_turn``; a cron run keeps only the
+own-wallet transfer, which has no card), and blocks terminal, code and file calls
 around the tools, the Keychain included on a profile that can send. The decision and the verified
 quote's MAC (for a new wallet, the approved spec's digest) reach the tool through process memory, so
 a transfer or a new wallet the hook did not see never reaches the signer, and the signer sends only
@@ -51,6 +54,8 @@ QUOTE_ID = re.compile(r"^q[0-9a-f]{8}$")
 COMPACT_PLATFORMS = {"discord"}  # platforms whose approval reason is cut at 300 units
 UNATTENDED = {"webhook", "msgraph_webhook", "api_server"}
 
+# Today's table: the profiles that read, and the one that signs unless the plugin's ``settings.owner``
+# names another (see ``can_sign``; a registration never changes these, one process serves many profiles).
 PROFILES = ("assistant", "researcher", "searcher", "marketer")
 SIGNING = {"assistant"}
 A2A_PROFILES = {"researcher", "searcher", "marketer"}  # inbound A2A may read there, never send
@@ -81,6 +86,8 @@ def _load(name, path):
 chains = _load("hermes_web3_chains", HERE / "chains.py")
 guard = _load("hermes_web3_guard", HERE / "guard.py")
 tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] / "_shared" / "tool_preview.py")
+owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
+human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
 
 FAMILY = {"evm": {"tool": "evm", "toolset": "evm_access", "emoji": "🔷", "chains": list(chains.EVM),
                   "skill": "evm-access:read", "wallet_skill": "evm-access:manage-wallets"},
@@ -233,18 +240,36 @@ _DECISIONS: dict[str, tuple[str, str, float]] = {}
 _DECISIONS_LOCK = threading.Lock()
 
 
-def actions_for(family: str, profile: str) -> tuple[str, ...]:
-    if profile not in PROFILES:
+def can_sign(profile: str, signing: bool | None = None) -> bool:
+    """Whether ``profile`` has the wallet actions: the registration's decision, else today's table."""
+    return profile in SIGNING if signing is None else signing
+
+
+def admits(profile: str, signing: bool | None = None) -> bool:
+    """Whether ``profile`` has the tool: a reader, or the profile that signs."""
+    return profile in PROFILES or can_sign(profile, signing)
+
+
+def skills_for(ctx, profile: str, skills: dict[str, set], owner_skills: set) -> list[str]:
+    """The names in a plugin's ``skills`` table this profile is given. The skills in ``owner_skills`` (the
+    wallet and trade procedures) go to the plugin's owner alone; the rest to its readers and the owner."""
+    signer = owner.resolve(ctx)
+    return [name for name, profiles in skills.items()
+            if (profile == signer if name in owner_skills else profile in profiles or profile == signer)]
+
+
+def actions_for(family: str, profile: str, signing: bool | None = None) -> tuple[str, ...]:
+    if not admits(profile, signing):
         return ()
-    return READS[family] + (WALLET if profile in SIGNING else ())
+    return READS[family] + (WALLET if can_sign(profile, signing) else ())
 
 
-def schema_for(family: str, profile: str) -> dict:
+def schema_for(family: str, profile: str, signing: bool | None = None) -> dict:
     spec = FAMILY[family]
-    signing = profile in SIGNING
+    signing = can_sign(profile, signing)
     reads = {k: v for k, v in READ_PROPERTIES.items() if not (family == "solana" and k in EVM_ONLY)}
     wallet = {k: v for k, v in WALLET_PROPERTIES.items() if signing and k not in reads}
-    properties = {"action": {"type": "string", "enum": list(actions_for(family, profile))},
+    properties = {"action": {"type": "string", "enum": list(actions_for(family, profile, signing))},
                   "chain": {"type": "string", "enum": spec["chains"]}, **reads, **wallet}
     testnets = [c for c in spec["chains"] if chains.info(c)["testnet"]]
     mainnets = [c for c in spec["chains"] if not chains.info(c)["testnet"]]
@@ -290,9 +315,22 @@ def _platform() -> str:
     return _session("HERMES_SESSION_PLATFORM")
 
 
+def _automatic_turn(allow=()) -> str | None:
+    """Why an automatic door (another agent, a group chat, Kanban, cron, a webhook, A2A) started this turn,
+    or None for a turn a person started or one only a door in ``allow`` started. Fails closed, and an
+    unreadable turn is never allowed (``human_gate.automatic_turn``)."""
+    return human_gate.automatic_turn(allow)
+
+
+def _no_card_automatic() -> str | None:
+    """``_automatic_turn`` for a write that runs with no card: a cron run keeps it (a scheduled job's reduce
+    or mandate order, an own-wallet move), every other door and an unreadable turn refuse it."""
+    return _automatic_turn((human_gate.CRON,))
+
+
 def _no_human() -> str | None:
-    """Why no human can answer an approval card here, or None when one can. Fails closed: if Hermes'
-    approval context cannot be read, nobody is assumed present."""
+    """Why no human can answer an approval card here or started this turn, or None when one can. Fails
+    closed: if Hermes' approval context or the turn's signals cannot be read, nobody is assumed present."""
     try:
         from tools import approval, approval_context
         if approval._yolo_active():
@@ -308,17 +346,18 @@ def _no_human() -> str | None:
         _, is_cli, is_gateway, is_ask = approval._presence()
         if not (is_cli or is_gateway or is_ask):
             return "nobody is present to answer"
-        return None
+        return _automatic_turn()
     except Exception:
         return "Hermes' approval context could not be read"
 
 
-def refused(family: str, profile: str, args: dict) -> str | None:
+def refused(family: str, profile: str, args: dict, signing: bool | None = None) -> str | None:
     """Why this call may not run here, or None."""
     tool = FAMILY[family]["tool"]
     action = args.get("action")
-    if action not in actions_for(family, profile):
-        return f"{tool}: {action!r} is not available here; use one of " + ", ".join(actions_for(family, profile))
+    allowed = actions_for(family, profile, signing)
+    if action not in allowed:
+        return f"{tool}: {action!r} is not available here; use one of " + ", ".join(allowed)
     chain = args.get("chain")
     optional = action in ("accounts", "transfer", "create_wallet")  # accounts lists balances only when given one
     if (chain is None and not optional) or (chain is not None and (
@@ -378,10 +417,15 @@ def _take(quote_id) -> tuple[str, str] | None:
 
 
 def approval(family: str, args: dict) -> dict | None:
-    """The hook's directive for a transfer: None to run (own), approve with a card, or block. The
-    signer verifies the quote first (its MAC, under its own id, unused, unexpired), so only an
-    authentic card is ever shown, and the decision carries that quote's MAC for the send to match."""
+    """The hook's directive for a transfer: None to run (own), approve with a card, or block; always a block
+    in a turn an automatic door other than cron started. The signer verifies the quote first (its MAC, under its own id,
+    unused, unexpired), so only an authentic card is ever shown, and the decision carries that quote's MAC
+    for the send to match."""
     tool = FAMILY[family]["tool"]
+    automatic = _no_card_automatic()
+    if automatic:  # before the own-wallet branch below, which runs with no card; cron keeps that branch
+        return {"action": "block", "message": f"{tool}: a transfer is made only in a turn the user started in "
+                                              f"their own chat, and {automatic}; nothing was sent"}
     quote_id = args.get("quote")
     if not isinstance(quote_id, str) or not QUOTE_ID.match(quote_id):
         return {"action": "block", "message": f"{tool}: quote must be an id like q1a2b3c4d from the quote action"}
@@ -455,9 +499,9 @@ def wallet_approval(family: str, args: dict) -> dict:
 
 # --- the tool and the hook ----------------------------------------------------------------------
 
-def run(family: str, profile: str, args) -> str:
+def run(family: str, profile: str, args, signing: bool | None = None) -> str:
     args = args if isinstance(args, dict) else {}
-    refusal = refused(family, profile, args)
+    refusal = refused(family, profile, args, signing)
     if refusal:
         return json.dumps({"ok": False, "error": refusal})
     tool = FAMILY[family]["tool"]
@@ -495,13 +539,13 @@ def run(family: str, profile: str, args) -> str:
     return text
 
 
-def check(family: str, profile: str, **kwargs):
+def check(family: str, profile: str, signing: bool | None = None, **kwargs):
     """pre_tool_call: the rules for this family's tool, the transfer decision, and a block for ways
     around the tools."""
     tool = kwargs.get("tool_name")
     args = kwargs.get("args") if isinstance(kwargs.get("args"), dict) else {}
     if tool == FAMILY[family]["tool"]:
-        refusal = refused(family, profile, args)
+        refusal = refused(family, profile, args, signing)
         if refusal:
             return {"action": "block", "message": refusal}
         if args.get("action") == "transfer":
@@ -509,7 +553,7 @@ def check(family: str, profile: str, **kwargs):
         if args.get("action") == "create_wallet":
             return wallet_approval(family, args)
         return None
-    signing = profile in SIGNING
+    signing = can_sign(profile, signing)
     state = _state() if signing else None
     message = guard.bypass(tool, args, wallet=signing, state_dir=str(state) if state else None)
     return {"action": "block", "message": message} if message else None
@@ -517,15 +561,16 @@ def check(family: str, profile: str, **kwargs):
 
 def register(ctx, family: str) -> None:
     profile = ctx.profile_name
-    if profile not in PROFILES:
+    signing = owner.is_owner(ctx)
+    if not admits(profile, signing):
         return
-    schema = schema_for(family, profile)
+    schema = schema_for(family, profile, signing)
 
     def handler(args, **kwargs):
-        return run(family, profile, args)
+        return run(family, profile, args, signing)
 
     def gate(**kwargs):
-        return check(family, profile, **kwargs)
+        return check(family, profile, signing, **kwargs)
 
     ctx.register_tool(name=FAMILY[family]["tool"], toolset=FAMILY[family]["toolset"], handler=handler,
                       description=schema["description"], schema=schema, emoji=FAMILY[family]["emoji"])

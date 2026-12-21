@@ -40,11 +40,15 @@ def isolated(monkeypatch, tmp_path):
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.tools = {}
         self.hooks = []
         self.skills = {}
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_skill(self, name, path, description="", frontmatter=None):
         assert path.is_file() and frontmatter["name"] == name and description
@@ -57,8 +61,8 @@ class Ctx:
         self.hooks.append((name, callback))
 
 
-def registered(profile):
-    ctx = Ctx(profile)
+def registered(profile, **settings):
+    ctx = Ctx(profile, **settings)
     plugin.register(ctx)
     return ctx
 
@@ -445,3 +449,63 @@ def test_each_skill_reaches_only_the_profiles_whose_actions_it_describes():
         plugin.register(ctx)
         for path in ctx.skills.values():
             assert "note-access:draft" not in path.read_text() and "create_draft" not in path.read_text()
+
+
+# --- settings.owner: the Assistant's row follows the configured owner ---------------------------
+
+OTHERS = {"marketer": {"read", "check-format"}, "writer": {"check-format"}, "searcher": {"read"}}
+DRAFT_ARGS = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"}
+
+
+def test_the_owner_gets_the_assistants_row_and_the_assistant_loses_it():
+    ctx = registered("engineer", owner="engineer")
+    assert ctx.tools["note"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(na.ACTIONS)
+    assert "create_draft" in ctx.tools["note"]["description"]
+    assert set(ctx.skills) == {"read", "check-format", "draft"} and [n for n, _ in ctx.hooks] == ["pre_tool_call"]
+    gone = registered("assistant", owner="engineer")
+    assert gone.tools == {} and gone.hooks == [] and gone.skills == {}
+
+
+def test_the_owner_writes_through_its_gate_and_handler(isolated, monkeypatch):
+    ctx = registered("engineer", owner="engineer")
+    handler, gate = ctx.tools["note"]["handler"], ctx.hooks[0][1]
+    assert gate(tool_name="note", args=DRAFT_ARGS, tool_call_id="c1")["action"] == "approve"
+    monkeypatch.setattr(plugin, "_call_id", lambda: "c1")
+    assert json.loads(handler(dict(DRAFT_ARGS)))["ok"] is True and isolated.count("save") == 1
+
+
+def test_an_owner_who_was_a_reader_has_its_row_replaced():
+    ctx = registered("marketer", owner="marketer")
+    assert ctx.tools["note"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(na.ACTIONS)
+    assert set(ctx.skills) == {"read", "check-format", "draft"}
+    assert set(registered("writer", owner="marketer").skills) == {"check-format"}
+
+
+@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
+def test_an_invalid_owner_leaves_nobody_with_the_owners_row(value):
+    for profile in ("assistant", "creator"):
+        assert registered(profile, owner=value).tools == {}
+    for profile, skills in OTHERS.items():
+        ctx = registered(profile, owner=value)
+        assert set(ctx.skills) == skills and "create_draft" not in ctx.tools["note"]["description"]
+
+
+def test_a_reader_is_unchanged_by_the_owner_setting():
+    default = registered("marketer").tools["note"]["schema"]
+    assert registered("marketer", owner="engineer").tools["note"]["schema"] == default
+
+
+def test_profiles_with_different_owners_keep_their_own_policy(isolated):
+    """One gateway process registers the module for every profile: nothing one registration decides
+    reaches another, and the module's own table stays today's."""
+    before = dict(plugin.PROFILES)
+    writer = registered("writer", owner="writer")
+    assistant = registered("assistant")                      # no setting: today's owner
+    other = registered("assistant", owner="writer")
+    assert set(writer.skills) == {"read", "check-format", "draft"}
+    assert set(assistant.skills) == {"read", "check-format", "draft"} and other.tools == {}
+    assert plugin.PROFILES == before
+    for ctx in (writer, assistant):
+        gate = ctx.hooks[0][1]
+        assert gate(tool_name="note", args=DRAFT_ARGS, tool_call_id="c2")["action"] == "approve"
+    assert registered("writer").tools["note"]["schema"]["parameters"]["properties"]["action"]["enum"] == ["check"]

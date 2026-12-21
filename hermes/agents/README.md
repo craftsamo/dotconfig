@@ -19,13 +19,16 @@ the topology. How the team is built, tried and switched over:
   that writes through it or spends on it; other agents may read where their
   domain needs the evidence. [`ownership.yaml`](ownership.yaml) is the table.
 - **The owner writes in a direct turn with the person.** An external write,
-  through a tool or a browser, is made in the owner's own Bot Chat, in a turn
-  the person started there. A turn that another agent's `message_agent`
-  started, a group-chat turn and a Kanban run make no external write, even
-  where the runtime could show a card: the agent says what it would do and
-  asks the person to approve it in its own chat. The guards refuse such a
-  turn's writes where the runtime tells the turn apart; every agent's
-  operating prompt carries the rule everywhere.
+  through a tool or a browser, is made in a turn the person started in a
+  conversation with the owner (its Bot Chat, another app chat or the CLI). A
+  turn that another agent's `message_agent` started, a group-chat turn and a
+  Kanban run make no external write, even where the runtime could show a
+  card: the agent says what it would do and asks the person to approve it in
+  its own chat. The guards refuse such a turn's writes where the runtime tells
+  the turn apart; every agent's operating prompt carries the rule everywhere.
+  The one exception: a write inside a mandate the person approved on its own
+  card (and a reduce) runs in the scheduled job it was made for, and no other
+  automatic turn uses it.
 - **Asked for another domain's write**, an agent hands the request to the
   owner and tells the person where to approve it.
 - **Reads are shared, approvals are not.** A grant, mandate or standing rule

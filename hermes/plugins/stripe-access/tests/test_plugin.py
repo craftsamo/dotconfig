@@ -44,11 +44,15 @@ def isolated(monkeypatch, tmp_path):
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.tools = {}
         self.hooks = []
         self.skills = {}
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_skill(self, name, path, description="", frontmatter=None):
         assert path.is_file() and frontmatter["name"] == name and description
@@ -61,14 +65,14 @@ class Ctx:
         self.hooks.append((name, callback))
 
 
-def registered(profile):
-    ctx = Ctx(profile)
+def registered(profile, **settings):
+    ctx = Ctx(profile, **settings)
     plugin.register(ctx)
     return ctx
 
 
-def handler_and_gate(profile):
-    ctx = registered(profile)
+def handler_and_gate(profile, **settings):
+    ctx = registered(profile, **settings)
     return ctx.tools["stripe"]["handler"], ctx.hooks[0][1]
 
 
@@ -312,3 +316,52 @@ def test_the_hook_blocks_ways_around_the_tool():
     assert directive == {"action": "block", "message": sta.BYPASS_MESSAGE}
     assert gate(tool_name="read_file", args={"path": "/Users/x/.stripe-access/state.json"})["action"] == "block"
     assert gate(tool_name="terminal", args={"command": "ls"}) is None
+
+
+# --- settings.owner: the Assistant's row follows the configured owner ---------------------------
+
+def test_the_owner_changes_through_its_own_card_and_the_assistant_loses_the_row(isolated):
+    handler, gate = handler_and_gate("engineer", owner="engineer")
+    ctx = registered("engineer", owner="engineer")
+    assert ctx.tools["stripe"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(sta.ACTIONS)
+    assert set(ctx.skills) == {"read", "manage"} and 'name="stripe-access:manage"' in ctx.tools["stripe"]["description"]
+    directive = gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")
+    assert directive["action"] == "approve" and json.loads(handler(dict(UPDATE)))["ok"] is True
+    gone = registered("assistant", owner="engineer")
+    assert gone.tools == {} and gone.hooks == [] and gone.skills == {}
+
+
+def test_an_owner_who_was_a_reader_has_its_row_replaced(isolated):
+    ctx = registered("researcher", owner="researcher")
+    assert ctx.tools["stripe"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(sta.ACTIONS)
+    assert set(ctx.skills) == {"read", "manage"}
+    handler, gate = ctx.tools["stripe"]["handler"], ctx.hooks[0][1]
+    assert gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")["action"] == "approve"
+    assert set(registered("marketer", owner="researcher").skills) == {"read"}
+    assert json.loads(handler({"action": "customers", "mode": "live"}))["ok"] is True
+
+
+@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
+def test_an_invalid_owner_leaves_nobody_able_to_change(isolated, value):
+    assert registered("assistant", owner=value).tools == {}
+    assert registered("engineer", owner=value).tools == {}
+    for profile in ("researcher", "marketer"):
+        handler, gate = handler_and_gate(profile, owner=value)
+        assert gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")["action"] == "block"
+        assert json.loads(handler(dict(UPDATE)))["ok"] is False
+        assert set(registered(profile, owner=value).skills) == {"read"}
+    assert sends(isolated) == []
+
+
+def test_profiles_with_different_owners_keep_their_own_policy(isolated):
+    """One gateway process registers the module for every profile: nothing one registration decides
+    reaches another, and the module's own table stays today's."""
+    before = dict(plugin.PROFILES)
+    engineer = registered("engineer", owner="engineer")
+    assistant = registered("assistant")
+    other = registered("assistant", owner="engineer")
+    assert set(engineer.skills) == {"read", "manage"} and set(assistant.skills) == {"read", "manage"}
+    assert other.tools == {} and plugin.PROFILES == before
+    for ctx in (engineer, assistant):
+        assert ctx.hooks[0][1](tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")["action"] == "approve"
+    assert registered("engineer").tools == {}

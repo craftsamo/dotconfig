@@ -28,10 +28,10 @@ confirmation, so it is asked for every single change.
 
 1. Open `https://studio.youtube.com` in the browser. The browser is signed in
    as the user; if it shows a sign-in page, stop and ask the user to sign in
-   to YouTube in the "Hermes Agent (Assistant)" Brave profile — never type a
-   password or a code yourself. With several channels, switch to the one the
-   user named (account menu → switch account) and check the channel name on
-   the page before going on.
+   to YouTube in your own browser profile (the Brave profile dedicated to
+   this agent) — never type a password or a code yourself. With several
+   channels, switch to the one the user named (account menu → switch account)
+   and check the channel name on the page before going on.
 2. Go to the setting and read its current value from the page:
    - name, handle, picture, banner, links, contact email → Customization →
      Profile (Studio labels: カスタマイズ → プロフィール);

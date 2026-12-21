@@ -41,7 +41,20 @@ Owner doc: agents/README.md
   another agent's request waits five minutes in a chat the person may not have
   open, `clarify` there reaches only a person attached to it, and a Kanban run
   can neither show a card nor ask. So the owner writes in a turn the person
-  started in its own chat, where they read what they approve.
+  started in a conversation with it (its Bot Chat, another app chat or the
+  CLI), where they read what they approve. The guards refuse a write in a turn
+  an automatic door started (`human_gate.automatic_turn`: a bot-authored
+  delivery, a group-chat member, a Kanban or cron run, a webhook or API-server
+  run, inbound A2A). Known gap: a door the runtime adds later is not
+  recognized and passes as a person's turn; the re-pin checklist
+  ([AGENTS.md](../../AGENTS.md) "After `hermes update`") covers it, and every
+  agent's operating prompt carries the rule. The runtime's own wakes of a
+  chat (`kanban_wake`, `process_notification`, `delegation_result`) are
+  treated as the person's own conversation: they continue in the agent's chat,
+  where the person answers the card. The one exception to the rule: a write
+  inside a mandate the person approved on its own card runs in the scheduled
+  job it was made for (a scheduled reduce too), and no other automatic turn
+  uses it.
 - `message_agent` waits 30 minutes for the answer; after that the sender stops
   waiting and the reply stays in the recipient's chat. A production that runs
   longer is a conversation with its owner, whose reply reaches the phone from
@@ -61,6 +74,7 @@ Owner doc: agents/README.md
 - Bring back a relay that makes one agent the only way to reach another, or a
   transport of our own beside `message_agent`, group chats and Kanban.
 - Make an external write in a turn another agent started, in a group-chat turn
-  or in a Kanban run, even where the runtime could show a card there.
+  or in a Kanban run, even where the runtime could show a card there; only a
+  turn the person started in a conversation with the agent writes.
 - Name a profile kept in the private overlay in this repository; its row in the
   ownership table says only that the overlay sets it.

@@ -40,23 +40,40 @@ def _load(name, path):
 na = _load("hermes_note_access_engine", Path(__file__).resolve().parent / "na.py")
 human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
 tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] / "_shared" / "tool_preview.py")
+owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
 
 # The actions each profile's schema offers (checked again by the gate, the handler and the engine),
 # and the ones an inbound A2A request may run there. The Assistant never serves a peer; Marketer
 # advises and never saves, so it reads and checks anywhere (the user's drafts and stats included, on
 # the shared budget); Writer only checks a body's format; Searcher only reads what anyone can see
-# (never the user's drafts or stats) and never serves a peer.
+# (never the user's drafts or stats) and never serves a peer. The Assistant's row is the owner's:
+# ``settings.owner`` moves it to another profile (``profiles_for``), and this table stays today's.
 PUBLIC_READS = ("status", "search", "articles", "article", "creator", "comments", "hashtag")
 PROFILES = {"assistant": na.ACTIONS, "marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE,
             "searcher": PUBLIC_READS}
 A2A = {"marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE}
+
+
+SKILL_ACTIONS = {"read": na.READS, "check-format": ("check",), "draft": na.WRITES}
+
+
+def earns(actions, skill: str) -> bool:
+    """Whether a profile holding ``actions`` is given ``skill``: it can do what the skill describes."""
+    return bool(set(actions) & set(SKILL_ACTIONS[skill]))
+
+
 # Skill -> the profiles it is registered for, by the actions they hold. A skill is read-only to Hermes
 # (not editable through skill_manage); a profile that cannot do what a skill describes is not given it.
 SKILLS = {
-    "read": {p for p, actions in PROFILES.items() if set(actions) & set(na.READS)},
-    "check-format": {p for p, actions in PROFILES.items() if "check" in actions},
-    "draft": {p for p, actions in PROFILES.items() if set(actions) & set(na.WRITES)},
+    "read": {p for p, actions in PROFILES.items() if earns(actions, "read")},
+    "check-format": {p for p, actions in PROFILES.items() if earns(actions, "check-format")},
+    "draft": {p for p, actions in PROFILES.items() if earns(actions, "draft")},
 }
+
+
+def profiles_for(ctx) -> dict:
+    """The table this registration serves: ``PROFILES`` with the owner's row on the configured owner."""
+    return owner.rows(ctx, PROFILES)
 
 PUBLIC_READ_DESCRIPTION = (
     "note.com, the Japanese publishing platform, read as a visitor would. status (whether the user's note "
@@ -254,10 +271,11 @@ def _home():
         return None
 
 
-def _refusal(profile: str, args) -> str | None:
+def _refusal(profile: str, args, profiles: dict | None = None) -> str | None:
     """Why this call may not run for this profile at all: an action its schema does not offer, or an
-    inbound A2A request for anything but what ``A2A`` lists (never a save or a preview)."""
-    allowed = PROFILES.get(profile, ())
+    inbound A2A request for anything but what ``A2A`` lists (never a save or a preview). ``profiles`` is
+    the registration's table (``profiles_for``), today's ``PROFILES`` when none is given."""
+    allowed = (PROFILES if profiles is None else profiles).get(profile, ())
     action = args.get("action") if isinstance(args, dict) else None
     if action not in allowed:
         return na.not_allowed(action, allowed)
@@ -272,14 +290,15 @@ def _refusal(profile: str, args) -> str | None:
     return None
 
 
-def make_handler(profile: str):
-    allowed = PROFILES[profile]
+def make_handler(profile: str, profiles: dict | None = None):
+    profiles = PROFILES if profiles is None else profiles
+    allowed = profiles[profile]
     can_write = bool(set(allowed) & set(na.WRITES))
 
     def note(args, **kwargs):
         try:
             args = args if isinstance(args, dict) else {}
-            refusal = _refusal(profile, args)
+            refusal = _refusal(profile, args, profiles)
             if refusal:
                 raise na.NoteError(refusal)
             if _is_write(args) and _unattended():
@@ -299,14 +318,14 @@ def make_handler(profile: str):
     return note
 
 
-def make_gate(profile: str):
+def make_gate(profile: str, profiles: dict | None = None):
     def gate(**kwargs):
         """pre_tool_call: approval for draft saves, a block for actions the profile is not offered,
         invalid or unattended saves, inbound A2A beyond what it may run, and ways around the tool."""
         tool = kwargs.get("tool_name")
         args = kwargs.get("args")
         if tool == TOOL:
-            refusal = _refusal(profile, args)
+            refusal = _refusal(profile, args, profiles)
             if refusal:
                 return {"action": "block", "message": refusal if refusal.startswith(TOOL) else f"{TOOL}: {refusal}"}
             if not _is_write(args):
@@ -332,14 +351,15 @@ def make_gate(profile: str):
     return gate
 
 
-def skills_for(profile):
-    """The profile's skill names, the reading skill first."""
-    return [name for name, profiles in SKILLS.items() if profile in profiles]
+def skills_for(profile, profiles: dict | None = None):
+    """The profile's skill names, the reading skill first; from ``profiles`` (``profiles_for``) when given."""
+    actions = (PROFILES if profiles is None else profiles).get(profile, ())
+    return [name for name in SKILLS if earns(actions, name)]
 
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name in skills_for(profile):
+    for name in skills_for(profile, profiles_for(ctx)):
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -352,14 +372,16 @@ def register_skills(ctx, profile):
 
 def register(ctx):
     profile = ctx.profile_name
-    if not PROFILES.get(profile):
+    profiles = profiles_for(ctx)
+    if not profiles.get(profile):
         return
-    description, properties = schema_parts(PROFILES[profile])
-    description += f' For anything past a single lookup, first load skill_view(name="note-access:{skills_for(profile)[0]}").'
+    description, properties = schema_parts(profiles[profile])
+    description += (' For anything past a single lookup, first load '
+                    f'skill_view(name="note-access:{skills_for(profile, profiles)[0]}").')
     schema = {"name": TOOL, "description": description, "parameters": {
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
-    ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=make_handler(profile), description=description,
+    ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=make_handler(profile, profiles), description=description,
                       schema=schema, emoji="📓")
     tool_preview.enums(TOOL, schema, "action")
-    ctx.register_hook("pre_tool_call", make_gate(profile))
+    ctx.register_hook("pre_tool_call", make_gate(profile, profiles))
     register_skills(ctx, profile)

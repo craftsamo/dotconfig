@@ -51,6 +51,7 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_searcher_entry_runtime.py",
     "hermes/scripts/tests/test_searcher_reliability.py",
     "hermes/scripts/tests/test_validate_profile_skills.py",
+    "hermes/scripts/tests/test_team_ownership.py",
     "hermes/scripts/tests/test_work_continuity.py",
     # The cron-sync marker must survive the runtime's own update path (an upstream that dropped
     # unknown job fields would silently orphan every tracked job), and every tracked manifest
@@ -64,6 +65,9 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_researcher_entries.py",
     "hermes/scripts/tests/test_audio_creator_routing.py",
     "hermes/plugins/image_gen/image-fallback/tests/test_plugin.py",
+    # Every runtime signal human_gate.automatic_turn reads to tell a person's turn from an automatic one must
+    # still exist, or the gate refuses every write (it fails closed) or stops recognizing a door.
+    "hermes/plugins/_shared/tests/test_turn_signals.py",
 )
 
 # Local patches carried on the runtime's `local` branch, plus the upstream contracts they lean on.

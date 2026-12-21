@@ -90,7 +90,11 @@ was changed.
   `api_server`) and wherever no interactive terminal, gateway or ask bridge
   exists. Note and Stripe use the shared check
   `plugins/_shared/human_gate.py` (`no_human`), which fails closed when
-  Hermes' approval context cannot be read, and so does the guard of the
+  Hermes' approval context cannot be read; it also refuses a write in a turn an
+  automatic door started (`automatic_turn`: another agent's `message_agent`
+  delivery, a group-chat member, a Kanban run, cron, a webhook or API-server
+  run, inbound A2A), even where a card could be shown, so a write needs a turn
+  the person started in a conversation with the agent. So does the guard of the
   third-party Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X, Google and Substack packages
   ([signal-tools.md](signal-tools.md), [telegram-tools.md](telegram-tools.md),
   [discord-tools.md](discord-tools.md), [whatsapp-tools.md](whatsapp-tools.md),
@@ -99,7 +103,8 @@ was changed.
   [x-tools.md](x-tools.md), [google-tools.md](google-tools.md),
   [substack-tools.md](substack-tools.md)). A write
   inside a mandate (Hyperliquid) has no card to answer and runs also unattended; the mandate's bounds, checked at the
-  write, take the card's place. A mandate is stored by the one shared store
+  write, take the card's place. Of the automatic doors only a cron run keeps web3's no-card writes, such a
+  mandate order included (`automatic_turn(allow={CRON})`); every other door refuses them. A mandate is stored by the one shared store
   (`plugins/_shared/mandate_store.py`) and its MAC key is the keystow item
   `hermes/<folder>/<key_prefix><PROFILE>` (the folder is the plugin's own),
   exposure `explicit`, which no launch receives.

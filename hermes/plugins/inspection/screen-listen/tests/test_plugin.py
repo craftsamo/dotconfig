@@ -23,9 +23,13 @@ listen = plugin.listen
 
 
 class FakeContext:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.tools = {}
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs
@@ -97,6 +101,39 @@ def test_only_the_assistant_gets_the_tool():
     assert params["required"] == ["action"] and params["additionalProperties"] is False
     assert params["properties"]["action"]["enum"] == list(plugin.ACTIONS)
     assert params["properties"]["action"]["enum"][:2] == ["status", "listen"]
+
+
+class SkillContext(FakeContext):
+    def __init__(self, profile, **settings):
+        super().__init__(profile, **settings)
+        self.skills = {}
+
+    def register_skill(self, name, path, description="", frontmatter=None):
+        assert path.is_file() and frontmatter["name"] == name and description
+        self.skills[name] = path
+
+
+@pytest.mark.parametrize("profile, settings, expected", [
+    ("example", {"owner": "example"}, True), ("assistant", {"owner": "example"}, False),
+    ("creator", {"owner": "example"}, False), ("assistant", {}, True), ("example", {}, False),
+    *[(profile, {"owner": value}, False) for profile in ("assistant", "example")
+      for value in ("", "Not An Id", 7, ["assistant"])],
+])
+def test_the_configured_owner_alone_gets_the_tool_and_the_skills(profile, settings, expected):
+    ctx = SkillContext(profile, **settings)
+    plugin.register(ctx)
+    assert bool(ctx.tools) is expected and (set(ctx.skills) == {"listen", "attend-discord"}) is expected
+    skills = SkillContext(profile, **settings)
+    plugin.register_skills(skills, profile)
+    assert (set(skills.skills) == {"listen", "attend-discord"}) is expected
+
+
+def test_two_profiles_with_different_owners_keep_their_own_policy():
+    contexts = [SkillContext("example", owner="example"), SkillContext("assistant", owner="example"),
+                SkillContext("assistant")]
+    for ctx in contexts:
+        plugin.register(ctx)
+    assert [bool(ctx.tools) for ctx in contexts] == [True, False, True] and plugin.PROFILES == {"assistant"}
 
 
 def test_description_names_the_route_the_skill_and_the_data_rule():

@@ -3,7 +3,8 @@
 Pure Python in Hermes' own interpreter, loaded by path by the plugin (this directory has no
 ``plugin.yaml``: it is code, not a plugin). One tool, ``hyperliquid`` (toolset
 ``hyperliquid_access``): every profile of ``access.PROFILES`` reads Hyperliquid's markets and any
-account through the public ``/info`` endpoint (``hl.py``); the Assistant also trades from its Hermes
+account through the public ``/info`` endpoint (``hl.py``); the plugin's owner (the Assistant unless
+``settings.owner`` names another profile, which then has the tool too) also trades from its Hermes
 wallets (``quote`` and ``submit``, through ``hl_trader.py``). Each runs once per call with the web3
 venv's interpreter and a minimal environment.
 
@@ -11,7 +12,9 @@ It shares ``access.py`` — the same module object the evm and solana plugins lo
 bridge, the A2A rule, the presence check (``_no_human``), the in-memory record of approval decisions
 and the guard against ways around the tools. The ``pre_tool_call`` hook decides every ``submit`` from
 the quote as the trader verifies it: an action that can only lower exposure runs, anything else asks
-on its authentic card under a rule key of its own and is blocked where no human can answer. The
+on its authentic card under a rule key of its own and is blocked where no human can answer; in a turn
+an automatic door other than cron started (``human_gate.automatic_turn``) every submit is blocked; a cron
+run keeps its reduces and mandate orders. The
 decision and the verified quote's MAC reach the tool through process memory, so a submit the hook did
 not see never reaches the trader.
 """
@@ -230,15 +233,15 @@ TRADE_ONLY_COIN = "candles / funding / book / export / backtest: the market; mar
                   "review: only this coin; quote: the market to trade"
 
 
-def actions_for(profile: str) -> tuple[str, ...]:
-    if profile not in access.PROFILES:
+def actions_for(profile: str, signing: bool | None = None) -> tuple[str, ...]:
+    if not access.admits(profile, signing):
         return ()
-    return READS + (TRADES if profile in access.SIGNING else ())
+    return READS + (TRADES if access.can_sign(profile, signing) else ())
 
 
-def schema_for(profile: str) -> dict:
-    trading = profile in access.SIGNING
-    properties = {"action": {"type": "string", "enum": list(actions_for(profile))}, **PROPERTIES}
+def schema_for(profile: str, signing: bool | None = None) -> dict:
+    trading = access.can_sign(profile, signing)
+    properties = {"action": {"type": "string", "enum": list(actions_for(profile, trading))}, **PROPERTIES}
     if trading:
         properties.update(TRADE_PROPERTIES)
         properties["oid"] = {**PROPERTIES["oid"], "description": TRADE_ONLY_OID}
@@ -254,11 +257,12 @@ def schema_for(profile: str) -> dict:
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
 
 
-def refused(profile: str, args: dict) -> str | None:
+def refused(profile: str, args: dict, signing: bool | None = None) -> str | None:
     """Why this call may not run here, or None."""
     action = args.get("action")
-    if action not in actions_for(profile):
-        return f"{TOOL}: {action!r} is not available here; use one of " + ", ".join(actions_for(profile))
+    allowed = actions_for(profile, signing)
+    if action not in allowed:
+        return f"{TOOL}: {action!r} is not available here; use one of " + ", ".join(allowed)
     if action in READS + ("quote",) and args.get("network") not in NETWORKS:
         return f"{TOOL}: network must be mainnet or testnet"
     if action == "mandates" and args.get("network") not in (None, *NETWORKS):
@@ -283,9 +287,9 @@ def _reply(reply: dict) -> str:
     return text
 
 
-def run(profile: str, args) -> str:
+def run(profile: str, args, signing: bool | None = None) -> str:
     args = args if isinstance(args, dict) else {}
-    refusal = refused(profile, args)
+    refusal = refused(profile, args, signing)
     if refusal:
         return json.dumps({"ok": False, "error": refusal})
     action = args["action"]
@@ -333,7 +337,13 @@ def approval(args: dict) -> dict | None:
     """The hook's directive for a submit: None to run (effect reduce, a move that stays own, or an
     increase inside a mandate), approve with the card, or block.
     The trader verifies the quote first (its MAC, unused, unexpired) and reads its effect as it stands
-    now, so only an authentic card is shown and the decision carries that quote's MAC."""
+    now, so only an authentic card is shown and the decision carries that quote's MAC. In a turn an
+    automatic door other than cron started it is always a block, a reduce or a mandate order included: those
+    run with no card, and only a cron run (the strategy gate) keeps them."""
+    automatic = access._no_card_automatic()
+    if automatic:
+        return {"action": "block", "message": f"{TOOL}: an order is placed only in a turn the user started in their "
+                                              f"own chat, and {automatic}; nothing was sent"}
     quote_id = args.get("quote")
     if not isinstance(quote_id, str) or not QUOTE_ID.match(quote_id):
         return {"action": "block", "message": f"{TOOL}: quote must be an id like h1a2b3c4d from the quote action"}
@@ -371,16 +381,16 @@ def approval(args: dict) -> dict | None:
     return {"action": "approve", "message": card, "rule_key": f"hyperliquid:submit:{quote_id}:{secrets.token_hex(8)}"}
 
 
-def check(profile: str, **kwargs):
+def check(profile: str, signing: bool | None = None, **kwargs):
     """pre_tool_call: this tool's rules, the submit decision, and a block for ways around the web3 tools."""
     tool = kwargs.get("tool_name")
     args = kwargs.get("args") if isinstance(kwargs.get("args"), dict) else {}
     if tool == TOOL:
-        refusal = refused(profile, args)
+        refusal = refused(profile, args, signing)
         if refusal:
             return {"action": "block", "message": refusal}
         return approval(args) if args.get("action") == "submit" else None
-    signing = profile in access.SIGNING
+    signing = access.can_sign(profile, signing)
     state = access._state() if signing else None
     message = access.guard.bypass(tool, args, wallet=signing, state_dir=str(state) if state else None)
     return {"action": "block", "message": message} if message else None
@@ -388,15 +398,16 @@ def check(profile: str, **kwargs):
 
 def register(ctx) -> None:
     profile = ctx.profile_name
-    if profile not in access.PROFILES:
+    signing = access.owner.is_owner(ctx)
+    if not access.admits(profile, signing):
         return
-    schema = schema_for(profile)
+    schema = schema_for(profile, signing)
 
     def handler(args, **kwargs):
-        return run(profile, args)
+        return run(profile, args, signing)
 
     def gate(**kwargs):
-        return check(profile, **kwargs)
+        return check(profile, signing, **kwargs)
 
     ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=handler, description=schema["description"], schema=schema,
                       emoji="📈")

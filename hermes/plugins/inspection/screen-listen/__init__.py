@@ -29,14 +29,16 @@ listen = _load("hermes_screen_listen", Path(__file__).resolve().parent / "listen
 record = _load("hermes_screen_record", Path(__file__).resolve().parent / "record.py")
 transcript = _load("hermes_screen_transcript", Path(__file__).resolve().parent / "transcript.py")
 tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] / "_shared" / "tool_preview.py")
+owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
 
 TOOL = "screen_listen"
 ACTIONS = (*listen.ACTIONS, "windows", "record_start", "record_status", "record_mic", "record_stop", "recordings",
            "transcribe")
 PLUGIN = "screen-listen"
+# Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
 PROFILES = {"assistant"}
 # Skill -> the profiles it is registered for (read-only to Hermes). The Assistant alone has both
-# this tool and computer_use, which the skill's choreography needs.
+# this tool and computer_use, which the skill's choreography needs: both skills go to the owner alone.
 SKILLS = {"listen": set(PROFILES), "attend-discord": set(PROFILES)}
 
 DESCRIPTION = (
@@ -170,9 +172,9 @@ SCHEMA = {
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name, profiles in SKILLS.items():
-        if profile not in profiles:
-            continue
+    if profile != owner.resolve(ctx):
+        return
+    for name in SKILLS:
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -184,7 +186,7 @@ def register_skills(ctx, profile):
 
 
 def register(ctx):
-    if ctx.profile_name not in PROFILES:
+    if not owner.is_owner(ctx):
         return
     ctx.register_tool(name=TOOL, toolset=TOOL, handler=screen_listen, description=DESCRIPTION, schema=SCHEMA,
                       emoji="🎧")

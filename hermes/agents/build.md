@@ -27,8 +27,9 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   once, so a change it needs keeps today's behavior unless a configuration in
   the new tree asks for the new one: a write owner read from configuration
   defaults to today's owner.
-- The validator and the tests reach the new tree through one root setting, so
-  the switch flips that setting instead of every path.
+- The validator and the tests reach the new tree through one root setting
+  (`scripts/source_tree.py`), so the switch flips that setting instead of every
+  path.
 
 ## The staging root
 
@@ -40,13 +41,13 @@ root's homes, listeners or routines.
 | Part          | Staging root                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home          | `~/.hermes-staging`, machine-local and untracked; `HERMES_HOME` is pinned for every command run against it                                                                                                    |
-| Installer     | a staging script that links the new tree (from a worktree) and the overlay's into the staging homes, never `~/.hermes`                                                                                        |
-| Gateway       | its own LaunchAgent and launcher, started and stopped by the staging script, with its own `HERMES_GATEWAY_LOCK_DIR`                                                                                           |
-| Listeners     | the Webapp on loopback at its own port (proposal: `9220`); no webhook listener and no A2A listener                                                                                                            |
-| Endpoint      | a third HTTPS port of the tailnet name through Tailscale Serve (proposal: `9443`), tailnet only                                                                                                               |
+| Installer     | `scripts/staging-root.sh install`, which links the new tree (from a worktree) and the overlay's into the staging homes, never `~/.hermes`                                                                     |
+| Gateway       | its own LaunchAgent `ai.hermes.staging` and launcher, started and stopped by the staging script, with its own `HERMES_GATEWAY_LOCK_DIR`; it runs `gateway run --sessions-only`                                |
+| Listeners     | the Webapp on loopback at its own port (`9220`); no webhook, A2A or messaging listener, and no Kanban dispatcher                                                                                              |
+| Endpoint      | a third HTTPS port of the tailnet name through Tailscale Serve (`9443`), tailnet only                                                                                                                         |
 | Sign-in       | a Nous login in the staging root's own `auth.json`, and `hermes webapp register` with the staging HTTPS URL, which writes that root's registration and `webapp.public_url`; nothing copied from the live root |
-| Notifications | a pairing per staging agent; no copied relay or pairing state                                                                                                                                                 |
-| Routines      | no schedule and no event: no `cron.d` or `webhook.d` is linked and the scheduler does not run; a job's script or prompt is tried by running it by hand                                                        |
+| Notifications | none: the sessions-only gateway runs no push platform; push is checked after the switch                                                                                                                       |
+| Routines      | no schedule and no event: no `cron.d` or `webhook.d` is linked and the sessions-only gateway ticks no cron; a job's script or prompt is tried by running it by hand                                           |
 | Browser       | no identity of a live agent; Writer's new identity is made here and carried to the live Writer at the switch                                                                                                  |
 | Models        | the providers its own root can reach (the Claude CLI login and the keys keystow passes); a tier that needs an OAuth login of the live root is absent there                                                    |
 
@@ -56,9 +57,69 @@ writes the same accounts as the live ones. A write from staging is real: it is
 tried deliberately, behind its card, as part of an agreed check.
 
 Staging cannot try what needs a live identity or an event: a job on its
-schedule, a webhook arriving at its route, and a write through a live agent's
-browser identity (Marketer's YouTube Studio). Those are checked after the
-switch, in the real-use acceptance.
+schedule, a webhook arriving at its route, a push notification, and a write
+through a live agent's browser identity (Marketer's YouTube Studio). Those are
+checked after the switch, in the real-use acceptance.
+
+### Using it
+
+`scripts/staging-root.sh` is run from the worktree of the candidate: the links
+it makes point into that tree, and the launcher is that tree's. `STAGING_HOME`
+(default `~/.hermes-staging`) pins every subcommand and is refused when it is,
+holds or lies in `~/.hermes`, `~/.config`, the live checkout, the candidate's
+own checkout or the overlay. `STAGING_PORT` (default `9220`) must not be the
+live Webapp's.
+
+1. `STAGING_PUBLIC_URL=https://<tailnet name>:9443 scripts/staging-root.sh install --dry-run`
+   names every path it would create, link or write; the same without
+   `--dry-run` makes them. It writes a file only when it is absent and never
+   through a link, so it can be run again after the branch changes: it prunes
+   links to what the tree no longer holds, and leaves `config.yaml`,
+   `profile.yaml` and everything Hermes wrote alone, except the secrets helper
+   a configuration names, which it points at the tree in use. Run from another
+   tree (the next candidate's worktree, or the live checkout once this one is
+   gone), it repoints the links, the helper and the LaunchAgent; `stop` and
+   `start` then load the new launcher. Each agent's home gets the
+   tree's configuration (the overlay's real one first, else the example), its
+   persona, `skills/` links and `scripts/` copies, or, where the tree holds none,
+   a bare configuration: the root example's model chain, a conversation
+   toolset, `agent.bot_mode_protocol` on, the connector with its device tools
+   off, and the helper of this tree. A configuration that still names a path of
+   the live home is reported, since it would read that home.
+2. `tailscale serve --bg --https=9443 http://127.0.0.1:9220`
+3. `HERMES_HOME=~/.hermes-staging hermes auth add nous` (the first Hermes
+   command against the staging root prepares its Python dependencies there,
+   once), then
+   `hermes-python scripts/claude-code-suppression.py --root ~/.hermes-staging --fix`
+   (the Console lane must not draw on the Claude login).
+4. `HERMES_HOME=~/.hermes-staging hermes webapp register --public-url https://<tailnet name>:9443`.
+   Never a plain `hermes webapp`: it restarts or replaces the gateway.
+5. `scripts/staging-root.sh start`; `status` shows the job, the gateway's own
+   `gateway.pid` and `gateway_state.json`, and who listens on the Webapp port.
+6. In Hermes Mobile, add the second connection at the staging HTTPS address and
+   sign in with Nous.
+7. `scripts/staging-root.sh stop` when done for now (the job stays disabled, so
+   it does not start at login); `uninstall` removes the LaunchAgent and leaves
+   the homes, whose deletion at the end of the switch is the person's call.
+
+A sessions-only gateway launched from the root home still serves every home
+under `profiles/` for sessions and approvals, as the live gateway serves its
+profiles; it only starts no platform adapter and no ticker. The staging
+LaunchAgent stops with SIGTERM, which Hermes reads as an unplanned stop: a turn
+in flight is not resumed.
+
+### Paths
+
+- **Shared on purpose:** the engines under `~/.hermes/local`, the account
+  packages' state under `~/.local/state`, the runtime checkout with its Webapp
+  bundle, and the Keychain through keystow (the launcher takes the gateway's
+  items through `scripts/keystow-env.sh`; a profile's helper is this tree's).
+- **Kept apart:** the home, the lock directory, the LaunchAgent and its log, the
+  plugins directory, the Webapp registration, the auth state and the sessions.
+- **Never run against it:** the public installer, cron-sync, webhook-sync, the
+  live launcher, specialist-call's roster, the workspace registry's peer
+  checks, and the pinned installer of third-party plugins (the agent units add
+  those).
 
 ## The switch
 

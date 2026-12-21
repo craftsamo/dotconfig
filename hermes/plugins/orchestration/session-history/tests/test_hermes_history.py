@@ -339,6 +339,44 @@ def test_registration_is_assistant_only(profile):
     plugin.register(Context())
 
 
+class OwnerContext:
+    """A context that records what it is given; ``settings`` is what ``plugins.entries.<id>.settings`` holds."""
+
+    def __init__(self, profile, **settings):
+        self.profile_name, self.settings, self.tools, self.commands = profile, settings, [], []
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
+
+    def register_tool(self, **kwargs):
+        self.tools.append(kwargs["name"])
+
+    def register_command(self, name, handler, **kwargs):
+        self.commands.append(name)
+
+
+@pytest.mark.parametrize("profile, settings, expected", [
+    ("example", {"owner": "example"}, True), ("assistant", {"owner": "example"}, False),
+    ("writer", {"owner": "example"}, False), ("assistant", {}, True), ("example", {}, False),
+    *[(profile, {"owner": value}, False) for profile in ("assistant", "example")
+      for value in ("", "Not An Id", 7, ["assistant"])],
+])
+def test_the_configured_owner_alone_gets_the_tool_and_the_command(profile, settings, expected):
+    plugin = _plugin()
+    ctx = OwnerContext(profile, **settings)
+    plugin.register(ctx)
+    assert (ctx.tools, ctx.commands) == ((["hermes_history"], ["activity"]) if expected else ([], []))
+
+
+def test_two_profiles_with_different_owners_keep_their_own_policy():
+    plugin = _plugin()
+    contexts = [OwnerContext("example", owner="example"), OwnerContext("assistant", owner="example"),
+                OwnerContext("assistant")]
+    for ctx in contexts:
+        plugin.register(ctx)
+    assert [bool(ctx.tools) for ctx in contexts] == [True, False, True] and plugin.PROFILES == {"assistant"}
+
+
 def test_the_progress_line_shows_the_action_only(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})

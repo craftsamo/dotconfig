@@ -2,7 +2,9 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import time
+import types
 
 import pytest
 
@@ -18,6 +20,10 @@ def _load(name, path):
 
 
 access = _load("web3_access_test", ROOT / "access.py")
+REAL_NO_HUMAN = access._no_human
+REAL_AUTOMATIC_TURN = access._automatic_turn
+BOT_AUTHOR = {"id": "bot:writer", "name": "writer", "is_bot": True}
+MESSAGE_AGENT = "another agent's message_agent request started this turn"
 
 VERIFIED = {"quote": "q0000000a", "chain": "sepolia", "own": False, "card": "DETAILED CARD",
             "card_short": "SHORT CARD", "mac": "m" * 64}
@@ -27,10 +33,14 @@ NEW = {"action": "create_wallet", "name": "HERMES_TESTNET", "purpose": "Testnet 
 
 
 class Ctx:
-    def __init__(self, profile):
+    def __init__(self, profile, **settings):
         self.profile_name = profile
+        self.settings = settings
         self.tools = {}
         self.hooks = []
+
+    def get_config(self, key, default=None):
+        return self.settings.get(key, default)
 
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs
@@ -48,6 +58,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(access, "_inbound_peer", lambda: False)
     monkeypatch.setattr(access, "_platform", lambda: "telegram")
     monkeypatch.setattr(access, "_no_human", lambda: None)
+    monkeypatch.setattr(access, "_automatic_turn", lambda allow=(): None)
     access._DECISIONS.clear()
 
 
@@ -325,6 +336,100 @@ def test_the_presence_check_fails_closed(monkeypatch):
         "Hermes' approval context could not be read"
 
 
+def a_person_can_answer(monkeypatch, cron=False):
+    """Hermes' approval modules say a person is at an interactive terminal (``cron``: a scheduled job), so
+    only the turn decides."""
+    approval = types.SimpleNamespace(_yolo_active=lambda: False, _presence=lambda: (None, True, False, False))
+    context = types.SimpleNamespace(
+        _get_approval_mode=lambda: "manual", _is_cron_approval_context=lambda: cron,
+        _is_single_query_approval_context=lambda: False, _get_session_platform=lambda: "local")
+    tools = types.ModuleType("tools")
+    tools.approval, tools.approval_context = approval, context
+    monkeypatch.setitem(sys.modules, "tools", tools)
+    monkeypatch.setattr(access, "_no_human", REAL_NO_HUMAN)
+
+
+def started_by(monkeypatch, door, reason=None):
+    """The shared check's answer for a turn the door ``door`` started (None: a person's turn): it names the
+    reason unless the caller allows that door."""
+    monkeypatch.setattr(access, "_automatic_turn", REAL_AUTOMATIC_TURN)
+    monkeypatch.setattr(access.human_gate, "automatic_turn",
+                        lambda allow=(): None if door is None or door in allow else reason)
+
+
+def test_the_automatic_turn_check_is_the_shared_one_and_fails_closed(monkeypatch):
+    monkeypatch.setattr(access, "_automatic_turn", REAL_AUTOMATIC_TURN)
+    monkeypatch.setattr(access.human_gate, "automatic_turn", lambda allow=(): "this is a Kanban run")
+    assert access._automatic_turn() == "this is a Kanban run"
+    monkeypatch.setattr(access.human_gate, "automatic_turn", lambda allow=(): access.human_gate.UNREADABLE_TURN)
+    assert access._automatic_turn() == "Hermes' turn context could not be read"
+    assert access._no_card_automatic() == "Hermes' turn context could not be read"
+
+
+def test_a_cron_run_is_the_only_door_a_no_card_write_lets_through(monkeypatch):
+    monkeypatch.setattr(access, "_automatic_turn", REAL_AUTOMATIC_TURN)
+    received = []
+    monkeypatch.setattr(access.human_gate, "automatic_turn", lambda allow=(): received.append(tuple(allow)))
+    access._no_card_automatic()
+    assert received == [("cron",)]
+
+
+@pytest.mark.parametrize("door, reason", [("kanban", "this is a Kanban run"), ("bot_author", MESSAGE_AGENT),
+                                          ("bot_room", "this is a group-chat turn"),
+                                          ("webhook", "a webhook started this turn"),
+                                          ("a2a", "inbound A2A started this turn"),
+                                          ("unreadable", "Hermes' turn context could not be read")])
+@pytest.mark.parametrize("own", [True, False])
+def test_an_automatic_turn_sends_nothing_not_even_to_an_own_wallet(monkeypatch, own, door, reason):
+    seen = fake_engine(monkeypatch, verify={**VERIFIED, "own": own})
+    started_by(monkeypatch, door, reason)
+    directive = gate(tool_name="evm", args=transfer())
+    assert directive["action"] == "block" and reason in directive["message"]
+    assert "nothing was sent" in directive["message"] and seen == [] and access._DECISIONS == {}
+    assert json.loads(tool("evm")(transfer()))["ok"] is False
+
+
+def test_a_cron_run_keeps_its_own_wallet_move_and_never_a_card_write(monkeypatch):
+    a_person_can_answer(monkeypatch, cron=True)
+    started_by(monkeypatch, "cron", "this is a cron run")
+    fake_engine(monkeypatch, verify={**VERIFIED, "own": True})
+    assert gate(tool_name="evm", args=transfer()) is None and access._DECISIONS["q0000000a"][0] == "own"
+    access._DECISIONS.clear()
+    seen = fake_engine(monkeypatch, verify=VERIFIED)
+    blocked = gate(tool_name="evm", args=transfer())
+    assert blocked["action"] == "block" and "this is a cron job" in blocked["message"] and access._DECISIONS == {}
+    seen.clear()
+    directive = gate(tool_name="evm", args=NEW)
+    assert directive["action"] == "block" and "this is a cron job" in directive["message"] and seen == []
+
+
+@pytest.mark.parametrize("door, reason", [("kanban", "this is a Kanban run"), ("cron", "this is a cron run")])
+def test_an_automatic_turn_makes_no_wallet(monkeypatch, door, reason):
+    a_person_can_answer(monkeypatch, cron=door == "cron")
+    started_by(monkeypatch, door, reason)
+    seen = fake_engine(monkeypatch)
+    directive = gate(tool_name="evm", args=NEW)
+    assert directive["action"] == "block" and seen == []
+    assert access._DECISIONS == {}
+
+
+def test_the_shared_check_reaches_every_wallet_write_and_a_persons_turn_goes_on_as_before(monkeypatch):
+    a_person_can_answer(monkeypatch)                                   # the real checks, with a person present
+    started_by(monkeypatch, "bot_author", MESSAGE_AGENT)
+    for verify in ({**VERIFIED, "own": True}, VERIFIED):
+        seen = fake_engine(monkeypatch, verify=verify)
+        for args in (transfer(), NEW):
+            directive = gate(tool_name="evm", args=args)
+            assert directive["action"] == "block" and MESSAGE_AGENT in directive["message"]
+        assert seen == [] and access._DECISIONS == {}
+    started_by(monkeypatch, None)                                        # the person typed it
+    fake_engine(monkeypatch, verify={**VERIFIED, "own": True})
+    assert gate(tool_name="evm", args=transfer()) is None
+    fake_engine(monkeypatch, verify=VERIFIED)
+    assert gate(tool_name="evm", args=transfer())["action"] == "approve"
+    assert gate(tool_name="evm", args=NEW)["action"] == "approve"
+
+
 def test_a_malformed_quote_id_never_reaches_the_signer(monkeypatch):
     seen = fake_engine(monkeypatch)
     for quote_id in ("../../etc/passwd", None, "Q0000000A"):
@@ -514,3 +619,106 @@ def test_the_progress_line_shows_the_action_only(monkeypatch, family):
     assert line(action="accounts", name="HERMES wallet", address="0xabc") == "accounts"
     assert line(action="quote", kind="transfer", amount="5", to="0xabc") == "quote transfer"
     assert line(action="anything else", address="0xabc") is None
+
+
+# --- settings.owner: the profile that signs follows the configured owner -------------------------
+
+READERS = ("assistant", "researcher", "searcher", "marketer")
+
+
+def registered(profile, family="evm", **settings):
+    ctx = Ctx(profile, **settings)
+    access.register(ctx, family)
+    return ctx
+
+
+def actions_of(ctx, family="evm"):
+    return ctx.tools[family]["schema"]["parameters"]["properties"]["action"]["enum"]
+
+
+@pytest.mark.parametrize("family", ["evm", "solana"])
+def test_the_owner_signs_even_without_a_reader_row_and_the_assistant_only_reads(family):
+    owner_ctx = registered("owner-x", family, owner="owner-x")
+    assert actions_of(owner_ctx, family) == list(access.READS[family] + access.WALLET)
+    assert "'once'" in owner_ctx.tools[family]["description"]
+    assert [hook for hook, _ in owner_ctx.hooks] == ["pre_tool_call"]
+    reader = registered("assistant", family, owner="owner-x")
+    assert actions_of(reader, family) == list(access.READS[family])
+    assert "nothing is signed" in reader.tools[family]["description"]
+
+
+def test_an_owner_who_already_read_gets_the_wallet_actions():
+    ctx = registered("researcher", owner="researcher")
+    assert actions_of(ctx) == list(access.READS["evm"] + access.WALLET)
+    assert actions_of(registered("marketer", owner="researcher")) == list(access.READS["evm"])
+
+
+def test_the_owners_hook_decides_its_transfers_and_the_readers_hook_refuses_them(monkeypatch):
+    fake_engine(monkeypatch)
+    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
+    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    assert owner_gate(tool_name="evm", args=transfer())["action"] == "approve"
+    refused = reader_gate(tool_name="evm", args=transfer())
+    assert refused["action"] == "block" and "not available here" in refused["message"]
+    assert owner_gate(tool_name="evm", args=NEW)["action"] == "approve"
+    assert reader_gate(tool_name="evm", args=NEW)["action"] == "block"
+
+
+def test_the_owners_hook_guards_the_keychain_and_the_readers_does_not(monkeypatch):
+    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
+    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    keychain = {"command": "keystow get work/API_TOKEN"}
+    assert owner_gate(tool_name="terminal", args=keychain)["action"] == "block"
+    assert reader_gate(tool_name="terminal", args=keychain) is None
+
+
+def test_the_owners_handler_runs_the_signer_and_the_readers_refuses(monkeypatch):
+    seen = fake_engine(monkeypatch)
+    owner_ctx, reader = registered("owner-x", owner="owner-x"), registered("assistant", owner="owner-x")
+    args = {"action": "accounts", "count": 1}
+    assert json.loads(owner_ctx.tools["evm"]["handler"](args))["ok"] is True
+    assert seen[-1]["script"] == "signer.py"
+    seen.clear()
+    reply = json.loads(reader.tools["evm"]["handler"](args))
+    assert reply["ok"] is False and "not available here" in reply["error"] and seen == []
+
+
+@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
+def test_an_invalid_owner_leaves_nobody_signing(monkeypatch, value):
+    fake_engine(monkeypatch)
+    assert registered("creator", owner=value).tools == {}
+    assert registered("owner-x", owner=value).tools == {}
+    for profile in READERS:
+        ctx = registered(profile, owner=value)
+        assert actions_of(ctx) == list(access.READS["evm"])
+        gate_ = ctx.hooks[0][1]
+        assert gate_(tool_name="evm", args=transfer())["action"] == "block"
+        assert gate_(tool_name="evm", args=NEW)["action"] == "block"
+
+
+def test_profiles_with_different_owners_keep_their_own_policy(monkeypatch):
+    """One gateway process registers the module for every profile: nothing one registration decides
+    reaches another, and the module's own tables stay today's."""
+    fake_engine(monkeypatch)
+    before = (access.PROFILES, set(access.SIGNING))
+    elsewhere = registered("owner-x", owner="owner-x")
+    default = registered("assistant")
+    other = registered("assistant", owner="owner-x")
+    assert actions_of(elsewhere) == list(access.READS["evm"] + access.WALLET)
+    assert actions_of(default) == list(access.READS["evm"] + access.WALLET)
+    assert actions_of(other) == list(access.READS["evm"])
+    assert registered("owner-x").tools == {}
+    assert (access.PROFILES, access.SIGNING) == before
+    for ctx in (elsewhere, default):
+        assert ctx.hooks[0][1](tool_name="evm", args=transfer())["action"] == "approve"
+
+
+def test_the_skills_follow_the_owner():
+    skills = {"read": set(access.PROFILES), "wallet": set(access.SIGNING)}
+    pick = lambda profile, **settings: access.skills_for(Ctx(profile, **settings), profile, skills, {"wallet"})
+    assert pick("assistant") == ["read", "wallet"] and pick("researcher") == ["read"] and pick("creator") == []
+    assert pick("owner-x", owner="owner-x") == ["read", "wallet"]
+    assert pick("assistant", owner="owner-x") == ["read"]
+    assert pick("researcher", owner="researcher") == ["read", "wallet"]
+    for value in ("", "X Y", 5):
+        assert pick("owner-x", owner=value) == [] and pick("assistant", owner=value) == ["read"]

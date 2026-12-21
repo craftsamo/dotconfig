@@ -38,11 +38,14 @@ def _load(name, path):
 
 ya = _load("hermes_youtube_access_engine", Path(__file__).resolve().parent / "ya.py")
 tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] / "_shared" / "tool_preview.py")
+owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
 
 PROFILES = set(ya.PROFILE_ACTIONS)
 # Skill -> the profiles it is registered for. A skill is read-only to Hermes (not editable through
-# skill_manage); a profile that cannot do what a skill describes is not given it.
+# skill_manage); a profile that cannot do what a skill describes is not given it. The Studio procedure
+# belongs to the plugin's owner: the Assistant here, the configured ``settings.owner`` at registration.
 SKILLS = {"read": set(PROFILES), "configure-studio": {"assistant"}}
+OWNER_SKILLS = {"configure-studio"}
 SKILL_HINT = ' For anything past a single lookup, first load skill_view(name="youtube-access:read").'
 
 DESCRIPTION = (
@@ -72,21 +75,32 @@ DOWNLOAD_PROPERTIES = {
 }
 
 
-def downloads(profile: str) -> bool:
-    return "download" in ya.actions_for(profile)
+def profile_actions(ctx) -> dict[str, tuple[str, ...]]:
+    """The actions each profile has in this registration: ``ya.PROFILE_ACTIONS``, and the plugin's owner
+    with every action (today's Assistant row), whether or not it had a row."""
+    table = dict(ya.PROFILE_ACTIONS)
+    studio = owner.resolve(ctx)
+    if studio is not None:
+        table[studio] = ya.ACTIONS
+    return table
 
 
-def description_for(profile: str) -> str:
-    what = "Transcripts and downloads" if downloads(profile) else "Transcripts"
-    return (DESCRIPTION.format(what=what) + (DOWNLOAD_DESCRIPTION if downloads(profile) else "")
+def downloads(profile: str, actions: tuple[str, ...] | None = None) -> bool:
+    return "download" in (ya.actions_for(profile) if actions is None else actions)
+
+
+def description_for(profile: str, actions: tuple[str, ...] | None = None) -> str:
+    what = "Transcripts and downloads" if downloads(profile, actions) else "Transcripts"
+    return (DESCRIPTION.format(what=what) + (DOWNLOAD_DESCRIPTION if downloads(profile, actions) else "")
             + TAIL_DESCRIPTION.format(what=what))
 
 
-def schema_for(profile: str) -> dict:
-    properties = {"action": {"type": "string", "enum": list(ya.actions_for(profile))}, **PROPERTIES}
-    if downloads(profile):
+def schema_for(profile: str, actions: tuple[str, ...] | None = None) -> dict:
+    actions = ya.actions_for(profile) if actions is None else actions
+    properties = {"action": {"type": "string", "enum": list(actions)}, **PROPERTIES}
+    if downloads(profile, actions):
         properties.update(DOWNLOAD_PROPERTIES)
-    return {"name": TOOL, "description": description_for(profile) + SKILL_HINT, "parameters": {
+    return {"name": TOOL, "description": description_for(profile, actions) + SKILL_HINT, "parameters": {
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
 
 
@@ -119,13 +133,14 @@ def _refusal(profile: str) -> str | None:
     return None
 
 
-def handle(profile: str, args, **kwargs):
+def handle(profile: str, args, actions: tuple[str, ...] | None = None, **kwargs):
     try:
         args = args if isinstance(args, dict) else {}
         refusal = _refusal(profile)
         if refusal:
             raise ya.YouTubeError(refusal)
-        text = json.dumps(ya.execute(args, home=_home(), profile=profile), ensure_ascii=False)
+        decided = {} if actions is None else {"actions": actions}
+        text = json.dumps(ya.execute(args, home=_home(), profile=profile, **decided), ensure_ascii=False)
         if len(text) > LIMIT:
             return json.dumps({"ok": False, "error": f"result is {len(text)} characters; too long to return"})
         return text
@@ -133,7 +148,7 @@ def handle(profile: str, args, **kwargs):
         return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
 
-def gate(profile: str, **kwargs):
+def gate(profile: str, actions: tuple[str, ...] | None = None, **kwargs):
     """pre_tool_call: a block for calls that may not run or would fail, and for ways around the tool."""
     tool = kwargs.get("tool_name")
     args = kwargs.get("args")
@@ -142,7 +157,7 @@ def gate(profile: str, **kwargs):
         if refusal:
             return {"action": "block", "message": refusal}
         try:
-            ya.action_of(args if isinstance(args, dict) else {}, profile)
+            ya.action_of(args if isinstance(args, dict) else {}, profile, actions)
         except ya.YouTubeError as exc:
             return {"action": "block", "message": f"{TOOL}: {exc}"}
         return None
@@ -154,8 +169,9 @@ def gate(profile: str, **kwargs):
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name, profiles in SKILLS.items():
-        if profile not in profiles:
+    readers, studio = profile_actions(ctx), owner.resolve(ctx)
+    for name in SKILLS:
+        if (profile != studio) if name in OWNER_SKILLS else (profile not in readers):
             continue
         try:
             from agent.skill_utils import parse_frontmatter
@@ -169,11 +185,13 @@ def register_skills(ctx, profile):
 
 def register(ctx):
     profile = ctx.profile_name
-    if profile not in PROFILES:
+    actions = profile_actions(ctx).get(profile)
+    if actions is None:
         return
-    schema = schema_for(profile)
-    ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=lambda args, **kwargs: handle(profile, args, **kwargs),
+    schema = schema_for(profile, actions)
+    ctx.register_tool(name=TOOL, toolset=TOOLSET,
+                      handler=lambda args, **kwargs: handle(profile, args, actions, **kwargs),
                       description=schema["description"], schema=schema, emoji="▶️")
     tool_preview.enums(TOOL, schema, "action")
-    ctx.register_hook("pre_tool_call", lambda **kwargs: gate(profile, **kwargs))
+    ctx.register_hook("pre_tool_call", lambda **kwargs: gate(profile, actions, **kwargs))
     register_skills(ctx, profile)
