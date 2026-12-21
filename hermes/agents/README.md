@@ -168,7 +168,10 @@ The outline is held as [`state-map.yaml`](state-map.yaml); the private overlay's
 own map fills the rows that name the overlay. `scripts/team-state-migrate.py`
 reads the old homes against it: its dry run writes a review file (the owner of
 each memory entry and learned skill) and a report into a working directory
-outside every repository, and nothing anywhere else.
+outside every repository, and nothing anywhere else. `--apply --to` carries the
+reviewed state into the new homes and `--reconcile` compares old and new; the
+run refuses until every review line has an owner, and a clean rerun writes
+nothing under `--to` (it refreshes `reconcile.json`).
 
 | Store                                                                   | From                              | To                                                                                   |
 | ----------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------ |

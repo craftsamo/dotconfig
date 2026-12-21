@@ -986,7 +986,8 @@ def test_the_command_leaves_no_bytecode_beside_the_scripts(tmp_path: Path):
     build_sources(copied, overlay=False)
     scripts = copied / "public" / "hermes" / "scripts"
     scripts.mkdir()
-    for name in ("team-state-migrate.py", "team_state.py", "team_ownership.py", "team-profile-meta.py", "source_tree.py"):
+    names = ["team-state-migrate.py", "team_state.py", "team_state_apply.py", "team_ownership.py", "team-profile-meta.py", "source_tree.py"]
+    for name in names:
         shutil.copy(SCRIPTS / name, scripts / name)
     old = tmp_path / "old"
     make_home(old, "writer", {"memories/MEMORY.md": "one"})
@@ -997,7 +998,7 @@ def test_the_command_leaves_no_bytecode_beside_the_scripts(tmp_path: Path):
         env=env, capture_output=True, text=True,
     )
     assert done.returncode == 0, done.stderr
-    assert sorted(path.name for path in scripts.iterdir()) == sorted(["team-state-migrate.py", "team_state.py", "team_ownership.py", "team-profile-meta.py", "source_tree.py"])
+    assert sorted(path.name for path in scripts.iterdir()) == sorted(names)
 
 
 def test_the_command_adds_nothing_to_the_real_bytecode_directory(tmp_path: Path):
