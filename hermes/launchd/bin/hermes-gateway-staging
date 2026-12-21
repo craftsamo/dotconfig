@@ -1,0 +1,76 @@
+#!/bin/sh
+# Hermes staging gateway launcher: the one other gateway on this Mac, for the agent team.
+#
+# Runs `hermes gateway run --sessions-only` from the STAGING root (scripts/staging-root.sh,
+# hermes/agents/build.md "The staging root"). Sessions-only serves the Webapp, the session
+# API, approvals and every profile under <root>/profiles/ for sessions, and starts no
+# messaging adapter, no push platform and no cron ticker (gateway/run_sessions_only.py in
+# the runtime). It is the opposite of the live launcher, which serves routines and
+# listeners, so this one differs on purpose:
+#   * HERMES_HOME and HERMES_GATEWAY_LOCK_DIR are exported first and name the staging
+#     root. The lock directory defaults to one per OS user, so without its own the two
+#     gateways would share the host role lock; it never names a live path.
+#   * No browser clone sync, no CUA driver pin: the staging root runs no identity of a
+#     live agent.
+#   * No `--accept-hooks`: a shell hook that a staging config names is not consented to
+#     unasked.
+#   * Logs go where the plist says (the staging home), not to a path this script opens.
+#
+# Secrets: the last line starts the gateway through scripts/keystow-env.sh in gateway
+# scope, the same way the live launcher does (the folders it passes, what it drops and why
+# are that script's header). The values go from keystow into the gateway's environment,
+# never through this shell. No .env anywhere. When keystow cannot be read, keystow-env.sh
+# exits non-zero and so does this launcher: launchd starts it again after its throttle.
+#
+# Supervisor contract (same as the live launcher): HERMES_SUPERVISED_CHILD marks this
+# process as the launchd child and --external-supervisor makes Hermes drain it for an update
+# and let launchd respawn it. No --replace: a KeepAlive respawn must not take over a gateway.
+#
+# STAGING_HOME comes from the plist's environment (default ~/.hermes-staging) and is refused
+# when it is, or contains, ~/.hermes.
+set -e
+
+STAGING_HOME="${STAGING_HOME:-$HOME/.hermes-staging}"
+
+live=$(cd "$HOME/.hermes" 2>/dev/null && pwd -P) || live="$HOME/.hermes"
+here=$(cd "$STAGING_HOME" 2>/dev/null && pwd -P) || {
+  echo "hermes-gateway-staging: the staging home does not exist: $STAGING_HOME (run scripts/staging-root.sh install)" >&2
+  exit 78
+}
+case "$here/" in
+  "$live"/* | "$HOME/.hermes"/*)
+    echo "hermes-gateway-staging: refusing $STAGING_HOME: it is the live Hermes home or inside it" >&2
+    exit 78
+    ;;
+esac
+case "$live/" in
+  "$here"/*)
+    echo "hermes-gateway-staging: refusing $STAGING_HOME: it contains the live Hermes home" >&2
+    exit 78
+    ;;
+esac
+
+export HERMES_HOME="$here"
+export HERMES_GATEWAY_LOCK_DIR="$here/gateway-locks"
+mkdir -p "$HERMES_GATEWAY_LOCK_DIR"
+
+# The same PATH as the live launcher: keystow's links first, then ~/.config/bin (the
+# launchers, hermes-python).
+export PATH="$HOME/.local/share/keystow/shims:$HOME/.config/bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export HERMES_SUPERVISED_CHILD=1
+HERMES_AGENT_DIR="${HERMES_AGENT_DIR:-$HOME/ghq/github.com/NousResearch/hermes-agent}"
+
+# This tree: <hermes>/launchd/bin/<this script>. The helpers are this tree's, so a candidate
+# runs its own.
+SELF_DIR=$(cd "$(dirname "$0")" && pwd -P)
+HERMES_SRC=$(cd "$SELF_DIR/../.." && pwd -P)
+
+# The Workspaces root from the shared layout, as the live launcher does; ~/Workspaces when it
+# cannot be read, and $HOME when that is missing too.
+WORKSPACES_DIR=$("$HERMES_SRC/../bin/hermes-python" "$HERMES_SRC/plugins/_shared/workspace_layout.py" --root 2>/dev/null) \
+  || WORKSPACES_DIR="$HOME/Workspaces"
+cd "$WORKSPACES_DIR" 2>/dev/null || cd "$HOME"
+unset WORKSPACES_DIR
+
+# The checkout's own PM launcher (store Python + bootstrap), not a PATH lookup.
+exec "$HERMES_SRC/scripts/keystow-env.sh" run gateway -- "$HERMES_AGENT_DIR/.hermes/bin/hermes" gateway run --sessions-only --external-supervisor
