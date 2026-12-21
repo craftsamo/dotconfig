@@ -92,7 +92,10 @@ references that hold acceptance or evidence rules go with them.
   `x-draft-article` and `zenn-dev`, so one leaf carries a piece from the brief
   to its saved draft. A draft and its release stay separate decisions. note,
   Zenn and X offer no publishing tool: their drafts are published by the
-  person.
+  person. Writer checks its own pieces against must-pass items, with no
+  numeric score and no second acceptance, and keeps a piece's files in the
+  Group's `.agent/`. Its Brave identity is added once the person has created
+  and signed in its profile.
 - **Marketer.** Keeps its strategy, review and analysis workflows and
   technics; its kernel, `plan/channels`, `plan/campaign` and channel technics
   are rewritten for direct requests and for channel operations. The
