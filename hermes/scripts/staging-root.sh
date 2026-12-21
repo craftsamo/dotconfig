@@ -21,9 +21,29 @@
 #                      home from starting them.
 #   plugins/           a real directory of links to this tree's plugins and the overlay's, in the
 #                      layout ../install.sh gives ~/.hermes/plugins (groups are real directories,
-#                      `_shared` code and flat plugins are linked whole). Third-party plugins are
-#                      never installed here: the pinned installer (external-plugins.py) refuses
-#                      anything but the live checkout, and the agent units add them.
+#                      `_shared` code and flat plugins are linked whole; a group holds a link per
+#                      plugin and per `_` code directory, and a data directory of the overlay at a
+#                      plugin's slot, such as the registry's peer checks, is never linked). Beside the
+#                      links stand the pinned third-party packages (scripts/external-plugins.json and the overlay's
+#                      own manifest) that any agent's seeded configuration enables: real directories,
+#                      installed before the non-default profiles are seeded (the root's own config.yaml
+#                      is already written, and enables none of them) by the live checkout's
+#                      external-plugins.py with this root as its home (it refuses to run from any
+#                      other checkout), never linked from the live root. The installer runs only when
+#                      plugins/, plugin-data/ and plugin-data/external-plugins/ are real directories
+#                      (never links) and local.json is as below, and only for a package whose tracked
+#                      pin equals the live checkout's (the installer installs the live pins; a
+#                      differing one is reported, to merge first). Afterwards each package is checked in
+#                      place at its pin; an agent whose configuration enables one that is not gets no
+#                      new home in this run (an existing home is left as it is), so that a retry can
+#                      install it. Every such failure is reported by name, the rest of the install goes
+#                      on, and the exit status is 1. Each step of that is checked and the result read
+#                      back before the installer runs. Where plugins/ is not a real directory (each
+#                      home links it) no agent home is seeded at all.
+#   plugin-data/external-plugins/local.json
+#                      a link to the overlay's manifest of private pins, where the overlay links it in
+#                      the live root; made only when the overlay has one, and refused (nothing
+#                      installed) when it is a real file or a link to anything else.
 #   profiles/<agent>/  one home per agent of the merged ownership table except `default` (the root
 #                      is `default`): config.yaml (the overlay's real one, else the tree's example,
 #                      else a bare one), SOUL.md, scripts/ (copies), skills/ (links), a link to
@@ -39,7 +59,8 @@
 #
 # Never run against the staging root: the public installer (../../install.sh), cron-sync,
 # webhook-sync, the live launcher (launchd/gateway-launchctl.sh), specialist-call's roster, the
-# workspace registry's peer checks, third-party plugin installs.
+# workspace registry's peer checks, a login or pairing of an account, the install of an account sync
+# service of a package, a third-party plugin at any commit but its pin.
 #
 # Environment:
 #   STAGING_HOME        the root (default ~/.hermes-staging); refused when it is, contains or lies in
@@ -51,6 +72,10 @@
 #   STAGING_PYTHON      the interpreter that runs team-profile-meta.py (default: this checkout's
 #                       bin/hermes-python; any Python with Hermes' YAML reader or PyYAML does)
 #   HERMES_PRIVATE_ROOT the overlay checkout, as for the validator (source_tree.py)
+#   STAGING_PLUGIN_INSTALLER
+#                       the installer of third-party packages (default ~/.config/hermes/scripts/
+#                       external-plugins.py, the live checkout's; the manifest it installs from is the
+#                       external-plugins.json beside it); only the tests set it, to a stand-in
 #   STAGING_STOP_WAIT   seconds stop and uninstall wait for launchd to let the job go (default 75)
 #   STAGING_START_WAIT  seconds start waits for the gateway's process (default 15)
 set -eu
@@ -66,6 +91,8 @@ DEFAULT_STOP_WAIT=75
 DEFAULT_START_WAIT=15
 LIVE_CHECKOUT_REL=ghq/github.com/craftsamo/dotconfig
 OVERLAY_REL=ghq/github.com/craftsamo/private-dotconfig
+# The pinned installer of the live checkout: it refuses to run from any other (its own check).
+LIVE_INSTALLER_REL=.config/hermes/scripts/external-plugins.py
 # What every home enables and may use for a conversation; `message_agent` is not a toolset (the
 # runtime injects it into a Bot Chat when agent.bot_mode_protocol is on and the root is managed).
 CLI_TOOLSETS="clarify memory skills todo"
@@ -73,6 +100,13 @@ NL='
 '
 DRY=0
 WARNED=0
+# 1 once install_plugins has a real, non-linked $STAGING/plugins: the installer of third-party packages
+# is never run without it.
+PLUGINS_OK=0
+# What install_third_party leaves for the agent loop: lines "<agent> <package>" of each package an
+# agent's configuration enables that is not installed at its pin, and 1 when that could not be told.
+TP_BLOCKED=
+TP_HOLD_ALL=0
 
 die() { printf 'staging-root: %s\n' "$*" >&2; exit 1; }
 warn() { printf 'WARN: %s\n' "$*" >&2; WARNED=1; }
@@ -196,7 +230,11 @@ make_dir() {
   if [ "$DRY" = 1 ]; then
     say "  would create $1/"
   else
-    mkdir -p "$1"
+    # Checked here: a caller in an `if` or `||` runs without `set -e`, and `say` would hide the failure.
+    mkdir -p "$1" || {
+      warn "cannot create $1"
+      return 1
+    }
     say "  created $1/"
   fi
 }
@@ -217,7 +255,10 @@ link_entry() {
   if [ "$DRY" = 1 ]; then
     say "  would link $2 -> $1"
   else
-    ln -sfn "$1" "$2"
+    ln -sfn "$1" "$2" || {
+      warn "cannot link $2 -> $1"
+      return 1
+    }
     say "  linked $2 -> $1"
   fi
 }
@@ -262,7 +303,7 @@ copy_file() {
 
 # $1 directory: a link in it that points into this tree or the overlay and no longer resolves goes.
 prune_dangling() {
-  [ -d "$1" ] || return 0
+  [ -d "$1" ] && [ ! -L "$1" ] || return 0
   for pd_entry in "$1"/* "$1"/.[!.]*; do
     [ -L "$pd_entry" ] && [ ! -e "$pd_entry" ] || continue
     case "$(readlink "$pd_entry")" in
@@ -271,9 +312,11 @@ prune_dangling() {
     esac
     if [ "$DRY" = 1 ]; then
       say "  would prune dangling $pd_entry"
-    else
-      rm "$pd_entry"
+    elif rm "$pd_entry"; then
       say "  pruned dangling $pd_entry"
+    else
+      warn "cannot remove the dangling link $pd_entry"
+      return 1
     fi
   done
 }
@@ -443,6 +486,54 @@ copy_config() {
 
 # --- install -------------------------------------------------------------------------------------
 
+# $1 dest directory (a group), then the same group in each source tree: a link in dest to every plugin (a
+# directory holding a plugin.yaml) and code directory (`_`-prefixed, like `_shared`) of each. Any other
+# child is data, which the overlay keeps at a plugin's slot (the registry's peer checks, the roster of
+# specialist-call): it is never linked, so it cannot replace the public plugin there.
+link_group_plugins() {
+  lg_dest=$1
+  shift
+  for lg_src in "$@"; do
+    [ -d "$lg_src" ] || continue
+    for lg_child in "$lg_src"/*; do
+      [ -e "$lg_child" ] || continue
+      lg_name=${lg_child##*/}
+      case "$lg_name" in __pycache__) continue ;; esac
+      if [ -f "$lg_child/plugin.yaml" ] || { [ -d "$lg_child" ] && [ "${lg_name#_}" != "$lg_name" ]; }; then
+        link_entry "$lg_child" "$lg_dest/$lg_name"
+      fi
+    done
+  done
+}
+
+# $1 a group directory: a link in it to a child of this tree's or the overlay's plugins that is neither
+# a plugin nor a code directory (an earlier run linked it) goes; where a tree has a plugin at that slot,
+# link_plugin_root has already repointed the link there. A dangling link is prune_dangling's.
+prune_nonplugin_links() {
+  [ -d "$1" ] && [ ! -L "$1" ] || return 0
+  for pn_entry in "$1"/*; do
+    [ -L "$pn_entry" ] || continue
+    pn_target=$(readlink "$pn_entry")
+    case "$pn_target" in
+      "$REPO_SRC"/* | "$OVERLAY_ROOT"/*) ;;
+      *) continue ;;
+    esac
+    [ -e "$pn_target" ] || continue
+    pn_name=${pn_entry##*/}
+    if [ -f "$pn_target/plugin.yaml" ] || [ "${pn_name#_}" != "$pn_name" ]; then
+      continue
+    fi
+    if [ "$DRY" = 1 ]; then
+      say "  would remove $pn_entry (a link to data, not a plugin: $pn_target)"
+    elif rm "$pn_entry"; then
+      say "  removed $pn_entry (a link to data, not a plugin: $pn_target)"
+    else
+      warn "cannot remove the link $pn_entry"
+      return 1
+    fi
+  done
+}
+
 link_plugin_root() {
   [ -d "$1/plugins" ] || return 0
   for lp_entry in "$1/plugins"/*; do
@@ -453,7 +544,7 @@ link_plugin_root() {
     # (plugin.yaml) and a code directory (`_shared`) are linked whole.
     if [ -d "$lp_entry" ] && [ ! -f "$lp_entry/plugin.yaml" ] && [ "${lp_name#_}" = "$lp_name" ]; then
       make_dir "$STAGING/plugins/$lp_name" || continue
-      link_children "$STAGING/plugins/$lp_name" "$lp_entry"
+      link_group_plugins "$STAGING/plugins/$lp_name" "$lp_entry"
     else
       link_entry "$lp_entry" "$STAGING/plugins/$lp_name"
     fi
@@ -463,15 +554,181 @@ link_plugin_root() {
 install_plugins() {
   say "[plugins]"
   make_dir "$STAGING/plugins" || return 0
+  PLUGINS_OK=1
   link_plugin_root "$HERMES_SRC"
   if [ -n "$OVERLAY_HERMES" ]; then
     link_plugin_root "$OVERLAY_HERMES"
   fi
   prune_dangling "$STAGING/plugins"
+  # A real directory holding a plugin.yaml is an installed package (a third-party one), not a group
+  # of links: it is left alone.
   for ip_group in "$STAGING/plugins"/*; do
-    [ -d "$ip_group" ] && [ ! -L "$ip_group" ] && prune_dangling "$ip_group"
+    if [ -d "$ip_group" ] && [ ! -L "$ip_group" ] && [ ! -e "$ip_group/plugin.yaml" ]; then
+      prune_nonplugin_links "$ip_group"
+      prune_dangling "$ip_group"
+    fi
   done
-  say "  third-party plugins (scripts/external-plugins.json) are not installed here: the agent units add them"
+}
+
+# $1 a path install_third_party reads or makes: absent, or a real directory (never a link: a prune or a
+# link made through one would land elsewhere).
+real_dir_or_absent() {
+  [ ! -L "$1" ] && { [ ! -e "$1" ] || [ -d "$1" ]; }
+}
+
+# Whether the installer of third-party packages may run: $STAGING/plugins is a real directory, the
+# parents of the private manifest's link are real or absent, and the link is the overlay's manifest
+# ($tp_local, when the overlay has one) or absent (when it has none, after pruning a stale link of its
+# own). The link is made here, once the rest holds. On a refusal it warns and returns 1.
+# It runs in an `if`, where `set -e` is off: every step's status is checked, and outside a dry run the
+# result is read back (third_party_verified) before the installer is trusted with it.
+third_party_ready() {
+  if [ "$PLUGINS_OK" != 1 ]; then
+    warn "$STAGING/plugins is not a real directory (see above): no third-party package is installed"
+    return 1
+  fi
+  if ! real_dir_or_absent "$tp_data" || ! real_dir_or_absent "$tp_dir"; then
+    warn "$tp_data or $tp_dir is a link or not a directory: the private manifest is left alone and no third-party package is installed"
+    return 1
+  fi
+  if [ "$tp_have_local" = 1 ]; then
+    if [ -L "$tp_link" ]; then
+      [ "$(readlink "$tp_link")" = "$tp_local" ] || {
+        warn "$tp_link is a link to $(readlink "$tp_link"), not to the overlay's manifest $tp_local: no third-party package is installed"
+        return 1
+      }
+    elif [ -e "$tp_link" ]; then
+      warn "$tp_link is not a link to the overlay's manifest $tp_local: no third-party package is installed"
+      return 1
+    else
+      make_dir "$tp_data" || return 1
+      make_dir "$tp_dir" || return 1
+      link_entry "$tp_local" "$tp_link" || return 1
+    fi
+  else
+    prune_dangling "$tp_dir" || return 1
+    if [ -L "$tp_link" ] || [ -e "$tp_link" ]; then
+      warn "$tp_link is there, but the overlay has no private manifest: no third-party package is installed"
+      return 1
+    fi
+  fi
+  [ "$DRY" = 1 ] || third_party_verified
+}
+
+# What third_party_ready promises, read back from the disk: the plugins directory and the private
+# manifest's directories are real, and local.json is a link to the overlay's manifest (when it has one)
+# or absent. On a failure it warns and returns 1.
+third_party_verified() {
+  if [ -L "$STAGING/plugins" ] || [ ! -d "$STAGING/plugins" ]; then
+    warn "$STAGING/plugins is not a real directory: no third-party package is installed"
+    return 1
+  fi
+  if [ "$tp_have_local" = 1 ]; then
+    if [ -L "$tp_data" ] || [ ! -d "$tp_data" ] || [ -L "$tp_dir" ] || [ ! -d "$tp_dir" ] ||
+      [ ! -L "$tp_link" ] || [ "$(readlink "$tp_link")" != "$tp_local" ]; then
+      warn "$tp_link is not a link to the overlay's manifest $tp_local (it could not be made): no third-party package is installed"
+      return 1
+    fi
+  elif [ -L "$tp_link" ] || [ -e "$tp_link" ]; then
+    warn "$tp_link is still there, but the overlay has no private manifest: no third-party package is installed"
+    return 1
+  fi
+}
+
+# $1 agent: succeeds, with a warning, when the agent's configuration enables a package that is not
+# installed at its pin (or that could not be told): it is given no new home in this run, and an
+# existing home is left as it is.
+agent_blocked() {
+  if [ "$TP_HOLD_ALL" = 1 ]; then
+    warn "agent $1 is given no home in this run: which third-party packages are installed could not be told (see above)"
+    return 0
+  fi
+  ab_names=
+  while read -r ab_agent ab_name; do
+    [ "$ab_agent" != "$1" ] || ab_names="$ab_names $ab_name"
+  done <<EOF
+$TP_BLOCKED
+EOF
+  [ -n "$ab_names" ] || return 1
+  warn "agent $1 is given no new home in this run (an existing home is left as it is): it enables${ab_names}, not installed at its pin"
+}
+
+# The pinned third-party packages (scripts/external-plugins.json, and the overlay's own manifest) that
+# any agent's seeded configuration enables, installed as real directories in $STAGING/plugins by the
+# live checkout's installer with this root as its home: it refuses to run from anywhere else, and a
+# link to the live root's copies would tie this root to the live pins. It installs the live checkout's
+# pins (its own manifest) and the overlay's private ones (the link below), checks each package's
+# metadata and HEAD itself, so a root already at the pins installs nothing; a package whose tracked pin
+# differs from the live one is not installed. The overlay's manifest is linked into this root as the
+# overlay links it into the live one, never copied from the live home.
+# The runtime refuses `--no-deps` for a package that a live profile of the root enables (a home
+# holding a config.yaml, profile.yaml or SOUL.md), so this runs before install_agent seeds a non-default
+# home, and afterwards each package is checked in place: an agent enabling one that is not is left
+# without a new home (agent_blocked), so that the next run can install it.
+install_third_party() {
+  say "[third-party plugins]"
+  TP_BLOCKED=
+  TP_HOLD_ALL=0
+  tp_data="$STAGING/plugin-data"
+  tp_dir="$tp_data/external-plugins"
+  tp_link="$tp_dir/local.json"
+  tp_local="$OVERLAY_HERMES/external-plugins.json"
+  tp_have_local=0
+  if [ -n "$OVERLAY_HERMES" ] && [ -f "$tp_local" ]; then
+    tp_have_local=1
+  fi
+  tp_installer="${STAGING_PLUGIN_INSTALLER:-$HOME/$LIVE_INSTALLER_REL}"
+  tp_assume=
+
+  if third_party_ready; then
+    set -- --plugin-plan "$SCRIPTS/external-plugins.json"
+    [ "$tp_have_local" = 0 ] || set -- "$@" --plugin-plan "$tp_local"
+    # The live installer reads the manifest beside it.
+    if tp_plan=$(team_py "$@" --live-manifest "$(dirname "$tp_installer")/external-plugins.json"); then
+      tp_install=
+      tp_differs=
+      case "$tp_plan" in
+        *[!a-z0-9_" $NL"-]*) warn "the enabled third-party packages are not plain plugin names: $tp_plan" ;;
+        *)
+          while read -r tp_kind tp_name; do
+            case "$tp_kind" in
+              install) tp_install="$tp_install $tp_name" ;;
+              differs) tp_differs="$tp_differs $tp_name" ;;
+            esac
+          done <<EOF
+$tp_plan
+EOF
+          ;;
+      esac
+      if [ -n "$tp_differs" ]; then
+        warn "staging installs the live checkout's pins, and this tree pins another for:$tp_differs (merge the pin first; not installed)"
+      fi
+      if [ -z "$tp_install" ]; then
+        [ -n "$tp_differs" ] || say "  no agent's configuration enables a pinned package: nothing to install"
+      elif [ "$DRY" = 1 ]; then
+        say "  would run: $tp_installer --hermes-home $STAGING install${tp_install}"
+        tp_assume=$tp_install
+      elif [ ! -x "$tp_installer" ]; then
+        warn "the pinned installer is not there or not executable: $tp_installer (not installed:${tp_install})"
+      else
+        say "  $tp_installer --hermes-home $STAGING install${tp_install}"
+        tp_rc=0
+        # shellcheck disable=SC2086
+        "$tp_installer" --hermes-home "$STAGING" install $tp_install || tp_rc=$?
+        [ "$tp_rc" = 0 ] || warn "the pinned installer exited $tp_rc for:${tp_install} (its output above says which)"
+      fi
+    else
+      warn "cannot tell which third-party packages to install (see above; the live installer's external-plugins.json must lie beside $tp_installer): none installed"
+    fi
+  fi
+
+  set -- --plugin-blocked "$SCRIPTS/external-plugins.json"
+  [ "$tp_have_local" = 0 ] || set -- "$@" --plugin-blocked "$tp_local"
+  set -- "$@" --plugins-home "$STAGING"
+  for tp_name in $tp_assume; do
+    set -- "$@" --assume "$tp_name"
+  done
+  TP_BLOCKED=$(team_py "$@") || TP_HOLD_ALL=1
 }
 
 # $1 agent
@@ -607,17 +864,29 @@ cmd_install() {
   fi
 
   install_plugins
+  install_third_party
 
+  # Every home links $STAGING/plugins: where that is not a real directory (a link would lead into
+  # whatever it points at), no home is seeded at all, bare or not.
   ir_agents=
+  ir_seed=1
+  if [ "$PLUGINS_OK" != 1 ]; then
+    ir_seed=0
+    warn "$STAGING/plugins is not a real directory: no agent home is seeded in this run (an existing home is left as it is)"
+  fi
   for ir_agent in $AGENTS; do
+    [ "$ir_seed" = 1 ] || break
     [ "$ir_agent" != default ] || continue
+    if agent_blocked "$ir_agent"; then
+      continue
+    fi
     install_agent "$ir_agent"
     ir_agents="$ir_agents $ir_agent"
   done
 
   say "[profile.yaml]"
   if [ -z "$ir_agents" ]; then
-    say "  no agent besides default: nothing to write"
+    say "  no agent home seeded: nothing to write"
   elif [ "$DRY" = 1 ]; then
     team_py --root "$STAGING" --dry-run $ir_agents || warn "profile.yaml was not written for every agent"
   else

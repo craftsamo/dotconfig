@@ -1,10 +1,11 @@
 """staging-root.sh and the staging gateway launcher: the agent team's second Hermes root.
 
-Every case runs with a fake HOME under ``tmp_path`` and stand-ins for ``launchctl`` and ``lsof``
-(``fake_home``), so nothing real is touched: no ``~/.hermes``, no ``~/.hermes-staging``, no LaunchAgent,
-no gateway. Two source trees are installed from: this checkout (agents without a tree of their own get
-a bare configuration) and a small fixture tree whose agents have configurations, personas, skills,
-scripts, jobs and routes. Agent and plugin names in fixtures are neutral.
+Every case runs with a fake HOME under ``tmp_path`` and stand-ins for ``launchctl``, ``lsof`` and the
+pinned installer of third-party packages (``make_home``), so nothing real is touched: no ``~/.hermes``,
+no ``~/.hermes-staging``, no LaunchAgent, no gateway, no plugin install. Two source trees are installed
+from: this checkout (an agent with no directory in its tree gets a bare configuration) and a small
+fixture tree whose agents have configurations, personas, skills, scripts, jobs and routes. Agent and
+plugin names in fixtures are neutral.
 """
 
 from __future__ import annotations
@@ -43,9 +44,14 @@ URL = "https://example.tailnet.ts.net:9443"
 STAGING_SCRIPT = "scripts/staging-root.sh"
 PROGRAM = "launchd/bin/hermes-gateway-staging"
 TEMPLATE = f"launchd/{LABEL}.plist.tmpl"
-SOURCE_FILES = (STAGING_SCRIPT, "scripts/team-profile-meta.py", "scripts/team_ownership.py", "scripts/source_tree.py", TEMPLATE, PROGRAM)
+SOURCE_FILES = (
+    STAGING_SCRIPT, "scripts/team-profile-meta.py", "scripts/team_ownership.py", "scripts/team_plugins.py",
+    "scripts/external-plugins.py", "scripts/source_tree.py", TEMPLATE, PROGRAM,
+)
 MOBILE_CONNECTOR = "hermes-mobile-app-connector"
 JOB_DIRS = {"cron.d", "webhook.d", "cron"}
+# The packages of the fixture tree's manifest, in manifest order.
+PINNED = ("pkg-one", "pkg-two", "pkg-three")
 # bootout-lag holds how many prints still find the job loaded after a bootout, as launchd does while
 # the gateway stops; no-process leaves a loaded job without a process, as after a failed launch.
 LAUNCHCTL_STUB = """#!/bin/sh
@@ -78,6 +84,44 @@ LSOF_STUB = """#!/bin/sh
 [ -f "$HOME/lsof.out" ] && cat "$HOME/lsof.out"
 exit 0
 """
+# The pinned installer, called as `--hermes-home DIR install NAME...`: it logs the call and how many
+# agent configurations the root held by then (the runtime refuses --no-deps for a package a live
+# profile enables, so none may exist yet), then installs each name as the runtime does: a git checkout
+# at the pinned commit in DIR/plugins/NAME and its pinned record in .install-metadata.json (the pin comes
+# from the manifest beside it, else DIR's local.json). A name listed in `installer-fails` (all of them
+# when the file is empty) is not installed and the exit status is 1, as after a failed install.
+INSTALLER_STUB = """#!__PYTHON__
+import json, os, subprocess, sys
+from pathlib import Path
+
+home, names = Path(sys.argv[2]), sys.argv[4:]
+bin_dir = Path(os.environ["HOME"]) / "bin"
+configs = len(list((home / "profiles").rglob("config.yaml")))
+with open(bin_dir / "installer.log", "a") as log:
+    log.write(" ".join(sys.argv[1:]) + f" configs={configs}\\n")
+pins = {}
+for manifest in (Path(__file__).resolve().parent / "external-plugins.json", home / "plugin-data" / "external-plugins" / "local.json"):
+    if manifest.exists():
+        pins.update(json.loads(manifest.read_text()))
+fails = bin_dir / "installer-fails"
+failing = set(fails.read_text().split()) if fails.exists() else set()
+refused = [name for name in names if fails.exists() and (not failing or name in failing)]
+metadata_file = home / "plugins" / ".install-metadata.json"
+metadata = json.loads(metadata_file.read_text()) if metadata_file.exists() else {}
+for name in names:
+    if name in refused:
+        continue
+    package = home / "plugins" / name
+    package.mkdir(parents=True, exist_ok=True)
+    (package / "plugin.yaml").write_text(f"name: {name}\\n")
+    subprocess.run(["git", "init", "-q", str(package)], check=True)
+    (package / ".git" / "HEAD").write_text(pins[name]["commit"] + "\\n")
+    metadata[name] = {"pinned": True, "revision": pins[name]["commit"], "source": pins[name]["repo"]}
+metadata_file.write_text(json.dumps(metadata))
+if refused:
+    print(f"pinned installer: hermes plugins install exited 1 for {' '.join(refused)}", file=sys.stderr)
+    sys.exit(1)
+""".replace("__PYTHON__", sys.executable)
 KEYSTOW_ENV_STUB = """#!/bin/sh
 {
   printf 'HERMES_HOME=%s\\n' "$HERMES_HOME"
@@ -97,12 +141,16 @@ def stub(path: Path, text: str) -> None:
 
 
 def make_home(base: Path) -> Path:
-    """A fake HOME with stand-in launchctl, lsof and sleep first on the PATH the script gets."""
+    """A fake HOME with stand-in launchctl, lsof, sleep and pinned installer first on the PATH the script gets."""
     home = base.resolve() / "home"
     (home / "bin").mkdir(parents=True)
     stub(home / "bin" / "launchctl", LAUNCHCTL_STUB)
     stub(home / "bin" / "lsof", LSOF_STUB)
     stub(home / "bin" / "sleep", SLEEP_STUB)
+    stub(home / "bin" / "pinned-installer", INSTALLER_STUB)
+    # The live checkout's manifest, beside its installer: this checkout's pins and the fixture tree's.
+    write_json(home / "bin" / "external-plugins.json", {**json.loads((SCRIPTS / "external-plugins.json").read_text()),
+                                                         **pinned_manifest(*PINNED)})
     return home
 
 
@@ -118,6 +166,7 @@ def run(home: Path, *args: str, tree: Path = HERMES, **extra: str | None) -> sub
         "PATH": f"{home / 'bin'}:/usr/bin:/bin",
         "STAGING_PYTHON": sys.executable,
         "STAGING_PUBLIC_URL": URL,
+        "STAGING_PLUGIN_INSTALLER": str(home / "bin" / "pinned-installer"),
         "PYTHONPATH": os.environ.get("PYTHONPATH", ""),
         **extra,
     }
@@ -139,6 +188,11 @@ def sleeps(home: Path) -> list[str]:
     return log.read_text().splitlines() if log.exists() else []
 
 
+def installer_calls(home: Path) -> list[str]:
+    log = home / "bin" / "installer.log"
+    return log.read_text().splitlines() if log.exists() else []
+
+
 def staging_of(home: Path) -> Path:
     return home / ".hermes-staging"
 
@@ -150,6 +204,11 @@ def load_yaml(path: Path) -> dict:
 def public_agents() -> list[str]:
     names = load_yaml(HERMES / "agents" / "ownership.yaml")["agents"]
     return [name for name in names if name != "default"]
+
+
+def agents_without_a_tree() -> list[str]:
+    """The agents of this checkout's table that have no directory in its team tree: they get a bare configuration."""
+    return [name for name in public_agents() if not (HERMES / "agents" / name).is_dir()]
 
 
 def tree_entries(root: Path):
@@ -171,6 +230,16 @@ def write(path: Path, text: str = "") -> Path:
     return path
 
 
+def pinned_manifest(*names: str) -> dict:
+    """A manifest of third-party packages in the installer's schema (the script reads only the names)."""
+    return {name: {"repo": f"owner/{name}", "version": "1.0.0", "commit": "a" * 40} for name in names}
+
+
+def enabling(*names: str) -> str:
+    """A configuration whose ``plugins.enabled`` lists the plugins named."""
+    return "model:\n  default: some-model\nplugins:\n  enabled:\n" + "".join(f"    - {name}\n" for name in names)
+
+
 def make_tree(base: Path, live_paths: bool = False) -> Path:
     """A small ``hermes/`` of its own: this checkout's scripts, a table of two agents, and for ``alpha``
     a configuration, a persona, skills, a script, a job and a route. Returns the ``hermes/`` directory."""
@@ -180,6 +249,7 @@ def make_tree(base: Path, live_paths: bool = False) -> Path:
         shutil.copy2(HERMES / rel, hermes / rel)
     shutil.copy2(HERMES / "config.example.yaml", hermes / "config.example.yaml")
     write(hermes / ".no-bundled-skills")
+    write_json(hermes / "scripts" / "external-plugins.json", pinned_manifest(*PINNED))
     write_json(hermes / "agents" / "ownership.yaml", {"agents": {
         "alpha": {"title": "Alpha", "domain": "The first agent."},
         "beta": {"title": "Beta", "domain": "The second agent."},
@@ -370,7 +440,7 @@ def test_the_root_configuration_keeps_the_rules_every_home_keeps(installed):
     home_rules(load_yaml(installed[1] / "config.yaml"))
 
 
-@pytest.mark.parametrize("agent", public_agents())
+@pytest.mark.parametrize("agent", agents_without_a_tree())
 def test_an_agent_without_a_tree_gets_a_bare_configuration_that_passes_the_table(installed, agent: str):
     _home, staging, _done = installed
     path = staging / "profiles" / agent / "config.yaml"
@@ -420,13 +490,14 @@ def test_plugins_are_linked_the_way_the_public_installer_lays_them_out(installed
     assert not any((plugins / "messaging").glob("__pycache__"))
 
 
-def test_third_party_plugins_are_not_installed(installed):
-    _home, staging, done = installed
+def test_third_party_packages_are_never_linked_from_the_tree_or_the_live_root(installed):
+    home, staging, done = installed
     pinned = json.loads((SCRIPTS / "external-plugins.json").read_text())
-    names = list(pinned if isinstance(pinned, dict) else (entry["name"] for entry in pinned))
     own = {plugin_id.split("/")[-1] for plugin_id in team.plugin_ids(HERMES).values()}
-    assert names and all(not (staging / "plugins" / name).exists() for name in names if name not in own)
-    assert "third-party plugins" in done.stdout and "are not installed here" in done.stdout
+    assert pinned and all(not (staging / "plugins" / name).is_symlink() for name in pinned if name not in own)
+    assert not own & set(pinned)
+    assert "[third-party plugins]" in done.stdout
+    assert not (home / ".hermes").exists()
 
 
 def test_each_agent_home_links_the_roots_plugins_and_no_job_directory_exists_anywhere(installed):
@@ -618,6 +689,52 @@ def test_the_overlay_adds_agents_plugins_skills_and_its_real_configuration(tmp_p
     assert os.readlink(plugins / "own-group" / "q1") == str(overlay / "plugins" / "own-group" / "q1")
 
 
+def overlay_with_data_in_a_group(tmp_path: Path) -> Path:
+    """The overlay keeps data directories in a group, one at a public plugin's slot (``grp/p1``), one of its
+    own (``grp/data-only``), and a code directory (``own-group/_shared``)."""
+    overlay = make_overlay(tmp_path)
+    write(overlay / "plugins" / "grp" / "p1" / "peer_checks.py", "# data, not a plugin\n")
+    write(overlay / "plugins" / "grp" / "data-only" / "roster.json", "{}")
+    write(overlay / "plugins" / "own-group" / "_shared" / "code.py")
+    return overlay
+
+
+def test_an_overlay_directory_that_is_no_plugin_never_replaces_a_public_plugin_or_gets_linked(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_with_data_in_a_group(tmp_path)
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    grp = staging_of(home) / "plugins" / "grp"
+    assert os.readlink(grp / "p1") == str(tree / "plugins" / "grp" / "p1")
+    assert not (grp / "data-only").exists() and not (grp / "data-only").is_symlink()
+    assert os.readlink(grp / "extra-plugin") == str(overlay / "plugins" / "grp" / "extra-plugin")
+    assert os.readlink(grp / "_shared") == str(tree / "plugins" / "grp" / "_shared")
+    assert os.readlink(staging_of(home) / "plugins" / "own-group" / "_shared") == str(overlay / "plugins" / "own-group" / "_shared")
+    linked = {os.readlink(path) for path, is_link in tree_entries(staging_of(home)) if is_link}
+    assert not any(target.startswith(str(overlay / "plugins" / "grp" / "p1")) or "data-only" in target for target in linked)
+
+
+def test_links_an_earlier_run_made_to_data_are_repointed_or_removed(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_with_data_in_a_group(tmp_path)
+    assert run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent)).returncode == 0
+    grp = staging_of(home) / "plugins" / "grp"
+    (grp / "p1").unlink()
+    (grp / "p1").symlink_to(overlay / "plugins" / "grp" / "p1")
+    (grp / "data-only").symlink_to(overlay / "plugins" / "grp" / "data-only")
+    (grp / "peer-note").symlink_to(overlay / "plugins" / "grp" / "data-only" / "roster.json")
+    dry = run(home, "install", "--dry-run", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert f"would remove {grp / 'data-only'}" in dry.stdout and (grp / "data-only").is_symlink()
+    assert os.readlink(grp / "p1") == str(overlay / "plugins" / "grp" / "p1")
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    assert os.readlink(grp / "p1") == str(tree / "plugins" / "grp" / "p1")
+    assert not (grp / "data-only").is_symlink() and not (grp / "peer-note").is_symlink()
+    assert os.readlink(grp / "_shared") == str(tree / "plugins" / "grp" / "_shared")
+
+
 def test_paths_that_still_reach_the_live_home_are_reported(tmp_path: Path):
     home = make_home(tmp_path)
     tree = make_tree(tmp_path, live_paths=True)
@@ -633,6 +750,404 @@ def test_an_overlay_checkout_that_is_absent_is_no_error(tmp_path: Path):
     done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(tmp_path / "no-overlay"))
     assert done.returncode == 0, done.stderr
     assert not (staging_of(home) / "profiles" / "extra").exists()
+
+
+# --- third-party packages ----------------------------------------------------------------------------
+
+
+def install_call(home: Path, *names: str, configs: int = 0) -> str:
+    """The line the stand-in installer logs for one call: this root as its home and the names to install."""
+    return f"--hermes-home {staging_of(home)} install {' '.join(names)} configs={configs}"
+
+
+def tree_enabling(tmp_path: Path, *names: str) -> Path:
+    """The fixture tree whose ``alpha`` example configuration enables the plugins named."""
+    tree = make_tree(tmp_path)
+    write(tree / "agents" / "alpha" / "config.example.yaml", enabling(*names))
+    return tree
+
+
+def test_the_packages_the_agents_enable_are_installed_in_one_call_before_any_agent_home_has_a_configuration(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-three", "skill-topology", "pkg-one", "pkg-one-guard", "not-a-package")
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 0, done.stderr
+    assert installer_calls(home) == [install_call(home, "pkg-one", "pkg-three")]
+    assert f"{home / 'bin' / 'pinned-installer'} --hermes-home {staging_of(home)} install pkg-one pkg-three" in done.stdout
+    assert (staging_of(home) / "profiles" / "alpha" / "config.yaml").is_file()
+
+
+def test_a_rerun_asks_the_installer_again_which_decides_from_its_own_checks(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one")
+    assert run(home, "install", tree=tree).returncode == 0
+    assert run(home, "install", tree=tree).returncode == 0
+    first, second = installer_calls(home)
+    assert first == install_call(home, "pkg-one")
+    assert second.startswith(f"--hermes-home {staging_of(home)} install pkg-one configs=") and second != first
+
+
+def test_the_overlays_real_configuration_decides_over_the_trees_example_and_its_agents_count(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one")
+    overlay = make_overlay(tmp_path)
+    write(overlay / "agents" / "alpha" / "config.yaml", enabling("pkg-two"))
+    write(overlay / "agents" / "extra" / "config.yaml", enabling("pkg-three"))
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    assert installer_calls(home) == [install_call(home, "pkg-two", "pkg-three")]
+
+
+def test_an_agent_without_a_configuration_enables_nothing(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    (tree / "agents" / "alpha" / "config.example.yaml").unlink()
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 0, done.stderr
+    assert installer_calls(home) == [] and "nothing to install" in done.stdout
+
+
+def test_no_enabled_package_means_no_installer_call_and_no_need_for_one(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "skill-topology", "pkg-one-guard")
+    done = run(home, "install", tree=tree, STAGING_PLUGIN_INSTALLER=str(home / "missing"))
+    assert done.returncode == 0, done.stderr
+    assert installer_calls(home) == [] and "nothing to install" in done.stdout
+
+
+def test_a_dry_run_prints_the_installer_command_and_runs_nothing(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one", "pkg-two")
+    done = run(home, "install", "--dry-run", tree=tree)
+    assert done.returncode == 0, done.stderr
+    assert f"would run: {home / 'bin' / 'pinned-installer'} --hermes-home {staging_of(home)} install pkg-one pkg-two" in done.stdout
+    assert installer_calls(home) == []
+    assert sorted(p.name for p in home.iterdir()) == ["bin"]
+
+
+def test_a_failed_install_is_reported_by_name_and_the_rest_goes_on_without_the_agents_that_need_it(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one", "pkg-three")
+    write(home / "bin" / "installer-fails")
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 1
+    assert "the pinned installer exited 1 for: pkg-one pkg-three" in done.stderr
+    assert "agent alpha is given no new home in this run" in done.stderr and "pkg-one pkg-three" in done.stderr
+    staging = staging_of(home)
+    assert not (staging / "profiles" / "alpha").exists()
+    assert (staging / "profiles" / "beta" / "profile.yaml").is_file()
+    assert (home / "Library" / "LaunchAgents" / f"{LABEL}.plist").is_file()
+
+
+def test_a_failed_install_does_not_block_the_retry_and_the_agent_is_seeded_then(tmp_path: Path):
+    """The runtime refuses --no-deps for a package a live profile enables: the failed run must leave no home
+    that does, so that the next run installs it and seeds the agent."""
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one", "pkg-two")
+    fails = write(home / "bin" / "installer-fails", "pkg-two\n")
+    first = run(home, "install", tree=tree)
+    assert first.returncode == 1
+    staging = staging_of(home)
+    assert (staging / "plugins" / "pkg-one").is_dir() and not (staging / "plugins" / "pkg-two").exists()
+    assert not (staging / "profiles" / "alpha").exists()
+    assert "it enables pkg-two, not installed at its pin" in first.stderr
+    fails.unlink()
+    second = run(home, "install", tree=tree)
+    assert second.returncode == 0, second.stderr
+    # beta's home, seeded by the first run, is the one configuration there by the second call
+    assert installer_calls(home) == [install_call(home, "pkg-one", "pkg-two"), install_call(home, "pkg-one", "pkg-two", configs=1)]
+    assert (staging / "plugins" / "pkg-two" / "plugin.yaml").is_file()
+    assert (staging / "profiles" / "alpha" / "config.yaml").is_file()
+    assert (staging / "profiles" / "alpha" / "profile.yaml").is_file()
+
+
+def test_an_existing_home_of_an_agent_that_enables_a_missing_package_is_left_as_it_is(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    assert run(home, "install", tree=tree).returncode == 0
+    alpha = staging_of(home) / "profiles" / "alpha"
+    (alpha / "SOUL.md").unlink()
+    write(tree / "agents" / "alpha" / "config.example.yaml", enabling("pkg-one"))
+    write(home / "bin" / "installer-fails")
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 1 and "agent alpha is given no new home in this run" in done.stderr
+    assert not (alpha / "SOUL.md").exists()
+    assert (alpha / "config.yaml").is_file() and (alpha / "profile.yaml").is_file()
+
+
+def test_a_missing_or_unrunnable_installer_is_reported_and_installs_nothing(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-two")
+    done = run(home, "install", tree=tree, STAGING_PLUGIN_INSTALLER=str(home / "missing"))
+    assert done.returncode == 1
+    assert f"beside {home / 'missing'}" in done.stderr
+    assert not (staging_of(home) / "profiles" / "alpha").exists()
+    unrunnable = write(home / "bin" / "not-executable")
+    done = run(home, "install", tree=tree, STAGING_PLUGIN_INSTALLER=str(unrunnable))
+    assert done.returncode == 1
+    assert f"{unrunnable} (not installed: pkg-two)" in done.stderr
+    assert not (staging_of(home) / "profiles" / "alpha").exists()
+
+
+def test_the_installer_defaults_to_the_live_checkouts(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one")
+    live = home / ".config" / "hermes" / "scripts" / "external-plugins.py"
+    live.parent.mkdir(parents=True)
+    shutil.copy2(home / "bin" / "external-plugins.json", live.parent)
+    stub(live, INSTALLER_STUB)
+    done = run(home, "install", tree=tree, STAGING_PLUGIN_INSTALLER=None)
+    assert done.returncode == 0, done.stderr
+    assert installer_calls(home) == [install_call(home, "pkg-one")]
+    assert f"{live} --hermes-home" in done.stdout
+
+
+def test_the_overlays_private_manifest_is_linked_into_the_root_and_its_names_are_installed(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-two")
+    overlay = make_overlay(tmp_path)
+    manifest = overlay / "external-plugins.json"
+    write_json(manifest, pinned_manifest("own-pkg"))
+    write(overlay / "agents" / "alpha" / "config.yaml", enabling("own-pkg", "pkg-two"))
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
+    assert link.is_symlink() and os.readlink(link) == str(manifest)
+    assert installer_calls(home) == [install_call(home, "pkg-two", "own-pkg")]
+    assert not (home / ".hermes").exists()
+
+
+def test_the_private_manifest_is_only_linked_where_the_overlay_has_one_and_a_stale_link_goes(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = make_overlay(tmp_path)
+    assert run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent)).returncode == 0
+    assert not (staging_of(home) / "plugin-data").exists()
+    manifest = overlay / "external-plugins.json"
+    write_json(manifest, pinned_manifest("own-pkg"))
+    assert run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent)).returncode == 0
+    link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
+    assert link.is_symlink()
+    manifest.unlink()
+    assert run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent)).returncode == 0
+    assert not link.is_symlink()
+
+
+def test_a_dry_run_says_it_would_link_the_private_manifest_and_makes_nothing(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = make_overlay(tmp_path)
+    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    done = run(home, "install", "--dry-run", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
+    assert f"would link {link} -> {overlay / 'external-plugins.json'}" in done.stdout
+    assert sorted(p.name for p in home.iterdir()) == ["bin"]
+
+
+def test_an_installed_package_directory_is_left_alone_by_the_links_and_the_pruning(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one")
+    assert run(home, "install", tree=tree).returncode == 0
+    plugins = staging_of(home) / "plugins"
+    package = plugins / "pkg-one"
+    write(package / "plugin.yaml", "name: pkg-one\n")
+    (package / "stale").symlink_to(tree / "plugins" / "gone")
+    write(plugins / ".install-metadata.json", "{}")
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 0, done.stderr
+    assert "WARN" not in done.stderr and "pruned" not in done.stdout
+    assert package.is_dir() and not package.is_symlink() and (package / "plugin.yaml").read_text() == "name: pkg-one\n"
+    assert (package / "stale").is_symlink() and (plugins / ".install-metadata.json").is_file()
+
+
+def test_a_broken_configuration_is_reported_and_installs_no_package(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one")
+    write(tree / "agents" / "alpha" / "config.example.yaml", "plugins: [unclosed\n")
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 1 and "none installed" in done.stderr
+    assert installer_calls(home) == []
+
+
+def overlay_enabling(tmp_path: Path, *names: str) -> Path:
+    """An overlay whose real ``alpha`` configuration enables the plugins named (it wins over the tree's example)."""
+    overlay = make_overlay(tmp_path)
+    write(overlay / "agents" / "alpha" / "config.yaml", enabling(*names))
+    return overlay
+
+
+def test_a_linked_plugins_directory_stops_the_installer_and_every_agent_home(tmp_path: Path):
+    """alpha enables a package and beta is bare: neither gets a home whose `plugins` would follow the link."""
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one")
+    live_plugins = home / "live-plugins"
+    live_plugins.mkdir()
+    staging_of(home).mkdir()
+    (staging_of(home) / "plugins").symlink_to(live_plugins)
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 1
+    assert "is a link, not a directory" in done.stderr and "is not a real directory" in done.stderr
+    assert "no agent home is seeded in this run" in done.stderr
+    assert installer_calls(home) == []
+    assert list(live_plugins.iterdir()) == [] and (staging_of(home) / "plugins").is_symlink()
+    assert list((staging_of(home) / "profiles").iterdir()) == []
+    assert "[agent " not in done.stdout
+
+
+def test_a_linked_plugins_directory_leaves_an_existing_home_as_it_is(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    assert run(home, "install", tree=tree).returncode == 0
+    staging = staging_of(home)
+    soul = staging / "profiles" / "alpha" / "SOUL.md"
+    soul.unlink()
+    live_plugins = home / "live-plugins"
+    live_plugins.mkdir()
+    shutil.rmtree(staging / "plugins")
+    (staging / "plugins").symlink_to(live_plugins)
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 1 and "no agent home is seeded in this run" in done.stderr
+    assert not soul.exists() and list(live_plugins.iterdir()) == []
+
+
+@pytest.mark.parametrize("fails", ["mkdir", "ln"])
+def test_a_failed_mkdir_or_link_for_the_private_manifest_stops_the_installer(tmp_path: Path, fails: str):
+    """The check runs in an `if`, where `set -e` is off: the failure must not be read as success."""
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    target = "plugin-data" if fails == "mkdir" else "local.json"
+    stub(home / "bin" / fails, f'#!/bin/sh\ncase "$*" in *{target}*) exit 1 ;; esac\nexec /bin/{fails} "$@"\n')
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1
+    assert ("cannot create" if fails == "mkdir" else "cannot link") in done.stderr and target in done.stderr
+    assert installer_calls(home) == []
+    assert not (staging_of(home) / "plugin-data" / "external-plugins" / "local.json").is_symlink()
+
+
+def test_a_manifest_directory_that_is_a_file_stops_the_installer(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    write(staging_of(home) / "plugin-data", "in the way")
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1 and "is a link or not a directory" in done.stderr
+    assert installer_calls(home) == [] and (staging_of(home) / "plugin-data").read_text() == "in the way"
+
+
+def test_a_link_that_is_reported_made_but_is_not_there_is_caught_by_the_read_back(tmp_path: Path):
+    """Whatever the step reports, the installer runs only on a disk that holds the private manifest's link."""
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    stub(home / "bin" / "ln", '#!/bin/sh\ncase "$*" in *local.json*) exit 0 ;; esac\nexec /bin/ln "$@"\n')
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1 and "(it could not be made)" in done.stderr
+    assert installer_calls(home) == []
+
+
+@pytest.mark.parametrize("linked", ["plugin-data", "plugin-data/external-plugins"])
+def test_a_linked_private_manifest_directory_stops_the_installer_and_is_never_walked(tmp_path: Path, linked: str):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    stale = overlay / "gone.json"
+    elsewhere = home / "elsewhere"
+    (elsewhere / "external-plugins").mkdir(parents=True)
+    (elsewhere / "external-plugins" / "local.json").symlink_to(stale)
+    path = staging_of(home) / linked
+    path.parent.mkdir(parents=True)
+    path.symlink_to(elsewhere if linked == "plugin-data" else elsewhere / "external-plugins")
+    for manifest in (True, False):
+        if manifest:
+            write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+        done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+        assert done.returncode == 1 and "is a link or not a directory" in done.stderr
+        assert installer_calls(home) == []
+        assert path.is_symlink() and (elsewhere / "external-plugins" / "local.json").is_symlink()
+        assert [p.name for p in (elsewhere / "external-plugins").iterdir()] == ["local.json"]
+        (overlay / "external-plugins.json").unlink(missing_ok=True)
+
+
+def test_a_private_manifest_link_that_is_not_the_overlays_refuses_the_install(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    other = write(home / "other.json", "{}")
+    link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(other)
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1 and f"{link} is a link to {other}" in done.stderr
+    assert installer_calls(home) == [] and os.readlink(link) == str(other)
+
+
+@pytest.mark.parametrize("overlay_has_manifest", [True, False])
+def test_a_real_private_manifest_file_refuses_the_install_and_is_kept(tmp_path: Path, overlay_has_manifest: bool):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    if overlay_has_manifest:
+        write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    local = write(staging_of(home) / "plugin-data" / "external-plugins" / "local.json", '{"mine": {}}')
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1 and "no third-party package is installed" in done.stderr
+    assert installer_calls(home) == [] and local.read_text() == '{"mine": {}}' and not local.is_symlink()
+
+
+def test_a_link_to_the_overlay_manifest_that_is_already_there_is_accepted(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
+    for _ in range(2):
+        done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+        assert done.returncode == 0, done.stderr
+    assert len(installer_calls(home)) == 2
+
+
+def test_a_package_the_live_checkout_pins_differently_is_not_installed_and_its_agents_wait(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one", "pkg-two")
+    write(overlay / "agents" / "extra" / "config.yaml", enabling("pkg-three"))
+    live = json.loads((home / "bin" / "external-plugins.json").read_text())
+    live["pkg-two"]["commit"] = "b" * 40
+    write_json(home / "bin" / "external-plugins.json", live)
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1
+    assert "this tree pins another for: pkg-two (merge the pin first; not installed)" in done.stderr
+    assert installer_calls(home) == [install_call(home, "pkg-one", "pkg-three")]
+    staging = staging_of(home)
+    assert (staging / "plugins" / "pkg-one").is_dir() and not (staging / "plugins" / "pkg-two").exists()
+    assert not (staging / "profiles" / "alpha").exists() and (staging / "profiles" / "extra" / "config.yaml").is_file()
+
+
+def test_a_tracked_package_the_live_manifest_lacks_counts_as_another_pin(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one")
+    live = json.loads((home / "bin" / "external-plugins.json").read_text())
+    del live["pkg-one"]
+    write_json(home / "bin" / "external-plugins.json", live)
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 1 and "this tree pins another for: pkg-one" in done.stderr
+    assert installer_calls(home) == []
+
+
+def test_a_dry_run_names_the_differing_pins_too(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = tree_enabling(tmp_path, "pkg-one", "pkg-two")
+    live = json.loads((home / "bin" / "external-plugins.json").read_text())
+    live["pkg-one"]["commit"] = "b" * 40
+    write_json(home / "bin" / "external-plugins.json", live)
+    done = run(home, "install", "--dry-run", tree=tree)
+    assert "this tree pins another for: pkg-one" in done.stderr
+    assert f"install pkg-two" in done.stdout and installer_calls(home) == []
 
 
 # --- the job ---------------------------------------------------------------------------------------

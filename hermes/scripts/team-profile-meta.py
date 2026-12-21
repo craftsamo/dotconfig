@@ -21,6 +21,16 @@ installers both call it with the homes they have made.
   team-profile-meta.py --list                       the agents of the merged table, one per line
   team-profile-meta.py --tree                       the team tree's directory name under hermes/
                                                     (``source_tree.TEAM``, the one setting that names it)
+  team-profile-meta.py --plugin-plan MANIFEST [--plugin-plan MANIFEST ...] --live-manifest FILE
+                                                    the third-party packages (named by the manifests, JSON
+                                                    keyed by name: the tracked one first) that the seeded
+                                                    configuration of any agent except ``default`` enables,
+                                                    one ``install NAME`` or ``differs NAME`` per line: the
+                                                    second when FILE, the live installer's own manifest, pins
+                                                    the tracked entry otherwise (``team_plugins.py``)
+  team-profile-meta.py --plugin-blocked MANIFEST [...] --plugins-home DIR [--assume NAME ...]
+                                                    one ``AGENT NAME`` per line for a package such an agent
+                                                    enables that is not installed at its pin in DIR/plugins
   team-profile-meta.py --home DIR AGENT             write DIR/profile.yaml for AGENT
   team-profile-meta.py --root DIR [AGENT ...]       write the homes of a Hermes root: ``default`` is the
                                                     root itself, every other agent is DIR/profiles/AGENT
@@ -190,10 +200,18 @@ def _parser() -> argparse.ArgumentParser:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--list", action="store_true", help="print the agents of the merged table, one per line")
     mode.add_argument("--tree", action="store_true", help="print the team tree's directory name under hermes/")
+    mode.add_argument("--plugin-plan", action="append", metavar="MANIFEST",
+                      help="print install/differs for each package of these manifests (repeatable) that an agent's seeded configuration enables")
+    mode.add_argument("--plugin-blocked", action="append", metavar="MANIFEST",
+                      help="print the agent and package of each enabled package of these manifests (repeatable) not in place in --plugins-home")
     mode.add_argument("--home", metavar="DIR", help="write DIR/profile.yaml for the one AGENT named")
     mode.add_argument("--root", metavar="DIR", help="write the homes of this Hermes root (every agent when none is named)")
     parser.add_argument("--dry-run", action="store_true", help="print what would be written; touch nothing")
     parser.add_argument("--hermes", metavar="DIR", help="read this hermes/ tree's public table instead of this one's")
+    parser.add_argument("--live-manifest", metavar="FILE", help="with --plugin-plan: the live installer's tracked manifest")
+    parser.add_argument("--plugins-home", metavar="DIR", help="with --plugin-blocked: the Hermes root whose plugins/ is checked")
+    parser.add_argument("--assume", action="append", default=[], metavar="NAME",
+                        help="with --plugin-blocked: a package counted as in place (a dry run)")
     parser.add_argument("agents", nargs="*", metavar="AGENT")
     return parser
 
@@ -213,11 +231,29 @@ def _targets(args: argparse.Namespace, agents: dict[str, Agent], errors: list[st
     return [(home_of(root, name), agents[name]) for name in (args.agents or list(agents))]
 
 
+def _plugin_lines(
+    args: argparse.Namespace, sources, agents: dict[str, Agent], errors: list[str]
+) -> list[str]:
+    """The output lines of ``--plugin-plan`` and ``--plugin-blocked`` for the staged agents (all but ``default``)."""
+    staged = [name for name in agents if name != ROOT_AGENT]
+    # Loaded here, not at import: the state migration loads this script for the metadata alone.
+    plugins = _load_sibling("hermes_team_plugins", "team_plugins.py")
+    if args.plugin_plan is not None:
+        found = plugins.plan(sources, staged, args.plugin_plan, args.live_manifest, errors)
+    else:
+        found = plugins.blocked(sources, staged, args.plugin_blocked, Path(args.plugins_home).expanduser(), args.assume, errors)
+    return [f"{first} {second}" for first, second in found]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
-    if (args.list or args.tree) and args.agents:
-        parser.error("--list and --tree take no agent")
+    if (args.list or args.tree or args.plugin_plan or args.plugin_blocked) and args.agents:
+        parser.error("--list, --tree, --plugin-plan and --plugin-blocked take no agent")
+    if args.plugin_plan and not args.live_manifest:
+        parser.error("--plugin-plan needs --live-manifest")
+    if args.plugin_blocked and not args.plugins_home:
+        parser.error("--plugin-blocked needs --plugins-home")
     if args.tree:
         print(source_tree.TEAM)
         return 0
@@ -232,6 +268,11 @@ def main(argv: list[str] | None = None) -> int:
         pairs = []
         if not errors:
             print("\n".join(agents))
+    elif args.plugin_plan or args.plugin_blocked:
+        pairs = []
+        lines = [] if errors else _plugin_lines(args, sources, agents, errors)
+        if lines and not errors:
+            print("\n".join(lines))
     else:
         pairs = [] if errors else _targets(args, agents, errors)
     for home, agent in pairs:
