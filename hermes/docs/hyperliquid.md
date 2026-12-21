@@ -590,7 +590,11 @@ this section owns what the code holds to.
 The hook decides each `submit` from the quote as the trader verifies it:
 
 - **reduce** runs without asking, wherever it runs, cron included: closing,
-  cancelling and protecting a position must never wait on a card.
+  cancelling and protecting a position must never wait on a card. Only a
+  person's turn and a cron run use the cases that run without a card (this
+  one, a fitting increase, an own move): no other automatic turn (another
+  agent's request, a group chat, Kanban, a webhook, A2A) places or moves
+  anything.
 - **increase inside a mandate** runs without asking (above).
 - **a move** runs without asking when `own` and asks on its card when
   `external` ("Moving funds").

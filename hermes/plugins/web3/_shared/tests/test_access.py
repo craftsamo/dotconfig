@@ -2,7 +2,9 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import time
+import types
 
 import pytest
 
@@ -18,6 +20,10 @@ def _load(name, path):
 
 
 access = _load("web3_access_test", ROOT / "access.py")
+REAL_NO_HUMAN = access._no_human
+REAL_AUTOMATIC_TURN = access._automatic_turn
+BOT_AUTHOR = {"id": "bot:writer", "name": "writer", "is_bot": True}
+MESSAGE_AGENT = "another agent's message_agent request started this turn"
 
 VERIFIED = {"quote": "q0000000a", "chain": "sepolia", "own": False, "card": "DETAILED CARD",
             "card_short": "SHORT CARD", "mac": "m" * 64}
@@ -52,6 +58,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(access, "_inbound_peer", lambda: False)
     monkeypatch.setattr(access, "_platform", lambda: "telegram")
     monkeypatch.setattr(access, "_no_human", lambda: None)
+    monkeypatch.setattr(access, "_automatic_turn", lambda allow=(): None)
     access._DECISIONS.clear()
 
 
@@ -327,6 +334,100 @@ def test_the_presence_check_fails_closed(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", broken)
     assert _load("web3_access_fresh", ROOT / "access.py")._no_human() == \
         "Hermes' approval context could not be read"
+
+
+def a_person_can_answer(monkeypatch, cron=False):
+    """Hermes' approval modules say a person is at an interactive terminal (``cron``: a scheduled job), so
+    only the turn decides."""
+    approval = types.SimpleNamespace(_yolo_active=lambda: False, _presence=lambda: (None, True, False, False))
+    context = types.SimpleNamespace(
+        _get_approval_mode=lambda: "manual", _is_cron_approval_context=lambda: cron,
+        _is_single_query_approval_context=lambda: False, _get_session_platform=lambda: "local")
+    tools = types.ModuleType("tools")
+    tools.approval, tools.approval_context = approval, context
+    monkeypatch.setitem(sys.modules, "tools", tools)
+    monkeypatch.setattr(access, "_no_human", REAL_NO_HUMAN)
+
+
+def started_by(monkeypatch, door, reason=None):
+    """The shared check's answer for a turn the door ``door`` started (None: a person's turn): it names the
+    reason unless the caller allows that door."""
+    monkeypatch.setattr(access, "_automatic_turn", REAL_AUTOMATIC_TURN)
+    monkeypatch.setattr(access.human_gate, "automatic_turn",
+                        lambda allow=(): None if door is None or door in allow else reason)
+
+
+def test_the_automatic_turn_check_is_the_shared_one_and_fails_closed(monkeypatch):
+    monkeypatch.setattr(access, "_automatic_turn", REAL_AUTOMATIC_TURN)
+    monkeypatch.setattr(access.human_gate, "automatic_turn", lambda allow=(): "this is a Kanban run")
+    assert access._automatic_turn() == "this is a Kanban run"
+    monkeypatch.setattr(access.human_gate, "automatic_turn", lambda allow=(): access.human_gate.UNREADABLE_TURN)
+    assert access._automatic_turn() == "Hermes' turn context could not be read"
+    assert access._no_card_automatic() == "Hermes' turn context could not be read"
+
+
+def test_a_cron_run_is_the_only_door_a_no_card_write_lets_through(monkeypatch):
+    monkeypatch.setattr(access, "_automatic_turn", REAL_AUTOMATIC_TURN)
+    received = []
+    monkeypatch.setattr(access.human_gate, "automatic_turn", lambda allow=(): received.append(tuple(allow)))
+    access._no_card_automatic()
+    assert received == [("cron",)]
+
+
+@pytest.mark.parametrize("door, reason", [("kanban", "this is a Kanban run"), ("bot_author", MESSAGE_AGENT),
+                                          ("bot_room", "this is a group-chat turn"),
+                                          ("webhook", "a webhook started this turn"),
+                                          ("a2a", "inbound A2A started this turn"),
+                                          ("unreadable", "Hermes' turn context could not be read")])
+@pytest.mark.parametrize("own", [True, False])
+def test_an_automatic_turn_sends_nothing_not_even_to_an_own_wallet(monkeypatch, own, door, reason):
+    seen = fake_engine(monkeypatch, verify={**VERIFIED, "own": own})
+    started_by(monkeypatch, door, reason)
+    directive = gate(tool_name="evm", args=transfer())
+    assert directive["action"] == "block" and reason in directive["message"]
+    assert "nothing was sent" in directive["message"] and seen == [] and access._DECISIONS == {}
+    assert json.loads(tool("evm")(transfer()))["ok"] is False
+
+
+def test_a_cron_run_keeps_its_own_wallet_move_and_never_a_card_write(monkeypatch):
+    a_person_can_answer(monkeypatch, cron=True)
+    started_by(monkeypatch, "cron", "this is a cron run")
+    fake_engine(monkeypatch, verify={**VERIFIED, "own": True})
+    assert gate(tool_name="evm", args=transfer()) is None and access._DECISIONS["q0000000a"][0] == "own"
+    access._DECISIONS.clear()
+    seen = fake_engine(monkeypatch, verify=VERIFIED)
+    blocked = gate(tool_name="evm", args=transfer())
+    assert blocked["action"] == "block" and "this is a cron job" in blocked["message"] and access._DECISIONS == {}
+    seen.clear()
+    directive = gate(tool_name="evm", args=NEW)
+    assert directive["action"] == "block" and "this is a cron job" in directive["message"] and seen == []
+
+
+@pytest.mark.parametrize("door, reason", [("kanban", "this is a Kanban run"), ("cron", "this is a cron run")])
+def test_an_automatic_turn_makes_no_wallet(monkeypatch, door, reason):
+    a_person_can_answer(monkeypatch, cron=door == "cron")
+    started_by(monkeypatch, door, reason)
+    seen = fake_engine(monkeypatch)
+    directive = gate(tool_name="evm", args=NEW)
+    assert directive["action"] == "block" and seen == []
+    assert access._DECISIONS == {}
+
+
+def test_the_shared_check_reaches_every_wallet_write_and_a_persons_turn_goes_on_as_before(monkeypatch):
+    a_person_can_answer(monkeypatch)                                   # the real checks, with a person present
+    started_by(monkeypatch, "bot_author", MESSAGE_AGENT)
+    for verify in ({**VERIFIED, "own": True}, VERIFIED):
+        seen = fake_engine(monkeypatch, verify=verify)
+        for args in (transfer(), NEW):
+            directive = gate(tool_name="evm", args=args)
+            assert directive["action"] == "block" and MESSAGE_AGENT in directive["message"]
+        assert seen == [] and access._DECISIONS == {}
+    started_by(monkeypatch, None)                                        # the person typed it
+    fake_engine(monkeypatch, verify={**VERIFIED, "own": True})
+    assert gate(tool_name="evm", args=transfer()) is None
+    fake_engine(monkeypatch, verify=VERIFIED)
+    assert gate(tool_name="evm", args=transfer())["action"] == "approve"
+    assert gate(tool_name="evm", args=NEW)["action"] == "approve"
 
 
 def test_a_malformed_quote_id_never_reaches_the_signer(monkeypatch):

@@ -103,7 +103,8 @@ was changed.
   [x-tools.md](x-tools.md), [google-tools.md](google-tools.md),
   [substack-tools.md](substack-tools.md)). A write
   inside a mandate (Hyperliquid) has no card to answer and runs also unattended; the mandate's bounds, checked at the
-  write, take the card's place. A mandate is stored by the one shared store
+  write, take the card's place. Of the automatic doors only a cron run keeps web3's no-card writes, such a
+  mandate order included (`automatic_turn(allow={CRON})`); every other door refuses them. A mandate is stored by the one shared store
   (`plugins/_shared/mandate_store.py`) and its MAC key is the keystow item
   `hermes/<folder>/<key_prefix><PROFILE>` (the folder is the plugin's own),
   exposure `explicit`, which no launch receives.

@@ -13,7 +13,9 @@ The ``pre_tool_call`` hook applies the inbound A2A rule (reads only, only on the
 decides every ``transfer`` from the quote as the signer verifies it — a transfer to one of the Hermes
 wallets' own addresses runs, any other asks on that authentic approval card under a rule key of its
 own and is blocked outright where no human can answer — puts every ``create_wallet`` on a card of
-the new item's metadata under the same presence rule, and blocks terminal, code and file calls
+the new item's metadata under the same presence rule, refuses every transfer (an own one too) and every
+new wallet in a turn an automatic door started (``human_gate.automatic_turn``; a cron run keeps only the
+own-wallet transfer, which has no card), and blocks terminal, code and file calls
 around the tools, the Keychain included on a profile that can send. The decision and the verified
 quote's MAC (for a new wallet, the approved spec's digest) reach the tool through process memory, so
 a transfer or a new wallet the hook did not see never reaches the signer, and the signer sends only
@@ -85,6 +87,7 @@ chains = _load("hermes_web3_chains", HERE / "chains.py")
 guard = _load("hermes_web3_guard", HERE / "guard.py")
 tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] / "_shared" / "tool_preview.py")
 owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
+human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
 
 FAMILY = {"evm": {"tool": "evm", "toolset": "evm_access", "emoji": "🔷", "chains": list(chains.EVM),
                   "skill": "evm-access:read", "wallet_skill": "evm-access:manage-wallets"},
@@ -312,9 +315,22 @@ def _platform() -> str:
     return _session("HERMES_SESSION_PLATFORM")
 
 
+def _automatic_turn(allow=()) -> str | None:
+    """Why an automatic door (another agent, a group chat, Kanban, cron, a webhook, A2A) started this turn,
+    or None for a turn a person started or one only a door in ``allow`` started. Fails closed, and an
+    unreadable turn is never allowed (``human_gate.automatic_turn``)."""
+    return human_gate.automatic_turn(allow)
+
+
+def _no_card_automatic() -> str | None:
+    """``_automatic_turn`` for a write that runs with no card: a cron run keeps it (a scheduled job's reduce
+    or mandate order, an own-wallet move), every other door and an unreadable turn refuse it."""
+    return _automatic_turn((human_gate.CRON,))
+
+
 def _no_human() -> str | None:
-    """Why no human can answer an approval card here, or None when one can. Fails closed: if Hermes'
-    approval context cannot be read, nobody is assumed present."""
+    """Why no human can answer an approval card here or started this turn, or None when one can. Fails
+    closed: if Hermes' approval context or the turn's signals cannot be read, nobody is assumed present."""
     try:
         from tools import approval, approval_context
         if approval._yolo_active():
@@ -330,7 +346,7 @@ def _no_human() -> str | None:
         _, is_cli, is_gateway, is_ask = approval._presence()
         if not (is_cli or is_gateway or is_ask):
             return "nobody is present to answer"
-        return None
+        return _automatic_turn()
     except Exception:
         return "Hermes' approval context could not be read"
 
@@ -401,10 +417,15 @@ def _take(quote_id) -> tuple[str, str] | None:
 
 
 def approval(family: str, args: dict) -> dict | None:
-    """The hook's directive for a transfer: None to run (own), approve with a card, or block. The
-    signer verifies the quote first (its MAC, under its own id, unused, unexpired), so only an
-    authentic card is ever shown, and the decision carries that quote's MAC for the send to match."""
+    """The hook's directive for a transfer: None to run (own), approve with a card, or block; always a block
+    in a turn an automatic door other than cron started. The signer verifies the quote first (its MAC, under its own id,
+    unused, unexpired), so only an authentic card is ever shown, and the decision carries that quote's MAC
+    for the send to match."""
     tool = FAMILY[family]["tool"]
+    automatic = _no_card_automatic()
+    if automatic:  # before the own-wallet branch below, which runs with no card; cron keeps that branch
+        return {"action": "block", "message": f"{tool}: a transfer is made only in a turn the user started in "
+                                              f"their own chat, and {automatic}; nothing was sent"}
     quote_id = args.get("quote")
     if not isinstance(quote_id, str) or not QUOTE_ID.match(quote_id):
         return {"action": "block", "message": f"{tool}: quote must be an id like q1a2b3c4d from the quote action"}

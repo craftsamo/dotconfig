@@ -19,6 +19,7 @@ def _load(name, path):
 
 hl_access = _load("web3_hl_access_test", ROOT / "hl_access.py")
 access = hl_access.access
+REAL_AUTOMATIC_TURN = access._automatic_turn
 
 
 class Ctx:
@@ -47,6 +48,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(access, "_inbound_peer", lambda: False)
     monkeypatch.setattr(access, "_platform", lambda: "telegram")
     monkeypatch.setattr(access, "_no_human", lambda: None)
+    monkeypatch.setattr(access, "_automatic_turn", lambda allow=(): None)
     access._DECISIONS.clear()
 
 
@@ -355,6 +357,80 @@ def test_a_move_to_an_own_wallet_runs_without_a_card_even_unattended(monkeypatch
     assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
     hl_access.run("assistant", submit())
     assert seen[-1]["payload"]["approval"] == "own"
+
+
+def started_by(monkeypatch, door, reason=None):
+    """The shared check's answer for a turn the door ``door`` started (None: a person's turn): it names the
+    reason unless the caller allows that door."""
+    monkeypatch.setattr(access, "_automatic_turn", REAL_AUTOMATIC_TURN)
+    monkeypatch.setattr(access.human_gate, "automatic_turn",
+                        lambda allow=(): None if door is None or door in allow else reason)
+
+
+ORDERS = [REDUCE, FITS, OWN_MOVE, INCREASE, EXTERNAL_MOVE, {**FITS, "kind": "mandate"}]
+ORDER_IDS = ["reduce", "inside a mandate", "own move", "increase", "external move", "mandate"]
+DOORS = [("kanban", "this is a Kanban run"), ("bot_author", "another agent's message_agent request started this turn"),
+         ("bot_room", "this is a group-chat turn"), ("webhook", "a webhook started this turn"),
+         ("api_server", "an API-server request started this turn"), ("a2a", "inbound A2A started this turn"),
+         ("unreadable", "Hermes' turn context could not be read")]
+
+
+@pytest.mark.parametrize("verify", ORDERS, ids=ORDER_IDS)
+@pytest.mark.parametrize("door, reason", DOORS)
+def test_an_automatic_turn_other_than_cron_places_no_order_card_or_not(monkeypatch, verify, door, reason):
+    seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=verify)
+    started_by(monkeypatch, door, reason)
+    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    assert blocked["action"] == "block" and reason in blocked["message"]
+    assert "nothing was sent" in blocked["message"]
+    reply = json.loads(hl_access.run("assistant", submit()))
+    assert not reply["ok"] and "not decided by the approval hook" in reply["error"]
+    assert seen == [] and access._DECISIONS == {}
+
+
+@pytest.mark.parametrize("verify, approval", [(REDUCE, "reduce"), (FITS, "mandate"), (OWN_MOVE, "own")],
+                         ids=["reduce", "inside a mandate", "own move"])
+def test_a_cron_run_keeps_the_orders_that_run_with_no_card(monkeypatch, verify, approval):
+    seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=verify)
+    monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
+    started_by(monkeypatch, "cron", "this is a cron run")
+    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
+    hl_access.run("assistant", submit())
+    assert seen[-1]["payload"]["approval"] == approval
+
+
+@pytest.mark.parametrize("verify", [INCREASE, OUTSIDE, EXTERNAL_MOVE, {**FITS, "kind": "mandate"}],
+                         ids=["increase", "outside its mandate", "external move", "mandate"])
+def test_a_cron_run_still_places_no_order_that_needs_a_card(monkeypatch, verify):
+    seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=verify)
+    monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
+    started_by(monkeypatch, "cron", "this is a cron run")
+    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    assert blocked["action"] == "block" and "this is a cron job" in blocked["message"]
+    assert [s["payload"]["op"] for s in seen] == ["verify"] and access._DECISIONS == {}
+
+
+def test_an_automatic_turn_still_reads_quotes_and_revokes(monkeypatch):
+    seen = fake_engine(monkeypatch, {"ok": True, "data": {}})
+    started_by(monkeypatch, "kanban", "this is a Kanban run")
+    for args in ({"action": "markets", "network": "testnet"}, {"action": "quote", "network": "testnet"},
+                 {"action": "mandates"}, {"action": "revoke_mandate", "mandate": "m0000000a"}):
+        assert hl_access.check("assistant", tool_name="hyperliquid", args=args) is None
+        assert json.loads(hl_access.run("assistant", args))["ok"] is True
+    assert len(seen) == 4
+
+
+def test_the_shared_check_reaches_the_order_and_a_persons_turn_goes_on_as_before(monkeypatch):
+    started_by(monkeypatch, "bot_author", "another agent's message_agent request started this turn")
+    seen = fake_engine(monkeypatch, verify=REDUCE)
+    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    assert blocked["action"] == "block" and "message_agent request started this turn" in blocked["message"]
+    assert seen == []
+    started_by(monkeypatch, None)                                        # the person typed it
+    fake_engine(monkeypatch, verify=REDUCE)
+    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
+    fake_engine(monkeypatch)
+    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit())["action"] == "approve"
 
 
 def test_a_move_to_anyone_else_asks_and_is_blocked_unattended(monkeypatch):

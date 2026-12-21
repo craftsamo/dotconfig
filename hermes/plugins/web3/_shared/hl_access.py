@@ -12,7 +12,9 @@ It shares ``access.py`` — the same module object the evm and solana plugins lo
 bridge, the A2A rule, the presence check (``_no_human``), the in-memory record of approval decisions
 and the guard against ways around the tools. The ``pre_tool_call`` hook decides every ``submit`` from
 the quote as the trader verifies it: an action that can only lower exposure runs, anything else asks
-on its authentic card under a rule key of its own and is blocked where no human can answer. The
+on its authentic card under a rule key of its own and is blocked where no human can answer; in a turn
+an automatic door other than cron started (``human_gate.automatic_turn``) every submit is blocked; a cron
+run keeps its reduces and mandate orders. The
 decision and the verified quote's MAC reach the tool through process memory, so a submit the hook did
 not see never reaches the trader.
 """
@@ -335,7 +337,13 @@ def approval(args: dict) -> dict | None:
     """The hook's directive for a submit: None to run (effect reduce, a move that stays own, or an
     increase inside a mandate), approve with the card, or block.
     The trader verifies the quote first (its MAC, unused, unexpired) and reads its effect as it stands
-    now, so only an authentic card is shown and the decision carries that quote's MAC."""
+    now, so only an authentic card is shown and the decision carries that quote's MAC. In a turn an
+    automatic door other than cron started it is always a block, a reduce or a mandate order included: those
+    run with no card, and only a cron run (the strategy gate) keeps them."""
+    automatic = access._no_card_automatic()
+    if automatic:
+        return {"action": "block", "message": f"{TOOL}: an order is placed only in a turn the user started in their "
+                                              f"own chat, and {automatic}; nothing was sent"}
     quote_id = args.get("quote")
     if not isinstance(quote_id, str) or not QUOTE_ID.match(quote_id):
         return {"action": "block", "message": f"{TOOL}: quote must be an id like h1a2b3c4d from the quote action"}
