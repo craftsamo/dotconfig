@@ -369,19 +369,42 @@ def agent_configs(sources: Sources) -> list[tuple[str, Path]]:
     return found
 
 
-def enabled_plugins(sources: Sources, agents: list[str], names: list[str], errors: list[str]) -> list[str]:
-    """The ``names`` that the seeded configuration of any of ``agents`` enables, in the order of ``names``.
+def provider_names(config: dict) -> set[str]:
+    """Every string value of a key named ``provider`` anywhere in ``config``.
+
+    A model provider plugin is named, never enabled: ``model``, ``fallback_providers``, each ``auxiliary``
+    task and its fallbacks, ``delegation`` and the like carry its id in a ``provider`` key, and
+    ``plugins.enabled`` does not list it.
+    """
+    found: set[str] = set()
+    stack: list[object] = [config]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "provider" and isinstance(value, str):
+                    found.add(value)
+                else:
+                    stack.append(value)
+        elif isinstance(node, list):
+            stack.extend(node)
+    return found
+
+
+def staged_plugins(sources: Sources, agents: list[str], names: list[str], errors: list[str]) -> list[str]:
+    """The ``names`` that the seeded configuration of any of ``agents`` enables or names as a provider, in the order of ``names``.
 
     The seeded configuration is the one the staging installer gives an agent's home: the overlay's real
     ``config.yaml``, else the tree's ``config.example.yaml`` (``agent_configs`` lists the overlay's last,
-    so it wins). An agent with neither gets a bare configuration, which enables none of them.
+    so it wins). An agent with neither gets a bare configuration, which selects none of them.
     """
     seeded = dict(agent_configs(sources))
-    enabled: set[str] = set()
+    selected: set[str] = set()
     for agent in agents:
         config = _read_yaml(seeded[agent], "agent config", errors) if agent in seeded else None
-        enabled.update(enabled_names(config or {}))
-    return [name for name in names if name in enabled]
+        selected.update(enabled_names(config or {}))
+        selected.update(provider_names(config or {}))
+    return [name for name in names if name in selected]
 
 
 def validate_team(errors: list[str], sources: Sources | None = None) -> tuple[int, int]:

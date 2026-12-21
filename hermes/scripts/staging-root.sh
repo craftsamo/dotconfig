@@ -25,7 +25,8 @@
 #                      plugin and per `_` code directory, and a data directory of the overlay at a
 #                      plugin's slot, such as the registry's peer checks, is never linked). Beside the
 #                      links stand the pinned third-party packages (scripts/external-plugins.json and the overlay's
-#                      own manifest) that any agent's seeded configuration enables: real directories,
+#                      own manifest) that any agent's seeded configuration enables or names as a model
+#                      provider: real directories,
 #                      installed before the non-default profiles are seeded (the root's own config.yaml
 #                      is already written, and enables none of them) by the live checkout's
 #                      external-plugins.py with this root as its home (it refuses to run from any
@@ -34,7 +35,7 @@
 #                      (never links) and local.json is as below, and only for a package whose tracked
 #                      pin equals the live checkout's (the installer installs the live pins; a
 #                      differing one is reported, to merge first). Afterwards each package is checked in
-#                      place at its pin; an agent whose configuration enables one that is not gets no
+#                      place at its pin; an agent whose configuration needs one that is not gets no
 #                      new home in this run (an existing home is left as it is), so that a retry can
 #                      install it. Every such failure is reported by name, the rest of the install goes
 #                      on, and the exit status is 1. Each step of that is checked and the result read
@@ -105,7 +106,7 @@ WARNED=0
 # is never run without it.
 PLUGINS_OK=0
 # What install_third_party leaves for the agent loop: lines "<agent> <package>" of each package an
-# agent's configuration enables that is not installed at its pin, and 1 when that could not be told.
+# agent's configuration needs that is not installed at its pin, and 1 when that could not be told.
 TP_BLOCKED=
 TP_HOLD_ALL=0
 
@@ -643,7 +644,8 @@ third_party_verified() {
   fi
 }
 
-# $1 agent: succeeds, with a warning, when the agent's configuration enables a package that is not
+# $1 agent: succeeds, with a warning, when the agent's configuration needs a package (it enables the
+# package or names it as a model provider) that is not
 # installed at its pin (or that could not be told): it is given no new home in this run, and an
 # existing home is left as it is.
 agent_blocked() {
@@ -658,11 +660,11 @@ agent_blocked() {
 $TP_BLOCKED
 EOF
   [ -n "$ab_names" ] || return 1
-  warn "agent $1 is given no new home in this run (an existing home is left as it is): it enables${ab_names}, not installed at its pin"
+  warn "agent $1 is given no new home in this run (an existing home is left as it is): it needs${ab_names}, not installed at its pin"
 }
 
 # The pinned third-party packages (scripts/external-plugins.json, and the overlay's own manifest) that
-# any agent's seeded configuration enables, installed as real directories in $STAGING/plugins by the
+# any agent's seeded configuration enables or names as a model provider, installed as real directories in $STAGING/plugins by the
 # live checkout's installer with this root as its home: it refuses to run from anywhere else, and a
 # link to the live root's copies would tie this root to the live pins. It installs the live checkout's
 # pins (its own manifest) and the overlay's private ones (the link below), checks each package's
@@ -671,7 +673,7 @@ EOF
 # overlay links it into the live one, never copied from the live home.
 # The runtime refuses `--no-deps` for a package that a live profile of the root enables (a home
 # holding a config.yaml, profile.yaml or SOUL.md), so this runs before install_agent seeds a non-default
-# home, and afterwards each package is checked in place: an agent enabling one that is not is left
+# home, and afterwards each package is checked in place: an agent needing one that is not is left
 # without a new home (agent_blocked), so that the next run can install it.
 install_third_party() {
   say "[third-party plugins]"
@@ -712,7 +714,7 @@ EOF
         warn "staging installs the live checkout's pins, and this tree pins another for:$tp_differs (merge the pin first; not installed)"
       fi
       if [ -z "$tp_install" ]; then
-        [ -n "$tp_differs" ] || say "  no agent's configuration enables a pinned package: nothing to install"
+        [ -n "$tp_differs" ] || say "  no agent's configuration needs a pinned package: nothing to install"
       elif [ "$DRY" = 1 ]; then
         say "  would run: $tp_installer --hermes-home $STAGING install${tp_install}"
         tp_assume=$tp_install
