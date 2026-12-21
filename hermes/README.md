@@ -197,9 +197,13 @@ Run from `~/.config/hermes`.
   `--all` ends with the agent team's pass (`scripts/team_ownership.py`): the
   ownership table, with the overlay's table read on top when it is present
   (`HERMES_PRIVATE_ROOT`, else the default checkout), and each agent
-  configuration of the team tree against it. The tree is reached through the
-  one setting in `scripts/source_tree.py`; the switch flips it and drops the
-  checks above, which cover `profiles/` only
+  configuration of the team tree against it, then each agent's skills, public
+  and overlay (`scripts/team_skills.py`): frontmatter, no links, unique names
+  (with its `skills.external_dirs`), every `skill_view` and `skills.auto_load`
+  entry resolving for the agent under each of its configurations (plugin
+  skills through the plugin's own audience), and local links. The tree is
+  reached through the one setting in `scripts/source_tree.py`; the switch
+  flips it and drops the checks above, which cover `profiles/` only
   ([`agents/build.md`](agents/build.md)).
 - `hermes-python --test scripts/audit-hands-references.py --root .. --json`
   (or `--leaf <repo-relative leaf dir>` for one leaf; needs PyYAML) — the

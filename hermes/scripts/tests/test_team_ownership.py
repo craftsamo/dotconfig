@@ -200,8 +200,8 @@ def test_the_validator_runs_the_team_pass() -> None:
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
     errors: list[str] = []
-    agents, capabilities = validator.validate_team(errors)
-    assert errors == [] and capabilities > 0 and agents >= 0
+    agents, capabilities, skills = validator.validate_team(errors)
+    assert errors == [] and capabilities > 0 and agents >= 0 and skills >= 0
 
 
 def test_the_owner_setting_plugins_are_the_plugins_that_load_the_owner_module() -> None:

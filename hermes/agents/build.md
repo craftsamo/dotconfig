@@ -30,6 +30,19 @@ and switched over in one step that can be undone. Nothing in this tree reaches
 - The validator and the tests reach the new tree through one root setting
   (`scripts/source_tree.py`), so the switch flips that setting instead of every
   path.
+- The validator's team pass checks every agent's configurations against the
+  ownership table and every agent's skills, the overlay's included:
+  frontmatter, no links, no entry in both trees (the staging root links whole
+  entries, so the overlay's would hide the public one), names unique with the
+  skills under its `skills.external_dirs`, and every `skill_view` and
+  `skills.auto_load` entry resolving for that agent under each of its
+  configurations, and relative links staying inside its skills. A plugin
+  skill resolves through the plugin's own audience and owner setting, asked in
+  a process of its own (`scripts/plugin_audience.py`), over the plugins and
+  pinned packages the staging root gives the agent (the overlay's win at the
+  same place). A skill name two external skills share, a plugin at two places
+  and a package in both manifests are reported. The live tree's shelf rules do
+  not apply here.
 
 ## The staging root
 

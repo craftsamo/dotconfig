@@ -52,6 +52,7 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_searcher_reliability.py",
     "hermes/scripts/tests/test_validate_profile_skills.py",
     "hermes/scripts/tests/test_team_ownership.py",
+    "hermes/scripts/tests/test_team_skills.py",
     "hermes/scripts/tests/test_team_state.py",
     "hermes/scripts/tests/test_team_state_apply.py",
     "hermes/scripts/tests/test_work_continuity.py",
