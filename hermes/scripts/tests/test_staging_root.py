@@ -1073,18 +1073,41 @@ def test_a_linked_private_manifest_directory_stops_the_installer_and_is_never_wa
         (overlay / "external-plugins.json").unlink(missing_ok=True)
 
 
-def test_a_private_manifest_link_that_is_not_the_overlays_refuses_the_install(tmp_path: Path):
+def test_a_private_manifest_link_left_by_another_tree_is_repointed_and_the_install_goes_on(tmp_path: Path):
+    """A run from another tree (another overlay checkout) left the link pointing there, as it leaves every link."""
     home = make_home(tmp_path)
     tree = make_tree(tmp_path)
     overlay = overlay_enabling(tmp_path, "pkg-one")
-    write_json(overlay / "external-plugins.json", pinned_manifest("own-pkg"))
-    other = write(home / "other.json", "{}")
+    manifest = overlay / "external-plugins.json"
+    write_json(manifest, pinned_manifest("own-pkg"))
+    other = write(home / "other-overlay" / "external-plugins.json", "{}")
     link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
     link.parent.mkdir(parents=True)
     link.symlink_to(other)
+    dry = run(home, "install", "--dry-run", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert dry.returncode == 0, dry.stderr
+    assert f"would link {link} -> {manifest}" in dry.stdout and os.readlink(link) == str(other)
     done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
-    assert done.returncode == 1 and f"{link} is a link to {other}" in done.stderr
-    assert installer_calls(home) == [] and os.readlink(link) == str(other)
+    assert done.returncode == 0, done.stderr
+    assert os.readlink(link) == str(manifest) and other.read_text() == "{}"
+    assert installer_calls(home) == [install_call(home, "pkg-one")]
+
+
+def test_a_private_manifest_link_goes_when_the_overlay_has_no_manifest(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = overlay_enabling(tmp_path, "pkg-one")
+    other = write(home / "other-overlay" / "external-plugins.json", "{}")
+    link = staging_of(home) / "plugin-data" / "external-plugins" / "local.json"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(other)
+    dry = run(home, "install", "--dry-run", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert dry.returncode == 0, dry.stderr
+    assert f"would remove {link}" in dry.stdout and link.is_symlink()
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    assert not link.is_symlink() and not link.exists() and other.read_text() == "{}"
+    assert installer_calls(home) == [install_call(home, "pkg-one")]
 
 
 @pytest.mark.parametrize("overlay_has_manifest", [True, False])

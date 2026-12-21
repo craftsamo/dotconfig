@@ -42,8 +42,9 @@
 #                      home links it) no agent home is seeded at all.
 #   plugin-data/external-plugins/local.json
 #                      a link to the overlay's manifest of private pins, where the overlay links it in
-#                      the live root; made only when the overlay has one, and refused (nothing
-#                      installed) when it is a real file or a link to anything else.
+#                      the live root; made only when the overlay has one, repointed when a run from
+#                      another tree left it pointing elsewhere, removed when the overlay has none, and
+#                      refused (nothing installed) when it is a real file.
 #   profiles/<agent>/  one home per agent of the merged ownership table except `default` (the root
 #                      is `default`): config.yaml (the overlay's real one, else the tree's example,
 #                      else a bare one), SOUL.md, scripts/ (copies), skills/ (links), a link to
@@ -578,8 +579,9 @@ real_dir_or_absent() {
 
 # Whether the installer of third-party packages may run: $STAGING/plugins is a real directory, the
 # parents of the private manifest's link are real or absent, and the link is the overlay's manifest
-# ($tp_local, when the overlay has one) or absent (when it has none, after pruning a stale link of its
-# own). The link is made here, once the rest holds. On a refusal it warns and returns 1.
+# ($tp_local, when the overlay has one) or absent (when it has none). The link is made or repointed
+# here once the rest holds, and removed when the overlay has no manifest; a real file in its place is
+# never touched. On a refusal it warns and returns 1.
 # It runs in an `if`, where `set -e` is off: every step's status is checked, and outside a dry run the
 # result is read back (third_party_verified) before the installer is trusted with it.
 third_party_ready() {
@@ -592,22 +594,28 @@ third_party_ready() {
     return 1
   fi
   if [ "$tp_have_local" = 1 ]; then
-    if [ -L "$tp_link" ]; then
-      [ "$(readlink "$tp_link")" = "$tp_local" ] || {
-        warn "$tp_link is a link to $(readlink "$tp_link"), not to the overlay's manifest $tp_local: no third-party package is installed"
-        return 1
-      }
-    elif [ -e "$tp_link" ]; then
-      warn "$tp_link is not a link to the overlay's manifest $tp_local: no third-party package is installed"
-      return 1
-    else
+    if [ -L "$tp_link" ] || [ ! -e "$tp_link" ]; then
+      # A link here is this root's own, made by a run from another tree: it is repointed like every
+      # other link.
       make_dir "$tp_data" || return 1
       make_dir "$tp_dir" || return 1
       link_entry "$tp_local" "$tp_link" || return 1
+    else
+      warn "$tp_link is not a link to the overlay's manifest $tp_local: no third-party package is installed"
+      return 1
     fi
   else
     prune_dangling "$tp_dir" || return 1
-    if [ -L "$tp_link" ] || [ -e "$tp_link" ]; then
+    if [ -L "$tp_link" ]; then
+      if [ "$DRY" = 1 ]; then
+        say "  would remove $tp_link (the overlay has no private manifest)"
+      elif rm "$tp_link"; then
+        say "  removed $tp_link (the overlay has no private manifest)"
+      else
+        warn "cannot remove $tp_link"
+        return 1
+      fi
+    elif [ -e "$tp_link" ]; then
       warn "$tp_link is there, but the overlay has no private manifest: no third-party package is installed"
       return 1
     fi
