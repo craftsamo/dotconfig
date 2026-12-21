@@ -94,12 +94,16 @@ live Webapp's.
    (the Console lane must not draw on the Claude login).
 4. `HERMES_HOME=~/.hermes-staging hermes webapp register --public-url https://<tailnet name>:9443`.
    Never a plain `hermes webapp`: it restarts or replaces the gateway.
-5. `scripts/staging-root.sh start`; `status` shows the job, the gateway's own
-   `gateway.pid` and `gateway_state.json`, and who listens on the Webapp port.
+5. `scripts/staging-root.sh start`, which succeeds only once the gateway's
+   process runs and otherwise names its last exit status; `status` shows the
+   job, the gateway's own `gateway.pid` and `gateway_state.json`, and who
+   listens on the Webapp port.
 6. In Hermes Mobile, add the second connection at the staging HTTPS address and
    sign in with Nous.
 7. `scripts/staging-root.sh stop` when done for now (the job stays disabled, so
-   it does not start at login); `uninstall` removes the LaunchAgent and leaves
+   it does not start at login). It returns once launchd has let the job go,
+   which takes as long as the gateway takes to stop, so a `start` right after
+   loads it again. `uninstall` removes the LaunchAgent and leaves
    the homes, whose deletion at the end of the switch is the person's call.
 
 A sessions-only gateway launched from the root home still serves every home

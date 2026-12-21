@@ -2,8 +2,8 @@
 # staging-root.sh — install the agent team into a staging Hermes root and run a second gateway on it.
 #
 #   staging-root.sh install [--dry-run]   build the staging root from this tree (and the overlay's)
-#   staging-root.sh start                 load the staging LaunchAgent
-#   staging-root.sh stop                  unload it
+#   staging-root.sh start                 load the staging LaunchAgent; succeeds once its gateway runs
+#   staging-root.sh stop                  unload it; returns once launchd has let it go
 #   staging-root.sh status                the job, the gateway's own state files and the Webapp port
 #   staging-root.sh uninstall             unload it and remove its plist; the homes stay
 #
@@ -51,6 +51,8 @@
 #   STAGING_PYTHON      the interpreter that runs team-profile-meta.py (default: this checkout's
 #                       bin/hermes-python; any Python with Hermes' YAML reader or PyYAML does)
 #   HERMES_PRIVATE_ROOT the overlay checkout, as for the validator (source_tree.py)
+#   STAGING_STOP_WAIT   seconds stop and uninstall wait for launchd to let the job go (default 75)
+#   STAGING_START_WAIT  seconds start waits for the gateway's process (default 15)
 set -eu
 umask 077
 # lsof lives in /usr/sbin, which a launchd or cron PATH lacks.
@@ -59,6 +61,9 @@ PATH="$PATH:/usr/sbin:/sbin"
 LABEL=ai.hermes.staging
 LIVE_PORT=9120
 DEFAULT_PORT=9220
+# The plist's ExitTimeOut (60 s), after which launchd kills the gateway, and margin.
+DEFAULT_STOP_WAIT=75
+DEFAULT_START_WAIT=15
 LIVE_CHECKOUT_REL=ghq/github.com/craftsamo/dotconfig
 OVERLAY_REL=ghq/github.com/craftsamo/private-dotconfig
 # What every home enables and may use for a conversation; `message_agent` is not a toolset (the
@@ -156,6 +161,12 @@ setup_paths() {
   esac
   [ "$PORT" -ge 1024 ] && [ "$PORT" -le 65535 ] || die "STAGING_PORT must be between 1024 and 65535: $PORT"
   [ "$PORT" -ne "$LIVE_PORT" ] || die "STAGING_PORT $PORT is the live Webapp's port"
+
+  STOP_WAIT="${STAGING_STOP_WAIT:-$DEFAULT_STOP_WAIT}"
+  START_WAIT="${STAGING_START_WAIT:-$DEFAULT_START_WAIT}"
+  case "$STOP_WAIT$START_WAIT" in
+    *[!0-9]*) die "STAGING_STOP_WAIT and STAGING_START_WAIT must be whole seconds" ;;
+  esac
 
   STAGING=$(absolute_path "${STAGING_HOME:-$HOME/.hermes-staging}")
   STAGING=$(resolve_path "$STAGING")
@@ -639,24 +650,62 @@ need_launchctl() {
   command -v launchctl >/dev/null 2>&1 || die "launchctl not found: the staging gateway runs as a macOS LaunchAgent"
 }
 
+# launchd's entry for the job, "<pid or -> <last exit status>"; nothing when it is not loaded.
+job_entry() {
+  launchctl list | awk -v label="$LABEL" '$3 == label { print $1, $2 }'
+}
+
+# Unload the job and return once launchd has let it go. bootout returns while the gateway may still
+# be stopping (launchd gives it the plist's ExitTimeOut), and a start in that window would find the
+# job loaded and start nothing.
+unload_job() {
+  launchctl bootout "$DOMAIN/$LABEL"
+  uj_waited=0
+  while is_loaded; do
+    [ "$uj_waited" -lt "$STOP_WAIT" ] ||
+      die "$LABEL is still loaded after ${STOP_WAIT}s; staging-root.sh status shows when launchd lets it go"
+    sleep 1
+    uj_waited=$((uj_waited + 1))
+  done
+  say "unloaded $LABEL"
+}
+
 cmd_start() {
   need_launchctl
   [ -f "$PLIST" ] || die "$PLIST not found: run install first"
   [ -f "$STAGING/config.yaml" ] || die "$STAGING has no config.yaml: run install first"
-  if is_loaded; then
-    say "$LABEL is already loaded"
-    return 0
+  cs_was_loaded=1
+  if ! is_loaded; then
+    cs_was_loaded=
+    launchctl enable "$DOMAIN/$LABEL"
+    launchctl bootstrap "$DOMAIN" "$PLIST"
   fi
-  launchctl enable "$DOMAIN/$LABEL"
-  launchctl bootstrap "$DOMAIN" "$PLIST"
-  say "loaded $LABEL ($PLIST); staging-root.sh status shows when the Webapp answers"
+  cs_waited=0
+  while :; do
+    cs_entry=$(job_entry)
+    cs_pid=${cs_entry%% *}
+    case "$cs_pid" in
+      '' | *[!0-9]*) ;;
+      *) break ;;
+    esac
+    if [ "$cs_waited" -ge "$START_WAIT" ]; then
+      [ -n "$cs_entry" ] || die "$LABEL is not loaded after bootstrap; see $STAGING/logs/"
+      die "$LABEL is loaded but its gateway is not running (last exit ${cs_entry#* }); see $STAGING/logs/"
+    fi
+    sleep 1
+    cs_waited=$((cs_waited + 1))
+  done
+  if [ -n "$cs_was_loaded" ]; then
+    say "$LABEL is already running (pid $cs_pid)"
+  else
+    say "started $LABEL (pid $cs_pid, $PLIST); staging-root.sh status shows when the Webapp answers"
+  fi
 }
 
 cmd_stop() {
   need_launchctl
   if is_loaded; then
-    launchctl bootout "$DOMAIN/$LABEL"
-    say "unloaded $LABEL"
+    unload_job
   else
     say "$LABEL is not loaded"
   fi
@@ -673,7 +722,7 @@ pid_of() {
 cmd_status() {
   say "staging root $STAGING"
   need_launchctl
-  st_job=$(launchctl list | awk -v label="$LABEL" '$3 == label { print "pid " $1 ", last exit " $2 }')
+  st_job=$(job_entry | awk '{ print "pid " $1 ", last exit " $2 }')
   if [ -n "$st_job" ]; then
     say "launchd:   $LABEL loaded ($st_job)"
   elif [ -f "$PLIST" ]; then
@@ -715,8 +764,7 @@ cmd_status() {
 cmd_uninstall() {
   need_launchctl
   if is_loaded; then
-    launchctl bootout "$DOMAIN/$LABEL"
-    say "unloaded $LABEL"
+    unload_job
   fi
   launchctl enable "$DOMAIN/$LABEL"
   if [ -L "$PLIST" ] || [ -e "$PLIST" ]; then

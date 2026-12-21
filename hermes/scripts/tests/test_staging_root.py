@@ -46,17 +46,33 @@ TEMPLATE = f"launchd/{LABEL}.plist.tmpl"
 SOURCE_FILES = (STAGING_SCRIPT, "scripts/team-profile-meta.py", "scripts/team_ownership.py", "scripts/source_tree.py", TEMPLATE, PROGRAM)
 MOBILE_CONNECTOR = "hermes-mobile-app-connector"
 JOB_DIRS = {"cron.d", "webhook.d", "cron"}
+# bootout-lag holds how many prints still find the job loaded after a bootout, as launchd does while
+# the gateway stops; no-process leaves a loaded job without a process, as after a failed launch.
 LAUNCHCTL_STUB = """#!/bin/sh
 printf 'launchctl %s\\n' "$*" >> "$HOME/launchctl.log"
 case "$1" in
-  print) [ -f "$HOME/.loaded" ] ;;
+  print)
+    if [ -f "$HOME/.unloading" ]; then
+      left=$(cat "$HOME/.unloading")
+      if [ "$left" -gt 0 ]; then echo $((left - 1)) > "$HOME/.unloading"; exit 0; fi
+      rm -f "$HOME/.unloading" "$HOME/.loaded"
+    fi
+    [ -f "$HOME/.loaded" ] ;;
   bootstrap) : > "$HOME/.loaded" ;;
-  bootout) rm -f "$HOME/.loaded" ;;
+  bootout)
+    if [ -f "$HOME/bootout-lag" ]; then cp "$HOME/bootout-lag" "$HOME/.unloading"; else rm -f "$HOME/.loaded"; fi ;;
   list)
     printf '99\\t0\\tcom.example.%s.other\\n' "ai.hermes.staging"
-    [ -f "$HOME/.loaded" ] && printf '4242\\t0\\tai.hermes.staging\\n'
+    if [ -f "$HOME/.loaded" ] && [ -f "$HOME/no-process" ]; then
+      printf '%s\\t78\\t%s\\n' - ai.hermes.staging
+    elif [ -f "$HOME/.loaded" ]; then
+      printf '4242\\t0\\tai.hermes.staging\\n'
+    fi
     exit 0 ;;
 esac
+"""
+SLEEP_STUB = """#!/bin/sh
+printf 'sleep %s\\n' "$*" >> "$HOME/sleep.log"
 """
 LSOF_STUB = """#!/bin/sh
 [ -f "$HOME/lsof.out" ] && cat "$HOME/lsof.out"
@@ -81,11 +97,12 @@ def stub(path: Path, text: str) -> None:
 
 
 def make_home(base: Path) -> Path:
-    """A fake HOME with stand-in launchctl and lsof first on the PATH the script gets."""
+    """A fake HOME with stand-in launchctl, lsof and sleep first on the PATH the script gets."""
     home = base.resolve() / "home"
     (home / "bin").mkdir(parents=True)
     stub(home / "bin" / "launchctl", LAUNCHCTL_STUB)
     stub(home / "bin" / "lsof", LSOF_STUB)
+    stub(home / "bin" / "sleep", SLEEP_STUB)
     return home
 
 
@@ -114,6 +131,11 @@ def run(home: Path, *args: str, tree: Path = HERMES, **extra: str | None) -> sub
 
 def calls(home: Path) -> list[str]:
     log = home / "launchctl.log"
+    return log.read_text().splitlines() if log.exists() else []
+
+
+def sleeps(home: Path) -> list[str]:
+    log = home / "sleep.log"
     return log.read_text().splitlines() if log.exists() else []
 
 
@@ -628,14 +650,15 @@ def test_start_stop_and_uninstall_name_only_the_staging_label(home: Path):
     plist = home / "Library" / "LaunchAgents" / f"{LABEL}.plist"
     (home / "launchctl.log").unlink()
 
-    assert run(home, "start").returncode == 0
-    assert calls(home) == [f"launchctl print {target}", f"launchctl enable {target}", f"launchctl bootstrap {domain} {plist}", ]
-    assert run(home, "start").stdout.strip() == f"{LABEL} is already loaded"
-    assert not any(call.startswith("launchctl bootstrap") for call in calls(home)[3:])
+    done = run(home, "start")
+    assert done.returncode == 0 and f"started {LABEL} (pid 4242" in done.stdout
+    assert calls(home) == [f"launchctl print {target}", f"launchctl enable {target}", f"launchctl bootstrap {domain} {plist}", "launchctl list"]
+    assert run(home, "start").stdout.strip() == f"{LABEL} is already running (pid 4242)"
+    assert not any(call.startswith("launchctl bootstrap") for call in calls(home)[4:])
 
     (home / "launchctl.log").unlink()
     assert run(home, "stop").returncode == 0
-    assert calls(home) == [f"launchctl print {target}", f"launchctl bootout {target}", f"launchctl disable {target}"]
+    assert calls(home) == [f"launchctl print {target}", f"launchctl bootout {target}", f"launchctl print {target}", f"launchctl disable {target}"]
     (home / "launchctl.log").unlink()
     assert "is not loaded" in run(home, "stop").stdout
     assert calls(home) == [f"launchctl print {target}", f"launchctl disable {target}"]
@@ -644,8 +667,53 @@ def test_start_stop_and_uninstall_name_only_the_staging_label(home: Path):
     (home / "launchctl.log").unlink()
     done = run(home, "uninstall")
     assert done.returncode == 0 and not plist.exists() and staging_of(home).is_dir()
-    assert calls(home) == [f"launchctl print {target}", f"launchctl bootout {target}", f"launchctl enable {target}"]
+    assert calls(home) == [f"launchctl print {target}", f"launchctl bootout {target}", f"launchctl print {target}", f"launchctl enable {target}"]
     assert f"rm -rf {staging_of(home)}" in done.stdout
+    assert sleeps(home) == []
+
+
+def test_stop_returns_once_launchd_has_let_the_job_go_so_a_start_right_after_loads_it(home: Path):
+    """bootout returns while the gateway may still be stopping; a start in that window found the job
+    loaded and started nothing."""
+    assert run(home, "install").returncode == 0
+    assert run(home, "start").returncode == 0
+    write(home / "bootout-lag", "2")
+    done = run(home, "stop")
+    assert done.returncode == 0, done.stderr
+    assert sleeps(home) == ["sleep 1", "sleep 1"] and f"unloaded {LABEL}" in done.stdout
+    (home / "launchctl.log").unlink()
+    done = run(home, "start")
+    assert done.returncode == 0 and f"started {LABEL} (pid 4242" in done.stdout
+    assert any(call.startswith("launchctl bootstrap") for call in calls(home))
+
+
+def test_stop_and_uninstall_give_up_when_the_job_stays_loaded(home: Path):
+    assert run(home, "install").returncode == 0
+    assert run(home, "start").returncode == 0
+    write(home / "bootout-lag", "100")
+    for command in ("stop", "uninstall"):
+        (home / "sleep.log").unlink(missing_ok=True)
+        done = run(home, command, STAGING_STOP_WAIT="3")
+        assert done.returncode == 1 and f"{LABEL} is still loaded after 3s" in done.stderr
+        assert len(sleeps(home)) == 3
+    assert (home / "Library" / "LaunchAgents" / f"{LABEL}.plist").exists()
+
+
+def test_start_fails_while_no_gateway_process_runs(home: Path):
+    assert run(home, "install").returncode == 0
+    write(home / "no-process", "")
+    done = run(home, "start", STAGING_START_WAIT="2")
+    assert done.returncode == 1 and len(sleeps(home)) == 2
+    assert f"{LABEL} is loaded but its gateway is not running (last exit 78)" in done.stderr
+    done = run(home, "start", STAGING_START_WAIT="0")  # loaded already, still no process
+    assert done.returncode == 1 and "is loaded but its gateway is not running" in done.stderr
+    assert "already running" not in done.stdout
+
+
+@pytest.mark.parametrize("name", ["STAGING_STOP_WAIT", "STAGING_START_WAIT"])
+def test_the_waits_are_whole_seconds(home: Path, name: str):
+    done = run(home, "status", **{name: "1.5"})
+    assert done.returncode == 1 and "must be whole seconds" in done.stderr
 
 
 def test_no_launchctl_call_or_message_names_the_live_gateway(home: Path):
