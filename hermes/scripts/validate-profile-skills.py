@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import json
 import os
 import re
 import subprocess
@@ -36,6 +35,23 @@ try:  # Hermes' YAML 1.1 reader when run on the Hermes test interpreter (no PyYA
 except ImportError:  # `uv run --script` with the inline PyYAML dependency
     import yaml
 
+
+def _load_sibling(name: str, filename: str):
+    """A module of this directory loaded by path once (``scripts/`` is not a package)."""
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / filename)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# The readers of skill files that this validator and the team pass (team_skills.py) share.
+skill_files = _load_sibling("hermes_skill_files", "skill_files.py")
+frontmatter = skill_files.frontmatter
+hermes_category = skill_files.hermes_category
+markdown_links = skill_files.markdown_links
+SKILL_VIEW_NAME = skill_files.SKILL_VIEW_NAME
 
 HERMES_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = HERMES_ROOT.parent
@@ -199,7 +215,6 @@ CREATOR_KERNEL_PROCEDURES = "The kernel's `<Propose>` or `<Revise>` procedure ap
 CREATOR_PIPELINE_MAJOR = 11
 # Shelves of a worker's skills root that are not destinations: no workflow path may start there.
 WORKFLOW_RESERVED_DIRS = ("pipeline", "technic", "learned")
-SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
 # A workflow's `## Plan` section, its `###` subsections included, up to its `## Build`.
 WORKFLOW_PLAN_SECTION = re.compile(r"^## Plan\s*$(.*?)^## Build\s*$", re.S | re.M)
 # How a Searcher workflow names a service technic: `<platform>-retrieval` in backticks.
@@ -347,28 +362,6 @@ REQUIRED_QA_CONTRACTS = {
 def load_yaml(path: Path) -> dict[str, Any]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     return data if isinstance(data, dict) else {}
-
-
-def frontmatter(path: Path) -> dict[str, Any]:
-    text = path.read_text(encoding="utf-8").lstrip("\ufeff")
-    if not text.startswith("---\n"):
-        return {}
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        return {}
-    data = yaml.safe_load(text[4:end])
-    return data if isinstance(data, dict) else {}
-
-
-def hermes_category(data: dict[str, Any]) -> str | None:
-    metadata = data.get("metadata")
-    if not isinstance(metadata, dict):
-        return None
-    hermes = metadata.get("hermes")
-    if not isinstance(hermes, dict):
-        return None
-    category = hermes.get("category")
-    return str(category) if category is not None else None
 
 
 # ── Assistant pipeline tree ─────────────────────────────────────────────
@@ -768,9 +761,8 @@ def validate_skill(
     errors: list[str],
     expected_category: str | None = None,
 ) -> None:
-    data = frontmatter(path)
-    if not data:
-        errors.append(f"missing or invalid frontmatter: {path}")
+    data = skill_files.skill_frontmatter(path, errors)
+    if data is None:
         return
     if data.get("name") != expected_name:
         errors.append(f"frontmatter name must be {expected_name}: {path}")
@@ -871,44 +863,14 @@ def validate_plugin_source(errors: list[str]) -> None:
             errors.append(f"{name} implementation not found: {implementation}")
 
 
-_QUALIFIED_SKILL_CALL = re.compile(r'skill_view\(name="([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)"')
-
 def plugin_skill_files(errors: list[str] | None = None) -> dict[str, dict[str, Path]]:
-    """``{plugin dir name: {skill: SKILL.md}}`` for skills shipped by plugins.
-
-    A plugin sits at ``plugins/<name>`` or ``plugins/<group>/<name>`` and is recognized by its
-    ``plugin.yaml``; the slot may be a symlink to an installed plugin directory. Only the
-    root and one group level are scanned, and only each plugin's ``skills/*/SKILL.md`` is read.
-    A dangling link in a slot is an error. Skills are read only at runtime and registered as
-    ``<plugin name>:<skill>``.
-    """
-    found: dict[str, dict[str, Path]] = {}
-
-    def scan(directory: Path, allow_group: bool) -> None:
-        for child in sorted(directory.iterdir()):
-            if child.is_symlink() and not child.exists():
-                if errors is not None:
-                    errors.append(f"dangling plugin directory link: {child}")
-                continue
-            if not child.is_dir():
-                continue
-            skills = sorted((child / "skills").glob("*/SKILL.md"))
-            if (child / "plugin.yaml").is_file() or skills:
-                for path in skills:
-                    found.setdefault(child.name, {})[path.parent.name] = path
-            elif allow_group and not child.is_symlink():
-                scan(child, False)
-
-    root = HERMES_ROOT / "plugins"
-    if root.is_dir():
-        scan(root, True)
-    return found
+    """``{plugin dir name: {skill: SKILL.md}}`` for skills shipped by the plugins of this tree."""
+    return skill_files.plugin_skill_files(HERMES_ROOT / "plugins", errors)
 
 
 def external_plugins() -> dict[str, dict[str, Any]]:
     """The third-party plugins ``scripts/external-plugins.json`` pins, by name; none without it."""
-    pins = HERMES_ROOT / "scripts" / "external-plugins.json"
-    return json.loads(pins.read_text(encoding="utf-8")) if pins.is_file() else {}
+    return skill_files.external_plugin_pins(HERMES_ROOT)
 
 
 def validate_plugin_skills(errors: list[str]) -> int:
@@ -958,7 +920,7 @@ def validate_plugin_skills(errors: list[str]) -> int:
         rel = path.relative_to(HERMES_ROOT / "profiles").parts
         if len(rel) < 3 or rel[1] != "skills" or rel[2] == "learned" or ".archive" in rel:
             continue
-        for plugin, name in _QUALIFIED_SKILL_CALL.findall(path.read_text(encoding="utf-8")):
+        for plugin, name in skill_files.QUALIFIED_SKILL_CALL.findall(path.read_text(encoding="utf-8")):
             if f"{plugin}:{name}" not in existing:
                 errors.append(f"skill_view names a plugin skill that does not exist ({plugin}:{name}): {path}")
     return count
@@ -2210,11 +2172,6 @@ def validate_hands(profile: str, errors: list[str]) -> tuple[dict[str, Path], in
 # procedures and one workflow per served hands subject at `advise/<subject>`
 # (subjects read from the hands leaves on disk, never hardcoded).
 
-LOCAL_LINK = re.compile(
-    r"\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
-)
-
-
 def _pipeline_major_version(data: dict[str, Any]) -> int | None:
     """Strict leading major version (`8`, `8.0.0`, ...); `None` when the
     `version` field is missing or not a clean numeric-dot string/number
@@ -2255,26 +2212,6 @@ def collect_hands_subjects() -> dict[str, set[str]]:
                 found.add(subject)
         subjects[profile] = found
     return subjects
-
-
-def markdown_links(doc: Path) -> list[tuple[str, Path]]:
-    """Local (non-web, non-anchor-only) Markdown links in doc, as
-    (raw link text, resolved target path)."""
-    text = doc.read_text(encoding="utf-8")
-    links: list[tuple[str, Path]] = []
-    for raw in LOCAL_LINK.findall(text):
-        link = raw.strip()
-        if link.startswith("<") and link.endswith(">"):
-            link = link[1:-1]
-        if not link or link.startswith("#"):
-            continue
-        if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", link):
-            continue  # scheme (http:, https:, mailto:, ...)
-        target = link.split("#", 1)[0]
-        if not target:
-            continue
-        links.append((link, (doc.parent / target).resolve()))
-    return links
 
 
 def validate_creator_hands_parity(workflows: dict[str, Path], errors: list[str]) -> None:
@@ -2770,39 +2707,10 @@ def assistant_private_technic_dir() -> Path:
     return PRIVATE_OVERLAY / "hermes" / "profiles" / "assistant" / "skills" / "technic"
 
 
-_SKIPPED_SKILL_PARTS = {"__pycache__", "node_modules"}
-
-
-def _skill_dir_names(root: Path) -> dict[str, Path]:
-    """Name -> SKILL.md for every visible skill below ``root``, keyed by both
-    directory name and frontmatter ``name`` (``skill_view`` matches either)."""
-    names: dict[str, Path] = {}
-    if not root.is_dir():
-        return names
-    for path in sorted(root.rglob("SKILL.md")):
-        rel = path.relative_to(root).parts
-        if any(part.startswith(".") or part in _SKIPPED_SKILL_PARTS for part in rel):
-            continue
-        names.setdefault(path.parent.name, path)
-        try:
-            declared = frontmatter(path).get("name")
-        except (OSError, UnicodeDecodeError, yaml.YAMLError):
-            continue
-        if isinstance(declared, str) and declared.strip():
-            names.setdefault(declared.strip(), path)
-    return names
-
-
 def _configured_external_dirs(config: Path) -> list[Path]:
     if not config.is_file():
         return []
-    skills_cfg = load_yaml(config).get("skills")
-    entries = skills_cfg.get("external_dirs") if isinstance(skills_cfg, dict) else None
-    dirs: list[Path] = []
-    for entry in entries if isinstance(entries, list) else []:
-        if isinstance(entry, str) and entry.strip():
-            dirs.append(Path(entry.strip()).expanduser().resolve())
-    return dirs
+    return skill_files.external_dirs(load_yaml(config))
 
 
 def validate_assistant_private_technics(
@@ -2878,7 +2786,7 @@ def validate_assistant_private_technics(
         own = (config.parent / "skills",)
     sources = [*own, *(d for d in external if d != resolved)]
     for source in sources:
-        for name, path in _skill_dir_names(source).items():
+        for name, path in skill_files.skill_dir_names(source).items():
             others.setdefault(name, path)
     others.setdefault("assistant-pipeline", kernel)
     for name in ASSISTANT_WORKFLOW_DIRS:
@@ -2919,16 +2827,13 @@ def validate_shared(errors: list[str]) -> tuple[int, int]:
     return len(managed), len(learned)
 
 
-def validate_team(errors: list[str]) -> tuple[int, int]:
-    """The agent team's pass (``team_ownership.py``): its ownership table and the configurations in the
-    team tree (``source_tree.py``). It is separate from the checks above, which cover ``profiles/``."""
-    name = "hermes_team_ownership"
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / "team_ownership.py")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name].validate_team(errors)
+def validate_team(errors: list[str]) -> tuple[int, int, int]:
+    """The agent team's pass: its ownership table and the configurations in the team tree
+    (``team_ownership.py``, ``source_tree.py``), then every agent's skills (``team_skills.py``). It is separate
+    from the checks above, which cover ``profiles/``. Returns ``(agent configurations, capabilities, skills)``."""
+    agents, capabilities = _load_sibling("hermes_team_ownership", "team_ownership.py").validate_team(errors)
+    skills = _load_sibling("hermes_team_skills", "team_skills.py").validate_team_skills(errors)
+    return agents, capabilities, skills
 
 
 # What a worker profile's PASS count covers, when it is more than its technics.
@@ -3007,8 +2912,8 @@ def main() -> int:
         for path in untracked_managed_files():
             message = f"managed skill file is untracked: {path}"
             (errors if args.strict_git else warnings).append(message)
-        agents, capabilities = validate_team(errors)
-        summaries.append(f"team={agents} agents/{capabilities} capabilities")
+        agents, capabilities, team_skills = validate_team(errors)
+        summaries.append(f"team={agents} agents/{capabilities} capabilities/{team_skills} skills")
     elif args.profile == "assistant":
         refs, technics, learned = validate_assistant(errors)
         summaries.append(

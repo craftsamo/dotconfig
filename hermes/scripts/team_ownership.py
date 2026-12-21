@@ -301,6 +301,12 @@ def _toolsets(config: dict[str, Any]) -> set[str]:
     return {name for listed in lists if isinstance(listed, list) for name in listed if isinstance(name, str)}
 
 
+def enabled_names(config: dict[str, Any]) -> list[str]:
+    """The plugin names a configuration's ``plugins.enabled`` lists, in order."""
+    listed = _mapping(config.get("plugins")).get("enabled")
+    return [name for name in listed if isinstance(name, str)] if isinstance(listed, list) else []
+
+
 def validate_agent_config(agent: str, path: Path, table: Table, ids: dict[str, str], errors: list[str]) -> None:
     """One agent's configuration against the table."""
     if agent not in table.roster:
@@ -313,8 +319,7 @@ def validate_agent_config(agent: str, path: Path, table: Table, ids: dict[str, s
         errors.append(f"agent.bot_mode_protocol must stay on ({agent}): {path}")
 
     plugins = _mapping(config.get("plugins"))
-    listed = plugins.get("enabled")
-    enabled = [name for name in listed if isinstance(name, str)] if isinstance(listed, list) else []
+    enabled = enabled_names(config)
     for name in enabled:
         if name in table.dropped:
             errors.append(f"{agent} enables {name}, which the team does not carry over: {path}")
@@ -362,6 +367,21 @@ def agent_configs(sources: Sources) -> list[tuple[str, Path]]:
             if child.is_dir() and (child / filename).is_file():
                 found.append((child.name, child / filename))
     return found
+
+
+def enabled_plugins(sources: Sources, agents: list[str], names: list[str], errors: list[str]) -> list[str]:
+    """The ``names`` that the seeded configuration of any of ``agents`` enables, in the order of ``names``.
+
+    The seeded configuration is the one the staging installer gives an agent's home: the overlay's real
+    ``config.yaml``, else the tree's ``config.example.yaml`` (``agent_configs`` lists the overlay's last,
+    so it wins). An agent with neither gets a bare configuration, which enables none of them.
+    """
+    seeded = dict(agent_configs(sources))
+    enabled: set[str] = set()
+    for agent in agents:
+        config = _read_yaml(seeded[agent], "agent config", errors) if agent in seeded else None
+        enabled.update(enabled_names(config or {}))
+    return [name for name in names if name in enabled]
 
 
 def validate_team(errors: list[str], sources: Sources | None = None) -> tuple[int, int]:

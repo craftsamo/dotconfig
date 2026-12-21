@@ -30,6 +30,19 @@ and switched over in one step that can be undone. Nothing in this tree reaches
 - The validator and the tests reach the new tree through one root setting
   (`scripts/source_tree.py`), so the switch flips that setting instead of every
   path.
+- The validator's team pass checks every agent's configurations against the
+  ownership table and every agent's skills, the overlay's included:
+  frontmatter, no links, no entry in both trees (the staging root links whole
+  entries, so the overlay's would hide the public one), names unique with the
+  skills under its `skills.external_dirs`, and every `skill_view` and
+  `skills.auto_load` entry resolving for that agent under each of its
+  configurations, and relative links staying inside its skills. A plugin
+  skill resolves through the plugin's own audience and owner setting, asked in
+  a process of its own (`scripts/plugin_audience.py`), over the plugins and
+  pinned packages the staging root gives the agent (the overlay's win at the
+  same place). A skill name two external skills share, a plugin at two places
+  and a package in both manifests are reported. The live tree's shelf rules do
+  not apply here.
 
 ## The staging root
 
@@ -41,7 +54,7 @@ root's homes, listeners or routines.
 | Part          | Staging root                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home          | `~/.hermes-staging`, machine-local and untracked; `HERMES_HOME` is pinned for every command run against it                                                                                                    |
-| Installer     | `scripts/staging-root.sh install`, which links the new tree (from a worktree) and the overlay's into the staging homes, never `~/.hermes`                                                                     |
+| Installer     | `scripts/staging-root.sh install`, which links the new tree (from a worktree) and the overlay's into the staging homes and installs the pinned packages they enable, never into `~/.hermes`                   |
 | Gateway       | its own LaunchAgent `ai.hermes.staging` and launcher, started and stopped by the staging script, with its own `HERMES_GATEWAY_LOCK_DIR`; it runs `gateway run --sessions-only`                                |
 | Listeners     | the Webapp on loopback at its own port (`9220`); no webhook, A2A or messaging listener, and no Kanban dispatcher                                                                                              |
 | Endpoint      | a third HTTPS port of the tailnet name through Tailscale Serve (`9443`), tailnet only                                                                                                                         |
@@ -53,8 +66,10 @@ root's homes, listeners or routines.
 
 The account tools keep their state on the machine (`~/.local/state/<package>`,
 the messaging sync services, the Google tokens), so a staging agent reads and
-writes the same accounts as the live ones. A write from staging is real: it is
-tried deliberately, behind its card, as part of an agreed check.
+writes the same accounts as the live ones. Only the packages' code is the
+staging root's own: nothing there pairs an account again, signs in again or
+installs a sync service, which would replace the live one. A write from staging
+is real: it is tried deliberately, behind its card, as part of an agreed check.
 
 Staging cannot try what needs a live identity or an event: a job on its
 schedule, a webhook arriving at its route, a push notification, and a write
@@ -85,7 +100,22 @@ live Webapp's.
    a bare configuration: the root example's model chain, a conversation
    toolset, `agent.bot_mode_protocol` on, the connector with its device tools
    off, and the helper of this tree. A configuration that still names a path of
-   the live home is reported, since it would read that home.
+   the live home is reported, since it would read that home. Before it seeds
+   the agents' homes, it installs the pinned third-party packages those
+   configurations enable (`scripts/external-plugins.json` and the overlay's
+   manifest, which it links as `plugin-data/external-plugins/local.json`) into
+   the staging root's own `plugins/`, through the live checkout's
+   `scripts/external-plugins.py`: the runtime refuses that install for a
+   package a home already enables. It installs only when `plugins/` and
+   `plugin-data/external-plugins/` are real directories and `local.json` is the
+   overlay's manifest or absent; where `plugins/` is not a real directory, it
+   seeds no agent home either, since every home links it. The pins are the live checkout's: a package
+   whose pin in this tree differs is reported and not installed until the pin
+   is merged. After the install each package is checked at its pin, and an
+   agent that enables one that is not in place gets no new home in that run,
+   so a rerun can install it; either way the script names the package and
+   exits 1. A rerun with the pins in place installs nothing; after a pin
+   moves, the runtime refuses the package while a home enables it.
 2. `tailscale serve --bg --https=9443 http://127.0.0.1:9220`
 3. `HERMES_HOME=~/.hermes-staging hermes auth add nous` (the first Hermes
    command against the staging root prepares its Python dependencies there,
@@ -122,8 +152,8 @@ in flight is not resumed.
   plugins directory, the Webapp registration, the auth state and the sessions.
 - **Never run against it:** the public installer, cron-sync, webhook-sync, the
   live launcher, specialist-call's roster, the workspace registry's peer
-  checks, and the pinned installer of third-party plugins (the agent units add
-  those).
+  checks, and a package's account setup (pairing, signing in, installing its
+  sync service).
 
 ## The switch
 
