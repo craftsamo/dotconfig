@@ -100,7 +100,12 @@ references that hold acceptance or evidence rules go with them.
   technics; its kernel, `plan/channels`, `plan/campaign` and channel technics
   are rewritten for direct requests and for channel operations. The
   Assistant's `marketing/plan/campaign` and `marketing-commissioning` fold into
-  them. Campaign pieces are asked of Writer and the media agents.
+  them. Campaign pieces are asked of Writer and the media agents; Marketer
+  checks what comes back for fit with the campaign only, with no second
+  acceptance. Its YouTube API changes are behind the package's card, and a
+  Studio-only setting takes one yes per setting in its chat. The X ranking watch
+  reports to its Inbox with a request for Engineer. Its Brave identity is added
+  in the switch pull requests.
 - **Researcher and Searcher.** Keep their workflows and technics; their
   kernels and the leaves that assumed a resident session are rewritten for a
   person's or a peer's request. Researcher asks Searcher with `message_agent`.
