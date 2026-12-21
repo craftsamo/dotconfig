@@ -1,7 +1,7 @@
 """team_plugins — which third-party packages the staging root installs, and whether they are in place.
 
 The staging installer (``staging-root.sh``) installs the packages that the agents' seeded configurations
-enable (``team_ownership.enabled_plugins``) through the live checkout's ``external-plugins.py``, which
+enable or name as a model provider (``team_ownership.staged_plugins``) through the live checkout's ``external-plugins.py``, which
 installs the live checkout's pins. This module answers the two questions around that call:
 
   * ``plan``     which of the selected packages the live installer would install at the candidate's pin
@@ -79,7 +79,7 @@ def plan(
     """
     entries = read_manifests(manifests, errors)
     tracked = set(read_manifests(manifests[:1], []))
-    selected = team.enabled_plugins(sources, staged, list(entries), errors)
+    selected = team.staged_plugins(sources, staged, list(entries), errors)
     if errors:
         return []
     live = read_manifests([live_manifest], errors) if tracked & set(selected) else {}
@@ -117,7 +117,7 @@ def blocked(
     present = in_place(home, entries) | set(assume)
     pairs: list[tuple[str, str]] = []
     for agent in staged:
-        for name in team.enabled_plugins(sources, [agent], list(entries), errors):
+        for name in team.staged_plugins(sources, [agent], list(entries), errors):
             if name not in present:
                 pairs.append((agent, name))
     return [] if errors else pairs
