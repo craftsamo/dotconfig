@@ -47,44 +47,79 @@ one merge follow "Stacks and chains" below.
   each other; a native stack is what `github_pr_read` `view` shows as `stack`
   (null otherwise; merged members stay listed). Say "native stack" only after
   that check; never call a chain stacked.
-- **A stack whose layers serve one goal lands once, on one card, when it is
-  done.** Wait until every layer is green, name the layers to the user, then
-  `github_pr_merge` on the top pull request with `with_lower_layers: true`
-  (without it the call stops and lists them): it lands every open layer below
-  it too.
-  Landing layer by layer would leave a half-built goal on main for as long as
-  the rest takes. The number of layers does not change this.
-- **Its message names the goal and every layer.** A merge-commit merge of
-  several layers makes ONE commit on main, and every one of their pull
-  requests records it; without a `subject` it carries the top pull request's
-  title alone, and the lower layers vanish from main's first-parent line.
-  So: a merge commit, `subject` = the goal in the style of a pull request
-  title + ` (#<top>)`, `body` = one line per layer, bottom-up,
-  `- #<n> <title>`. Every layer's commits stay in the history under it,
-  whatever their counts. Its commits land as they are, so the text scan
-  covers each layer's messages as for several commits above.
+- **A stack whose layers serve one goal lands once, when it is done, as one
+  merge commit.** Wait until every layer is green and name the layers to the
+  user. Landing layer by layer would leave a half-built goal on main for as
+  long as the rest takes. The number of layers does not change this.
+- **GitHub's merge cannot make that commit, and you cannot push main.**
+  `github_pr_merge` with `with_lower_layers: true`, the stack merge page and
+  the mobile app all make one merge commit per layer, the lower ones under
+  the repository's default message (`Merge pull request #n from …`). The one
+  commit comes from a clone: a `--no-ff` merge of the top layer into main and
+  a fast-forward push, and `git_push_send` refuses the default branch. So a
+  stack of two or more layers is the user's to land: hand it over as below.
+- **Its message names the goal and every layer:** the title = the goal in the
+  style of a pull request title + ` (#<top>)`, the body = one line per layer,
+  bottom-up, `- #<n> <title>`. Every layer's commits stay in the history
+  under it, whatever their counts. Its commits land as they are, so the text
+  scan covers each layer's messages as for several commits above.
+- **Before handing it over, check that the push can land it.**
+  `github_repo_read` `view` shows `merge.delete_branch_on_merge` true: the
+  deleted branch of each lower layer is what moves the pull request above
+  onto main and marks it merged; without it every upper layer stays open for
+  good, and closing one would mark its landed work unmerged.
+  `github_ruleset_read` (`list`, then `view` for each active branch ruleset,
+  its conditions applied to main and the layer branches, and the classic
+  rules `list` returns) shows
+  nothing that refuses a direct push to main (a required pull request,
+  required reviews or checks, linear history, a merge queue, restricted
+  updates) or the deletion of the layer branches; `classic: null` means the
+  classic rules could not be read, which fails the check. And the stack is
+  whole: each layer's head is in the top layer's history
+  (`git merge-base --is-ancestor <layer head> <top head>` in a fetched
+  clone). When a check fails, tell the user which and hold the handoff back;
+  fixing it, or a GitHub merge with one merge commit per layer, is their
+  choice.
+- **The handoff:** the title and the body to paste, each in its own block,
+  the top layer's branch and the head commit whose checks you read, and the
+  outcome the user makes in their own clone (or an OpenCode session of their
+  own): on main as just fetched, a merge commit of that head, never a
+  fast-forward, carrying the title and body, pushed to main as a plain
+  fast-forward. Ask them first to confirm the branch still points at that
+  head; if it moved, you read the stack again before a new handoff. A
+  conflict means the stack is behind main, and its rebase comes first
+  ([history-repair](history-repair.md)). A push refused because main moved
+  is merged again on the new main, never forced; any other refusal (a hook, a
+  rule, a permission) comes back to you as it is.
+- **When the user chooses GitHub's merge anyway**, knowing it lands one merge
+  commit per layer: `github_pr_merge` on the top pull request with
+  `with_lower_layers: true` (without it the call stops and lists the layers
+  below), `subject` and `body` the stack's title and body, which label the
+  top layer's merge commit only.
 - **Squash on a stack** makes one commit per layer, each with that layer's
   default message; a `subject` renames only the top layer's commit. Only when
   the user asks for it; a repository that allows no merge commit is stopped
   and told, as above.
-- **When the user lands it by hand** on GitHub's page, give the title and
-  body to paste: the page's title field starts as the top title with
-  ` (#<top>)` and lands exactly as edited, so keep the number at its end.
 - **A lower part first** only when the user asks (another job needs that
-  base now): `github_pr_merge` on the highest layer to land, with the one-PR
-  rules above for one layer and the stack message for several. GitHub rebases
-  the layers above onto main itself: read the next one with `github_pr_read` `view`
-  (its base is now the trunk, its commits are only its own, its additions
-  match the original) and wait for its CI before its card.
-- **After each merge-commit merge, check where it forked**, in a fetched
-  clone: for the new main commit C, `git rev-parse C^1` must equal
-  `git merge-base C^1 C^2`, and C^2 is the top layer's head. After a stack's
-  last landing, run the same check over
-  `git rev-list --merges <stack base>..origin/main`, look at `git log --graph`
-  (each side branch hangs off the previous merge, not an older branch tip),
-  and `git diff --stat <old top sha> origin/main` must be empty. Never report
-  "all merged, matches" from equal trees alone: the tree is the same even when
-  the history has the wrong shape.
+  base now): one layer is `github_pr_merge` on it with the one-PR rules
+  above; several are handed over as above, with the highest layer to land as
+  the top. Then read the next one with `github_pr_read` `view` (its base is
+  now the trunk, its commits are only its own, its additions match the
+  original) and wait for its CI before its card.
+- **After a merge-commit landing, check that it took and where it forked**,
+  in a fetched clone, with main's commit from before the landing noted:
+  every layer's pull request reads merged (`github_pr_read` `view`). For the
+  landing commit C, C^1 is that earlier main and C^2 the top layer's head.
+  After a GitHub merge, walk its merge commits in first-parent order
+  (`git rev-list --first-parent --reverse <earlier main>..origin/main`): the
+  bottom layer's has the earlier main as its first parent, each later one the
+  merge before it, and each second parent is that layer's head, bottom-up.
+  When the stack already held that
+  main, `git rev-parse C^1` also equals `git merge-base C^1 C^2` and
+  `git diff --stat <top head> origin/main` is empty; when main had moved on,
+  that diff shows only main's newer work. Look at `git log --graph` too.
+  Never report "all merged, matches" from equal trees alone: the tree is the
+  same even when the history has the wrong shape.
 - **A layer that still carries merged commits, or a `Merge branch 'main'
   into …` commit, is broken, not normal.** Its fix is a rebase onto main with
   a lease (the user's go, a build run, or the stack's own rebase in GitHub's
