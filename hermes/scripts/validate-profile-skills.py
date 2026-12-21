@@ -21,10 +21,12 @@ and Git ownership boundaries.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
 import subprocess
+import sys
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -2917,6 +2919,18 @@ def validate_shared(errors: list[str]) -> tuple[int, int]:
     return len(managed), len(learned)
 
 
+def validate_team(errors: list[str]) -> tuple[int, int]:
+    """The agent team's pass (``team_ownership.py``): its ownership table and the configurations in the
+    team tree (``source_tree.py``). It is separate from the checks above, which cover ``profiles/``."""
+    name = "hermes_team_ownership"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / "team_ownership.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name].validate_team(errors)
+
+
 # What a worker profile's PASS count covers, when it is more than its technics.
 WORKER_COUNT_KINDS = {
     "searcher": "workflows and technics",
@@ -2993,6 +3007,8 @@ def main() -> int:
         for path in untracked_managed_files():
             message = f"managed skill file is untracked: {path}"
             (errors if args.strict_git else warnings).append(message)
+        agents, capabilities = validate_team(errors)
+        summaries.append(f"team={agents} agents/{capabilities} capabilities")
     elif args.profile == "assistant":
         refs, technics, learned = validate_assistant(errors)
         summaries.append(

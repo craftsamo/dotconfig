@@ -194,6 +194,13 @@ Run from `~/.config/hermes`.
 - `./scripts/validate-profile-skills.py --all` — skill topology, metadata,
   routing registries, hands leaves, references and Git ownership. `--strict-git`
   in a staged or clean tree also fails on managed files that are untracked.
+  `--all` ends with the agent team's pass (`scripts/team_ownership.py`): the
+  ownership table, with the overlay's table read on top when it is present
+  (`HERMES_PRIVATE_ROOT`, else the default checkout), and each agent
+  configuration of the team tree against it. The tree is reached through the
+  one setting in `scripts/source_tree.py`; the switch flips it and drops the
+  checks above, which cover `profiles/` only
+  ([`agents/build.md`](agents/build.md)).
 - `hermes-python --test scripts/audit-hands-references.py --root .. --json`
   (or `--leaf <repo-relative leaf dir>` for one leaf; needs PyYAML) — the
   option-backed reference catalogs of the image, video and audio hands: orphan
