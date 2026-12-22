@@ -55,6 +55,7 @@ def test_actions_per_profile():
     assert ya.actions_for("assistant") == ("status", "transcript", "download")
     assert ya.actions_for("marketer") == ("status", "transcript", "download")
     assert ya.actions_for("searcher") == ("status", "transcript")
+    assert ya.actions_for("video-creator") == ("status", "transcript", "download")
     assert ya.actions_for("creator") == () and ya.actions_for(None) == ()
 
 
