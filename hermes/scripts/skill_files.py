@@ -13,6 +13,7 @@ Loaded by path (``scripts/`` is not a package): the validator, ``team_skills.py`
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,15 @@ except ImportError:  # `uv run --script` with the inline PyYAML dependency
 
 # Parts of a path below a skills root that hold no skill: caches and installed packages.
 SKIPPED_SKILL_PARTS = {"__pycache__", "node_modules"}
+SKILL_FILE = "SKILL.md"
+# The runtime's own lists (agent/skill_utils.py EXCLUDED_SKILL_DIRS, SKILL_SUPPORT_DIRS), which its skill scan
+# prunes: directories it never enters, and the support directories of a skill package.
+RUNTIME_EXCLUDED_DIRS = frozenset((
+    ".git", ".github", ".hub", ".archive", ".curator_backups", ".locks", ".hermes-dist",
+    ".venv", "venv", "node_modules", "site-packages", "__pycache__",
+    ".tox", ".nox", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+))
+RUNTIME_SUPPORT_DIRS = frozenset(("references", "templates", "assets", "scripts"))
 SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
 # A `skill_view` call that names a plugin skill: `<plugin>:<skill>`, whatever follows the name.
 QUALIFIED_SKILL_CALL = re.compile(r'skill_view\(name="([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)"')
@@ -83,6 +93,52 @@ def visible_skill_files(root: Path) -> list[Path]:
     return [path for path in sorted(root.rglob("SKILL.md")) if is_visible(path.relative_to(root).parts)]
 
 
+def _is_ancestor_or_same(candidate: str, path: str) -> bool:
+    return candidate == path or os.path.commonpath((candidate, path)) == candidate
+
+
+def indexed_skill_files(root: Path) -> list[Path]:
+    """Every ``SKILL.md`` below ``root`` as the runtime's skill scan finds it, sorted.
+
+    Mirrors ``iter_skill_index_files`` of the runtime (``agent/skill_utils.py``): the walk follows
+    symlinked directories and skips ``RUNTIME_EXCLUDED_DIRS``, the support directories of a directory that
+    holds a ``SKILL.md`` (``RUNTIME_SUPPORT_DIRS``), and any symlinked directory whose target is the
+    directory it sits in, one of its ancestors or an ancestor along the links followed so far (self-loops,
+    upward links and mutual cycles; sibling links to one target are all kept). Hidden directories stay
+    out, as in ``visible_skill_files``. Paths are logical (below ``root``, through the links). Unlike
+    ``visible_skill_files`` this follows links; the live validator keeps using that one.
+    """
+    if not root.is_dir():
+        return []
+    found: list[str] = []
+    # Logical directory -> the real ancestors collected across link jumps along the active branch.
+    ancestors: dict[str, tuple[str, ...]] = {}
+    for directory, dirnames, filenames in os.walk(root, followlinks=True):
+        chain = ancestors.pop(directory, ())
+        holds_skill = SKILL_FILE in filenames
+        kept: list[str] = []
+        real_directory: str | None = None
+        for name in dirnames:
+            if name.startswith(".") or name in RUNTIME_EXCLUDED_DIRS or (holds_skill and name in RUNTIME_SUPPORT_DIRS):
+                continue
+            child = os.path.join(directory, name)
+            if os.path.islink(child):
+                if real_directory is None:
+                    real_directory = os.path.normcase(os.path.realpath(directory))
+                real_child = os.path.normcase(os.path.realpath(child))
+                known = chain if real_directory in chain else (*chain, real_directory)
+                if any(_is_ancestor_or_same(real_child, ancestor) for ancestor in known):
+                    continue
+                ancestors[child] = (*known, real_child)
+            elif chain:
+                ancestors[child] = chain
+            kept.append(name)
+        dirnames[:] = kept
+        if holds_skill:
+            found.append(os.path.join(directory, SKILL_FILE))
+    return [Path(path) for path in sorted(found)]
+
+
 def skill_names(path: Path) -> list[str]:
     """What ``skill_view`` matches a skill by: its directory name, then its frontmatter ``name`` if it has one."""
     names = [path.parent.name]
@@ -138,15 +194,30 @@ def load_mapping(path: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
-def external_dirs(config: dict[str, Any]) -> list[Path]:
-    """``skills.external_dirs`` of a parsed configuration, each entry expanded and resolved."""
+def external_dir_entries(config: dict[str, Any]) -> list[str]:
+    """The non-empty string entries of ``skills.external_dirs`` of a parsed configuration, stripped."""
     skills_cfg = config.get("skills")
     entries = skills_cfg.get("external_dirs") if isinstance(skills_cfg, dict) else None
-    dirs: list[Path] = []
-    for entry in entries if isinstance(entries, list) else []:
-        if isinstance(entry, str) and entry.strip():
-            dirs.append(Path(entry.strip()).expanduser().resolve())
-    return dirs
+    if not isinstance(entries, list):
+        return []
+    return [entry.strip() for entry in entries if isinstance(entry, str) and entry.strip()]
+
+
+def resolve_external_dir(entry: str, base: Path | None = None) -> Path:
+    """One ``skills.external_dirs`` entry, expanded and resolved.
+
+    A relative entry resolves against ``base`` when given (as the runtime resolves it against the agent's
+    home), else against the working directory.
+    """
+    path = Path(entry).expanduser()
+    if base is not None and not path.is_absolute():
+        path = base / path
+    return path.resolve()
+
+
+def external_dirs(config: dict[str, Any], base: Path | None = None) -> list[Path]:
+    """``skills.external_dirs`` of a parsed configuration, each entry expanded and resolved (see ``resolve_external_dir``)."""
+    return [resolve_external_dir(entry, base) for entry in external_dir_entries(config)]
 
 
 def plugin_directories(

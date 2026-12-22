@@ -865,6 +865,190 @@ def test_the_overlay_configuration_loads_the_overlay_skills(tree: Tree) -> None:
     assert tree.check() == ([], 2)
 
 
+# ── relative external_dirs entries ───────────────────────────────────────────
+
+SIBLING_PIPELINE = f"../{OTHER}/skills/pipeline"
+
+
+def sibling_pipeline(tree: Tree) -> None:
+    """``OTHER`` serves one leaf, ``generate-speech``, as the media agents' pipelines do."""
+    tree.config(config(), agent=OTHER)
+    tree.skill("pipeline/speech/generate", name="generate-speech", agent=OTHER)
+
+
+def test_a_relative_mount_resolves_to_the_sibling_agents_directory(tree: Tree) -> None:
+    sibling_pipeline(tree)
+    tree.config(config(external=[SIBLING_PIPELINE], auto_load=["generate-speech"]))
+    tree.skill("kernel", body='skill_view(name="generate-speech") skill_view(name="speech/generate")\n')
+    assert tree.check() == ([], 2)
+
+
+def test_a_relative_mount_does_not_depend_on_the_working_directory(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    sibling_pipeline(tree)
+    tree.config(config(external=[SIBLING_PIPELINE]))
+    tree.skill("kernel", body='skill_view(name="generate-speech")\n')
+    monkeypatch.chdir(tree.tmp)
+    assert tree.check() == ([], 2)
+
+
+def test_a_relative_mount_counts_for_name_uniqueness(tree: Tree) -> None:
+    sibling_pipeline(tree)
+    tree.config(config(external=[SIBLING_PIPELINE]))
+    own = tree.skill("own/generate-speech")
+    errors, _ = tree.check()
+    only(errors, f"agent {AGENT}", "skill name generate-speech is not unique", str(own), "skills.external_dirs")
+
+
+def test_a_skill_of_the_sibling_is_unknown_without_the_mount(tree: Tree) -> None:
+    sibling_pipeline(tree)
+    tree.config(config())
+    tree.skill("kernel", body='skill_view(name="generate-speech")\n')
+    errors, _ = tree.check()
+    only(errors, f"agent {AGENT}", 'skill_view(name="generate-speech")', "names no skill of the agent")
+
+
+def test_a_relative_mount_of_the_overlay_configuration_resolves_in_the_public_team_directory(tree: Tree) -> None:
+    sibling_pipeline(tree)
+    tree.config(config())
+    overlay_config = tree.config(config(external=[SIBLING_PIPELINE]), overlay=True)
+    tree.skill("kernel", body='skill_view(name="generate-speech")\n')
+    errors, _ = tree.check()
+    only(errors, 'skill_view(name="generate-speech")', "config.example.yaml")
+    assert str(overlay_config) not in errors[0]
+
+
+def test_a_relative_mount_that_leaves_the_team_tree_is_reported(tree: Tree) -> None:
+    config_path = tree.config(config(external=["../../outside", "../.."]))
+    tree.skill("kernel")
+    errors, _ = tree.check()
+    assert mentions(errors, f"agent {AGENT}", "../../outside", "leaves the team tree", str(config_path))
+    assert mentions(errors, f"agent {AGENT}", "../..", "leaves the team tree", str(config_path))
+    assert len(errors) == 2, errors
+
+
+def test_a_relative_mount_inside_the_team_tree_is_no_escape(tree: Tree) -> None:
+    tree.config(config(external=["skills", "../elsewhere"]))
+    assert tree.check() == ([], 0)
+
+
+def test_an_absolute_or_home_mount_is_as_written(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tree.tmp / "home"
+    put(home / ".store" / "lookup" / "SKILL.md", document("lookup"))
+    monkeypatch.setenv("HOME", str(home))
+    tree.config(config(external=["~/.store", tree.external("shared-lookup")]))
+    tree.skill("kernel", body='skill_view(name="lookup") skill_view(name="shared-lookup")\n')
+    assert tree.check() == ([], 1)
+
+
+def test_the_readers_of_the_live_tree_resolve_against_the_working_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    skill_files = sys.modules["hermes_skill_files"]
+    monkeypatch.chdir(tmp_path)
+    data = {"skills": {"external_dirs": [" ~/a ", "/abs/b", "rel/c", "", 3]}}
+    expected = [Path("~/a").expanduser().resolve(), Path("/abs/b").resolve(), (tmp_path / "rel" / "c").resolve()]
+    assert skill_files.external_dirs(data) == expected
+    base = tmp_path / "home"
+    assert skill_files.external_dirs(data, base) == [expected[0], expected[1], (base / "rel" / "c").resolve()]
+    assert skill_files.external_dirs({"skills": None}, base) == []
+
+
+# ── linked skills of an external mount ───────────────────────────────────────
+
+
+def curated_store(tree: Tree, *skills: str) -> tuple[Path, Path]:
+    """A mount holding links to skill directories kept elsewhere (as ``~/.agents/skills`` does)."""
+    store, kept = tree.tmp / "store", tree.tmp / "kept"
+    store.mkdir()
+    for skill in skills:
+        put(kept / skill / "SKILL.md", document(skill, body=f"Kept: {skill}.\n"))
+        os.symlink(kept / skill, store / skill)
+    return store, kept
+
+
+def test_a_linked_skill_directory_of_an_external_mount_is_found(tree: Tree) -> None:
+    store, kept = curated_store(tree, "curated")
+    put(kept / "curated" / "references" / "core.md", "x\n")
+    tree.config(config(external=[store], auto_load=["curated"]))
+    tree.skill("kernel", body='skill_view(name="curated", file_path="references/core.md") skill_view(name="curated")\n')
+    assert tree.check() == ([], 1)
+
+
+def test_a_linked_external_skill_counts_for_name_uniqueness(tree: Tree) -> None:
+    store, _ = curated_store(tree, "curated")
+    tree.config(config(external=[store]))
+    own = tree.skill("own/curated")
+    errors, _ = tree.check()
+    only(errors, "skill name curated is not unique", str(own), "skills.external_dirs")
+
+
+def test_a_linked_directory_of_a_group_is_followed_below_the_mount(tree: Tree) -> None:
+    store, _ = curated_store(tree, "curated")
+    outer = tree.tmp / "outer"
+    outer.mkdir()
+    os.symlink(store, outer / "group")
+    tree.config(config(external=[outer]))
+    tree.skill("kernel", body='skill_view(name="curated") skill_view(name="group/curated")\n')
+    assert tree.check() == ([], 1)
+
+
+def test_a_link_loop_in_an_external_mount_is_pruned(tree: Tree) -> None:
+    store, kept = curated_store(tree, "curated")
+    os.symlink(store, store / "self")
+    os.symlink(store.parent, store / "up")
+    os.symlink(kept, store / "mirror")
+    os.symlink(store, kept / "curated" / "back")
+    first, second = tree.tmp / "cycle-a", tree.tmp / "cycle-b"
+    first.mkdir()
+    second.mkdir()
+    put(first / "inner" / "SKILL.md", document("inner"))
+    os.symlink(second, first / "to-b")
+    os.symlink(first, second / "to-a")
+    tree.config(config(external=[store, first]))
+    tree.skill("kernel", body='skill_view(name="curated") skill_view(name="inner")\n')
+    errors, _ = tree.check()
+    assert errors == [], errors
+
+
+def test_a_skill_reached_by_sibling_links_is_kept(tree: Tree) -> None:
+    store, kept = curated_store(tree, "curated")
+    os.symlink(kept / "curated", store / "twin")
+    tree.config(config(external=[store]))
+    tree.skill("kernel", body='skill_view(name="curated") skill_view(name="twin")\n')
+    assert tree.check() == ([], 1)
+
+
+def test_a_link_to_an_excluded_directory_is_not_followed(tree: Tree) -> None:
+    store, kept = curated_store(tree, "curated")
+    put(kept / "hidden-away" / "SKILL.md", document("hidden-away"))
+    for excluded in ("node_modules", "venv", "site-packages"):
+        os.symlink(kept, store / excluded)
+    tree.config(config(external=[store]))
+    tree.skill("kernel", body='skill_view(name="hidden-away")\n')
+    errors, _ = tree.check()
+    assert mentions(errors, 'skill_view(name="hidden-away")', "names no skill of the agent"), errors
+
+
+def test_the_support_directories_of_an_external_skill_hold_no_skills(tree: Tree) -> None:
+    external = tree.external("curated")
+    put(external / "curated" / "references" / "nested" / "SKILL.md", document("nested"))
+    put(external / "curated" / "scripts" / "SKILL.md", document("scripted"))
+    put(external / "plain" / "references" / "SKILL.md", document("plain-ref"))
+    tree.config(config(external=[external]))
+    tree.skill("kernel", body='skill_view(name="nested") skill_view(name="scripted") skill_view(name="plain-ref")\n')
+    errors, _ = tree.check()
+    assert mentions(errors, 'skill_view(name="nested")') and mentions(errors, 'skill_view(name="scripted")'), errors
+    assert not mentions(errors, 'skill_view(name="plain-ref")'), errors
+    assert len(errors) == 2, errors
+
+
+def test_the_own_skills_of_an_agent_still_hold_no_link(tree: Tree) -> None:
+    store, _ = curated_store(tree, "curated")
+    tree.config(config())
+    tree.skill("kernel")
+    os.symlink(store / "curated", tree.skills_dir(tree.public) / "curated")
+    errors, _ = tree.check()
+    only(errors, f"agent {AGENT}", "must not contain links", "curated")
+
+
 # ── markdown links ───────────────────────────────────────────────────────────
 
 
