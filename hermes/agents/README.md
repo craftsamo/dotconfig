@@ -135,7 +135,12 @@ references that hold acceptance or evidence rules go with them.
   the free part into that folder, and the person approves the rest in the
   asked agent's chat. Long work runs as a background process whose exit wakes
   the agent in the same chat. Video Creator also takes the Assistant's
-  `video-inspection` technic.
+  `video-inspection` technic. The person answers an inspection's findings in a
+  sheet that the Assistant builds from Video Creator's `export.json` once the
+  person approves it in the Assistant's chat; the Assistant saves `sheet.json`
+  in the request's folder and sends the person the URL. Video Creator never
+  writes the sheet: it reads the answers back from it, read-only, with the
+  Sheets tools.
 - **Trading agent.** Designed in the overlay: it holds the trading skills and
   plugin skills, the strategies and the gate, and signs behind its own cards.
 - **`default`.** Stays neutral: its adapter onto the Assistant's kernel is

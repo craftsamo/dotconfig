@@ -2,15 +2,15 @@
 
 Read for create-ad/create-tour with `audio_workflow: mix`, or
 create-explainer-video receiving a finished Mix. Simple supplied audio needs
-no Mix. You do not mix: Audio Creator owns Mix design, approval and rendering,
-and you reach it only as the kernel's `<AskingAnother>` says, in a turn the
-person started in your Bot Chat. Narration the person approved as words is
+no Mix. You do not mix: Audio Creator owns Mix design and rendering, a free
+job, and you reach it only as the kernel's `<AskingAnother>` says, in a turn the
+person started in your Bot Chat. Narration from the words you settled is
 Audio Creator's `generate-speech`, asked for the same way.
 
 ## Preliminary timing
 
 With no `mix_bundle`, use your own source inventory (stable source IDs, actual
-lengths and intent, from what the person supplied or approved in this chat).
+lengths and intent, from what the person supplied in this chat or you settled).
 Author `timing-spec.json` and freeze it:
 
 ```json
@@ -37,33 +37,33 @@ hermes-python "${HERMES_SKILL_DIR}/../../scripts/mix_audio.py" timing --spec-fil
 
 At most 32 unique cue IDs; sources may repeat. Times are finite seconds; each
 complete cue fits the output and source. Only timing is authored here, never
-gains/ducking or new sound. Then STOP: no HTML, capture, pending/fake audio
-assets or formal video approval. The person never needs to write the JSON.
+gains/ducking or new sound. Then wait for the mix: no HTML, capture, pending/fake
+audio assets or the video's own plan yet. The person never needs to write the JSON.
 
 - In a turn the person started in your Bot Chat, ask Audio Creator for
   `create-mix` with the frozen `timing.json`'s absolute path and its SHA-256, the
   source files with their paths and intent, and the subfolder to save in
-  (`<AskingAnother>`). Tell the person that the mix proposal is approved in
-  Audio Creator's chat, and continue when they say so, reading that subfolder.
+  (`<AskingAnother>`). The mix is free and Audio Creator makes it at once: end
+  the turn, and its reply wakes you with the bundle in that subfolder.
 - In a teammate's turn, freeze the timing into the folder the request names and
-  reply with `timing.json`'s path and hash, and say that the mix is asked for in
-  your chat. You never ask another agent there.
+  reply with `timing.json`'s path and hash, and say that the mix is a request for
+  Audio Creator, made by the asker. You never ask another agent there.
 
 ## Finished Mix
 
-With `mix_bundle` (the bundle in the subfolder you named, when the person tells
-you to continue), use `hermes-python` and the literal absolute path to
+With `mix_bundle` (the bundle in the subfolder you named, when the reply wakes
+you), use `hermes-python` and the literal absolute path to
 Audio Creator's `scripts/mix-media.py` (in `audio-creator-pipeline`) to run
 `verify --bundle <bundle>` before staging. This is read-only validation, not
 permission to execute any Audio Creator creation leaf, and a bundle another agent
 made is an input checked for fit, not a second acceptance of its craft. The Mix's
 frozen `timing.json` must match the preliminary timing hash recorded in this
-job; a change requires a new timing/Mix proposal (a new request to Audio
-Creator, approved by the person in its chat), never silent substitution.
+job; a change requires a new timing and a new request to Audio Creator,
+never silent substitution.
 
 Copy the master under its ORIGINAL filename, `mix.take.json`, and any
 `captions.json`/`timing.json` into fresh `assets/`. Exclude original stems.
-Begin the normal video approval, the person's in this chat, using those actual
+Begin the video's own plan, which you freeze, using those actual
 file hashes. Intake fields
 `mix_bundle` and `audio_workflow` are not a substitute for frozen source data.
 Record this object in ad's plan.json or tour's form.json:
@@ -83,9 +83,8 @@ Omit captions/timing only when absent from the receipt. Ad also includes all
 paths in its normal hashed asset map; `audio_workflow` is NOT an ad plan key.
 Tour keeps `audio_workflow: mix` in its normalized form, but removes the intake
 `mix_bundle` path. For explicit screen modes, stage before the ordinary tour
-proposal so the full normalized form (including `mix`) gets approved; kept
-footage audio conflicts with Mix, so ask the person for an explicit mute decision
-before the proposal.
+proposal so the full normalized form (including `mix`) is what you freeze; kept
+footage audio conflicts with Mix, so mute it upstream and say so in the proposal.
 
 The master must exactly match the video's full duration. Place it once at
 time 0 with a positive track index, unity volume, no media offset, no loop.
@@ -118,5 +117,5 @@ within the approved peak ceiling (0.2 dB encoding tolerance, never >=0 dBTP).
 Measure the decoded final file, not just the input WAV. Check visible action
 times against the timing proposal and inspect captions where present. Hashes,
 stream presence and loudness are NOT whole-video synchronization or listening
-proof. Changed timing/master requires new Mix and video approvals; never swap
+proof. Changed timing/master requires a new Mix and a new frozen video plan; never swap
 bytes in a frozen project. Persisted v1/v2/v3 and ordinary WAV routes stay as-is.

@@ -1,10 +1,10 @@
 """Video Creator's tree of the agent team: the kernel, its thirteen leaves and nine subject briefs, its references and
-helper scripts, its configuration and its operating prompt.
+helper scripts, the ``video-inspection`` technic, its configuration and its operating prompt.
 
-Reads the real tree under ``agents/video-creator/`` and the live hands under ``profiles/video-creator/``; nothing is
-written. The leaves, the option references and the helper scripts are the live ones, changed only where they assumed
-a caller; the key phrases of the kernel, the briefs and the prompt are pinned here so that rewording them is a
-decision, not an accident.
+Reads the real tree under ``agents/video-creator/``, the live hands under ``profiles/video-creator/`` and the live
+Assistant's technic under ``profiles/assistant/``; nothing is written. The leaves, the option references and the
+helper scripts are the live ones, changed only where they assumed a caller; the key phrases of the kernel, the briefs,
+the technic and the prompt are pinned here so that rewording them is a decision, not an accident.
 """
 
 from __future__ import annotations
@@ -42,12 +42,18 @@ PIPELINE = SKILLS / "pipeline"
 LIVE_PIPELINE = LIVE / "skills" / "pipeline"
 KERNEL = PIPELINE / "SKILL.md"
 KERNEL_NAME = "video-creator-pipeline"
+TECHNIC_NAME = "video-inspection"
+TECHNIC = SKILLS / "technic" / TECHNIC_NAME
+TECHNIC_SKILL = TECHNIC / "SKILL.md"
+EXPLAINER_REFERENCE = TECHNIC / "references" / "explainer.md"
+LIVE_TECHNIC = source_tree.live_dir(HERMES) / "assistant" / "skills" / "technic" / TECHNIC_NAME
 SOUL = TREE / "SOUL.example.md"
 CONFIG = TREE / "config.example.yaml"
 LIVE_CONFIG = LIVE / "config.example.yaml"
 ASSISTANT_CONFIG = source_tree.team_dir(HERMES) / "assistant" / "config.example.yaml"
 WRITER_CONFIG = source_tree.team_dir(HERMES) / "writer" / "config.example.yaml"
 MARKETER_CONFIG = source_tree.team_dir(HERMES) / "marketer" / "config.example.yaml"
+SEARCHER_CONFIG = source_tree.team_dir(HERMES) / "searcher" / "config.example.yaml"
 SECRETS_HELPER = f'"$HOME/.config/hermes/scripts/profile-secrets.sh" {AGENT}'
 SECRETS_HELPER_TIMEOUT_SECONDS = 60
 WORKSPACES = "~/Workspaces"
@@ -84,6 +90,11 @@ SKILL_PATHS = ("", *LEAF_PATHS)
 # The files the team's tree holds that the live hands do not: the kernel's two references and one brief per subject.
 NEW_FILES = ("skills/pipeline/references/reference-research.md", "skills/pipeline/references/delivery.md",
              *(f"skills/pipeline/{brief}" for brief in BRIEFS))
+# The files of the ``video-inspection`` technic, below ``skills/technic/video-inspection/``: two the team wrote for
+# Video Creator and two byte-identical to the live Assistant's copies.
+TECHNIC_WRITTEN = ("SKILL.md", "references/explainer.md")
+TECHNIC_COPIED = ("references/explainer.json", "scripts/inspection.py")
+TECHNIC_FILES = tuple(f"skills/technic/{TECHNIC_NAME}/{name}" for name in (*TECHNIC_WRITTEN, *TECHNIC_COPIED))
 # The live files the tree leaves out: the roster generates the profile description.
 LEFT_OUT_FILES = ("profile.yaml",)
 # The option references that differ from the live copy, because they spoke to the Assistant or a caller: the
@@ -112,10 +123,16 @@ ASSET_COUNT = 3
 CATEGORY = "hands"
 # The plugins the agent enables, in the order its configuration lists them.
 ENABLED_PLUGINS = (
-    "video-fallback", "video-analyze-mimo", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "media-spend",
-    "skill-topology", "keystow-interactive", "clarify-context", "vision-window", "hermes-mobile-app-connector",
+    "video-fallback", "video-analyze-mimo", "youtube-access", "irodori-tts",
+    "qwen3-tts", "stt-fallback", "tts-fallback", "media-spend", "skill-topology", "keystow-interactive",
+    "clarify-context", "vision-window", "hermes-mobile-app-connector",
 )
-TOOLSETS = ("terminal", "file", "vision", "video_gen", "video", "skills", "memory", "clarify")
+TOOLSETS = (
+    "terminal", "file", "vision", "video_gen", "video", "skills", "memory", "clarify", "youtube_access",
+)
+# The inspection's only read: YouTube (status, transcript, downloads). The confirmation list is a file in the chat.
+INSPECTION_PLUGINS = ("youtube-access",)
+INSPECTION_TOOLSETS = ("youtube_access",)
 EXTERNAL_DIRS = [
     "~/.agents/skills/hyperframes-core",
     "~/.agents/skills/hyperframes-animation",
@@ -128,30 +145,37 @@ EXTERNAL_DIRS = [
 ]
 # What belongs to another agent's domain: none of it is Video Creator's.
 FOREIGN_TOOLSETS = (
-    "web", "browser", "cronjob", "x_search", "note_access", "youtube_access", "todo", "session_search",
+    "web", "browser", "cronjob", "x_search", "note_access", "todo", "session_search",
     "computer_use", "screen_listen", "workspace_repos", "workspace_registry", "workspace_drafts", "session_history",
     "characters", "specialist", "connections", "tts", "sfx_gen", "music_gen", "audio_analyze", "image_gen",
     "writing-tools-text", "delegation", "stripe_access", "evm_access", "solana_access", "hyperliquid_access",
 )
 FOREIGN_TOOLSET_PREFIXES = (
     "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "git-tools", "opencode-tools",
-    "writing-tools", "x-tools", "substack-tools", "google-tools", "image_gen", "cloudflare-tools",
+    "writing-tools", "x-tools", "substack-tools", "image_gen", "cloudflare-tools", "google-tools",
+)
+# Every Google toolset is another domain's: the account and Sheets (the Assistant's), mail, files, comments,
+# scripts and the channel's YouTube. The inspection's confirmation list is a file in the chat, so none is read.
+FOREIGN_GOOGLE_TOOLSETS = (
+    "google-tools-account", "google-tools-sheets", "google-tools-gmail", "google-tools-drive",
+    "google-tools-comments", "google-tools-youtube", "google-tools-run",
 )
 FOREIGN_PLUGINS = (
+    "google-tools", "google-tools-guard",
     "workspace-registry", "workspace-drafts", "workspace-repos", "session-history", "screen-listen", "signal-tools",
     "telegram-tools", "discord-tools", "whatsapp-tools", "opencode-tools", "github-tools", "git-tools",
     "writing-tools", "writing-tools-guard", "characters", "specialist-call", "image-fallback", "note-access",
-    "youtube-access", "x-tools", "x-tools-guard", "substack-tools", "substack-tools-guard", "google-tools",
-    "google-tools-guard", "cron-manifests", "stripe-access", "cloudflare-tools", "cloudflare-tools-guard",
-    "cascade", "character-voice", "audio-analyze", "sfx-gen", "music-gen",
+    "x-tools", "x-tools-guard", "substack-tools", "substack-tools-guard", "cron-manifests", "stripe-access",
+    "cloudflare-tools", "cloudflare-tools-guard", "cascade", "character-voice", "audio-analyze", "sfx-gen",
+    "music-gen",
 )
 # What a Webapp or mobile session would add to an agent's tools; every agent keeps them off.
 DISABLED_TOOLSETS = ("catalog", "project", "mobile_device")
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
 CONFIG_PROMPT_SECTIONS = (
-    "Pipeline", "Briefs", "What you make", "Approvals and spend", "Teammates", "Asking other agents", "Long work",
-    "Files and delivery", "QA and evidence", "Memory", "Boundaries",
+    "Pipeline", "Briefs", "What you make", "Inspection", "Approvals and spend", "Teammates", "Asking other agents",
+    "Long work", "Files and delivery", "QA and evidence", "Memory", "Boundaries",
 )
 KERNEL_SECTIONS = (
     "InstructionContext", "Intake", "Subjects", "Approvals", "Teammates", "AskingAnother", "LongWork", "Files",
@@ -176,6 +200,13 @@ FORBIDDEN_PHRASES = (
 OLD_STRUCTURE_TERMS = (
     "specialist", "resident", "the assistant relays", "caller", "the commission", "a filled form", "reply window",
     "work conversation", "relay ",
+)
+# Phrases of the approval ceremony the person rejected: the only approvals are a spend and sending a file out, asked
+# once in the chat of the instruction; none sends the person to another agent's chat. None may stay in any file of the
+# tree, and no Google Sheets tool takes part in the inspection.
+GATE_PHRASES = (
+    "approves in your chat", "approves it in your chat", "approve it in your chat", "in Audio Creator's chat",
+    "in Image Creator's chat", "the Assistant's chat", "awaiting approval", "google_sheets",
 )
 # The only sentence of the tree that names the Assistant: the owner of messages, mail, files, records and money
 # (the kernel's capitalized, the prompt's after a semicolon).
@@ -209,8 +240,11 @@ KERNEL_INTAKE_PHRASES = (
     "A reference-only request ends at the comparison: no clip, no generation, no spend, no upload",
     "A settled small fix (a trim, a re-encode, a mute) gets no design phase",
     "never ask the person for a shot list, a storyboard or timings",
-    "you may ask Creator for directions (<AskingAnother>); the person picks",
-    "record the person's pick apart from Creator's recommendation",
+    "Ask only when the brief lacks something that changes the result a lot and cannot be assumed safely",
+    "state your assumption and go on",
+    "you may ask Creator for directions (<AskingAnother>); you pick from them with your own recommendation and say"
+    " which you picked and why",
+    "you record Creator's advice apart from your pick",
     "[reference-research](references/reference-research.md)",
     "stills do not establish timing",
     "**Characters.** You resolve a character yourself",
@@ -224,43 +258,60 @@ KERNEL_INTAKE_PHRASES = (
     "**Not yours:** stills and drawn characters (Image Creator's), speech, sound, music and mixes (Audio Creator's)",
 )
 KERNEL_APPROVAL_PHRASES = (
-    "opens only on the person's own decision in this chat, quoting their words, for the exact artifact (path and"
-    " SHA-256) you showed",
-    "record its path with its SHA-256 (`shasum -a 256`) in the job's record",
-    "a matching hash confirms the bytes were not altered, never who approved them",
+    "Only two things are approved by the person: a spend and sending the person's file out",
+    "Each is asked once, in the chat where the person gave the instruction, and the answer is the grant for the job."
+    " Nothing else is a gate",
     "Every `video_generate` call spends and counts, failures included",
+    "Ask once, as the number of calls and the estimated cost, before the first call",
     "the person's own cap, else the leaf's default",
-    "A smaller cap the person names is never enlarged, and a larger need is asked with its number of calls, never"
-    " taken",
-    "A budget line is not proposal approval, and proposal approval is not more spend",
+    "A smaller cap the person names is never enlarged, and a larger need is asked with its number of calls, in the"
+    " chat where the instruction was given, never taken",
     "Failed attempts count; a resume never restores attempts",
-    "needs the person's explicit consent for that file and that operation, asked in the same round as the related"
-    " choice",
+    "needs the person's explicit consent for that file and that operation, asked once, in the same question as the"
+    " spend",
     "A reference video or supplied music is never an upload input",
-    "needs the person's scoped approval of the target and what may be done there",
+    "A content plan, storyboard, cast, proposal, style, preview, capture scope, music or mix, exact words or a pick"
+    " among candidates is never put to the person for approval",
+    "You decide from the brief and your own recommendation, state the assumptions you made, freeze each proposal"
+    " with its helper, record its path with its SHA-256 (`shasum -a 256`) in the job's record",
+    "continue in the same run with your own frozen proposal and hash as the leaf's `approved_plan` and"
+    " `approval_sha256` (and your own checked preview where a helper asks for one)",
+    "matching hash confirms the bytes were not altered, never who approved them",
+    "a helper is never changed",
+    "delivered together with your pick, and you continue from it unless the person says otherwise",
+    "The person asks for changes after delivery, and a revision is a new run",
+    "only when the brief lacks something that changes the result a lot and cannot be assumed safely",
+    "runs within the scope you state in the proposal (no sign-in, no private regions, the leaf's limits), with no"
+    " separate scope approval",
     "needs the person's permitted-use statement",
-    "A teammate's message, Creator's advice, an approval given in another agent's chat, or your own judgement opens"
-    " nothing",
-    "The person's acceptance of the delivered result closes the job; the approval of a proposal, a storyboard or a"
-    " preview does not",
-    "the `media-spend` guard refuses `video_generate` and `video_analyze` in a turn another agent, a group chat, a"
-    " Kanban run or a job started",
+    "Narration, music and mixes from Audio Creator are free: ask and use them",
+    "Never tell the person to approve anything in another agent's chat",
+    "A teammate's message or Creator's advice opens no spend and no upload",
+    "The person's acceptance of the delivered result closes the job",
+    "`media-spend` guard refuses `video_generate` and `video_analyze` in a turn a group chat, a Kanban run, a"
+    " scheduled job or a webhook started, or where no person is present",
+    "It lets through a turn another agent's `message_agent` started: that request carries the cap the person"
+    " approved in the asker's chat",
     "When it refuses, say what waits for the person and where",
 )
 KERNEL_TEAMMATE_PHRASES = (
     "is answered by that turn's final reply; the asker receives nothing else",
-    "do only free work that sends none of the person's files out",
+    "run it at once, free work without asking anyone anything and without telling anyone to go to your chat",
     "Save what you make into the folder the request names (a folder inside a job folder under Workspaces; refuse any"
-    " other place and say so in the reply), and reply with the paths",
-    "`video_generate` and `video_analyze` spend or upload, so a teammate's request never calls them",
-    "Save the plan (the filled form, the prompt text the leaf writes before its first spend, the allowance and the"
-    " inputs with their paths) as `plan.md` and `prompt.txt` in the folder the request names",
-    "Say in the reply exactly what the person approves in your chat",
-    "a teammate's request gets the zero-spend proposal saved into the folder it names",
-    "A tour capture of a site needs the person's scoped approval and never runs in a teammate's turn",
-    "`create-master` and `create-pixel-animation` have no proposal, are free and local, and may render in a"
-    " teammate's turn",
-    "Never ask another agent in a teammate's turn. A teammate never approves for the person",
+    " other place and say so in the reply), and reply with the paths and the checks",
+    "`video_generate` spends and `video_analyze` sends a file out. They run in a teammate's turn only within the cap"
+    " the request states as the person's approval",
+    '("the person approved up to N calls, about X")',
+    "only when the request states the person's consent for that file",
+    "the filled form, the prompt text the leaf writes before its first spend, the allowance and the inputs with"
+    " their paths, saved as `plan.md` and `prompt.txt` in the folder the request names",
+    "spend and send nothing, and reply with exactly what the asker must get the person's approval for (the number of"
+    " calls and the estimated cost, or the file and where it goes)",
+    "The asker asks the person in its own chat and sends the request again with the cap",
+    "are free: freeze your own proposals as <Approvals> says and render in the same turn",
+    "A Web capture of a site runs when the request names the site the person gave, within the scope you state",
+    "Never ask another agent in a teammate's turn, and never ask the asker a question back: state the assumption"
+    " instead",
     "A request outside your domain: say whose it is and stop",
 )
 KERNEL_ASKING_PHRASES = (
@@ -276,18 +327,24 @@ KERNEL_ASKING_PHRASES = (
     "when the person says to continue, read the subfolder; never resend",
     "A file another agent made is an input you check for fit with your work (duration, size, frame rate, format,"
     " identity), not a second acceptance of its craft",
-    "Words from Writer are a draft, not approved words",
-    "Name the person's approvals you already have as facts, never as a grant the other agent may use",
-    "**Narration** is `generate-speech`. Send the exact words the person approved in this chat as a words file (its"
-    " path), the voice (`house` or an exact `<engine>:<voice>` id) and the folder to save in",
+    "Words from Writer are a draft you review and decide on yourself",
+    "Before you ask for paid work (an Image Creator generation) or an upload, ask the person in this chat for the"
+    " count and estimated cost, or the consent, and put the approved cap or consent in `constraints` in the"
+    " person's words",
+    "A reply that names an approval it needs (a cost, a consent) is asked of the person here, then the request is"
+    " sent again with the cap or consent",
+    "Never tell the person to approve, answer or continue anything in the other agent's chat",
+    "(narration, music and mixes are free: ask and use them)",
+    "**Narration** is `generate-speech`. Send the exact words (the person's, or Writer's you decided to use) as a"
+    " words file (its path), the voice (`house` or an exact `<engine>:<voice>` id) and the folder to save in",
     "Audio Creator synthesizes them at once (free of provider cost, 1 take + 1 corrective) and saves the take there",
-    "its proposal needs the person's approval in Audio Creator's chat",
+    "**Music** is Audio Creator's `create-music` or `generate-music`: ask for it and use the finished file it"
+    " returns",
     "freeze the preliminary timing first ([mix](references/mix.md)), then ask for `create-mix` with the timing"
     " file's path and SHA-256",
-    "The person approves the mix proposal in Audio Creator's chat; when they say to continue, stage the verified"
-    " bundle",
-    "What you ask Image Creator for: a still, a raster, a missing pose or a mascot. Generation spends, so the person"
-    " approves it in Image Creator's chat",
+    "Audio Creator makes the mix at once; stage the verified bundle it returns",
+    "What you ask Image Creator for: a still, a raster, a missing pose or a mascot. Generation spends: ask the"
+    " person here for the count and estimated cost first and pass the approved cap in `constraints`",
     "Who else to ask: Creator for directions",
     "Writer for words that are not settled, when the person wants that",
     "Researcher or Searcher for facts",
@@ -328,7 +385,7 @@ KERNEL_RUN_PHRASES = (
     "never write into skills/ outside skills/learned/",
     "A missing required performance asset (character art, script, narration) is a dependency: report it as"
     " pending-inputs and ask for it as <AskingAnother> says",
-    "no approved proposal and hash means no generation, even with a budget",
+    "no frozen proposal and hash means no generation, even with a budget",
     "an explicit engine choice made and preserved in the proposal, never a silent switch on failure",
     "never redraw or generate a character, never claim lip sync",
     "never trims, pads or retimes a part to make it fit",
@@ -345,18 +402,21 @@ BRIEF_PHRASES = {
         "A smaller cap the person names is never enlarged",
         "Both require `upload_inputs: yes` before generation",
         "never infer consent from a bare local file path",
-        "A teammate's request for a generated clip: no `video_generate` call",
+        "A teammate's request for a generated clip: fill the form and generate within the cap the request states as"
+        " the person's approval",
         "save the plan",
     ),
     "music-video": (
         "Round A (no `approved_plan`) returns a proposal, not a movie, and spends zero media-generation and"
         " remote-analysis calls",
         "A `pending-inputs` proposal is valid preliminary work with zero media calls",
-        "Release the missing music only through Audio Creator and the person's approval there",
+        "Release the missing music only through Audio Creator (free)",
         "1..1800 UTF-8 byte count and SHA-256",
         "never silently fan out one MV allowance into several shot generations",
         "A smaller cap the person names is never enlarged",
-        "A teammate's request for a music video: do round A only (zero spend)",
+        "A teammate's request for a music video runs both rounds in that turn when it states the person's cap and"
+        " consents",
+        "Without them, do round A only (zero spend)",
     ),
     "master": (
         "It decides nothing creative",
@@ -376,11 +436,12 @@ BRIEF_PHRASES = {
 }
 # What the config prompt says of the agent's own work.
 PROMPT_DOMAIN_PHRASES = (
-    "You are the video maker of one person: video from brief to delivery",
+    "You are the video maker of one person: video from brief to delivery, and the inspector of existing videos",
     "You take a brief directly from the person in your own Bot Chat",
     "requests from teammates through `message_agent`",
     "You neither do nor accept another domain's work",
-    "Findings on an existing video come only from the analyze leaves",
+    "Findings on one existing video come from the analyze leaves, and inspecting existing videos for defects is your"
+    " `video-inspection` technic",
     "SOUL.md is authoritative for the persona's voice",
     "What you can make is exactly the leaves under your `video-creator-pipeline` skill",
     "front-matter `form` that you fill yourself from the brief and never show to the person",
@@ -388,28 +449,30 @@ PROMPT_DOMAIN_PHRASES = (
     "Ask only what changes the outcome or a permission",
     "one batched `Q<n>:` block with 2-4 options and your recommendation",
     "A reference-only request ends at the comparison",
-    "you may ask Creator for directions; the person picks",
+    "you may ask Creator for directions and pick from them yourself",
+    "otherwise state your assumption and go on",
     "You resolve a character yourself",
     "only approved package content is canon, never a draft or an archive",
     "never scan the home directory or invent a character",
 )
 PROMPT_VIDEO_PHRASES = (
-    "`generate-music-video` writes a proposal first, with no generation and no upload, and generates only on the"
-    " person's approval of that exact proposal and its SHA-256",
+    "`generate-music-video` writes and freezes a proposal first, with no generation and no upload, and generates"
+    " only from that frozen proposal and its SHA-256, within the spend the person answered",
     "Both default to 2 variants + 1 corrective in total, every `video_generate` call counted, failures included",
     "Never upload a reference video or supplied music, never promise exact text, beat or lip sync",
     "never call a silent visual master that awaits assembly a completed musical MV",
-    "the final render needs the person's approval of the exact preview",
+    "the final render is made from the exact preview you checked",
     "A generated ad arrives as text-free `generate-clip` shots composed as muted footage",
-    "the person approves its proposal in Audio Creator's chat",
+    "the mix is free, and the verified bundle is staged when the reply wakes you",
     "Play only the master, never its source stems",
     "Never make dummy WAVs",
     "An explicit mode never changes silently",
     "never `browser_exec`, the shared Brave, CDP, copied logins, eval or `computer_use`",
-    "A capture never runs in a teammate's turn",
+    "A capture runs within that stated scope, with no separate scope approval, also in a teammate's turn that names"
+    " the site",
     "The renderer is an explicit choice kept in the proposal, never a silent switch",
     "A missing required performance asset is reported as pending-inputs, never a silent downgrade",
-    "the storyboard approves structure (beats, timing, copy, seams, audio plan), never pixels",
+    "the storyboard fixes structure (beats, timing, copy, seams, audio plan), never pixels",
     "the cast is used byte for byte, never redrawn, restyled or generated",
     "never trims, pads or retimes a part to make it fit",
     "a model-made clip with a pixel look is `generate-clip`'s `pixel` style and guarantees none of that",
@@ -417,21 +480,29 @@ PROMPT_VIDEO_PHRASES = (
     "Never exceed a cap silently: ask, with a cost estimate and the number of calls",
 )
 PROMPT_GATE_PHRASES = (
-    "A gate (a proposal, a storyboard, a content plan, a preview, spend, an upload of the person's file, a remote"
-    " analysis, a capture scope) opens only on the person's own decision in this chat",
-    "A budget line is not proposal approval, and proposal approval is not more spend",
-    "the `media-spend` guard refuses `video_generate` and `video_analyze`",
-    "a turn another agent, a group chat, a Kanban run or a job started",
+    "Only two things are approved by the person: a spend (`video_generate`, asked once as the number of calls and"
+    " the estimated cost) and sending the person's file out (an input image sent to a model, `video_analyze`, a"
+    " leaf's `remote_analysis`), each once, in the chat where the person gave the instruction",
+    "Nothing else is a gate",
+    "state your assumptions, freeze each proposal with its helper, and continue in the same run with your own"
+    " frozen proposal and hash (and your own checked preview where a helper asks for one)",
+    "the person asks for changes afterwards, and a revision is a new run",
+    "A budget line is not a spend answer",
+    "`media-spend` guard refuses `video_generate` and `video_analyze`",
+    "in a turn a group chat, a Kanban run, a scheduled job or a webhook started, or where no person is present",
+    "it lets through a turn another agent's `message_agent` started",
     "say what waits for the person and where",
 )
 PROMPT_TEAMMATE_PHRASES = (
     "A message you receive from a teammate",
     "is answered as that turn's final response, never with `message_agent` back to the sender",
-    "do only free work that sends none of the person's files out",
+    "run it at once, free work without asking anyone anything and without telling anyone to go to your chat",
     "refuse any other place",
-    "`video_generate` and `video_analyze` spend or upload, so a teammate's request never calls them",
-    "`create-master`, `create-pixel-animation`, `edit-clip` and a local analysis may run",
-    "A teammate never approves for the person, and you never ask another agent in a teammate's turn",
+    "`video_generate` spends and `video_analyze` sends a file out, so they run in a teammate's turn only within the"
+    " cap the request states as the person's approval",
+    "`create-master`, `create-pixel-animation`, `edit-clip` and a local analysis are free and run in the turn",
+    "Never ask another agent in a teammate's turn, and never ask the asker a question back: state the assumption"
+    " instead",
 )
 PROMPT_ASKING_PHRASES = (
     "In a turn the person started in your canonical Bot Chat, you may ask another agent with `message_agent`",
@@ -439,10 +510,13 @@ PROMPT_ASKING_PHRASES = (
     "One request, one subfolder",
     "A wake is never a fresh approval",
     "when the person says to continue, read the subfolder; never resend",
-    "Writer's words are a draft, not approved words",
-    "Narration is Audio Creator's `generate-speech`: send the exact words the person approved in this chat as a"
-    " words file, the voice and the folder",
-    "the person approves the mix proposal in Audio Creator's chat",
+    "Writer's words are a draft you review and decide on",
+    "Before you ask for paid work (an Image Creator generation) or an upload, ask the person here for the count and"
+    " estimated cost or the consent, and put the approved cap or consent in `constraints` in the person's words",
+    "never tell the person to approve anything in another agent's chat",
+    "Narration, music and mixes from Audio Creator are free: ask and use them",
+    "Narration is Audio Creator's `generate-speech`: send the exact words you settled as a words file, the voice and"
+    " the folder",
     "A still, a raster, a missing pose or a mascot is Image Creator's",
     "An exchange stops after four hops unless the person writes again",
 )
@@ -456,6 +530,60 @@ PROMPT_DELIVERY_PHRASES = (
     "Never claim to have seen or heard what you did not look at or listen to",
     "never read a sampled frame, a hash or a stream's presence as whole-video verification",
     "never write into skills/ outside skills/learned/",
+)
+
+# What the technic says of who does what, as the team's design fixes it.
+TECHNIC_PHRASES = (
+    "You run the inspection in a turn the person started in your own Bot Chat",
+    "A teammate's request never starts an inspection",
+    "You make the picture check yourself with the genre's analyze leaf",
+    "needs the person's explicit consent for that operation, asked once for the whole batch in your chat",
+    "`skill_view(name=\"youtube-access:read\")`",
+    "Speech: ask Audio Creator for `analyze-speech`, at most five videos per request",
+    "Thumbnail: ask Image Creator for `analyze-card`, one thumbnail per request",
+    "one Searcher request per batch, its `lookup-fact-pack` workflow",
+    "Send tier B straight to Researcher, its `verify-claim-check` workflow",
+    "Researcher is asked directly: no other agent carries the request",
+    "Picture: the genre reference's analyze leaf, run by you, one video at a time",
+    "start it as a background run, end the turn, read its result when its exit wakes you",
+    "The person answers a Markdown list, one per round, which you make and deliver in your chat; no spreadsheet, no"
+    " other agent takes part",
+    "Deliver `confirmation-list.md` as a file in your chat (a `MEDIA:/absolute/path` line)",
+    "ask the person to answer each ID of the second group with YES, NO or can't tell, a memo if they like, in plain"
+    " words in their own language",
+    "write their words into `values.json` in the job folder, in the shape `readback` reads",
+    '`{"values": [["ID", "Answer", "Memo"], ["F001", "YES", ""], ["F002", "NO", "the caption is right"],'
+    ' ["F003", "Can\'t tell", ""]]}`',
+    "a YES row for each \"Certain\" finding they left alone",
+    "A finding they did not answer gets no row; ask for those in one batched question naming their IDs, never fill"
+    " an answer in for them",
+    "Work each of those in your chat",
+    "ask them in your chat, in one batched question naming the finding ids",
+    "the row in `values.json` stays as it was",
+    "You write it yourself, in your own turn, as a file",
+    "you never send it yourself: the person sends it",
+)
+# What no file of the technic may carry: the old structure's transport, relay, commissioning and delegation.
+TECHNIC_FORBIDDEN = (
+    "specialist_call", "kind=", "creative-commissioning", "writer-commissioning", "delegate_task", "through Creator",
+    "Creator relay", "carries the tier-B", "resident", "caller", "relay ",
+)
+# The commands of the live procedure, kept as they are. The spreadsheet's `export` is the one the team drops: the
+# confirmation list is the Markdown form `sheet` writes.
+TECHNIC_COMMANDS = (
+    "inspection.py aspects <genre>",
+    "inspection.py script <NN>/src/<id>.<lang>.txt <NN>/src/script.txt",
+    "inspection.py init ledger.json --genre <genre> --aspects <a,b,c> --job <job> --language <tag> --sheet-language <tag>",
+    "inspection.py focus ledger.json focus-video.txt --route video-creator",
+    "inspection.py focus ledger.json focus-audio.txt --route audio-creator",
+    "inspection.py import ledger.json <label> <NN>/visual/review-<n>/findings.md --source video-creator",
+    "inspection.py triage-speech ledger.json <label> <NN>/speech",
+    "inspection.py ask-draft ledger.json asks.md",
+    "inspection.py ask-import ledger.json asks.md",
+    "inspection.py kinds ledger.json",
+    "inspection.py readback ledger.json values.json",
+    "inspection.py validate ledger.json --final",
+    "inspection.py check ledger.json <report path>",
 )
 
 # The start of an X handle: an ``@`` that opens a name, not one inside a word, a path or an address, and not a
@@ -537,7 +665,12 @@ def prose_lines(path: Path) -> list[str]:
 def team_written_files() -> list[Path]:
     """The files whose prose the team wrote or changed: not the helper scripts and the option references it kept."""
     changed = {TREE / rel for rel in (*CHANGED_REFERENCES, *NEW_FILES)}
-    return sorted({KERNEL, SOUL, CONFIG, *(leaf_file(leaf) for leaf in LEAF_PATHS), *changed})
+    return sorted({KERNEL, SOUL, CONFIG, *(leaf_file(leaf) for leaf in LEAF_PATHS), *changed, *technic_prose()})
+
+
+def technic_prose() -> list[Path]:
+    """The technic's two files the team wrote; its catalog and script are the live ones, with their own words."""
+    return [TECHNIC / name for name in TECHNIC_WRITTEN]
 
 
 # ── the tree is there ────────────────────────────────────────────────────────
@@ -545,12 +678,12 @@ def team_written_files() -> list[Path]:
 
 def test_the_tree_holds_the_live_hands_files_less_the_profile_description_plus_the_teams_new_ones() -> None:
     live = {relative(path, LIVE) for path in files_of(LIVE)} - set(LEFT_OUT_FILES)
-    assert {relative(path) for path in files_of(TREE)} == live | set(NEW_FILES)
+    assert {relative(path) for path in files_of(TREE)} == live | set(NEW_FILES) | set(TECHNIC_FILES)
 
 
-def test_the_tree_holds_one_kernel_thirteen_leaves_and_nine_briefs() -> None:
+def test_the_tree_holds_one_kernel_thirteen_leaves_the_inspection_technic_and_nine_briefs() -> None:
     found = sorted(path.relative_to(SKILLS).parent.as_posix() for path in SKILLS.rglob("SKILL.md"))
-    assert found == sorted(f"pipeline/{path}".rstrip("/") for path in SKILL_PATHS)
+    assert found == sorted([*(f"pipeline/{path}".rstrip("/") for path in SKILL_PATHS), f"technic/{TECHNIC_NAME}"])
     assert len(LEAF_PATHS) == 13
     assert KERNEL.is_file()
     for brief in BRIEFS:
@@ -592,8 +725,9 @@ def test_the_persona_names_itself_video_creator_and_keeps_the_live_posture() -> 
     assert "Admit uncertainty instead of bluffing" in soul
     assert "Confirm before destructive or irreversible actions" in soul
     text = " ".join(soul.split())
-    assert "You take the person's brief and propose within it; the person decides" in text
-    assert "Fill nothing in from taste that the brief or the person did not settle" in text
+    assert "You take the person's brief and decide within it, saying what you assumed; the person asks for changes" in text
+    assert "Fill nothing in from taste that the brief or the person did not settle when it changes the outcome a lot" in text
+    assert "the person decides" not in text
     assert "the filename, the size, the duration and the checks are the contract" in text
     assert "say plainly when motion, sound or sync has not been seen or heard rather than imply it has" in text
     assert "hands, not a director" not in text
@@ -619,6 +753,17 @@ def test_no_forbidden_phrase_is_left_in_the_tree() -> None:
     assert found == []
 
 
+def test_no_phrase_of_the_approval_ceremony_is_left_in_the_tree() -> None:
+    """Nothing sends the person to another agent's chat or to a spreadsheet to approve what they asked for here."""
+    found = [
+        f"{relative(path)}: {phrase}"
+        for path in files_of(TREE)
+        for phrase in GATE_PHRASES
+        if phrase in " ".join(path.read_text(encoding="utf-8").split())
+    ]
+    assert found == []
+
+
 def test_no_term_of_the_old_structure_is_left_in_what_the_team_wrote() -> None:
     found = [
         f"{relative(path)}: {term}"
@@ -630,6 +775,7 @@ def test_no_term_of_the_old_structure_is_left_in_what_the_team_wrote() -> None:
 
 
 def test_the_assistant_is_named_only_as_the_owner_of_messages_mail_files_records_and_money() -> None:
+    """The inspection's confirmation list is Video Creator's own file: the Assistant takes no part in it."""
     found = [
         relative(path)
         for path in files_of(TREE)
@@ -651,7 +797,7 @@ def test_no_leaf_keeps_a_handoff_or_commission_heading() -> None:
 
 def test_no_file_the_team_wrote_holds_japanese_or_an_x_handle() -> None:
     """The form's examples and labels keep the live hands' words; the prose written around them is English."""
-    prose = [KERNEL, SOUL, CONFIG, *(TREE / rel for rel in (*CHANGED_REFERENCES, *NEW_FILES))]
+    prose = [KERNEL, SOUL, CONFIG, *(TREE / rel for rel in (*CHANGED_REFERENCES, *NEW_FILES)), *technic_prose()]
     for path in prose:
         text = path.read_text(encoding="utf-8")
         assert not CJK.search(text), relative(path)
@@ -691,7 +837,10 @@ def test_an_asset_is_the_live_one_byte_for_byte(asset: str) -> None:
 
 
 def test_the_tree_holds_exactly_the_live_helper_scripts() -> None:
-    held = sorted(relative(path) for path in files_of(TREE) if "scripts" in path.relative_to(TREE).parts)
+    held = sorted(
+        relative(path) for path in files_of(TREE)
+        if "scripts" in path.relative_to(TREE).parts and TECHNIC not in path.parents
+    )
     assert held == live_scripts()
 
 
@@ -753,21 +902,23 @@ def test_a_leaf_links_resolve_inside_the_agents_skills(leaf: str) -> None:
 
 
 @pytest.mark.parametrize("leaf", ("clip/generate", "music-video/generate"))
-def test_a_metered_leaf_asks_the_allowance_first_and_a_teammates_request_never_reaches_a_call(leaf: str) -> None:
+def test_a_metered_leaf_asks_the_spend_once_and_a_teammates_request_runs_only_within_its_cap(leaf: str) -> None:
     text = " ".join(leaf_file(leaf).read_text(encoding="utf-8").split())
     assert "kernel `<Approvals>`" in text
     assert "kernel `<Teammates>`" in text
-    assert "no `video_generate` call" in text
+    assert "ask the spend once" in text
+    assert "the cap" in text
     assert "the client" not in text and "client approval" not in text
 
 
-def test_generate_music_video_takes_its_approval_from_the_person_and_its_music_from_audio_creator() -> None:
+def test_generate_music_video_freezes_its_own_proposal_and_takes_its_music_free_from_audio_creator() -> None:
     text = " ".join(leaf_file("music-video/generate").read_text(encoding="utf-8").split())
-    assert "copied from the person's approval of that exact proposal in this chat" in text
-    assert "You first obtain the separate music production release from Audio Creator" in text
-    assert "the person approves its proposal in Audio Creator's chat" in text
-    assert "never manufacture the person's approval" in text
+    assert "copied from your own frozen proposal and its recorded hash (not from the person)" in text
+    assert "You first obtain the music from Audio Creator" in text
+    assert "the music is free and Audio Creator saves it where you ask" in text
+    assert "it never stands for the person's spend answer" in text
     assert "The person may explicitly accept disclosed residual QA gaps and close the job" in text
+    assert "proposal frozen" in text
 
 
 @pytest.mark.parametrize("leaf", LONG_WORK_LEAVES)
@@ -848,15 +999,19 @@ def test_the_kernel_indexes_every_leaf_by_subject_with_its_use() -> None:
     assert "`graphics: three-webgl2`" in flat and "(references/three-graphics.md)" in flat
     assert "Transport" not in body
     assert "kind=" not in body
+    assert "**Inspection** - findings on existing videos." in flat
+    assert "is the `video-inspection` technic, loaded with `skill_view(name=\"video-inspection\")`, not a leaf" in flat
+    assert "It returns findings only: nothing is edited, uploaded or sent" in flat
+    assert "It starts only in a turn the person started in your Bot Chat" in flat
 
 
-def test_the_kernel_opens_a_gate_only_on_the_persons_decision_for_the_exact_artifact() -> None:
+def test_the_kernel_approves_only_a_spend_and_a_file_sent_out_and_gates_nothing_else() -> None:
     text = folded(KERNEL)
     for phrase in KERNEL_APPROVAL_PHRASES:
         assert phrase in text, phrase
 
 
-def test_the_kernel_answers_a_teammates_request_as_the_final_reply_and_never_spends_or_uploads_in_it() -> None:
+def test_the_kernel_answers_a_teammates_request_as_the_final_reply_and_spends_only_within_the_cap_it_states() -> None:
     text = folded(KERNEL)
     for phrase in KERNEL_TEAMMATE_PHRASES:
         assert phrase in text, phrase
@@ -893,7 +1048,9 @@ def test_the_kernel_keeps_the_family_rules_of_the_live_run() -> None:
 
 
 def test_the_kernel_calls_no_skill_literally() -> None:
-    assert not re.findall(r'skill_view\(name="(?!media-craft)', KERNEL.read_text(encoding="utf-8"))
+    assert not re.findall(
+        r'skill_view\(name="(?!media-craft|video-inspection|video-creator-pipeline")', KERNEL.read_text(encoding="utf-8")
+    )
 
 
 def test_the_kernel_replaces_the_never_call_rule_with_the_route_to_audio_and_image_creator() -> None:
@@ -922,10 +1079,12 @@ def test_a_subject_brief_holds_what_that_subject_adds(subject: str) -> None:
 
 
 @pytest.mark.parametrize("subject", sorted(LEAVES))
-def test_a_brief_hands_a_teammates_request_a_plan_or_a_free_local_run_never_a_spend(subject: str) -> None:
+def test_a_brief_runs_a_teammates_request_at_once_and_spends_only_within_the_cap_it_states(subject: str) -> None:
     text = folded(PIPELINE / subject / "references" / "brief.md")
     assert "A teammate's request for" in text
-    assert "in this chat" in text or "in your chat" in text or "free local" in text
+    bullet = text.split("A teammate's request for", 1)[1]
+    assert any(phrase in bullet for phrase in ("free local work", "free and runs at once", "the cap the request states",
+                                                "states the person's cap")), subject
 
 
 @pytest.mark.parametrize("subject", sorted(LEAVES))
@@ -960,8 +1119,11 @@ def test_the_craft_reference_keeps_its_reading_and_puts_a_wrong_effect_to_the_pe
     text = folded(PIPELINE / "references" / "craft.md")
     assert "When the person agrees a concrete visual design" in text
     assert "go to the person as a question before production, naming what is lost" in text
-    assert "which the person gives in this chat" in text
-    assert "Put direction changes and dependencies to the person as a question, or ask Creator for directions" in text
+    assert "frozen proposal and checked preview, which you make in this run" in text
+    assert (
+        "Put a direction change the brief cannot settle, and dependencies, to the person as a question, or ask"
+        " Creator for directions"
+    ) in text
     assert "Keep required bodies in current context" in text
     assert "`skill_view(name=\"media-craft-motion\")`" in text
 
@@ -969,9 +1131,9 @@ def test_the_craft_reference_keeps_its_reading_and_puts_a_wrong_effect_to_the_pe
 def test_the_mix_reference_routes_the_mix_through_audio_creator_and_keeps_its_helper_commands() -> None:
     path = PIPELINE / "references" / "mix.md"
     text = folded(path)
-    assert "You do not mix: Audio Creator owns Mix design, approval and rendering" in text
+    assert "You do not mix: Audio Creator owns Mix design and rendering, a free job" in text
     assert "ask Audio Creator for `create-mix` with the frozen `timing.json`'s absolute path and its SHA-256" in text
-    assert "approved in Audio Creator's chat" in text
+    assert "Audio Creator makes it at once: end the turn, and its reply wakes you with the bundle" in text
     assert "In a teammate's turn, freeze the timing into the folder the request names" in text
     assert "You never ask another agent there" in text
     assert "The person never needs to write the JSON" in text
@@ -1053,9 +1215,8 @@ def test_the_video_backend_and_its_analysis_are_the_live_ones() -> None:
     config, live = read_config(CONFIG), read_config(LIVE_CONFIG)
     assert config["video_gen"] == live["video_gen"] == {"provider": "vid-xai-fal", "xai": {"storage": {"enabled": False}}}
     assert config["video_analyze"] == live["video_analyze"] == {"provider": "openrouter", "model": "xiaomi/mimo-v2.5"}
-    assert config["plugins"]["entries"] == live["plugins"]["entries"] == {
-        "inspection/video-analyze-mimo": {"allow_tool_override": True}
-    }
+    assert live["plugins"]["entries"] == {"inspection/video-analyze-mimo": {"allow_tool_override": True}}
+    assert config["plugins"]["entries"]["inspection/video-analyze-mimo"] == {"allow_tool_override": True}
 
 
 def test_the_agent_answers_a_voice_message_with_voice_as_the_other_agents_do() -> None:
@@ -1137,15 +1298,16 @@ def test_the_agent_enables_exactly_the_video_plugins_the_guard_the_connector_and
     assert config["plugins"]["enabled"] == list(ENABLED_PLUGINS)
     for plugin in ("video-fallback", "video-analyze-mimo", "media-spend", "hermes-mobile-app-connector",
                    "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology",
-                   "keystow-interactive", "vision-window", "clarify-context"):
+                   "keystow-interactive", "vision-window", "clarify-context", *INSPECTION_PLUGINS):
         assert plugin in config["plugins"]["enabled"], plugin
-    assert "youtube-access" not in config["plugins"]["enabled"]
 
 
 def test_the_agent_has_no_toolset_or_plugin_of_another_domain() -> None:
     config = read_config(CONFIG)
     assert set(FOREIGN_TOOLSETS).isdisjoint(config["toolsets"])
     assert set(FOREIGN_TOOLSETS).isdisjoint(config["platform_toolsets"]["cli"])
+    assert set(FOREIGN_GOOGLE_TOOLSETS).isdisjoint(config["toolsets"])
+    assert set(FOREIGN_GOOGLE_TOOLSETS).isdisjoint(config["platform_toolsets"]["cli"])
     assert not [name for name in config["toolsets"] if name.startswith(FOREIGN_TOOLSET_PREFIXES)]
     assert set(FOREIGN_PLUGINS).isdisjoint(config["plugins"]["enabled"])
 
@@ -1195,13 +1357,13 @@ def test_the_prompt_keeps_the_video_rules_of_the_live_prompt() -> None:
         assert phrase in prompt, phrase
 
 
-def test_the_prompt_opens_a_gate_only_on_the_persons_decision_and_names_the_spend_guard() -> None:
+def test_the_prompt_approves_only_a_spend_and_a_file_sent_out_and_names_the_spend_guard() -> None:
     prompt = prompt_of(read_config(CONFIG))
     for phrase in PROMPT_GATE_PHRASES:
         assert phrase in prompt, phrase
 
 
-def test_the_prompt_answers_a_teammates_request_as_the_final_response_and_never_spends_in_it() -> None:
+def test_the_prompt_answers_a_teammates_request_as_the_final_response_and_spends_only_within_its_cap() -> None:
     prompt = prompt_of(read_config(CONFIG))
     for phrase in PROMPT_TEAMMATE_PHRASES:
         assert phrase in prompt, phrase
@@ -1229,3 +1391,175 @@ def test_the_prompt_names_nothing_of_the_old_structure() -> None:
     assert "the client" not in lowered and "a client" not in lowered
     assert "Assistant" not in prompt.replace(ASSISTANT_LINE, "")
     assert "never call image-creator" not in lowered
+    for phrase in GATE_PHRASES:
+        assert phrase not in prompt, phrase
+
+
+def test_the_prompt_has_an_inspection_paragraph_that_makes_a_list_in_the_chat_and_sends_nothing() -> None:
+    prompt = prompt_of(read_config(CONFIG))
+    section = prompt.split("### Inspection")[1].split("### Approvals and spend")[0]
+    for phrase in (
+        "is the `video-inspection` technic: load it with skill_view and follow it",
+        "You fetch through `youtube_access` (status, transcript, video and audio download)",
+        "run the picture check yourself with the genre's analyze leaf, one video at a time",
+        "you ask Audio Creator for speech, Image Creator for the thumbnail and Searcher or Researcher for facts",
+        "The confirmation list is a Markdown file you make with `inspection.py sheet` and deliver in your chat",
+        "the person answers it there in plain words",
+        "you write those answers as the `values.json` that `inspection.py readback` reads",
+        "no spreadsheet and no other agent takes part",
+        "Rechecks are worked in your chat",
+        "A remote analysis of a video needs the person's consent, asked once for the batch",
+        "Findings only: nothing is edited, uploaded or sent, and a report reaches a requester only through the person",
+    ):
+        assert phrase in section, phrase
+    for gone in ("Google", "Assistant", "export.json"):
+        assert gone not in section, gone
+
+
+# ── the inspection technic ───────────────────────────────────────────────────
+
+
+def test_the_technic_is_a_skill_of_the_technic_shelf_named_for_what_it_does() -> None:
+    data = frontmatter(TECHNIC_SKILL)
+    assert data["name"] == TECHNIC_NAME
+    assert data["metadata"]["hermes"]["category"] == "technic"
+    description = " ".join(data["description"].split())
+    assert "Runs the picture itself and asks Audio Creator, Image Creator, Searcher and Researcher" in description
+    assert "Findings only: nothing is edited, uploaded or sent" in description
+    assert "Orchestrates" not in description
+
+
+@pytest.mark.parametrize("name", TECHNIC_COPIED)
+def test_the_technics_catalog_and_script_are_the_live_assistants_byte_for_byte(name: str) -> None:
+    assert (TECHNIC / name).read_bytes() == (LIVE_TECHNIC / name).read_bytes()
+
+
+def test_the_technic_holds_exactly_its_four_files() -> None:
+    held = sorted(relative(path, TECHNIC) for path in files_of(TECHNIC))
+    assert held == sorted((*TECHNIC_WRITTEN, *TECHNIC_COPIED))
+
+
+def test_the_technic_keeps_the_ten_steps_and_every_command_of_the_live_procedure() -> None:
+    text = folded(TECHNIC_SKILL)
+    live = folded(LIVE_TECHNIC / "SKILL.md")
+    source = TECHNIC_SKILL.read_text(encoding="utf-8")
+    live_source = (LIVE_TECHNIC / "SKILL.md").read_text(encoding="utf-8")
+    steps = re.findall(r"^(\d+)\. \*\*([^*]+)\*\*", source, re.MULTILINE)
+    assert [number for number, _ in steps] == [str(n) for n in range(1, 11)]
+    for command in TECHNIC_COMMANDS:
+        assert command in text, command
+        assert command in live, command
+    # The one step the team changes: the live step 7 exports the spreadsheet, the team's makes the Markdown list.
+    export_line, sheet_line = "inspection.py export ledger.json export.json", "inspection.py sheet ledger.json confirmation-list.md"
+    assert export_line in live and export_line not in text
+    assert sheet_line in text and sheet_line not in live
+    swapped = [fence.replace(export_line, sheet_line) for fence in FENCE.findall(live_source)]
+    assert [code_shape(fence) for fence in FENCE.findall(source)] == [code_shape(fence) for fence in swapped]
+
+
+def test_the_technic_says_who_does_what_in_the_team() -> None:
+    text = folded(TECHNIC_SKILL)
+    for phrase in TECHNIC_PHRASES:
+        assert phrase in text, phrase
+
+
+def test_the_technic_has_no_transport_commissioning_relay_or_delegation() -> None:
+    for path in technic_prose():
+        text = path.read_text(encoding="utf-8")
+        for phrase in TECHNIC_FORBIDDEN:
+            assert phrase not in text, (relative(path), phrase)
+
+
+def test_the_technic_names_no_assistant_and_asks_no_spreadsheet_of_anyone() -> None:
+    for path in technic_prose():
+        text = folded(path)
+        for gone in ("Assistant", "spreadsheet_id", "export.json", "sheet.json", "Google Sheet", "google-tools"):
+            assert gone not in text, (relative(path), gone)
+
+
+def test_the_technic_asks_each_teammate_through_a_folder_of_its_own() -> None:
+    text = folded(TECHNIC_SKILL)
+    assert "its folder with an empty `.keep` first, the pending request in `job.md`" in text
+    assert "An answer past 30 minutes does not wake you: when the person says to continue, read the folder; never resend" in text
+    assert "A reply that names an approval it needs (a cost, a consent) is asked of the person in your chat" in text
+    assert "never send the person to another agent's chat" in text
+    assert "at most five videos per request" in text
+    assert "split a larger batch into requests of at most five" in text
+    assert "one thumbnail per request" in text
+    assert "a folder per request" in text
+
+
+def test_the_technic_makes_the_list_with_inspection_py_and_takes_the_answers_in_the_chat() -> None:
+    text = folded(TECHNIC_SKILL)
+    assert "inspection.py sheet ledger.json confirmation-list.md" in text
+    assert "one section per video (and an overall one)" in text
+    assert "\"Certain\" (reproduced on your side) and \"Needs your eyes or ears\" (each with a checkbox)" in text
+    assert "the finding's ID (`F001`)" in text
+    assert "(for example \"1 YES, 2 NO, 3 can't tell\"; a bare number is the ID's number, `F001` is 1)" in text
+    assert "the list is never sent to the requester" in text
+    assert "nobody else is asked" in text
+    assert "`--listen` adds the caption-term list" in text
+    assert "The confirmation list is the channel between the person and you, nobody else" in text
+
+
+def test_the_technic_reads_only_youtube_with_a_skill_and_no_google_skill() -> None:
+    text = TECHNIC_SKILL.read_text(encoding="utf-8")
+    assert re.findall(r'skill_view\(name="([^"]*)"', text) == ["youtube-access:read"]
+    assert "google-tools:" not in text
+
+
+def test_the_technic_asks_for_remote_analysis_consent_once_for_the_batch() -> None:
+    text = folded(TECHNIC_SKILL)
+    assert "asked once for the whole batch in your chat (kernel `<Approvals>`)" in text
+    assert "the `media-spend` guard refuses it in any turn the person did not start" in text
+    reference = folded(EXPLAINER_REFERENCE)
+    assert "`remote_analysis`: `no` unless the person consented, once for the batch, in your chat" in reference
+
+
+def test_the_explainer_reference_routes_the_picture_to_the_agents_own_leaf_one_video_at_a_time() -> None:
+    text = folded(EXPLAINER_REFERENCE)
+    live = folded(LIVE_TECHNIC / "references" / "explainer.md")
+    assert "The picture goes to your own `analyze-explainer-video`" in text
+    assert "../../../pipeline/explainer-video/analyze/SKILL.md" in EXPLAINER_REFERENCE.read_text(encoding="utf-8")
+    assert "run by you for one video at a time" in text
+    assert "`deliver` the video's `<NN>/visual/`" in text
+    assert "`<deliver>/review-<n>/`" in text and "`findings.md`" in text and "`claims.md`" in text
+    assert "specialist_call" in live and "specialist_call" not in text
+    assert "creative/commission" not in text
+
+
+def test_the_technics_links_resolve_inside_the_agents_skills() -> None:
+    for path in technic_prose():
+        for target in re.findall(r"\]\(([^)#]+)\)", path.read_text(encoding="utf-8")):
+            resolved = (path.parent / target).resolve()
+            assert resolved.is_file() and resolved.is_relative_to(SKILLS.resolve()), (relative(path), target)
+
+
+def test_the_kernel_names_the_technic_and_the_prompt_loads_it_by_name() -> None:
+    assert f"`{TECHNIC_NAME}`" in folded(KERNEL)
+    assert "`video-inspection` technic: load it with skill_view and follow it" in prompt_of(read_config(CONFIG))
+
+
+# ── the inspection's reads in the configuration ──────────────────────────────
+
+
+def test_the_agent_reads_youtube_as_the_marketers_reader_with_downloads() -> None:
+    config = read_config(CONFIG)
+    assert "youtube-access" in config["plugins"]["enabled"]
+    assert "youtube_access" in config["toolsets"]
+    assert config["plugins"]["entries"]["social/youtube-access"] == {"settings": {"owner": "marketer"}}
+
+
+def test_the_agent_has_no_google_tool_because_the_confirmation_list_is_a_file_in_its_chat() -> None:
+    config = read_config(CONFIG)
+    assert not [name for name in config["toolsets"] if name.startswith("google-tools")]
+    assert not [name for name in config["platform_toolsets"]["cli"] if name.startswith("google-tools")]
+    assert not [name for name in config["plugins"]["enabled"] if name.startswith("google-tools")]
+    assert not [name for name in config["plugins"]["entries"] if "google-tools" in name]
+    assert "google" not in CONFIG.read_text(encoding="utf-8").lower()
+    assert set(INSPECTION_TOOLSETS) <= set(config["toolsets"])
+
+
+def test_the_inspections_youtube_read_is_the_same_as_searchers() -> None:
+    config, searcher = read_config(CONFIG), read_config(SEARCHER_CONFIG)
+    assert config["plugins"]["entries"]["social/youtube-access"] == searcher["plugins"]["entries"]["social/youtube-access"]

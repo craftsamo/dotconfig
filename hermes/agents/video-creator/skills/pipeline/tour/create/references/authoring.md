@@ -2,14 +2,15 @@
 
 Author HTML/CSS/GSAP for this task, not a generic scene DSL. Screenshots and
 designs are evidence for UI facts; text alone can be sufficient. Choose layout
-for readable video. Missing semantics are settled with the person, never coordinates.
+for readable video. Missing semantics are settled from the brief, or asked of the person when
+they change the result a lot, never coordinates.
 
 ## Ownership and Style
 
 Frame = outer device/window chrome. Background/backdrop = decorative world
 behind it. Style = presentation treatment, including explanatory callouts.
 Faithful fidelity preserves the product's internal labels, controls and
-relationships. Simplified fidelity permits approved omissions/recomposition;
+relationships. Simplified fidelity permits stated omissions/recomposition;
 record them in `fidelity_note`, label illustrative UI visibly, and never claim
 an invented modal or setting is a real-product feature. Use one accent, a
 restrained type scale (UI normally >=22 px at 720p), high-contrast text and
@@ -17,15 +18,15 @@ generous spacing. Custom style is authored locally, not registered globally.
 
 ## Source Contract
 
-An explicitly approved `graphics: three-webgl2` form uses
+An explicit `graphics: three-webgl2` form uses
 [Three graphics](../../../references/three-graphics.md). It requires v3's
-explicit screen_mode proposal and final preview approval even for preview=no.
+explicit screen_mode proposal and a checked final preview even for preview=no.
 Ordinary v2/v3 DOM tours and persisted v1 projects keep their existing behavior.
 
 - One standalone `index.html` with a sized 1280x720 or 720x1280 `#root`,
   `data-composition-id="tour" data-start="0" data-width="1280"`
   `data-height="720" data-duration="20" data-fps="30"`. Adjust size/duration
-  to the approved form; `data-fps` is the form's `fps` (30 when omitted). Root background is opaque; no template wrapper.
+  to the frozen form; `data-fps` is the form's `fps` (30 when omitted). Root background is opaque; no template wrapper.
 - Copy `assets/gsap.min.js`, `assets/GSAP-LICENSE.txt` and
   `assets/gsap-provenance.json` from this leaf's assets into source assets.
   Keep the license with the runtime. Other assets stay local under `assets/`;
@@ -64,7 +65,7 @@ Ordinary v2/v3 DOM tours and persisted v1 projects keep their existing behavior.
   intent. Example: `{"duration":20,"assertions":[{"kind":"staysInFrame",
 "selector":"#window"}]}`. Do not silence whole scenes to appease QA.
 
-## Freeze and Approval Contract
+## Freeze and Hash Contract
 
 VideoCreator writes `contract.json`, NOT the client. It describes proof, never
 drives layout or enumerates possible actions:
@@ -105,7 +106,7 @@ title-reveal/result-hold ON; empty/null is an error, not omission.
 
 Include first/last visible frames, intermediate action states, contact frames
 and transition proof times (3..40 sorted samples). Frozen form/source/contract
-hashes bind preview approval. Changes require fresh source/project/preview.
+hashes bind the checked preview. Changes require fresh source/project/preview.
 Only `.hyperframes/` is renderer-owned cache; never put source there. Source
 bundles are <=200 files/128 MB, individual files <=64 MB. Paths are absolute,
 physical, symlink-free; outputs cannot live within frozen source/project.
@@ -157,7 +158,7 @@ and approval records are not migrated. New authoring uses `scripts/authored.py`
 and v2 integrity records. This seam preserves shipped artifacts without making
 the old layout engine understand arbitrary UI or forcing old forms onto v2.
 
-Explicit screen_mode uses v3 proposal approval; omitted mode still writes v2.
+Explicit screen_mode uses v3 with your frozen proposal; omitted mode still writes v2.
 Supplied/captured footage uses the same authoring/freeze/preview/render seam,
 with actual timed media and the source manifest described in its mode reference.
 Raw captures and approval/source evidence are private; only prepared presentation

@@ -41,8 +41,8 @@ silent switch to another method.
 
 A metered leaf runs under the person's own cap; absent, the leaf's default
 applies: for `generate-clip`, 2 variant attempts + 1 corrective total, including
-failed `video_generate` invocations. Say it to the person before the first call.
-A smaller cap the person names is never enlarged. `edit-clip` and `analyze-clip`
+failed `video_generate` invocations. Ask it once, with the estimated cost, before
+the first call. A smaller cap the person names is never enlarged. `edit-clip` and `analyze-clip`
 spend no generation; a remote analysis is a separate bounded upload, not a free
 check.
 
@@ -78,17 +78,19 @@ substitute another renderer or workflow.
 - `analyze-clip`: `deliver` may be omitted; its report and scratch evidence are the
   result, not a new movie. A free video analysis may run long: follow the kernel's
   `<LongWork>` rather than repeating a request that may still be running.
-- `generate-clip`: there is no proposal round; the person's grant is the allowance
-  and the two consents. The leaf asks a question before any upload when `source` or
+- `generate-clip`: there is no proposal round; the person's one answer to the spend
+  question is the allowance and the two consents. The leaf asks a question before any upload when `source` or
   `reference` is supplied without `upload_inputs: yes`, and treats a bare local
   file path as no consent for `remote_analysis`. Carry `upload_inputs` and
   `remote_analysis` exactly as the person answered, unchanged across a resume.
 - A revision is `intent: revise <path of the previous delivery>` with the change
   only; surviving outputs are reused and the spent attempts still count.
-- A teammate's request for a generated clip: no `video_generate` call. Fill the
-  form, save the plan (the prompt, the allowance, the input roles and paths) as
-  `plan.md` and `prompt.txt` into the folder the request names, and say in the
-  reply what the person approves in your chat (the plan's path and SHA-256, the
-  allowance, the consent for an image that would leave the machine and for a remote
-  analysis). `edit-clip` and a local `analyze-clip` (`remote_analysis: no`) are free
-  and may run in a teammate's turn.
+- A teammate's request for a generated clip: fill the form and generate within the
+  cap the request states as the person's approval, with the image consent and the
+  remote-analysis consent it states for the files concerned, saving into the folder
+  the request names. Without them, or beyond them, save the plan (the prompt, the
+  allowance, the input roles and paths) as `plan.md` and `prompt.txt` into that
+  folder, spend and send nothing, and reply with exactly what the asker must get the
+  person's approval for (the number of calls and the estimated cost, and the file
+  and where it goes). `edit-clip` and a local `analyze-clip` (`remote_analysis: no`)
+  are free and run in a teammate's turn.

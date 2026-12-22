@@ -8,9 +8,9 @@ against its brief when the person asks for it. The kernel's `<Delivery>` and
 
 Keep original inputs and finished outputs distinct. Pass exact accepted paths to
 another agent; never reach into another agent's session or rewrite accepted words.
-For an interrupted job, preserve in `job.md` the paths, the approval references
-(the person's words and the hash), the unresolved decisions and the returned
-spend, so resuming cannot become a duplicate production or a reset allowance.
+For an interrupted job, preserve in `job.md` the paths, the person's spend and
+upload answers (their words), the frozen proposals' hashes, the open assumptions
+and the returned spend, so resuming cannot become a duplicate production or a reset allowance.
 
 The job record sums each leaf's spend line against the person's grant; failed
 attempts and earlier consumption survive revisions and resumes.
@@ -30,12 +30,12 @@ attempts and earlier consumption survive revisions and resumes.
 - Attach the actual file as a `MEDIA:/absolute/path` line, one per file; a large
   or many-file delivery names its folder. Preserve failed and unknown checks and
   do not label a failed preview final-ready.
-- Preserve the editable and reuse material actually returned: approved
+- Preserve the editable and reuse material actually returned: frozen
   proposals and storyboards, frozen sources and projects, receipts, `qa.md` and
   every raw take. They stay in the job folder, not only in scratch or a chat.
 - Present the actual artifact or requested findings, with the relevant limits and
-  spend. The person's acceptance of the requested result closes the job; approval
-  of a proposal, a storyboard or a preview does not. Service-side drafts and
+  spend. The person's acceptance of the requested result closes the job; a frozen
+  proposal, a storyboard or a checked preview does not. Service-side drafts and
   publication are not yours.
 
 ## Retention
@@ -50,8 +50,8 @@ sources.
 Only on the person's explicit request to check this job's result against its
 brief. Once, findings only: inspect the named artifacts and criteria, then
 return. Do not chain inspections, start a correction on your own or iterate until
-acceptable. A correction needs the person's request and the original release,
-allowance and proposal gates. What the leaf's QA already measured is not
+acceptable. A correction needs the person's request and runs under the original
+allowance and a new frozen proposal. What the leaf's QA already measured is not
 repeated.
 
 When judging a perceptual mismatch or an ineffective revision, read
@@ -84,7 +84,7 @@ person's listening; never invent perceived differences from meters.
 4. Preserve failed and unknown flags. Required failures block acceptance until
    corrected or until the person knowingly changes the requirement; retain the
    original finding. Accepted uncertainty is disclosed, not renamed PASS. Check
-   that the approved scope and permitted spend still match.
+   that the stated scope and the spend the person answered still match.
 5. Report concrete findings and proposed corrections, naming the criterion and
    the affected file. Do not repair, regenerate, crop or re-encode from this
    check.

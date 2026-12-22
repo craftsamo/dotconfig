@@ -6,7 +6,7 @@ description: >-
   a store, site, product or event built on supplied photos, page stills or
   footage, also as the next episode of a series; 3..60s, 24-60fps) that
   VideoCreator designs and draws itself in HTML/CSS/SVG/GSAP, optionally
-  matching a local reference video. A structure storyboard is approved first;
+  matching a local reference video. A structure storyboard is frozen first;
   the look is then iterated freely against the reference and a premium bar,
   and rendered locally. Not UI task tours, CTA-bound claim ads, learning
   explainers, generated footage, image generation, TTS or music.
@@ -29,11 +29,11 @@ metadata:
       reference_use: {required: false, options: [inspiration, reproduce], label: "default inspiration; reproduce = same beats/timing/look"}
       copy: {required: false, type: text, label: "exact on-screen lines the person fixed; else proposed in the storyboard"}
       assets: {required: false, type: path, label: "supplied logos/images/fonts/footage; absent = everything is drawn"}
-      series_of: {required: false, type: path, label: "earlier approved episode dir this one follows; shares the series, swaps the content"}
+      series_of: {required: false, type: path, label: "earlier delivered episode dir this one follows; shares the series, swaps the content"}
       style: {required: false, type: text, label: "described look; free text is first-class"}
       direction: {required: false, type: text, label: "pacing/energy/transition language; free text"}
       audio: {required: false, type: file, label: "finished WAV, or JSON list of <=16 {source,start} cues from audio-creator"}
-      approved_plan: {required: false, type: file, label: "exact proposal-vN/storyboard.md the person approved; absent = storyboard only"}
+      approved_plan: {required: false, type: file, label: "exact proposal-vN/storyboard.md you froze; absent = storyboard only"}
       approval_sha256: {required: false, type: text, label: "SHA-256 of that storyboard.md; required with approved_plan"}
       inputs: {required: false, type: file, label: "JSON {pending id: local path} resolving the storyboard's pending items"}
       note: {required: false, type: text, label: "rights/usage statement, must-keeps, anything else"}
@@ -61,9 +61,9 @@ template and not "close enough". Judge every frame against it:
 <Procedure>
 
 1. Read [the promotion brief](../references/brief.md) and fill the form from
-   the brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission. The person owns the piece's
-   meaning, rights and approvals; you own the whole execution: beats, layout,
+   the brief; ask the person one batched `Q<n>:` only for what the brief lacks and
+   cannot be assumed. The person owns the piece's
+   meaning and rights; you own the whole execution: the storyboard, beats, layout,
    typography, drawn visuals, motion, seams and self-review. Draw what the
    piece needs yourself (SVG/CSS/HTML: UI screens, icons, characters, flags,
    device frames, marks). You have no image generation, TTS, music or SFX: a
@@ -76,7 +76,7 @@ template and not "close enough". Judge every frame against it:
    page stills and footage are the picture (footage stays moving footage,
    stills get camera moves), never redrawn as stand-ins, and every fact on
    screen (items, prices, hours, claims) comes from that material or the
-   brief, never invented. With `series_of`, read that episode's approved
+   brief, never invented. With `series_of`, read that episode's frozen
    storyboard and final sheet first, per [authoring](references/authoring.md)
    "Showcase and series".
 2. Reference. Extract frames locally (`ffmpeg` fps=4, or
@@ -128,14 +128,13 @@ template and not "close enough". Judge every frame against it:
      [--reference <reference video>]
    ```
 
-   Show the person the storyboard itself (beats, copy, design, motion
-   language, audio plan) with its path, SHA-256, status and the pending list
-   with what each needs, then STOP. A budget or a brief is not approval. For a
-   teammate's request, run the same `propose` into the folder it names, reply
-   with the path and SHA-256 and say that the person approves it in your chat.
-5. Round B (the person's approval, in this chat, of that exact storyboard
-   (path and SHA-256, quoted) gives `approved_plan` + `approval_sha256`):
-   author `<deliver>/source/` per
+   Record the storyboard's path, SHA-256, status and the pending list with
+   what each needs in the job's record; the storyboard itself (beats, copy,
+   design, motion language, audio plan) goes to the person in your delivery.
+   No one approves it: continue in the same run. For a teammate's request, run
+   the same `propose` into the folder it names and continue there.
+5. Round B (your own frozen storyboard, with its path and SHA-256, gives
+   `approved_plan` + `approval_sha256`): author `<deliver>/source/` per
    [authoring](references/authoring.md). Build each beat's hero frame at
    full quality first, then motion, then seams. Render drafts with the
    reference attached so every draft comes with a side-by-side sheet:
@@ -152,21 +151,21 @@ template and not "close enough". Judge every frame against it:
    ranked by how much they hurt the film. Fix those three by redesign, not nudges:
    redraw a scene, rebuild a layout, double a scale, add the missing depth
    or detail. A gap that survives two drafts must be attacked a different
-   way. Everything that keeps the approved beats, copy, timing, seams and
-   audio plan is in scope without new approval, however large the visual
+   way. Everything that keeps the frozen beats, copy, timing, seams and
+   audio plan is in scope without a new storyboard, however large the visual
    change. Continue until the remaining gaps are only ones you cannot close
-   locally (a proprietary font, a photograph), up to 8 drafts. An approved
+   locally (a proprietary font, a photograph), up to 8 drafts. A frozen
    storyboard with pending items allows authoring and silent drafts.
 7. Final: when every pending item is resolved (Audio Creator's or Image
-   Creator's finished files arrive in their subfolders when the person says to
-   continue; place them under `source/assets/` and list them in an `inputs`
+   Creator's finished files arrive in their subfolders when the reply wakes
+   you; place them under `source/assets/` and list them in an `inputs`
    JSON), run
    the same command with `--quality final --inputs <inputs.json>` into a new
-   `<deliver>/final/`. It verifies the approval hash, strict lint, canvas,
+   `<deliver>/final/`. It verifies the storyboard hash, strict lint, canvas,
    duration, audio presence and true peak. Drafts render at most 30fps; the
    final renders at the storyboard's `fps`. A FAIL is fixed in source and
    re-rendered into a new directory, never waived. Changed beats, copy,
-   duration, aspect or fps need a new storyboard and approval.
+   duration, aspect or fps need a new storyboard and hash.
 8. Long commands follow the kernel's `<LongWork>`
    (`terminal(background=true, notify=true)`). No network, installs, upgrades
    or external workflows.
@@ -175,8 +174,8 @@ template and not "close enough". Judge every frame against it:
 
 <QA>
 
-- Structure: every beat appears in order within ±0.25s of its approved
-  window; on-screen copy is verbatim; seams and audio hits as approved.
+- Structure: every beat appears in order within ±0.25s of its frozen
+  window; on-screen copy is verbatim; seams and audio hits as frozen.
 - Look: the final compare sheets meet the Standard; with `reproduce`, list
   every remaining visible gap against the reference beat by beat and say
   why it could not be closed.
@@ -196,8 +195,8 @@ template and not "close enough". Judge every frame against it:
 
 Tell the person `create-promotion`; Round A: storyboard path + SHA-256, status,
 pending list with the dependency request for each (producer, spec, timing), and
-the STOP for their approval. Round B/final: source/draft/final paths (the
-comparison sheets and the final MP4 as `MEDIA:/absolute/path` lines), approved
+your assumptions. Round B/final: source/draft/final paths (the
+comparison sheets and the final MP4 as `MEDIA:/absolute/path` lines), frozen
 storyboard hash, each helper RESULT JSON, the gaps closed per draft and the gaps
 that remain, input files used, `spend: media generation 0`, the decisions still
 open. Include any HyperFrames

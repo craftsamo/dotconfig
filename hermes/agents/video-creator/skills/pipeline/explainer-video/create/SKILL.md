@@ -2,8 +2,8 @@
 name: create-explainer-video
 description: >-
   Create an explanation from approved words and supplied media, with no character,
-  a bust presenter or a full-body presenter. Propose first; render only after
-  content and preview approvals. Not UI tours, ads, music videos, media generation,
+  a bust presenter or a full-body presenter. Propose first; render only from
+  your frozen proposal and checked preview. Not UI tours, ads, music videos, media generation,
   automatic lip-sync inference or rig creation. Engine is an explicit proposal
   choice: v1 HyperFrames or v2 Motion Canvas; never a silent switch.
 version: 1.0.0
@@ -82,21 +82,21 @@ metadata:
       pending:
         required: false
         type: text
-        label: "missing inputs, intended producers and next approvals"
+        label: "missing inputs, intended producers and next steps"
       must_keep:
         required: false
         label: "non-negotiable words, identity, actions or restrictions"
       approved_plan:
         required: false
         type: file
-        label: "approved proposal-vN/proposal.md"
+        label: "your frozen proposal-vN/proposal.md"
       approval_sha256:
         required: false
         label: "exact proposal SHA-256"
       preview:
         required: false
         type: path
-        label: "approved preview directory"
+        label: "your checked preview directory"
       preview_sha256:
         required: false
         label: "exact preview.json SHA-256"
@@ -116,15 +116,15 @@ skill_view(name="video-creator-pipeline", file_path="references/three-graphics.m
 ```
 
 1. Read [the explainer brief](../references/brief.md) and fill the form from the
-   brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission. The person settles meaning, audience, learning goal
-   and choices. You own the visual explanation, not new facts or rewritten
-   dialogue. Use the person's approved script (Writer's words when they want
-   them) and Researcher's or Searcher's grounding when needed, asked for through
+   brief; ask the person one batched `Q<n>:` only for what the brief lacks and
+   cannot be assumed. The person settles meaning, audience and learning goal;
+   you decide the choices and state them. You own the visual explanation, not
+   new facts or rewritten dialogue. Use the person's script (Writer's words when
+   the brief has none) and Researcher's or Searcher's grounding when needed, asked for through
    `<AskingAnother>`. Missing script, voice or art may enter the preliminary
    proposal as dependencies: ask the person or the agent that makes it for them,
    and never synthesize speech, generate art or write the words yourself.
-   A budget is not approval.
+   A budget is not a spend answer.
 2. Confirm character intent using [character](references/character.md): none,
    existing, or new, then framing/performance/lip_sync. For no-character mode,
    use still/off without character assets; narration can still be present. For
@@ -151,8 +151,9 @@ skill_view(name="video-creator-pipeline", file_path="references/three-graphics.m
    public-safe exports.
    Existing identity plus missing poses means a missing-only production request,
    not a new character. New art needs Image Creator and new voice needs Audio
-   Creator, each with its own approval and budget given by the person in that
-   agent's chat (`<AskingAnother>`). An unreadable supplied path is
+   Creator; new speech is free, and new art spends, so ask the person here for
+   the count and cost and pass the approved cap in the request
+   (`<AskingAnother>`). An unreadable supplied path is
    an error, not permission to invent a replacement or silently generate.
 4. Read [authoring](references/authoring.md) before preparing the internal spec.
    When `renderer: motion-canvas`, also read
@@ -189,8 +190,8 @@ skill_view(name="video-creator-pipeline", file_path="references/three-graphics.m
    and on-screen words. Every unit names its learning goal and before/change/after
    states; every important change has a proof sample. Never require the
    person to author JSON, cue schedules or a storyboard. Ask the person for
-   unapproved/missing script content, or for Writer's words when they want them
-   (`<AskingAnother>`); do not draft substitute dialogue yourself. Estimates are
+   missing script content, or ask Writer for words (`<AskingAnother>`) and say you
+   used them; do not draft substitute dialogue yourself. Estimates are
    not measured audio timings.
    Genuinely missing asset references are null with explicit dependency requests;
    never use invented future paths/hashes. Include unsupported renderer or
@@ -201,17 +202,17 @@ skill_view(name="video-creator-pipeline", file_path="references/three-graphics.m
    ```
 
    Choose the next unused proposal number on revision. This validates/stages
-   existing local inputs, not media generation or video rendering. Report
-   pending-inputs or awaiting-approval to the person (the proposal's path,
-   SHA-256 and a plain summary) and STOP. For a teammate's request, run the same
-   `propose` into the folder it names, reply with the path and SHA-256 and say
-   that the person approves it in your chat. Pending is a useful preliminary
+   existing local inputs, not media generation or video rendering. The helper
+   prints the status `pending-inputs`, or `awaiting-approval` for an executable
+   proposal; no person approves it: record the proposal's path and SHA-256 in the
+   job's record and continue. For a teammate's request, run the same `propose`
+   into the folder it names and continue there. Pending is a useful preliminary
    proposal, not an executable release. When dependencies arrive, revise the
    timing/spec and create a new numbered proposal with actual files and hashes.
    AudioCreator owns speech and Mix; use the real master length, no hidden speedup.
-6. Round B: require the person's approval, in this chat, of that exact executable
-   proposal (path and SHA-256, quoted). Check the helper's proposal hash;
-   never manufacture approval. For HyperFrames only, read the optional policy
+6. Round B: continue in the same run with your own frozen executable proposal
+   (path and SHA-256). Check the helper's proposal hash; never change a frozen
+   proposal's bytes to fit. For HyperFrames only, read the optional policy
    through its parent skill before fresh authoring:
 
    ```text
@@ -228,13 +229,13 @@ skill_view(name="video-creator-pipeline", file_path="references/three-graphics.m
    external runtime workflows, installs, upgrades, capture or new synthesis.
    The helpers do not generate a layout or sandbox arbitrary downloaded code.
    Use the reference's freeze then snapshot commands, never a direct render.
-7. Compare preview frames to unit expectations, approved words and character
-   intent. Show the person the proof frames (each as a `MEDIA:/absolute/path`
-   line) and the exact preview hash, and wait for their approval of that exact
-   preview in this chat. Resume
-   with the reference's render command using that approved preview, never a
-   recomputed self-approved hash. Changed audio, art, text, framing, performance
-   or renderer requires a new proposal/source/preview and approvals. A frozen
+7. Compare preview frames to unit expectations, the words and character
+   intent. When they match, record the exact preview hash in the job's record
+   (the proof frames go to the person in your delivery, each as a
+   `MEDIA:/absolute/path` line). Resume
+   with the reference's render command using that checked preview, never a
+   recomputed hash of changed bytes. Changed audio, art, text, framing, performance
+   or renderer requires a new proposal/source/preview and hashes. A frozen
    render-only resume reuses its evidence; it does not reauthor from new recipes.
    Long commands follow the kernel's `<LongWork>`
    (`terminal(background=true, notify=true)`).
@@ -267,7 +268,7 @@ skill_view(name="video-creator-pipeline", file_path="references/three-graphics.m
 - Sound: only the approved master plays, never dry stems alongside a Mix master.
   Measure final format/duration/peak and review speech dominance if listening is
   available. Waveforms, ASR and still frames do not constitute listening.
-- Integrity: content and preview approvals, asset hashes, fresh output paths,
+- Integrity: the frozen proposal and checked preview hashes, asset hashes, fresh output paths,
   full decode, dimensions, fps and duration must pass. Automated checks are
   structural, not a JavaScript sandbox or a complete temporal/factual review.
 - Evidence: consulted/unavailable technical references and fallback are recorded.
@@ -278,13 +279,13 @@ skill_view(name="video-creator-pipeline", file_path="references/three-graphics.m
 <Report>
 
 Tell the person, Round A: `create-explainer-video / pending-inputs` or
-`awaiting-approval`, proposal path/hash, concrete theme/style/direction, unit
-progression, character choices, missing inputs/producers/next approvals,
-`can_render`, and zero media generation. A pending proposal does not authorize
-the missing production steps.
+`proposal frozen`, proposal path/hash, concrete theme/style/direction, unit
+progression, character choices, your assumptions, missing inputs/producers/next
+steps, `can_render`, and zero media generation. A pending proposal does not
+authorize the missing production steps.
 
 Preview: frozen project, proof frames (as `MEDIA:/absolute/path` lines),
-preview.json hash, findings and approval request. Final: source/project/MP4
+preview.json hash and findings. Final: source/project/MP4
 (as a `MEDIA:/absolute/path` line)/poster/review/QA paths, actual formats/duration,
 PASS/FAIL/UNVERIFIED findings, engine and contrast-audit status, remaining visual
 review gaps, lip-sync/listening limitations, optional-reference

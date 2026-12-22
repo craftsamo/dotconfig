@@ -44,8 +44,8 @@ metadata:
 <Procedure>
 
 1. Read [the ad brief](../references/brief.md) and fill the form from the
-   brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission. Load [inspection](references/inspection.md). Use a new job directory under
+   brief; ask the person one batched `Q<n>:` only for what the brief lacks and
+   cannot be assumed, and for the one permission (remote analysis). Load [inspection](references/inspection.md). Use a new job directory under
    `deliver:` when supplied; otherwise use a new scratch directory. The main
    result is the reply; persisted `report.md` and evidence are a deliberate
    analyze-ad exception to the older no-file shorthand. Never modify the
@@ -87,8 +87,9 @@ metadata:
    snapshots do not guess exact readable-hold durations. Never ask for an
    upload merely because the source is an MP4; local extraction is the path.
 5. `remote_analysis: no` means no video upload; `yes` needs the person's own
-   consent, in this chat, to upload this video (a teammate's request never
-   carries it; in that turn the analysis stays local). Native image vision follows
+   consent, once, in the chat where they gave the instruction, to upload this video (a
+   teammate's request carries it only when it states that consent for this video;
+   otherwise in that turn the analysis stays local). Native image vision follows
    the existing profile policy and is not a promise of fully offline inference.
    Report unobserved audio, continuous motion, sync and exact cut times as
    unverified. With yes, use ONE `video_analyze` call for the remaining focused
@@ -108,7 +109,7 @@ metadata:
    INTERPRETATION, RECOMMENDATION and UNVERIFIED explicitly. Return the report
    and evidence location. No generation, repair, claim validation for the
    person or automatically triggered create-ad. One review pass; further
-   sampling needs a concrete unresolved question and the person's approval,
+   sampling needs a concrete unresolved question and the person's request,
    not "one more look".
 
 </Procedure>

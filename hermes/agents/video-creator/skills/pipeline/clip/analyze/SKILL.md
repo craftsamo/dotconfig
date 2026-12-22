@@ -40,10 +40,11 @@ metadata:
 <Procedure>
 
 1. Read [the clip brief](../references/brief.md) and fill the form from the
-   brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission (the consent to upload this file to remote
+   brief; ask the person one batched `Q<n>:` only for what the brief lacks and
+   cannot be assumed, and for the one permission (the consent to upload this file to remote
    analysis, in the same round as the question it serves; a teammate's
-   request runs only with `remote_analysis: no`, kernel `<Teammates>`). Create a new
+   request runs `remote_analysis: yes` only when it states the person's consent
+   for this file, kernel `<Teammates>`). Create a new
    scratch directory with `mktemp -d`; never reuse another
    job's frames or write into the skill tree. Probe the source:
    `python3 ${HERMES_SKILL_DIR}/../../scripts/clip-media.py probe <source>`.

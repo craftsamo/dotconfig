@@ -2,7 +2,7 @@
 
 create-promotion is authored motion design: VideoCreator draws the visuals
 and choreographs them in one seekable HyperFrames composition. There is no
-template, scene recipe or style menu. The storyboard approves the structure;
+template, scene recipe or style menu. The storyboard fixes the structure;
 the look is iterated against the reference and the leaf's Standard.
 
 | `aspect` | dims                |
@@ -13,7 +13,7 @@ the look is iterated against the reference and the leaf's Standard.
 | `4:5`    | 1080x1350           |
 
 3..60 seconds. A ratio change is a new storyboard, never a crop or scale of
-an approved layout.
+a frozen layout.
 
 `fps` is 24, 25, 30, 50 or 60; omitted means 30. Take the client's rate when
 the form names one. Otherwise, when reproducing or matching a reference,
@@ -27,7 +27,7 @@ a new storyboard, like an aspect change.
 
 ## Storyboard (`storyboard.md`)
 
-VideoCreator writes it; the person approves its exact bytes in this chat.
+VideoCreator writes it and freezes its exact bytes; no one approves them.
 It is a structure contract. Write the look in words and reference points,
 never in pixels: a storyboard that says "counter 220px" freezes a size the
 first draft may show is wrong. (2026-09-23: a storyboard with numeric sizes
@@ -108,7 +108,7 @@ data-start data-duration [data-track-index]>` at unity volume; more than
   one WAV needs a distinct positive `data-track-index` each. HyperFrames owns
   playback; JS never touches media elements. No loudness correction here: a
   clipping result goes back to audio-creator.
-- On-screen copy renders verbatim from the approved storyboard.
+- On-screen copy renders verbatim from the frozen storyboard.
 
 ## Craft
 
@@ -154,8 +154,8 @@ data-start data-duration data-media-start>` per range; HyperFrames owns
   "native scrolling".
 - Lay out for this subject's real item count and name lengths. More items
   get more time or a sequence, not smaller type; if they cannot all fit
-  the approved duration readably, the storyboard says which ones appear.
-- Series (`series_of`): read the earlier episode's approved
+  the frozen duration readably, the storyboard says which ones appear.
+- Series (`series_of`): read the earlier episode's frozen
   `storyboard.md` and final `sheet.png`. The new storyboard keeps what
   makes it the same series (look, type, audio identity, brand ending) and
   gives this subject its own opening from its own material in the first
@@ -163,7 +163,7 @@ data-start data-duration data-media-start>` per range; HyperFrames owns
   carried over by default; episodes that open the same way read as the
   same video. Start the source from a copy of that episode's source in a
   new directory; the earlier episode is never edited. Every episode is
-  its own storyboard approval.
+  its own frozen storyboard.
 
 ## Render
 

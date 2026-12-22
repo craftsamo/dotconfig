@@ -41,8 +41,8 @@ metadata:
 <Procedure>
 
 1. Read [the explainer brief](../references/brief.md) and fill the form from
-   the brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission. Use a new job directory: `<deliver>/review-<n>` when
+   the brief; ask the person one batched `Q<n>:` only for what the brief lacks
+   and cannot be assumed, and for the one permission (remote analysis). Use a new job directory: `<deliver>/review-<n>` when
    `deliver:` is given, else a new scratch directory. Never modify the source, reuse another job's
    evidence or write into skills. Record the source path and its probe.
    Keep `findings.md` and `claims.md` in the job directory from the start and
@@ -100,9 +100,10 @@ metadata:
    Apply `focus` on top. A long stretch of one caption line over logos with
    no diagram is a finding only when `focus` asks for pacing.
 5. `remote_analysis: no` means no upload: motion between stills, audio and
-   exact cut times stay unverified. `yes` needs the person's own consent, in
-   this chat, to upload this video (a teammate's request never carries it; in
-   that turn the analysis stays local). With yes, ONE `video_analyze` call with
+   exact cut times stay unverified. `yes` needs the person's own consent, once, in
+   the chat where they gave the instruction, to upload this video (a teammate's
+   request carries it only when it states that consent for this video; otherwise
+   the analysis stays local). With yes, ONE `video_analyze` call with
    focused temporal questions and a request for timestamps, on the source
    itself when it is at most 30,000,000 bytes, or on a proxy made with the
    pipeline helper when the source is at most 60 seconds:

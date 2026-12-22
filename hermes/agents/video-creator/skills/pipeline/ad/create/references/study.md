@@ -8,27 +8,26 @@ requirements remain unchanged.
 ## Proposal, still zero production
 
 Require `purpose: study`, an explicit 1..10 second duration and a concrete
-`question`. Preserve product, audience, approved message/copy, assets, style and
+`question`. Preserve product, audience, the supplied message/copy, assets, style and
 constraints relevant to the question. Do not invent placeholder CTA text to pass
 the final-ad schema. A study has no `cta` field or CTA-role row. It retains at
 least one real message row and the ordinary first/last/hold proof samples; a
 text-free study is not supported by this version's contrast/copy proof contract.
-Mix mode is not supported here; approved supplied WAV cues remain available under
+Mix mode is not supported here; supplied WAV cues remain available under
 the unchanged media rules. No new synthesis, upload, capture or model call.
 
 Write the ordinary v1 plan with `purpose: "study"` and `question`, omit `cta` and
 `mix`, and keep all other required fields. Run the read-only `preflight` command
-on the plan and existing asset directory. Return the exact plan/hash and STOP.
-The person approves the study's actual scope and bytes, in this chat, before source
-authoring. The existing attempt/review allowance applies; study is not a new parallel
-budget or an automatic retry. Creator's advice or a teammate's request is not this
-release.
+on the plan and existing asset directory. Freeze the exact plan, record its
+path and hash in the job's record, and continue to source authoring in the same
+run. The existing attempt/review allowance applies; study is not a new parallel
+budget or an automatic retry.
 
 For final purpose, omit `purpose`/`question` from plan JSON so existing final plans
 retain their exact schema and behavior. A final must still have its real CTA and
 6..30 second duration.
 
-## Execution after exact approval
+## Execution from the frozen plan
 
 Use the same source contract and Python invocation as the owning leaf, but call:
 
@@ -38,7 +37,7 @@ ad-render.py snapshot --project NEW_PROJECT --out NEW_PREVIEW
 ```
 
 Inspect the preview against the question and exact copy, write findings in qa.md,
-and obtain the person's approval, in this chat, of its printed preview hash. Only then call:
+and record its printed preview hash in the job's record. Then call:
 
 ```text
 ad-render.py render-study --project NEW_PROJECT --approved-preview NEW_PREVIEW --approval-sha256 PREVIEW_HASH --out NEW_OUTPUT
@@ -52,13 +51,13 @@ Ordinary `freeze` rejects study plans and ordinary `render` rejects study projec
 
 All original source/hash/runtime/preview checks and decoded-media QA still run.
 Report sampled versus continuous-motion evidence honestly. Any changed source or
-question needs a fresh proposal/project/preview and the real approvals. Never
+question needs a fresh proposal/project/preview and new hashes. Never
 mutate the existing frozen bundle or its purpose to promote it.
 
 ## Result and continuation
 
 Return the answer to the named question, observed limitations and exact evidence.
 A successful study can inform a new final-ad proposal; it cannot supply the
-final's copy/CTA approval or bypass its new frozen-preview approval. Other media
+final's copy/CTA plan or bypass its new frozen-preview check. Other media
 use their own supported bounded units, never this helper as an unauthorized
 cross-profile fallback.

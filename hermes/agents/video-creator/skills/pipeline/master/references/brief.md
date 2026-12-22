@@ -28,8 +28,8 @@ fits, that scope is not served: `no skill fits`.
 ## Choosing and filling
 
 Plan the dependencies as their own units. A segment of another size or frame rate
-goes through `edit-clip` first (free and local; ask the person, since it changes a
-part they approved). A soundtrack that does not last the joined picture (a dissolve
+goes through `edit-clip` first (free and local; say so in the delivery, since it
+changes a part they approved). A soundtrack that does not last the joined picture (a dissolve
 shortens it at every join) goes back to Audio Creator (`edit-music` or `edit-mix`)
 as a request of the kernel's `<AskingAnother>`, with the exact length needed. Caption
 text comes from the Mix bundle or a supplied SRT, never written here. Fill

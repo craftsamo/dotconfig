@@ -25,8 +25,8 @@ at a time. A character is resolved as the kernel's `<Intake>` says.
 Compare world, performance and musical progression through
 [reference research](../../references/reference-research.md) when useful. A style
 frame cannot prove beat synchronization, and a found music video is not an
-authorized soundtrack or generation input. Keep suggestions distinct from approved
-intent.
+authorized soundtrack or generation input. Keep suggestions distinct from the
+person's intent.
 
 ## Acceptance
 
@@ -40,12 +40,12 @@ deliverable when audible music was required.
 ### Allowance
 
 A metered leaf runs under the person's own cap; absent, the leaf's default applies:
-for an MV the same 2 + 1 attempt ceiling as a clip, but the proposal's approval is
-required before spending, and failed attempts count against that ceiling too. Say it
-before the first call. A smaller cap the person names is never enlarged, and a larger
-need is asked with its number of calls, never taken.
+for an MV the same 2 + 1 attempt ceiling as a clip, but you freeze the proposal
+before spending, and failed attempts count against that ceiling too. Ask it once,
+with the estimated cost, before the first call. A smaller cap the person names is
+never enlarged, and a larger need is asked with its number of calls, never taken.
 
-### A concrete world and performance, then approval
+### A concrete world and performance, then a frozen proposal
 
 Use `generate-music-video` for a short model-generated music-video-style piece
 ("MV"), not a single-shot hero, a UI tour, a full song or an edit of existing
@@ -65,7 +65,7 @@ cut only when crisp edited boundaries are the intended change. Preserve separate
 described speeds (slow performer, fast cuts); do not equate pace with BPM or turn
 performance into mandatory rapid editing. Continuous forbids shot breaks regardless
 of pace: if that conflicts with an explicit cut-montage request, resolve the
-conflict with the person before approval. Optional fields need not become extra
+conflict in the proposal, stating your resolution. Optional fields need not become extra
 interview questions when intent is already clear.
 
 Put the tempo and boundary choices in the proposal AND the actual prompt. For
@@ -81,8 +81,8 @@ evidence, not a guaranteed prompt recipe. If needed, offer a separately budgeted
 `generate-clip` isolation or a scoped production plan; never silently fan out one MV
 allowance into several shot generations.
 
-Keep the detailed proposal separate from a compact prompt-only file. Before approval
-show its measured 1..1800 UTF-8 byte count and SHA-256; a long storyboard or
+Keep the detailed proposal separate from a compact prompt-only file. Before freezing
+record its measured 1..1800 UTF-8 byte count and SHA-256; a long storyboard or
 reference dump cannot become the tool argument. The shared-route budget accounts
 for the observed FAL 2048-byte rejection as well as xAI's reported 4096 limit.
 Compression preserves mandatory direction; it never silently drops the person's
@@ -93,19 +93,18 @@ is first-class, not a nearest-preset lookup. Known recipes are not yet live-rend
 guarantees. A theater can be red/black/white playing cards OR ice-blue/silver
 crystals: do not keep velvet/gold when the person replaces it.
 
-Explain the sound modes before the proposal's approval. Generated requires current
+State the sound mode in the proposal. Generated requires current
 native-audio support (the current xAI-first chain does not advertise it, so do not
 offer generated sound as working today). Supplied takes `music_file` before
 generation but permits a `music_plan` description in the initial zero-spend
 proposal. That preliminary proposal is pending-inputs, `can_generate: false`; it
 records the intended producer, spec and duration and the separate music and
 finishing order, never an invented audio file or hash. Obtain the music from Audio
-Creator as its own request (the kernel's `<AskingAnother>`; the person approves
-its proposal in Audio Creator's chat), then bring the real file back and write a
-new numbered proposal with its hash for the person's approval. Pending image-upload
-consent likewise does not prevent zero-upload planning. Never turn a preliminary
-approval into generation permission, and never ask the person to choose the
-accepted concept again. Supplied produces a silent visual master for a separately
+Creator as its own request (the kernel's `<AskingAnother>`; the music is free), then
+bring the real file back and write and freeze a new numbered proposal with its hash.
+Pending image-upload consent likewise does not prevent zero-upload planning. Never
+turn a preliminary proposal into generation permission, and never ask the person to
+choose the concept again. Supplied produces a silent visual master for a separately
 released finishing job ([create-master](../../master/references/brief.md)); a
 generated master rarely lasts exactly as long as the music, so plan an Audio
 Creator `edit-music` trim to the delivered video's length before it. Silent is an
@@ -116,7 +115,7 @@ text-free generated base and a known, approved finishing route; do not spend on 
 base whose required finish has no agreed route. Never interpret a MiniMax mention as
 permission to change the xAI-first generation chain. With a character reference,
 default to 10s: xAI clamps that mode to 10 even though its general schema says 15.
-An explicit longer request needs the person's decision before approval, not a paid
+An explicit longer request is put in the spend question before any call, not a paid
 attempt followed by a shorter delivery.
 
 Character-image upload consent and generated-video remote-analysis consent are
@@ -127,40 +126,42 @@ a file path is not consent to remote image or video analysis.
 ## Round-trip and approvals
 
 - Round A (no `approved_plan`) returns a proposal, not a movie, and spends zero
-  media-generation and remote-analysis calls. Show the person its expanded theme,
-  short beat progression, actual generator freedom, must_keep/finishing split, sound
-  mode, backend limits and allowance, the prompt-only file's byte count and the
-  proposal's path and SHA-256, with an approval question. Only the person's
-  explicit approval in this chat opens round B. Prior approval to explore or a
-  budget line alone does not release generation.
+  media-generation and remote-analysis calls. Freeze it, record its path and
+  SHA-256, and show the person its expanded theme, short beat progression, actual
+  generator freedom, must_keep/finishing split, sound mode, backend limits,
+  allowance, the assumptions you made and the prompt-only file's byte count. Only
+  the person's answer to the spend question (and the upload consents) opens the
+  `video_generate` call in round B; nothing else is put to the person for approval.
+  A budget line alone does not release generation.
 - A `pending-inputs` proposal is valid preliminary work with zero media calls, not
-  a refusal to produce a plan. Keep its path and hash and the person's selected
-  direction. Release the missing music only through Audio Creator and the person's
-  approval there, then bring the real `music_file` and the consent decisions into a
-  NEW proposal and hash. A preliminary hash never releases `video_generate`.
-  Preserve spent attempts; no dummy WAV, silent-mode substitution or bypass
-  through another tool.
-- Round B is `intent: revise <deliver>` with the full unchanged form, and
-  `approved_plan` and `approval_sha256` copied from the exact proposal the person
-  approved in this chat. The hash binds the approved content, not the person's
-  identity: never compute a fresh digest to approve a silently changed file.
-  Changed fields or inputs, or a new creative revision (pace and transition
-  included, which is not an automatic corrective or a global playback-speed
-  change), return to proposal approval; the allowance already consumed never
-  resets. A proposal lacking the pace and transition fields keeps its recorded
-  prompt: do not inject the defaults into an approval-bound form. A rejected
-  proposal gets a new numbered proposal, not a generation with a corrective budget.
+  a refusal to produce a plan. Keep its path and hash. Release the missing music only
+  through Audio Creator (free), then bring the real `music_file` and the consent
+  decisions into a NEW proposal and hash. A preliminary hash never releases
+  `video_generate`. Preserve spent attempts; no dummy WAV, silent-mode substitution
+  or bypass through another tool.
+- Round B follows in the same run, as `intent: revise <deliver>` with the full
+  unchanged form, and `approved_plan` and `approval_sha256` copied from your own
+  frozen proposal. The hash binds the frozen content, not anyone's identity: never
+  compute a fresh digest for a silently changed file. Changed fields or inputs, or a
+  new creative revision (pace and transition included, which is not an automatic
+  corrective or a global playback-speed change), return to a new proposal; the
+  allowance already consumed never resets. A proposal lacking the pace and
+  transition fields keeps its recorded prompt: do not inject the defaults into a
+  hash-bound form. A new proposal is a new numbered file, not a generation with a
+  corrective budget.
 - The proposed exact prompt-only file is 1..1800 UTF-8 bytes and bound to the
-  approved proposal by its hash. Never send the full proposal or append reference
-  text to it. An oversized approved prompt is shortened in a new proposal and
-  approved before a newly granted attempt, not retried automatically after a
-  provider rejects it.
+  frozen proposal by its hash. Never send the full proposal or append reference
+  text to it. An oversized frozen prompt is shortened in a new proposal before a
+  newly granted attempt, not retried automatically after a provider rejects it.
 - Native-audio availability is checked before spend, not guessed from a prompt. If
   the report says needs finishing, release only the agreed finishing unit with its
   own inputs and grant: supplied music under the visual master is `create-master`;
   exact lettering is not served: `no skill fits`. Neither is `edit-clip`'s job:
   never invent an editing capability. Do not close a visual-master job as a
   complete musical MV while its finish is pending.
-- A teammate's request for a music video: do round A only (zero spend) into the
-  folder the request names, with the proposal's SHA-256, and say in the reply what
-  the person approves in your chat. No `video_generate` call, and no upload.
+- A teammate's request for a music video runs both rounds in that turn when it
+  states the person's cap and consents (kernel `<Teammates>`), saving into the
+  folder the request names. Without them, do round A only (zero spend) into that
+  folder, with the proposal's SHA-256, and reply with exactly what the asker must get
+  the person's approval for. No `video_generate` call and no upload without a stated
+  cap or consent.

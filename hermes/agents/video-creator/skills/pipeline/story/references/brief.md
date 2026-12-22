@@ -35,9 +35,9 @@ and keep private asset names out of what the person did not ask to see.
 
 Plan the dependency order as separate units: the script (the person's, or Writer's
 `script-screenplay` workflow when they want it; every spoken and on-screen line),
-cast art through Image Creator, then the storyboard approval, then voices through
-Audio Creator's `generate-speech` per line (with the exact words the person approved
-here; it synthesizes them at once, free) and `create-mix` for lines, music and SFX on
+cast art through Image Creator, then your frozen storyboard, then voices through
+Audio Creator's `generate-speech` per line (with the exact words of the script; it
+synthesizes them at once, free) and `create-mix` for lines, music and SFX on
 the storyboard's timeline (captions come with the Mix when the speech has word timing).
 A pending storyboard is a useful preliminary plan; dependencies can be released once
 it names what they need. Never write a line, synthesize speech or generate art
@@ -48,10 +48,9 @@ yourself.
 - `cast` is a comma list of `id=path` pairs pointing at approved art (one image or a
   pose directory per character); `script` is the approved script file. Round A returns
   `proposal-v<N>/storyboard.md`, its SHA-256, the cast hashes, a status and a pending
-  list. Show the person the storyboard (beats, cast on screen, quoted lines, world,
-  audio plan) in this chat; never approve on their behalf. After the person approves
-  that exact storyboard (quoted), `approved_plan` + `approval_sha256` are that file and
-  its hash.
+  list. Record them in the job's record; the storyboard (beats, cast on screen, quoted
+  lines, world, audio plan) goes to the person in your delivery, and no one approves
+  it. `approved_plan` + `approval_sha256` are that file and its hash, which you froze.
 - For each pending id, ask its producer as its own unit (`<AskingAnother>`), and place
   the finished file it delivers:
   - `script`: the person's, or Writer's `script-screenplay` workflow (write); a changed
@@ -60,16 +59,18 @@ yourself.
     only: `intent: revise <that character's round-A dir>`, `anchor: <approved
 concept>`, `pack: custom`, `items: <missing poses>` (at least two items; batch the
     missing poses of one character). A character that did not come from a mascot job
-    is a new `generate-mascot` job with the supplied image as `reference`, approved
-    like any concept. The person approves the generation in Image Creator's chat.
-    Take the new pack directory: only items its manifest marks passed count.
+    is a new `generate-mascot` job with the supplied image as `reference`. Either
+    spends: ask the person here for the count and cost first and pass the approved
+    cap in the request. Take the new pack directory: only items its manifest marks passed count.
   - `audio`: Audio Creator: `generate-speech` for each line from the approved script,
     then `create-mix` placing lines, music and SFX on the storyboard's audio plan into
-    one master of the exact duration. The person approves them in Audio Creator's
-    chat; when they say to continue, take the master (and the Mix `captions.json` when
-    captions are drawn) from its subfolder.
+    one master of the exact duration. These are free: when the reply wakes you, take
+    the master (and the Mix `captions.json` when captions are drawn) from its
+    subfolder.
 - Changed beats, lines, cast, duration or aspect need a new numbered storyboard and
-  approval; redrawing a place or restaging a shot does not.
-- A teammate's request for a story: fill the form and run `propose` into the folder
-  the request names; reply with the storyboard's path and SHA-256 and say that the
-  person approves it in your chat, where you continue.
+  hash; redrawing a place or restaging a shot does not.
+- A teammate's request for a story is free and runs at once: fill the form, run
+  `propose` into the folder the request names and continue there, replying with the
+  storyboard's path and SHA-256 and the paths of what you made. A missing cast pose
+  or audio stays a pending id named in the reply, since no other agent is asked in
+  a teammate's turn.

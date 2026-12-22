@@ -31,7 +31,7 @@ asking:
 lossless master and a compatibility copy, a fixed palette, a numerically verified
 cadence and loop seam. It spends no generation call and needs no budget or upload
 consent. A still made first is its own unit, Image Creator's `create-pixel-art` (a
-free local leaf, so it needs no approval; ask for it as the kernel's
+free local leaf, so it needs no spend answer; ask for it as the kernel's
 `<AskingAnother>` says): its delivery (the native PNG or the delivery directory with
 `palette.json`) becomes `source` of this unit, so the palette carries over. Encoding
 and verification are several commands: follow the kernel's `<LongWork>`.

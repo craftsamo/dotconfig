@@ -5,7 +5,7 @@ It does not import another renderer, script, agent, approval gate or style menu.
 The selected leaf remains authoritative for controls, media and production.
 
 When the person agrees a concrete visual design (their own, or one of Creator's
-directions they picked), read its identified full version and
+directions you picked), read its identified full version and
 scene/event/component mapping before authoring. It is design intent, not
 executable source, licensed assets or an approval receipt for this leaf. Keep
 its UI anatomy/typography/surfaces/states and the before/during/after of each
@@ -18,7 +18,7 @@ structural checks and sparse stills cannot prove the whole motion or appeal.
 Unsupported techniques or visibly different simplifications go to the person as a
 question before production, naming what is lost, never a silent engine switch or
 a library install. A design agreement does not replace this leaf's exact
-proposal/preview approvals, which the person gives in this chat. Render resumes
+frozen proposal and checked preview, which you make in this run. Render resumes
 keep their frozen inputs, not a newly discovered design document.
 
 Before a temporal design decision or perceptual review, read
@@ -50,7 +50,7 @@ or reskinning of faithful UI is authorized by visual advice.
 
 For a doubtful concept, read `skill_view(name="media-craft-direction")` and its
 `references/critique-revision.md` or `references/reference-interpretation.md`.
-Put direction changes and dependencies to the person as a question, or ask Creator
+Put a direction change the brief cannot settle, and dependencies, to the person as a question, or ask Creator
 for directions (the kernel's `<AskingAnother>`). This reading implies no audio or
 image production, no new music, no inference of lip sync and no exact generative
 timing: those are other leaves or other agents' work.
@@ -64,5 +64,5 @@ Optional HyperFrames references keep their own local-authoring fallback.
 Record consulted skill/file, decision and frame/interval evidence in existing
 `qa.md`. State actual image resolution and sampled versus normal-speed evidence.
 Do not repeat the old all-frames claim for sparse sheets. Honor existing review
-allowances, proposal/preview approvals and generation budgets. A study is not a
+allowances, frozen proposals and checked previews, and generation budgets. A study is not a
 final release, and this reference creates no study capability by itself.

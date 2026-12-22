@@ -30,7 +30,7 @@ opening, diagram count, framing or teaching structure from a past production.
 
 ## Acceptance
 
-Does the actual explanation meet the agreed learning goal without changing approved
+Does the actual explanation meet the agreed learning goal without changing the supplied
 claims or words? Are the required character, performance and audio inputs present,
 rather than silently downgraded? Keep factual grounding, visual clarity and technical
 playback evidence separate; none proves the others.
@@ -48,7 +48,7 @@ Three graphics contract, not a separate subject. Choose it only for an actual de
 GLSL surface requirement and verify provisioning; there is no silent flat substitute.
 It is one procedural WebGL2 layer with pinned local Three, CLI and browser and GSAP
 time; addons, async asset loading, WebGPU and Motion Canvas combinations stay outside
-that scope. Existing exact proposals and previews still apply.
+that scope. Your frozen proposals and checked previews still apply.
 
 ### Reviewing an existing explainer video
 
@@ -58,7 +58,7 @@ same video is Audio Creator's `analyze-speech` and its thumbnail Image Creator's
 the person wants them. Pass the caption file whenever one exists, put known recurring
 defects or a portrait drawing check in `focus`, and set `deliver` to the video's own
 directory inside the review job. `remote_analysis` is `no` unless the person consents,
-in this chat, to uploading this video; even then it runs only at <=30 MB or <=60 s.
+once, in the chat of the instruction, to uploading this video; even then it runs only at <=30 MB or <=60 s.
 One video is one review (reading every still of a multi-minute video outlives one
 reply, so it runs per `<LongWork>`); several videos run one after another, each as its
 own job.
@@ -75,14 +75,14 @@ engine choice made and preserved in the proposal, never a silent switch: v1 Hype
 suits HTML/UI or media-oriented compositions, v2 Motion Canvas suits reactive diagrams,
 algorithms and Canvas-based explanation, and needs no external HyperFrames skills (it
 uses its own local reference inside the leaf). An old v1 Motion Canvas discussion-only
-proposal stays non-executable and needs a fresh v2 proposal and a new approval, never
+proposal stays non-executable and needs a fresh v2 proposal and a new hash, never
 reuse of its old hash. Neither renderer infers phonemes/visemes, authors a rig, or
 plays a native talking model: a naturally talking video is not something this leaf
 generates. Already-authored cue JSON plus mouth PNGs, or a supplied finished muted MP4
 carrying its own sync evidence, may drive the performance instead; a required
 performance asset that is missing is a pending-inputs finding, never a silently lesser
 framing/performance/lip_sync. No current leaf automatically produces reviewed mouth
-cues: say so as a capability gap until a separate method is approved, and do not ask
+cues: say so as a capability gap until a separate method exists, and do not ask
 the person to write cue JSON or assume `generate-speech` supplies it.
 
 Character is not implicitly "none": ask whether it is none, an existing character or a
@@ -106,33 +106,34 @@ new one before filling the form. You resolve a character yourself:
 An existing character missing a pose needed for this explanation is a missing-only
 pose request to Image Creator's mascot leaf, preserving the approved anchor identity,
 never a fresh character concept; new character art is Image Creator's mascot family
-too. Both go through `<AskingAnother>`, and the person approves the generation in
-Image Creator's chat. Narration and audio are Audio Creator's: `generate-speech` with
-the exact words the person approved here (it synthesizes them at once, free), and
+too. Both go through `<AskingAnother>`: ask the person here for the count and cost
+first and pass the approved cap. Narration and audio are Audio Creator's:
+`generate-speech` with the exact words you settled (it synthesizes them at once, free), and
 `create-mix` for a Mix. Script text is the person's or Writer's; grounding facts are
 Researcher's or Searcher's. Never synthesize speech, generate images or write the
 script yourself.
 
 ## Round-trip and approvals
 
-- `create-explainer-video` has the proposal-then-approval shape of `create-tour` and
+- `create-explainer-video` has the proposal-then-render shape of `create-tour` and
   `create-ad`: `propose` writes `plan.json` / `proposal.md` / an assets snapshot and
-  returns `pending-inputs` or `awaiting-approval` with the proposal's SHA-256.
-  Unresolved inputs are named in `spec.pending`, never invented as files or hashes.
-  Show the person the proposal and its SHA-256 for approval before anything else. Only
-  `approved_plan` + `approval_sha256` (the person's approval in this chat of that exact
-  proposal, quoted) releases `freeze`, and only a matching `approved_preview` +
-  `approval_sha256` (their approval of the exact preview) releases `render`. Never
-  self-approve, and never rewrite a frozen project or delivered output in place.
+  returns `pending-inputs` or an executable status with the proposal's SHA-256 (the
+  helper prints it as `awaiting-approval`; no person approves it). Unresolved inputs
+  are named in `spec.pending`, never invented as files or hashes. Record the proposal
+  and its SHA-256 in the job's record and continue. Only `approved_plan` +
+  `approval_sha256` (your own frozen proposal and its hash) releases `freeze`, and only
+  a matching `approved_preview` + `approval_sha256` (your own checked preview) releases
+  `render`. Never rewrite a frozen project or delivered output in place.
 - A dependency in `pending` (missing character art, script, grounding or narration) is
-  its own unit with its own approval and budget, asked for from the person or through
-  `<AskingAnother>`; it is never fetched or made by you, and never a reason to relax
-  framing, performance or lip_sync to something less than what was asked.
+  its own unit, asked for from the person or through `<AskingAnother>` (a spend is
+  asked of the person here first); it is never fetched or made by you, and never a
+  reason to relax framing, performance or lip_sync to something less than what was asked.
 - The proposal also fixes an explicit v1 HyperFrames or v2 Motion Canvas renderer;
   changing it needs a new proposal, never a silent switch. A changed
   topic/audience/learning_goal or framing/performance/lip_sync choice needs a new
-  proposal, never a render against stale approval text.
-- A teammate's request for an explainer video: fill the form and run `propose` into the
-  folder the request names; reply with the proposal's path and SHA-256 and say that the
-  person approves it in your chat, where you continue. `analyze-explainer-video` may run
-  locally for a teammate with `remote_analysis: no`.
+  proposal, never a render against a stale hash.
+- A teammate's request for an explainer video is free and runs at once: fill the form,
+  `propose` into the folder the request names and continue there (freeze, preview,
+  render), replying with the paths and the proposal's SHA-256.
+  `analyze-explainer-video` runs locally for a teammate with `remote_analysis: no`, or
+  `yes` when the request states the person's consent for that video.

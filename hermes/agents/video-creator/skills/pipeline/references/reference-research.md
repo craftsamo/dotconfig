@@ -48,7 +48,7 @@ unavailable or ambiguous, stop that interpretation and report the resource.
    contact sheet from the clip helper first, then single frames, each finding
    written down before the next look), a local file with the matching
    `analyze-<subject>` leaf (local, free, measured findings; a remote analysis is
-   its own gate, `<Approvals>`), or a returned capture another agent saved. Record
+   sends the file out, `<Approvals>`), or a returned capture another agent saved. Record
    the URL, the access date, what was inspected and any local capture path. A
    search snippet is only a lead. If a source cannot be inspected, mark it
    uninspected and do not invent colours, layout or motion from its description.
@@ -58,8 +58,9 @@ unavailable or ambiguous, stop that interpretation and report the resource.
    person's own description; never invent having listened, and say who saw or
    heard what. Reuse existing captures and analyses rather than repeating a search
    or a remote analysis.
-5. Compare the useful differences and suggest a direction, or ask the person the
-   choice that matters. Preserve which choices are undecided. If the search is
+5. Compare the useful differences and choose a direction, saying why; ask the
+   person only a choice the brief cannot settle. Preserve which choices are
+   undecided. If the search is
    thin, say so and ask Creator for a proposal from the known brief; do not block
    all planning or manufacture examples.
 
@@ -114,10 +115,9 @@ Direction:
   open: what the person or the leaf should still decide
 ```
 
-An approved direction is not approval of every pixel, source asset or later
-proposal, spend or upload. Keep the granted creative discretion and the mandatory
-gates of `<Approvals>`, not a new approval ceremony for every research
-suggestion.
+A chosen direction is not permission for every source asset, spend or upload.
+Keep your creative discretion and the two approvals of `<Approvals>` (a spend,
+sending a file out), not a new approval ceremony for every research suggestion.
 
 ## Rights and permissions
 

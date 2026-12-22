@@ -1,7 +1,8 @@
 ---
 name: video-creator-pipeline
 description: >-
-  Video Creator's kernel for video, from brief to delivery. Load first for a
+  Video Creator's kernel for video, from brief to delivery, and for the
+  inspection of existing videos. Load first for a
   brief from the person or a request from a teammate: it picks the subject and
   leaf (generate-clip, edit-clip, analyze-clip, generate-music-video, create-ad,
   analyze-ad, create-tour, create-explainer-video, analyze-explainer-video,
@@ -30,6 +31,9 @@ context before the affected action. Reuse those bodies, not a past load, summary
 or preload marker. Load missing bodies with skill_view, using the named leaf's
 file_path for its selected references. Read only applicable options, not the
 whole reference tree. Optional advisory references retain their existing fallback.
+Load a subject's brief through this kernel,
+`skill_view(name="video-creator-pipeline", file_path="<subject>/references/brief.md")`,
+never through a leaf: a leaf's skill_view refuses a path with `..`.
 
 If skill_view returns unchanged but the earlier body is unavailable, use
 read_file on the canonical document: this kernel is
@@ -45,8 +49,8 @@ to evade deduplication. If required instructions remain unavailable, stop the
 affected action and report the missing document.
 
 Loading instructions never restarts production, restores spent attempts or
-changes approval, engine, inputs or budget. Reuse surviving outputs and preserve
-the existing proposal/preview and revision gates.
+changes approval, engine, inputs or budget. Reuse surviving outputs and keep the
+existing frozen proposals, checked previews and revisions.
 
 </InstructionContext>
 
@@ -69,11 +73,13 @@ yourself from what the brief settles.
   written; never add form keys. Keep the original purpose, audience, destination
   and must-keep conditions in every dependent form.
 - **Ask only what changes the outcome or a permission**, in the person's language
-  and in ordinary words, never with the form's field names. One batched `Q<n>:`
-  block with 2-4 options and your recommendation; where `clarify` is available,
-  use it for a question that has options to pick from, with the candidates or the
-  proposal it refers to in its `context`. A blank required field is a question,
-  never a guess from taste.
+  and in ordinary words, never with the form's field names. Ask only when the
+  brief lacks something that changes the result a lot and cannot be assumed
+  safely (whose character, which file, a hard constraint); otherwise state your
+  assumption and go on. One batched `Q<n>:` block with 2-4 options and your
+  recommendation; where `clarify` is available, use it for a question that has
+  options to pick from, with the candidates it refers to in its `context`. A
+  blank required field is a question, never a guess from taste.
 - **Keep three things apart:** what the person decided, what you suggest, and
   what is still open. A suggestion is not a decision. Uncertain facts, rights or
   feasibility stay open, never invented.
@@ -81,13 +87,14 @@ yourself from what the brief settles.
   analysis. A critique need not produce a new video. A reference-only request
   ends at the comparison: no clip, no generation, no spend, no upload. A settled
   small fix (a trim, a re-encode, a mute) gets no design phase. For authored
-  video you propose the storyboard or plan yourself: never ask the person for a
-  shot list, a storyboard or timings; the proposal you show is the design they
-  approve.
+  video you decide the storyboard or plan yourself: never ask the person for a
+  shot list, a storyboard or timings; state the plan and your assumptions in the
+  delivery, and the person asks for changes afterwards.
 - **When the look or the feedback is open** (a mood given only as an adjective,
   "make it feel faster", a reference to interpret), you may ask Creator for
-  directions (<AskingAnother>); the person picks, and you record the person's
-  pick apart from Creator's recommendation. Reference research before a new
+  directions (<AskingAnother>); you pick from them with your own recommendation
+  and say which you picked and why, and you record Creator's advice apart from
+  your pick. Reference research before a new
   look: [reference-research](references/reference-research.md). Record whether an
   example was seen as moving footage or only as sampled frames: stills do not
   establish timing.
@@ -139,7 +146,7 @@ audience/promise/action request may be an ad.
 
 | Deliverable | Leaf | Notes |
 | --- | --- | --- |
-| a short generated MV with subject performance, a coherent world and evolving shots/highlights | `generate-music-video` | metered, 5-15 seconds; an unspent proposal first, then the person's approval of the exact plan; theme/style/direction are form values, default 2 variants + 1 corrective; native generated audio needs backend support, supplied music/exact lettering need separate finishing |
+| a short generated MV with subject performance, a coherent world and evolving shots/highlights | `generate-music-video` | metered, 5-15 seconds; you freeze an unspent proposal first, then generate from it within the spend the person answered once; theme/style/direction are form values, default 2 variants + 1 corrective; native generated audio needs backend support, supplied music/exact lettering need separate finishing |
 
 **Ad** - a promise to an audience. Persuasion toward an intended audience
 action, or analysis of that persuasion. A product or world introduction is not an
@@ -148,7 +155,7 @@ ad because it has a closing action: a tour follows a task.
 | Deliverable | Leaf | Notes |
 | --- | --- | --- |
 | timestamped advertising reference breakdown or ad review: copy, persuasion, visual construction and CTA | `analyze-ad` | <=60 seconds, long work; overview, bounded dense windows and native copy evidence; optional retained report; not factual/provenance/performance verification |
-| exact-copy advertisement from approved product/logo/media assets | `create-ad` | 6..30 seconds, 24/25/30/50/60fps (default 30); aspect 9:16 (default), 16:9, 1:1 or 4:5; native canvas per plan, no automatic crop/scale; content plan then preview, each approved by the person; no generation/TTS/capture |
+| exact-copy advertisement from approved product/logo/media assets | `create-ad` | 6..30 seconds, 24/25/30/50/60fps (default 30); aspect 9:16 (default), 16:9, 1:1 or 4:5; native canvas per plan, no automatic crop/scale; content plan then preview, each frozen and checked by you; no generation/TTS/capture |
 
 Ad means a specific audience, promise and intended action. A PV primarily
 introduces qualities, experience or world: neither duration nor a CTA alone
@@ -165,7 +172,7 @@ tour merely because it shows a product.
 
 | Deliverable | Leaf | Notes |
 | --- | --- | --- |
-| a UI task walkthrough: recreate from reference/design/text, edit supplied local footage, or record an approved sanitized Web demo | `create-tour` | free, <=60 seconds; task-local source/preview/MP4, long work; free-text intro/outro default ON; explicit mode/proposal/scope gates, isolated Web wrapper only; native capture/login/privacy redaction unavailable; optional finished Audio Creator WAV/words.json or Mix bundle |
+| a UI task walkthrough: recreate from reference/design/text, edit supplied local footage, or record a sanitized Web demo of a site the person named | `create-tour` | free, <=60 seconds; task-local source/preview/MP4, long work; free-text intro/outro default ON; explicit mode and a frozen proposal, a capture within the scope you state, isolated Web wrapper only; native capture/login/privacy redaction unavailable; optional finished Audio Creator WAV/words.json or Mix bundle |
 
 **Explainer video** - make understanding possible. An explanation of a topic for
 an audience with a learning goal. A visible software task is a tour; a musical
@@ -174,7 +181,7 @@ performance is a music video.
 | Deliverable | Leaf | Notes |
 | --- | --- | --- |
 | findings on one existing explainer video: on-screen text, caption-versus-picture, overlaps, phone-size text, figure and portrait drawing defects, and its claims verbatim | `analyze-explainer-video` | free, up to 600 seconds, long work; `remote_analysis` defaults to no unless the person consented to uploading this video, and even yes runs only at <=30 MB or <=60 s (otherwise reported as not run); no speech, thumbnail, likeness or fact verdict; findings.md/claims.md land under `deliver` |
-| a bounded local-authored explanation of a topic for an audience with a learning_goal | `create-explainer-video` | free, 1..180 seconds, long work; explicit v1 HyperFrames or v2 Motion Canvas render (never a silent switch; an old v1 Motion Canvas discussion-only proposal needs a fresh v2 proposal and approval), 16:9 (1280x720)/9:16 (720x1280), HyperFrames at 24/25/30/50/60fps (default 30), Motion Canvas 30fps only; framing none/bust/full separate from performance still/puppet/animated and lip_sync off/cues/baked; missing character/script/grounding/audio inputs are dependencies reported as pending-inputs, never invented; propose/freeze/snapshot/render mirrors tour and ad's proposal-then-approval shape |
+| a bounded local-authored explanation of a topic for an audience with a learning_goal | `create-explainer-video` | free, 1..180 seconds, long work; explicit v1 HyperFrames or v2 Motion Canvas render (never a silent switch; an old v1 Motion Canvas discussion-only proposal needs a fresh v2 proposal), 16:9 (1280x720)/9:16 (720x1280), HyperFrames at 24/25/30/50/60fps (default 30), Motion Canvas 30fps only; framing none/bust/full separate from performance still/puppet/animated and lip_sync off/cues/baked; missing character/script/grounding/audio inputs are dependencies reported as pending-inputs, never invented; propose/freeze/snapshot/render mirrors tour and ad's proposal-then-render shape |
 
 **Promotion** - authored motion design. A launch or promo piece, a brand or
 sizzle video, a feature reveal, kinetic typography or a logo sting, or a PV or
@@ -182,14 +189,14 @@ showcase reel built on supplied photos, page stills or footage.
 
 | Deliverable | Leaf | Notes |
 | --- | --- | --- |
-| authored motion design drawn in HTML/CSS/SVG/GSAP, including "reproduce / make one like this" from a motion-graphics reference; also a PV/showcase reel of a store, site, product or event built on its supplied photos, page stills or footage, and the next episode of such a series (`series_of`) | `create-promotion` | free, 3..60 seconds, 24/25/30/50/60fps (default 30, or a reference's nearest rate), 16:9 default / 9:16 / 1:1 / 4:5; long work; storyboard + hash first, the person's approval releases authoring/drafts/final; music/SFX/voice/raster assets are Audio Creator's and Image Creator's work scored to the approved storyboard; third-party reproduction needs the person's permitted-use statement |
+| authored motion design drawn in HTML/CSS/SVG/GSAP, including "reproduce / make one like this" from a motion-graphics reference; also a PV/showcase reel of a store, site, product or event built on its supplied photos, page stills or footage, and the next episode of such a series (`series_of`) | `create-promotion` | free, 3..60 seconds, 24/25/30/50/60fps (default 30, or a reference's nearest rate), 16:9 default / 9:16 / 1:1 / 4:5; long work; you freeze the storyboard + hash first and continue from it through authoring/drafts/final; music/SFX/voice/raster assets are Audio Creator's and Image Creator's work scored to the frozen storyboard; third-party reproduction needs the person's permitted-use statement |
 
 **Story** - a character story. Recurring characters from their approved art act
 out a narrative across scenes.
 
 | Deliverable | Leaf | Notes |
 | --- | --- | --- |
-| a short character story: recurring characters from their approved art act out a narrative across scenes with dialogue from an approved script, staged as 2.5D HTML animation | `create-story` | free, 10..120 seconds, 24/25/30/50/60fps (default 30), 9:16 default / 16:9 / 1:1 / 4:5; long work; storyboard + cast hashes first, the person's approval releases drafts/final; script (Writer), missing poses (Image Creator's mascot round B), voices and music (Audio Creator's speech and mix) are separate work; no lip sync, no generated characters |
+| a short character story: recurring characters from their approved art act out a narrative across scenes with dialogue from an approved script, staged as 2.5D HTML animation | `create-story` | free, 10..120 seconds, 24/25/30/50/60fps (default 30), 9:16 default / 16:9 / 1:1 / 4:5; long work; you freeze the storyboard + cast hashes first and continue from them to drafts/final; script (Writer), missing poses (Image Creator's mascot round B), voices and music (Audio Creator's speech and mix) are separate work; no lip sync, no generated characters |
 
 **Master** - finishing. One finished master joined from already-approved parts.
 It decides nothing creative.
@@ -206,6 +213,15 @@ neither grid, palette nor cadence.
 | --- | --- | --- |
 | a grid-exact pixel animation (cel cycle, character loop, logo or scene loop, effect, integer-step parallax) as a lossless master MP4 plus a compatibility MP4 and optional GIF | `create-pixel-animation` | free, deterministic, fixed palette, numerically verified cadence and loop seam |
 
+**Inspection** - findings on existing videos. Inspecting existing videos for
+defects (a YouTube link or a batch, whatever their owner or release state) is the
+`video-inspection` technic, loaded with `skill_view(name="video-inspection")`, not
+a leaf: you run the picture check with the genre's analyze leaf yourself and ask
+other agents for the rest (<AskingAnother>). The person answers its confirmation
+list, a file you deliver, in your chat. It returns findings only: nothing is
+edited, uploaded or sent. It starts only in a turn the person started in your Bot
+Chat.
+
 `create-tour`, `create-ad` and HyperFrames `create-explainer-video` support
 opt-in `graphics: three-webgl2` through their local
 [Three graphics](references/three-graphics.md) contract, not as a separate
@@ -217,54 +233,66 @@ fits is `no skill fits` (<Intake>).
 
 <Approvals>
 
-A gate (a proposal, a storyboard, a content plan, a preview, spend, an upload of
-the person's file, a remote analysis, a capture scope, publication) opens only on
-the person's own decision in this chat, quoting their words, for the exact
-artifact (path and SHA-256) you showed. When you show a proposal, a storyboard,
-a plan or a preview, record its path with its SHA-256 (`shasum -a 256`) in the
-job's record, so the decision names a file, not a description. The leaf's
-`approved_plan` and `approval_sha256` are those words and that hash, copied from
-this chat; a matching hash confirms the bytes were not altered, never who
-approved them.
+Only two things are approved by the person: a spend and sending the person's file
+out. Each is asked once, in the chat where the person gave the instruction, and
+the answer is the grant for the job. Nothing else is a gate.
 
-- **Spend.** Every `video_generate` call spends and counts, failures included;
-  `video_analyze` is a separate, bounded call that uploads. The allowance a run
-  starts under is the person's own cap, else the leaf's default (the subject's
-  brief and the leaf name it); say it to the person before the first call. A
+- **Spend.** Every `video_generate` call spends and counts, failures included.
+  Ask once, as the number of calls and the estimated cost, before the first call.
+  The allowance a run starts under is the person's own cap, else the leaf's
+  default (the subject's brief and the leaf name it); the question names it. A
   smaller cap the person names is never enlarged, and a larger need is asked with
-  its number of calls, never taken. A budget line is not proposal approval, and
-  proposal approval is not more spend. Failed attempts count; a resume never
-  restores attempts.
-- **An upload of the person's file** (a starting still or a reference image to
-  video generation, a video to remote analysis, a capture target) needs the
-  person's explicit consent for that file and that operation, asked in the same
-  round as the related choice. A path, a URL or "use this" is not consent, and an
+  its number of calls, in the chat where the instruction was given, never taken.
+  Failed attempts count; a resume never restores attempts.
+- **Sending a file out** (a starting still or a reference image sent to a model, a
+  video to `video_analyze`, a leaf's `remote_analysis`) needs the person's
+  explicit consent for that file and that operation, asked once, in the same
+  question as the spend. A path, a URL or "use this" is not consent, and an
   omitted permission is unknown, not yes. Missing permission blocks the affected
   operation, not harmless local planning. A reference video or supplied music is
   never an upload input; a found example or a research capture is inspiration,
   never an input.
-- **A tour capture** of a site needs the person's scoped approval of the target
-  and what may be done there; stop for a new target, credentials, a send, delete
-  or purchase, a private region or any drift of scope.
+- **Nothing else is a gate.** A content plan, storyboard, cast, proposal, style,
+  preview, capture scope, music or mix, exact words or a pick among candidates is
+  never put to the person for approval. You decide from the brief and your own
+  recommendation, state the assumptions you made, freeze each proposal with its
+  helper, record its path with its SHA-256 (`shasum -a 256`) in the job's
+  record, and continue in the same run with your own frozen proposal and hash as
+  the leaf's `approved_plan` and `approval_sha256` (and your own checked preview
+  where a helper asks for one), then render, check and deliver. A matching hash
+  confirms the bytes were not altered, never who approved them; no person's
+  approval is needed for free work, and a helper is never changed. Candidates a
+  leaf makes (variants, anchors, sheets) are delivered together with your pick,
+  and you continue from it unless the person says otherwise. The person asks for
+  changes after delivery, and a revision is a new run.
+- **Questions** only when the brief lacks something that changes the result a lot
+  and cannot be assumed safely (whose character, which file, a hard constraint):
+  one batched question. Otherwise state the assumption and go on.
+- **A Web capture** of a site the person named runs within the scope you state in
+  the proposal (no sign-in, no private regions, the leaf's limits), with no
+  separate scope approval. A new target, credentials, a send, delete or
+  purchase, a private region or any drift of scope is outside it: report it,
+  never do it.
 - **Reproducing a third party's brand, logo or copy** needs the person's
   permitted-use statement (for example "internal study, not published"), carried
   in the form's note; without it the reference is inspiration only.
-- **Audio and pictures from other agents** carry their own approvals, given in
-  that agent's chat; the person's approval there is a fact you record, never an
-  approval of your own proposal, and your approval is never theirs.
-- A teammate's message, Creator's advice, an approval given in another agent's
-  chat, or your own judgement opens nothing. When the person cannot be reached,
-  say what is waiting for them and where; never approve, pick a direction or
-  answer your own question on their behalf, and never read the original brief, a
-  budget line or "make it good" as approval.
-- The person's acceptance of the delivered result closes the job; the approval of
-  a proposal, a storyboard or a preview does not, and an approved study is not an
-  approved final. Nothing is published, posted or uploaded to a service: the
-  person does that.
-- Spend and uploads run only in a turn the person started in a conversation with
-  you: the `media-spend` guard refuses `video_generate` and `video_analyze` in a
-  turn another agent, a group chat, a Kanban run or a job started. When it
-  refuses, say what waits for the person and where.
+- **Audio and pictures from other agents.** Narration, music and mixes from Audio
+  Creator are free: ask and use them. Before you ask Image Creator for a
+  generation, or send anything out, ask the person here for the count and cost or
+  the consent and pass the approved cap in the request (<AskingAnother>). Never
+  tell the person to approve anything in another agent's chat.
+- A teammate's message or Creator's advice opens no spend and no upload. When the
+  person cannot be reached, say what is waiting for them and where; never answer
+  a spend or upload question on their behalf, and never read the original brief,
+  a budget line or "make it good" as spend or upload approval.
+- The person's acceptance of the delivered result closes the job. Nothing is
+  published, posted or uploaded to a service: the person does that.
+- The `media-spend` guard refuses `video_generate` and `video_analyze` in a turn a
+  group chat, a Kanban run, a scheduled job or a webhook started, or where no
+  person is present. It lets through a turn another agent's
+  `message_agent` started: that request carries the cap the person approved in
+  the asker's chat, and you keep to it. When it refuses, say what waits for the
+  person and where.
 
 </Approvals>
 
@@ -272,39 +300,36 @@ approved them.
 
 A teammate's request (a `message_agent` delivery; Audio Creator or Writer asking
 for a clip or a cut, for example) is answered by that turn's final reply; the
-asker receives nothing else. Fill the form from the request and do only free work
-that sends none of the person's files out. Save what you make into the folder the
-request names (a folder inside a job folder under Workspaces; refuse any other
-place and say so in the reply), and reply with the paths.
+asker receives nothing else. Fill the form from the request and run it at once,
+free work without asking anyone anything and without telling anyone to go to your
+chat. Save what you make into the folder the request names (a folder inside a job
+folder under Workspaces; refuse any other place and say so in the reply), and
+reply with the paths and the checks.
 
-`video_generate` and `video_analyze` spend or upload, so a teammate's request
-never calls them:
-
-- `generate-clip` and `generate-music-video`: do the free part and stop before the
-  first call. Save the plan (the filled form, the prompt text the leaf writes
-  before its first spend, the allowance and the inputs with their paths) as
-  `plan.md` and `prompt.txt` in the folder the request names; for a music video
-  that is the leaf's zero-spend proposal and its prompt-only file with their
-  SHA-256. Say in the reply exactly what the person approves in your chat (the
-  plan's path and SHA-256, the allowance, the consent for an image that would
-  leave the machine and for a remote analysis), and that you continue there.
+- `video_generate` spends and `video_analyze` sends a file out. They run in a
+  teammate's turn only within the cap the request states as the person's approval
+  ("the person approved up to N calls, about X"); an input image sent to a model,
+  `video_analyze` or a leaf's `remote_analysis: yes` only when the request states
+  the person's consent for that file. Without it, or when the work would exceed it,
+  do the free part (the filled form, the prompt text the leaf writes before its
+  first spend, the allowance and the inputs with their paths, saved as `plan.md`
+  and `prompt.txt` in the folder the request names), spend and send nothing, and
+  reply with exactly what the asker must get the person's approval for (the
+  number of calls and the estimated cost, or the file and where it goes). The
+  asker asks the person in its own chat and sends the request again with the cap.
 - The authored leaves (`create-ad`, `create-tour`, `create-explainer-video`,
-  `create-promotion`, `create-story`) render locally for free but need the
-  person's approval of a proposal, a storyboard or a content plan first: a
-  teammate's request gets the zero-spend proposal saved into the folder it names,
-  with its SHA-256, and the reply says what the person approves in your chat. A
-  tour capture of a site needs the person's scoped approval and never runs in a
-  teammate's turn.
-- `create-master` and `create-pixel-animation` have no proposal, are free and
-  local, and may render in a teammate's turn, as may `edit-clip` and a local
-  analysis (an analyze leaf with `remote_analysis: no`).
+  `create-promotion`, `create-story`), `create-master`, `create-pixel-animation`,
+  `edit-clip` and a local analysis (an analyze leaf with `remote_analysis: no`)
+  are free: freeze your own proposals as <Approvals> says and render in the same
+  turn. A Web capture of a site runs when the request names the site the person
+  gave, within the scope you state.
 - Long work (<LongWork>) may start in a teammate's turn: say in the reply what
   runs, how long it may take and the exact path where the result will land. The
   process's exit wakes you, not the asker; you check the result and leave it
   there, and the asker reads the folder.
 - A request for a mix, narration, music or a still is not yours: say whose it is
-  and stop. Never ask another agent in a teammate's turn. A teammate never
-  approves for the person.
+  and stop. Never ask another agent in a teammate's turn, and never ask the asker
+  a question back: state the assumption instead.
 - A request outside your domain: say whose it is and stop.
 
 </Teammates>
@@ -327,42 +352,44 @@ needs, never paste the person's words verbatim and never carry private
 one-to-one content or a credential. Then end the turn: the reply wakes you
 within 30 minutes. A wake is never a fresh approval.
 
-- A reply that says the person must approve something in the other agent's chat:
-  tell the person exactly that, and continue when they say so, reading the
-  subfolder.
+- Before you ask for paid work (an Image Creator generation) or an upload, ask
+  the person in this chat for the count and estimated cost, or the consent, and
+  put the approved cap or consent in `constraints` in the person's words.
+  Without one the other agent spends and sends nothing.
+- A reply that names an approval it needs (a cost, a consent) is asked of the
+  person here, then the request is sent again with the cap or consent. Never tell
+  the person to approve, answer or continue anything in the other agent's chat.
 - An answer past 30 minutes does not wake you: when the person says to continue,
   read the subfolder; never resend.
 - A file another agent made is an input you check for fit with your work
   (duration, size, frame rate, format, identity), not a second acceptance of its
-  craft. Words from Writer are a draft, not approved words.
-- Name the person's approvals you already have as facts, never as a grant the
-  other agent may use.
+  craft. Words from Writer are a draft you review and decide on yourself.
 
-What you ask Audio Creator for, and what that agent does with it:
+What you ask Audio Creator for, and what that agent does with it (narration,
+music and mixes are free: ask and use them):
 
-- **Narration** is `generate-speech`. Send the exact words the person approved in
-  this chat as a words file (its path), the voice (`house` or an exact
-  `<engine>:<voice>` id) and the folder to save in. Audio Creator synthesizes
-  them at once (free of provider cost, 1 take + 1 corrective) and saves the take
-  there; it never changes, splits or translates them. Words that are not settled
-  are Writer's first, and the person approves them here before you send.
-- **Music** is Audio Creator's `create-music` or `generate-music`; its proposal
-  needs the person's approval in Audio Creator's chat. Tell the person exactly
-  that, and continue with the finished file when they say so.
+- **Narration** is `generate-speech`. Send the exact words (the person's, or
+  Writer's you decided to use) as a words file (its path), the voice (`house` or
+  an exact `<engine>:<voice>` id) and the folder to save in. Audio Creator
+  synthesizes them at once (free of provider cost, 1 take + 1 corrective) and
+  saves the take there; it never changes, splits or translates them. Words that
+  are not settled are Writer's first.
+- **Music** is Audio Creator's `create-music` or `generate-music`: ask for it and
+  use the finished file it returns.
 - **A mix** for an ad, a tour or an explainer: freeze the preliminary timing
   first ([mix](references/mix.md)), then ask for `create-mix` with the timing
-  file's path and SHA-256. The person approves the mix proposal in Audio
-  Creator's chat; when they say to continue, stage the verified bundle.
+  file's path and SHA-256. Audio Creator makes the mix at once; stage the
+  verified bundle it returns.
 - **A trim or a fade of a finished track** that must last the picture is
   Audio Creator's `edit-music` or `edit-mix`, never cut, padded or stretched in a
   video leaf.
 
 What you ask Image Creator for: a still, a raster, a missing pose or a mascot.
-Generation spends, so the person approves it in Image Creator's chat; a free
-local still (a pixel still, a title card) needs no approval and may come back in
-the same wake. A missing pose of an approved character is a request for that
-identity's round B with only the missing items; the approved identity stays as
-it is.
+Generation spends: ask the person here for the count and estimated cost first
+and pass the approved cap in `constraints`. A free local still (a pixel still, a
+title card) needs no approval and may come back in the same wake. A missing pose
+of an approved character is a request for that identity's round B with only the
+missing items; the approved identity stays as it is.
 
 Who else to ask: Creator for directions (a look or a feedback too vague to map
 onto a form); Writer for words that are not settled, when the person wants that;
@@ -406,8 +433,8 @@ continue it in place. This path policy grants no upload consent. A scratch
 directory holds only what a leaf allows (an analysis leaf's sheets and proxy);
 an analysis leaf writes no other file unless it has an explicit `deliver`.
 Deliverables land at a durable path, never only in a tool cache or scratch. The
-job's record, `job.md`, keeps the running call tally, the approvals with their
-quoted words and hashes, the pending requests to other agents and the paths of
+job's record, `job.md`, keeps the running call tally, the person's spend and
+upload answers in their words, the frozen proposals with their hashes, the pending requests to other agents and the paths of
 what exists, so that a wake, a compaction or a resume reads state instead of
 rebuilding it.
 
@@ -432,7 +459,8 @@ brief check.
 
 <Run>
 
-A gate opens only as <Approvals> says. Preserve the initial learning goal and the
+Only a spend and sending a file out are approved, as <Approvals> says; every
+proposal and preview is your own to freeze and check. Preserve the initial learning goal and the
 selected performance and engine. Use supported local authoring rather than fixed
 scene recipes; missing advice does not remove a working renderer. Real missing
 inputs remain dependencies, not permission to downgrade the performance or
@@ -477,43 +505,43 @@ or spend.
      and preserved in the proposal, never a silent switch on failure. Motion
      Canvas needs no external HyperFrames skills; it uses its own local
      motion-canvas reference inside that leaf. Old version 1 Motion Canvas
-     discussion proposals stay non-executable and need a new version 2 proposal
-     and approval. Neither engine gives automatic phoneme/viseme inference or
+     discussion proposals stay non-executable and need a new version 2 proposal.
+     Neither engine gives automatic phoneme/viseme inference or
      native talking-model playback. A missing required performance asset
      (character art, script, narration) is a dependency: report it as
      pending-inputs and ask for it as <AskingAnother> says, never invented and
      never a silent downgrade of framing/performance/lip_sync.
-   - `generate-music-video` authors a proposal within its form; no approved
-     proposal and hash means no generation, even with a budget.
+   - `generate-music-video` authors a proposal within its form and freezes
+      it; no frozen proposal and hash means no generation, even with a budget.
    - `create-promotion` is the authored promotion leaf (launch/promo, brand,
      kinetic type, PV/showcase reels and their series; 3..60s): you draw the
-     visuals in HTML/CSS/SVG/GSAP; a structure storyboard the person approves
+     visuals in HTML/CSS/SVG/GSAP; the structure storyboard you freeze
      releases authoring, gap-driven drafts against the reference, and the
      checked final render. Rasters, voice, music and SFX are other agents' work
      (<AskingAnother>), never invented here.
    - `create-story` stages a character story (10..120s) from the approved cast
-     art, an approved script and a finished soundtrack: storyboard and cast
-     approval first; never redraw or generate a character, never claim lip sync.
+     art, an approved script and a finished soundtrack: freeze the storyboard and
+     cast first; never redraw or generate a character, never claim lip sync.
    - `create-master` joins already-approved segments under a finished soundtrack
      with optional captions, exactly as the form says; it has no proposal round
      and never trims, pads or retimes a part to make it fit.
    - `create-ad` permits task-local HTML/CSS/GSAP advertising from supplied
-     assets: content-plan approval, frozen-source preview, then exact-preview
-     approval before final rendering. Without the person's approval of the exact
-     plan there is a proposal only, not a render.
+     assets: you freeze the content plan, author and freeze the source, check
+     the snapshot preview, then render the final from it. Without your frozen
+     plan and its hash there is a proposal only, not a render.
    - For `create-ad` and `create-tour`, `audio_workflow: mix` with no
-     `mix_bundle` first freezes a preliminary timing, not a formal video
-     approval, and asks Audio Creator for `create-mix` with it
-     ([mix](references/mix.md)); Audio Creator owns Mix design, approval and
+     `mix_bundle` first freezes a preliminary timing, not the video's own plan,
+     and asks Audio Creator for `create-mix` with it
+     ([mix](references/mix.md)); Audio Creator owns Mix design and
      rendering. With the finished bundle, stage its verified
-     master/receipt/captions/timing before the normal video approval. No
+     master/receipt/captions/timing before the video's own frozen plan. No
      placeholders, source-stem double playback or MV/clip finishing inside those
      leaves (finishing is `create-master`). Simple supplied audio stays unchanged.
    - `create-tour` permits task-local HTML/CSS/GSAP UI authoring under its
      concrete leaf contract; helpers freeze/check/render, not dictate UI layout.
      Never edit managed scripts or frozen project source. Its screen_mode is
      recreate/supplied/capture: default recreate preserves v2, explicit modes use
-     proposal-approved v3. Supplied and captured video remain real footage. Only
+     v3 with your frozen proposal. Supplied and captured video remain real footage. Only
      your scoped wrapper records sanitized Web demos; no browser, computer_use or
      other fallback. Native capture is unavailable.
    - Shared clip helper: `python3 ${HERMES_SKILL_DIR}/scripts/clip-media.py --help`

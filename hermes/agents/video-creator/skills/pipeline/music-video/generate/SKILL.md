@@ -1,7 +1,7 @@
 ---
 name: generate-music-video
 description: >-
-  Generate a short music video (MV). Propose before approval and spend;
+  Generate a short music video (MV). Freeze a proposal before spend;
   pending music may be planned, not executed. Not single-shot clips, UI tours,
   footage edits, exact lyric/beat/lip sync, seamless loops or full songs.
 version: 1.3.0
@@ -104,7 +104,7 @@ metadata:
       approved_plan:
         required: false
         type: file
-        label: "Approved proposal; absent: stop"
+        label: "Your frozen proposal; absent: freeze one first"
       approval_sha256:
         required: false
         label: "proposal hash; required with plan"
@@ -122,21 +122,21 @@ Uses video_generate, not a new API. Characters are inputs, not separate skills.
 The skill name/path is now generate-music-video / music-video/generate, not an
 output-filename or runtime-job-path rename: keep mv_<slug> stems and existing
 artifact paths. There is no generate-mv alias leaf. Reissue active legacy jobs
-under generate-music-video with a new proposal and the person's new approval; never
-edit frozen old jobs, prompts or approvals, and preserve consumed attempts.
+under generate-music-video with a new proposal; never
+edit frozen old jobs, prompts or recorded grants, and preserve consumed attempts.
 
 Form details: character_reference is one local appearance image, not a starting
 frame. reference_focus selects camera, pacing, world or typography to borrow,
 never an assumption that the example's subject should be copied. music describes
 sound/mood, not an uploaded audio reference or a promise to reproduce a named
 song. words are approximate generated lettering unless must_keep requires exact
-text, deferred to separately approved finishing. must_keep includes identity,
+text, deferred to separate finishing. must_keep includes identity,
 wording, timing and other non-negotiable requirements; unsupported requirements
 need an explicit finishing plan or a stop. Silent mode is intentionally silent;
-supplied mode preserves music_file locally for separate approved assembly.
+supplied mode preserves music_file locally for separate assembly.
 When music_file does not exist yet, music_plan describes the intended music,
 its producing role, expected duration and the production/finishing order. It
-is text, not a file path, audio, an upload grant or a generation approval.
+is text, not a file path, audio, an upload grant or a spend grant.
 Do not fabricate a WAV, future file hash or audio measurement to fill it.
 upload_inputs authorizes the character reference leaving the machine for video
 generation; a local path is not consent. remote_analysis is separate consent to
@@ -145,11 +145,11 @@ temporal/audio QA remains unverified. Labels are compact for Hermes' 4000-charac
 discovery window; these details and the steps below remain part of the contract.
 
 1. Read [the music-video brief](../references/brief.md) and fill the form from
-   the brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission (the consent for the character image and for remote
-   analysis, in the same round as the style), and say the allowance before the
-   first call (kernel `<Approvals>`). A teammate's request stops after round A
-   (kernel `<Teammates>`): no `video_generate` call. You own concrete MV
+   the brief; ask the person one batched `Q<n>:` only for what the brief lacks
+   and cannot be assumed, and ask the spend once with it: the number of calls
+   and the estimated cost, and the consent for the character image and for
+   remote analysis (kernel `<Approvals>`). A teammate's request runs within the
+   cap it states (kernel `<Teammates>`). You own concrete MV
    direction within the filled form, not new requirements of the person's.
    Inspect the existing
    video_generate schema/provider surface without calling it: duration, aspect,
@@ -163,7 +163,7 @@ discovery window; these details and the steps below remain part of the contract.
    xAI's reference-image path clamps duration to 10s although the schema says
    15s: check this mode-specific limit as well as the schema. Default request
    is 10s with character_reference, otherwise 15s, at 16:9 and 720p. Explicit
-   >10s with an xAI character reference asks the person before spend; never submit
+   >10s with an xAI character reference is put in the spend question; never submit
    an impossible request and burn variants on its shortened result. Do not turn a
    reference into image_url: that changes appearance guidance into a starting
    frame. Never drop it or reduce the request to fit an unsupported backend.
@@ -203,10 +203,10 @@ discovery window; these details and the steps below remain part of the contract.
     New proposals default to pace: steady and transition: cut; cut is used only
     if the proposal changes shots. A continuous performance is valid, including
     snappy motion without cuts. Explicit continuous plus a request for a cut
-    montage needs clarification or a proposed resolution before approval.
+    montage needs a resolution you state in the proposal before freezing it.
     A slower performer with faster cuts is a valid described pace: preserve it.
     theme_detail and the person's explicit constraints override defaults;
-   resolve conflicts before approval, never retain unwanted gold in an ice-blue
+   resolve conflicts before freezing, never retain unwanted gold in an ice-blue
     theater. Do not build theme-by-style-by-subject skill combinations.
    For reference-led recreation, camera traversal, lens occlusion or foreground
    depth, also read [spatial direction](references/spatial-direction.md).
@@ -254,7 +254,7 @@ discovery window; these details and the steps below remain part of the contract.
     critical actions with the person; do not silently drop one to satisfy length.
     The plan must distinguish showing an object from performing its action and
     specify the evidence needed. Measure the file with `wc -c <generation-prompt-vN.txt>`:
-    require 1..1800 UTF-8 bytes INCLUDING its final newline before approval.
+    require 1..1800 UTF-8 bytes INCLUDING its final newline before freezing.
     This conservative shared-route budget stays below the observed FAL limit
     of 2048 UTF-8 bytes and xAI's reported 4096 limit (unit not confirmed).
     It is not a universal limit for all models. The tool schema has no length
@@ -274,47 +274,49 @@ discovery window; these details and the steps below remain part of the contract.
     present, write the complete direction proposal and compact prompt anyway,
     marked `status: pending-inputs` and `can_generate: false`. Record the
     missing music_file, its intended producer/spec/duration, the separate
-    music approval/production step and the required finishing step. Its hash
+    music production step and the required finishing step. Its hash
     identifies a preliminary proposal, not an executable generation release.
     Pending character upload consent is also recorded as a missing permission;
     it does not prevent this zero-upload proposal. Do not ask the person to
     choose the creative concept again merely to resolve these dependencies.
     Supplied mode still yields a silent VISUAL MASTER, not a finished MV;
-   include the separately released assembly dependency. If a required finish
+   include the separate assembly dependency. If a required finish
    has no agreed available route, return blocked with that gap before spend.
-   The person must approve any visual-master-only delivery explicitly.
-   Compute `shasum -a 256 <proposal-vN.md>`, report its digest, and STOP. The budget
-    is a ceiling, not approval. No approved_plan and approval_sha256 means this
-    stop on every run. A pending-inputs proposal is shown for dependency planning,
-    not offered as a single approval that would start all production. You first
-    obtain the separate music production release from Audio Creator (kernel
-    `<AskingAnother>`; the person approves its proposal in Audio Creator's chat);
+   State a visual-master-only delivery as such in the proposal and the report.
+   Compute `shasum -a 256 <proposal-vN.md>`, record its path and digest in the
+    job's record and show both. The budget
+    is a ceiling, not a spend answer: no spend answer means no call. No frozen proposal means this
+    round is Round A, with no generation. A pending-inputs proposal is kept for dependency planning,
+    not a release that would start all production. You first
+    obtain the music from Audio Creator (kernel
+    `<AskingAnother>`; the music is free and Audio Creator saves it where you ask);
     this leaf never synthesizes it.
-5. Round B requires BOTH approved_plan and approval_sha256, copied from the
-    person's approval of that exact proposal in this chat, and
+5. Round B follows in the same run once the person has answered the spend. It
+    requires BOTH approved_plan and approval_sha256, copied from your own frozen
+    proposal and its recorded hash (not from the person), and
     `intent: revise <previous delivery>`. A pending-inputs proposal cannot enter
     Round B even when its hash matches. Supplied mode now requires the real,
     readable music_file and its hash; a music_plan alone never releases
     video_generate. When music or permissions arrive, return a NEW numbered
-    proposal with those resolved inputs/consents and a new SHA-256 for the
-    person's approval; never splice them into the old approved proposal or reuse
-    its approval. Preserve the same job record and consumed-attempt ledger.
-    Read the executable approved proposal, compare its
+    proposal with those resolved inputs/consents, which you freeze with a new SHA-256;
+    never splice them into the old frozen proposal or reuse its hash.
+    Preserve the same job record and consumed-attempt ledger.
+    Read the executable frozen proposal, compare its
    digest, effective form, input hashes and grant with this request; only the
-   approval fields and output bookkeeping may differ. Missing/mismatched
-    approval, changed theme/pace/transition/words/inputs/consent or a materially different backend
-    surface asks the person or needs a new proposal, never a generation. Recheck the exact
+   proposal fields and output bookkeeping may differ. Missing/mismatched
+    hash or spend answer, changed theme/pace/transition/words/inputs/consent or a materially different backend
+    surface asks the person (spend, consent) or needs a new proposal, never a generation. Recheck the exact
     prompt-only file's hash and 1..1800-byte count immediately before calling.
-    An old oversized approved prompt needs a new proposal/approval; do not
+    An old oversized frozen prompt needs a new proposal; do not
     silently shorten it, send it anyway, or regain a consumed attempt.
     Hash matching is
-   an integrity check, not authentication; never manufacture the person's approval.
+   an integrity check, not authentication; it never stands for the person's spend answer.
    Inventory raw results/prompt/qa and in-flight work first. Never retry an
    unknown result or reset the grant on resume. An explicit revised allowance
-    needs a new approval record; surviving attempts still count. An existing
-    approved proposal without pace/transition keeps its frozen prompt and timing;
+    needs the person's new answer; surviving attempts still count. An existing
+    frozen proposal without pace/transition keeps its frozen prompt and timing;
     do not inject new defaults or silently reinterpret it. To adopt tempo controls,
-    return a new proposal for approval, preserving the consumed-call ledger.
+    return a new proposal, preserving the consumed-call ledger.
 6. Route preflight happens inside this session's tool context only: the
    video_generate schema/capabilities and the chain's advertised surface are
    the evidence. Never probe credentials from a terminal child or a venv
@@ -332,17 +334,17 @@ discovery window; these details and the steps below remain part of the contract.
    unverified route is never reported as a cleared budget check. A public
    per-second price is an assumption recorded in prompt.txt, not a verified
    bill or a cap: the grant is counted in attempts. Before the first call,
-   write `<deliver>/prompt.txt` with approved proposal
+   write `<deliver>/prompt.txt` with the frozen proposal
    path/digest, exact prompt, effective parameters, input roles/consent, budget
    and attempt ledger. Japanese text travels via files/tool arguments, not
-    shell argv. Read the approved prompt-only file as the prompt argument with
+    shell argv. Read the frozen prompt-only file as the prompt argument with
     no added preamble, notes or reference text; prompt.txt is the ledger, NOT
     the tool argument. A corrective prompt must also pass the byte check and
-    retain the approved invariants before its allowed call. Call video_generate
+    retain the frozen invariants before its allowed call. Call video_generate
     directly, not generate-clip (its one-shot,
    no-text, silent contract is different). ONE tool call produces one whole
    candidate, potentially multiple model-generated shots; do not split the
-   proposal into separate paid shot calls. Pass prompt, approved duration,
+   proposal into separate paid shot calls. Pass prompt, frozen duration,
    aspect_ratio and resolution; pass the single character image in
    reference_image_urls only when supported and upload_inputs: yes. Generated
    sound stays within this video call; no standalone music or TTS tool.
@@ -355,7 +357,7 @@ discovery window; these details and the steps below remain part of the contract.
    its result/error. No automatic retry. An unknown outcome stops for status
    reconciliation rather than another paid call. Configured fallback can make
    several provider attempts per tool call: this allowance is NOT a dollar
-   cap. Provider-specific requirements must be resolved before approval; no
+   cap. Provider-specific requirements must be resolved before freezing; no
    silently substituted images, sound modes or identity constraints.
 8. Localize every returned file/URL immediately into a new `<deliver>/raw/`
    filename; preserve the raw result and provider provenance. Do not enable
@@ -375,7 +377,7 @@ discovery window; these details and the steps below remain part of the contract.
 9. For each successful candidate: sheet once, native middle frame once, and
    only with remote_analysis: yes, video_analyze once on the WHOLE output.
    Ask for timecoded identity/performance/world/style errors, shot progression,
-    must_keep violations, tempo/hold/boundary mismatches against the approved
+    must_keep violations, tempo/hold/boundary mismatches against the frozen
     pace/transition, and audio presence/relationship when applicable.
    Above 30 MB use a scratch proxy via helper `edit --max-bytes 25000000`;
    do NOT mute a generated-audio proxy. Disclose proxy use. Append each finding
@@ -402,7 +404,7 @@ discovery window; these details and the steps below remain part of the contract.
     generator freedom, use at most the one corrective attempt. Record the
     observed defect and prompt delta; do not change the approved subject,
     theme, pace, transition, words policy, audio mode, mandatory constraints or backend to fix it.
-    A changed creative choice needs a new proposal and approval. Repeat the
+    A changed creative choice needs a new proposal. Repeat the
     bounded QA, then stop regardless of outcome. Existing edit-clip may handle
     a separately released trim/format change; burned-in misspellings, broken
     faces or hands are not promised fixable in post. Never improvise a new
@@ -417,20 +419,20 @@ discovery window; these details and the steps below remain part of the contract.
 <QA>
 
 - Proposal dependencies: a supplied music_plan without music_file produces
-  `pending-inputs`, never an executable approval. No invented file/hash, no
+  `pending-inputs`, never an executable proposal. No invented file/hash, no
   audio generation and no upload in round A. A later real music_file or changed
   consent needs a new numbered proposal/hash; the old one remains untouched.
 - Proposal: theme expanded into space/materials/light/staging, overrides kept,
   purposeful performance and readable progression, no hidden exact-text or
   beat-sync promise. Approval matches plan and inputs before any generation.
-  Exact prompt-only file is 1..1800 UTF-8 bytes and matches its approved hash;
-  length rejection is not repaired by an unapproved resubmission.
+  Exact prompt-only file is 1..1800 UTF-8 bytes and matches its frozen hash;
+  length rejection is not repaired by a resubmission outside the frozen proposal.
 - Integrity: helper dimensions/codec/fps/duration/bytes/decoded; H.264/yuv420p
   MP4; requested duration within max(0.25s, one frame). Mismatched aspect or
   resolution is reported, not silently cropped/upscaled.
 - Subject/world: identity and costume survive changing views; theme motifs,
   materials and light remain coherent; no accidental morphing or extra limbs.
-  Named/custom style and direction cues are checked against the approved plan.
+  Named/custom style and direction cues are checked against the frozen plan.
 - Development: visible performance rather than a moving still; opening and
   highlight read, cuts/occlusions have purpose, ending is not an accidental
   truncation. Approximate timecoded model findings retain their uncertainty.
@@ -441,7 +443,7 @@ discovery window; these details and the steps below remain part of the contract.
   is not a passing traversal. A successful isolated shot does not pass the same
   action in the full MV. Appealing motifs cannot cancel a failed must_keep action.
 - Tempo/boundaries: action and camera accents, idle holds, ending hold and shot
-  rhythm match the approved pace, not a generic minimum speed or cut count.
+  rhythm match the frozen pace, not a generic minimum speed or cut count.
   Cut requests do not silently become dissolves; continuous requests do not
   gain shot breaks. Sequential words do not unintentionally overlap when the
   proposal forbids it. Fast edits must remain legible, not random flicker.
@@ -465,17 +467,18 @@ discovery window; these details and the steps below remain part of the contract.
 Tell the person, for round A with missing music/consent:
 `generate-music-video / pending-inputs`;
 proposal path/hash, `can_generate: false`, missing dependencies and next
-separately approved music/permission steps. This is a completed preliminary
+separate music/permission steps. This is a completed preliminary
 proposal, not a tool failure or a request to select the same concept again.
 Do not present its hash as sufficient to start generation.
 
-Executable Round A: `generate-music-video / awaiting approval` (or blocked); proposal path and
+Executable Round A: `generate-music-video / proposal frozen` (or blocked); proposal path and
 SHA-256; short expanded theme, beat proposal and tempo/boundary choices;
 generator freedom/must_keep/
-finishing split; backend limitations; the approval question, and that you
-continue in this chat with `intent: revise <deliver>`, the full unchanged form,
-`approved_plan: <path>` and `approval_sha256: <digest>` once the person approves
-that exact proposal; planned allowance;
+finishing split; the assumptions you made; backend limitations; the spend
+question (calls and estimated cost) while it is unanswered, and that you
+continue in this run with `intent: revise <deliver>`, the full unchanged form,
+`approved_plan: <path>` and `approval_sha256: <digest>` of that frozen proposal;
+planned allowance;
 `spend: video_generate 0; video_analyze 0`. This is a proposal, not a movie.
 
 Round B: proposal/digest, prompt/raw/output/poster/review/qa paths (the video and

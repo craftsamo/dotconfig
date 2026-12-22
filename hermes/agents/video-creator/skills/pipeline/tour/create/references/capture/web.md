@@ -2,7 +2,7 @@
 
 ## Authority And Limits
 
-Only an explicitly approved **sanitized demo site** qualifies. No copied daily
+Only a **sanitized demo site** the person named qualifies. No copied daily
 browser cookies, shared Hermes Brave/CDP, auth vault, login recording, downloads,
 uploads, eval, injected script, arbitrary shell, native desktop, or real-user
 data operations. Dedicated authenticated sessions are NOT implemented yet;
@@ -65,13 +65,13 @@ The single fenced `tour` JSON block contains a fully defaulted `form` plus:
 
 This is a scope excerpt, not a complete proposal. Target/start_state must equal
 the form. `source` must equal `<job>/source.json`. VideoCreator derives
-exact selectors during consented reconnaissance; do not require the client to
+exact selectors during the reconnaissance your proposal states; do not require the client to
 know DOM ids. Unknown selectors mean reconnaissance-only scope first, then a
 new proposal with stateful actions. Sites without stable ids need supplied
 footage until another bounded targeting strategy is implemented.
 Each recording still needs completed reconnaissance under its exact proposal
-hash; earlier proposals are not reused as consent. The independent budgets allow
-v1 discovery recon, v2 recon plus interrupted take 1, then v3 recon plus approved
+hash; earlier proposals are not reused. The independent budgets allow
+v1 discovery recon, v2 recon plus interrupted take 1, then v3 recon plus
 take 2 after reconciliation. All proposal/lease/raw evidence remains intact.
 A third take is refused even with another proposal. A fifth recon is refused
 without consuming or waiving the remaining take budget.
@@ -84,7 +84,7 @@ python3 ${HERMES_SKILL_DIR}/scripts/capture.py --job <private-job> --proposal <p
 Run each invocation through Hermes `terminal` with `background: true` **from
 the outset**, including reconnaissance and recovery. The profile's foreground
 terminal timeout is 180 s; a scope may legitimately use all 180 s before
-stop/close, probing and full decode. Do not lower the approved max_seconds or
+stop/close, probing and full decode. Do not lower the proposal's max_seconds or
 first try foreground and then restart a timed-out capture. For recording, pass:
 
 ```json
@@ -114,13 +114,13 @@ Inspect reconnaissance evidence and targets.json (bounded visible-ref to DOM-id
 readback) against the client's start state before the
 second command. Commands are tool-level argv, not a new scene/action language:
 `[["click","#customize"],["type","#name","Demo Workspace"],["wait","1000"],
-["click","#apply"],["scroll","down","600"]]`. Type accepts only approved dummy
-values and text/search fields. No Enter/submit shortcut. Wait <=5 s, vertical
-scroll <=1200 px. Batch actions are chosen by VideoCreator within approved scope;
+["click","#apply"],["scroll","down","600"]]`. Type accepts only the dummy
+values the proposal lists and text/search fields. No Enter/submit shortcut. Wait <=5 s, vertical
+scroll <=1200 px. Batch actions are chosen by VideoCreator within the stated scope;
 the client supplies goals, not this file.
 
 Every ordinary browser subprocess has a <=20 s timeout capped by the remaining
-approved browser-operation lease. Stop and close have separate <=20 s command
+browser-operation lease. Stop and close have separate <=20 s command
 timeouts. The owned browser is closed before media validation: ffprobe has a
 180 s timeout and full decode a 360 s timeout, at most 540 s of validation
 subprocess work. The longest normal capture path therefore budgets at most
@@ -139,9 +139,9 @@ refuses an unclosed lease. After harness termination, first poll the saved
 terminal session if it remains registered. A still-running process must be
 supervised or explicitly stopped, not duplicated. If it exited or is lost,
 inspect the job's closed.json/action journal; an unclosed lease requires the
-original approved proposal with `--recover`
+original frozen proposal with `--recover`
 to close only its session. Recovery never replays actions or deletes evidence.
-A failed/interrupted approval cannot run again; reconcile unknown actions and
+A failed/interrupted proposal cannot run again; reconcile unknown actions and
 request a new proposal. Attempts do not reset on proposal changes. Expiry is a
 command deadline, not a host-level disk quota. Raw byte/duration validation runs
 after stop; resource exhaustion is still a host operational risk.

@@ -62,8 +62,9 @@ metadata:
 <Procedure>
 
 1. Read [the clip brief](../references/brief.md) and fill the form from the
-   brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission (cover's lost edges, GIF's lost audio). Probe with
+   brief; ask the person one batched `Q<n>:` only for what the brief lacks and
+   cannot be assumed, and state your assumption otherwise (cover's lost edges,
+   GIF's lost audio). Probe with
    `python3 ${HERMES_SKILL_DIR}/../../scripts/clip-media.py probe <source>`.
    Parse `RESULT:` JSON. Validate trim/end, destination and format before
    rendering. MP4/WebM exact dimensions must be even; ask rather than change

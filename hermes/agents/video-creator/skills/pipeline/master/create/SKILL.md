@@ -42,7 +42,7 @@ metadata:
    `python3 ${HERMES_SKILL_DIR}/../../scripts/clip-media.py probe <file>`.
    Segments must be 8-bit SDR, share size and frame rate and carry square
    pixels without rotation; a mismatch is a dependency on `edit-clip` (fit or
-   re-encode that segment, with the person's go-ahead), never an automatic
+   re-encode that segment, stated in the delivery), never an automatic
    scale. Embedded segment
    sound is dropped; a soundtrack comes only from `audio` or `mix_bundle`.
 3. The soundtrack must already last the joined picture's length (within

@@ -64,9 +64,9 @@ metadata:
 <Procedure>
 
 1. Read [the clip brief](../references/brief.md) and fill the form from the
-   brief; ask the person one batched `Q<n>:` for anything that changes the
-   outcome or a permission (the upload and remote-analysis consent, in the same
-   round as the style), and say the allowance before the first call (kernel
+   brief; ask the person one batched `Q<n>:` only for what the brief lacks and
+   cannot be assumed, and ask the spend once with it: the number of calls and
+   the estimated cost, and the upload and remote-analysis consent (kernel
    `<Approvals>`). This is metered. Check video_generate's
    current schema/provider capabilities before spending: duration, aspect,
    720p, image_url for source and reference_image_urls for reference. Never
@@ -86,11 +86,11 @@ metadata:
    last frame; do not begin halfway off-screen. Japanese text goes
    through files/tool arguments, never a shell argv prompt. This is a
    generated shot, not a guarantee of exact physical behavior. Steps 1-3
-   spend nothing: for a teammate's request stop here, save the plan as
-   `plan.md` and `prompt.txt` into the folder the request names, and say what
-   the person approves in your chat (kernel `<Teammates>`: no
-   `video_generate` call). Every call from step 4 spends and runs only in a
-   turn the person started in this chat.
+   spend nothing: for a teammate's request that states no cap, stop here, save
+   the plan as `plan.md` and `prompt.txt` into the folder the request names, and
+   reply with what the asker must get the person's approval for (kernel
+   `<Teammates>`). Every call from step 4 spends, and runs only within the
+   person's spend answer or the cap a teammate's request states.
 4. Call `video_generate(prompt=..., duration=..., aspect_ratio=...,
    resolution="720p", image_url=<source if supplied>,
    reference_image_urls=[<reference if supplied>])` once per variant.

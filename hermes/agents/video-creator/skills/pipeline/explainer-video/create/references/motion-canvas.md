@@ -2,8 +2,8 @@
 
 Motion Canvas is implemented and executable here. This reference covers what
 is different about it; the common plan fields, `propose`/`freeze`/`snapshot`/
-`render` lifecycle, and the person's approvals are exactly as described in
-[authoring](authoring.md) — nothing about approvals changes for this engine.
+`render` lifecycle, and your frozen proposal and checked preview are exactly as
+described in [authoring](authoring.md) — nothing about them changes for this engine.
 
 ## Choosing this engine
 
@@ -25,7 +25,7 @@ source authoring.
 An old `version: 1` plan that named `renderer: motion-canvas` before this
 engine existed was discussion-only and stays non-executable — it can never
 be resumed as-is. Rendering with Motion Canvas always requires a fresh
-`version: 2` proposal and a new approval, never the old plan's hash.
+`version: 2` proposal and a new hash, never the old plan's hash.
 
 ## Source contract
 
@@ -136,7 +136,7 @@ Preserve the existing machine-local `~/.hermes/local/motion-canvas` directory in
 maintenance backup, then run setup for a fresh runtime. The dedicated macOS
 clone lives at `~/.hermes/local/motion-canvas/browser/Renderer.app`; never patch
 or overwrite its signed contents while a job is using it. Changed runtimes
-require fresh preview approval, not edits to old source or approval hashes.
+require a fresh checked preview, not edits to old source or recorded hashes.
 
 The runtime is provisioned explicitly by a maintainer, never by a job:
 
@@ -160,14 +160,14 @@ render launches the browser against a fresh, isolated profile. Setup may be
 rerun safely against the same pinned `package-lock.json` without
 reinstalling dependencies, but it never overwrites a different already-
 provisioned browser clone or a changed lock; that drift needs an explicit
-maintainer replacement/fresh provisioning step and a new preview approval.
+maintainer replacement/fresh provisioning step and a new checked preview.
 
 Every preview records the actual runtime/Node/browser identity used
 (`render.mjs --identity`), checked again at snapshot/render time. A normal
 browser version change does not by itself require rerunning setup — only a
 changed pinned dependency lock or a missing/replaced clone does — but any
-identity change still invalidates a previously approved preview, which must
-be refreshed and re-approved before render. Do not claim a render or check
+identity change still invalidates a previously checked preview, which must
+be refreshed and re-checked before render. Do not claim a render or check
 was performed if it was not actually run through this pinned runtime. Final
 QA also carries the engine's contrast-audit status: Motion Canvas performs
 no automated contrast check and always reports it as requiring a manual
