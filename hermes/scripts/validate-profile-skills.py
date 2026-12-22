@@ -2166,6 +2166,39 @@ def validate_hands(profile: str, errors: list[str]) -> tuple[dict[str, Path], in
     return leaves, len(learned)
 
 
+def validate_team_hands(errors: list[str], sources: Any = None) -> dict[str, str]:
+    """The team's media agents' leaves: the live leaf and subject checks on each ``pipeline/`` of the team tree.
+
+    Every ``HANDS_PROFILES`` agent with ``<team>/<agent>/skills/pipeline/`` (public or overlay) has its
+    leaves checked as the live ones are (``validate_hands_leaves``; an error is prefixed ``agent <name>:``),
+    and each subject must be served by one agent (``validate_hands_subjects``). A file below ``pipeline/``
+    that is no ``SKILL.md`` (a subject's ``references/``) is no leaf. The live commissioning workflow and
+    the live no-technic rule do not apply: each team agent takes its own commissions, and the team's skill
+    pass checks the other shelves. Returns ``{subject: agent}`` for the team's subjects, for the Creator
+    coverage check; an agent with no pipeline is skipped.
+    """
+    team = _load_sibling("hermes_team_ownership", "team_ownership.py")
+    sources = sources or team.default_sources()
+    leaves_by_agent: dict[str, dict[str, Path]] = {}
+    for agent in HANDS_PROFILES:
+        for hermes in (sources.hermes, sources.overlay):
+            if hermes is None:
+                continue
+            pipeline_dir = team.source_tree.team_dir(hermes) / agent / "skills" / "pipeline"
+            if not pipeline_dir.is_dir():
+                continue
+            found: list[str] = []
+            leaves = validate_hands_leaves(pipeline_dir, agent, found)
+            errors.extend(f"agent {agent}: {message}" for message in found)
+            leaves_by_agent.setdefault(agent, {}).update(leaves)
+    validate_hands_subjects(leaves_by_agent, errors)
+    served: dict[str, str] = {}
+    for agent, leaves in leaves_by_agent.items():
+        for path in leaves.values():
+            served.setdefault(path.parent.parent.name, agent)
+    return served
+
+
 # ── Creator workflows (advisor tree) ────────────────────────────────────
 #
 # Creator advises the Assistant: a kernel holding the Propose and Revise
@@ -2829,10 +2862,12 @@ def validate_shared(errors: list[str]) -> tuple[int, int]:
 
 def validate_team(errors: list[str]) -> tuple[int, int, int]:
     """The agent team's pass: its ownership table and the configurations in the team tree
-    (``team_ownership.py``, ``source_tree.py``), then every agent's skills (``team_skills.py``). It is separate
+    (``team_ownership.py``, ``source_tree.py``), then every agent's skills (``team_skills.py``) and the media
+    agents' hands leaves (``validate_team_hands``). It is separate
     from the checks above, which cover ``profiles/``. Returns ``(agent configurations, capabilities, skills)``."""
     agents, capabilities = _load_sibling("hermes_team_ownership", "team_ownership.py").validate_team(errors)
     skills = _load_sibling("hermes_team_skills", "team_skills.py").validate_team_skills(errors)
+    validate_team_hands(errors)
     return agents, capabilities, skills
 
 

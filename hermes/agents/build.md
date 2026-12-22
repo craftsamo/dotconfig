@@ -42,7 +42,9 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   pinned packages the staging root gives the agent (the overlay's win at the
   same place). A skill name two external skills share, a plugin at two places
   and a package in both manifests are reported. The live tree's shelf rules do
-  not apply here.
+  not apply here; the media agents' leaves keep the hands shape (one form per
+  `pipeline/<subject>/<verb>/SKILL.md`, each subject served by one agent),
+  with no commissioning workflow beside them.
 
 ## The staging root
 
