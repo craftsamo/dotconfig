@@ -76,7 +76,7 @@ def test_a_profile_without_the_tool_registers_nothing():
     assert ctx.tools == {} and ctx.hooks == [] and ctx.skills == {}
 
 
-@pytest.mark.parametrize("profile", ["assistant", "marketer"])
+@pytest.mark.parametrize("profile", ["assistant", "marketer", "video-creator"])
 def test_downloading_profiles_get_the_whole_tool(profile):
     ctx = registered(profile)
     tool = ctx.tools["youtube"]
@@ -110,7 +110,7 @@ def test_searcher_cannot_reach_downloads_or_the_api_actions(action):
     assert out["ok"] is False and out["error"] == "action must be one of status, transcript"
 
 
-@pytest.mark.parametrize("profile", ["assistant", "marketer"])
+@pytest.mark.parametrize("profile", ["assistant", "marketer", "video-creator"])
 def test_api_actions_are_gone_for_every_profile(profile):
     for action in ("search", "comments", "analytics", "update", "reply", "upload", "channel_update", "my_channel"):
         assert plugin.gate(profile, tool_name="youtube", args={"action": action})["action"] == "block"
@@ -118,7 +118,7 @@ def test_api_actions_are_gone_for_every_profile(profile):
         assert out["ok"] is False and "action must be one of status, transcript, download" in out["error"]
 
 
-@pytest.mark.parametrize("profile", ["assistant", "marketer", "searcher"])
+@pytest.mark.parametrize("profile", ["assistant", "marketer", "searcher", "video-creator"])
 def test_the_gate_passes_its_own_actions_without_a_card(profile):
     for action in ya.actions_for(profile):
         assert plugin.gate(profile, tool_name="youtube", args={"action": action, "video": VID}) is None
@@ -126,7 +126,7 @@ def test_the_gate_passes_its_own_actions_without_a_card(profile):
 
 
 def test_the_handler_runs_status():
-    for profile in ("assistant", "marketer", "searcher"):
+    for profile in ("assistant", "marketer", "searcher", "video-creator"):
         out = json.loads(plugin.handle(profile, {"action": "status"}))
         assert out["ok"] is True and out["actions"] == list(ya.actions_for(profile))
     assert json.loads(plugin.handle("assistant", None))["ok"] is False
@@ -134,7 +134,7 @@ def test_the_handler_runs_status():
 
 def test_inbound_a2a_serves_only_marketer_in_its_own_home(monkeypatch, tmp_path):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
-    for profile in ("assistant", "searcher"):
+    for profile in ("assistant", "searcher", "video-creator"):
         home = tmp_path / profile
         home.mkdir(exist_ok=True)
         monkeypatch.setattr(plugin, "_home", lambda home=home: home)
@@ -155,7 +155,7 @@ def test_inbound_a2a_serves_only_marketer_in_its_own_home(monkeypatch, tmp_path)
 
 
 def test_gate_blocks_ways_around():
-    for profile in ("assistant", "marketer", "searcher"):
+    for profile in ("assistant", "marketer", "searcher", "video-creator"):
         decision = plugin.gate(profile, tool_name="terminal", args={"command": "yt-dlp -x https://youtu.be/x"})
         assert decision == {"action": "block", "message": ya.BYPASS_MESSAGE}
         assert plugin.gate(profile, tool_name="read_file", args={"path": "~/.youtube-access/state.json"}) == decision
@@ -170,7 +170,7 @@ def test_oversized_results_are_refused(monkeypatch):
 
 def test_skills_reach_only_the_profiles_that_can_use_them():
     expected = {"assistant": {"read", "configure-studio"}, "marketer": {"read"},
-                "searcher": {"read"}, "creator": set()}
+                "searcher": {"read"}, "video-creator": {"read"}, "creator": set()}
     for profile, names in expected.items():
         ctx = Ctx(profile)
         plugin.register(ctx)
@@ -181,7 +181,7 @@ def test_skills_reach_only_the_profiles_that_can_use_them():
 
 
 def test_the_read_skill_is_for_transcripts_and_downloads_only():
-    for profile in ("marketer", "searcher"):
+    for profile in ("marketer", "searcher", "video-creator"):
         ctx = registered(profile)
         body = ctx.skills["read"].read_text().lower()
         assert not any(word in body for word in ("youtube-access:manage", "approval", "studio", "channel_update",
@@ -229,10 +229,17 @@ def test_the_assistant_keeps_its_reader_row_but_not_the_studio_skill_when_it_is_
     assert set(ctx.skills) == {"read"}
 
 
+def test_video_creator_reads_and_downloads_but_never_holds_the_studio_skill():
+    ctx = registered("video-creator", owner="marketer")
+    assert ctx.tools["youtube"]["schema"]["parameters"]["properties"]["action"]["enum"] == \
+        ["status", "transcript", "download"]
+    assert set(ctx.skills) == {"read"}
+
+
 @pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
 def test_an_invalid_owner_leaves_nobody_the_studio_skill_and_adds_no_profile(value):
     assert registered("writer", owner=value).tools == {} and registered("writer", owner=value).skills == {}
-    for profile in ("assistant", "marketer", "searcher"):
+    for profile in ("assistant", "marketer", "searcher", "video-creator"):
         assert set(registered(profile, owner=value).skills) == {"read"}
     assert registered("searcher", owner=value).tools["youtube"]["schema"]["parameters"]["properties"]["action"][
         "enum"] == ["status", "transcript"]
