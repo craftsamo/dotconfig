@@ -124,10 +124,18 @@ references that hold acceptance or evidence rules go with them.
 - **Image, Video and Audio Creator.** Each kernel and every leaf that assumed
   a commissioning Assistant is rewritten: the agent fills its own form from
   the person's brief, presents its proposal, takes approval and budget consent
-  in its own chat, produces and delivers. The Assistant's
+  in its own chat, produces and delivers the file there. The Assistant's
   `creative/commission/<subject>` wrappers and `creative-commissioning` fold
-  their subject questions into these leaves. Video Creator also takes the
-  Assistant's `video-inspection` technic.
+  their subject questions into one `brief.md` per subject, which the subject's
+  leaves read. A generation that costs money and an upload of the person's
+  file run only in a turn the person started with the agent: the
+  `media-spend` guard refuses them in any other turn, and free local work stays
+  open to a teammate's request. An agent that needs another medium asks its
+  maker with `message_agent`, naming a folder of its job; the asked agent does
+  the free part into that folder, and the person approves the rest in the
+  asked agent's chat. Long work runs as a background process whose exit wakes
+  the agent in the same chat. Video Creator also takes the Assistant's
+  `video-inspection` technic.
 - **Trading agent.** Designed in the overlay: it holds the trading skills and
   plugin skills, the strategies and the gate, and signs behind its own cards.
 - **`default`.** Stays neutral: its adapter onto the Assistant's kernel is
