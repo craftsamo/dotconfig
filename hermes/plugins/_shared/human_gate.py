@@ -11,9 +11,10 @@ A card is not enough on its own: a write also needs a turn a person started in a
 agent (its Bot Chat, another app chat or the CLI). ``automatic_turn`` names the turns an automatic door
 started instead (another agent's ``message_agent`` delivery or any bot-authored one, a group-chat member,
 a Kanban run, cron, a webhook or API-server run, inbound A2A), where the runtime could still show a
-card; ``no_human`` includes it, so every caller refuses those turns too. The one write a door may still
-make is web3's no-card write in a cron run (a reduce, a mandate order): its caller passes ``allow={CRON}``,
-and no other door and no unreadable signal is let through. A door the runtime adds later is
+card; ``no_human`` includes it, so every caller refuses those turns too unless it passes ``allow``. A door a
+caller lets through is named there: web3's no-card write in a cron run (a reduce, a mandate order) passes
+``allow={CRON}``, and media-spend lets a ``message_agent`` turn spend within the cap its request carries
+(``allow={BOT_AUTHOR}``); no other door and no unreadable signal is let through. A door the runtime adds later is
 not recognized and passes as a person's turn: after a Hermes re-pin, teach ``automatic_turn`` the new one
 (hermes/AGENTS.md "After `hermes update`").
 
@@ -107,8 +108,11 @@ def automatic_turn(allow: Collection[str] = ()) -> str | None:
         return UNREADABLE_TURN
 
 
-def no_human() -> str | None:
-    """Why no person can answer an approval card here or started this turn, or None when one can."""
+def no_human(allow: Collection[str] = ()) -> str | None:
+    """Why no person can answer an approval card here or started this turn, or None when one can. ``allow``
+    names automatic doors the caller lets through, as ``automatic_turn`` takes them (``BOT_AUTHOR`` for a spend
+    another agent's request carries the person's cap for); it defaults to none, so every other caller refuses
+    every door as before, and the approval-mode, presence and unreadable-signal checks are never let through."""
     try:
         from tools import approval, approval_context
         if approval._yolo_active():
@@ -124,7 +128,7 @@ def no_human() -> str | None:
         _, is_cli, is_gateway, is_ask = approval._presence()
         if not (is_cli or is_gateway or is_ask):
             return "nobody is present to answer"
-        return automatic_turn()
+        return automatic_turn(allow=allow)
     except Exception:  # noqa: BLE001 - fail closed on any doubt
         return "Hermes' approval context could not be read"
 

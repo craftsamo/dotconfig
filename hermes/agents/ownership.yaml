@@ -139,6 +139,7 @@ support:
   - cascade
   - clarify-context
   - cron-manifests
+  - media-spend
   - stt-fallback
   - tts-fallback
   - irodori-tts

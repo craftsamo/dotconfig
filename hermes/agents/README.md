@@ -28,7 +28,9 @@ the topology. How the team is built, tried and switched over:
   the turn apart; every agent's operating prompt carries the rule everywhere.
   The one exception: a write inside a mandate the person approved on its own
   card (and a reduce) runs in the scheduled job it was made for, and no other
-  automatic turn uses it.
+  automatic turn uses it. A media agent's spend is not an external write: it
+  runs within the cost the person approved in the chat where they asked, even
+  when another agent's request carries that approval.
 - **Asked for another domain's write**, an agent hands the request to the
   owner and tells the person where to approve it.
 - **Reads are shared, approvals are not.** A grant, mandate or standing rule
