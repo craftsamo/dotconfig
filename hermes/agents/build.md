@@ -44,7 +44,10 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   and a package in both manifests are reported. The live tree's shelf rules do
   not apply here; the media agents' leaves keep the hands shape (one form per
   `pipeline/<subject>/<verb>/SKILL.md`, each subject served by one agent),
-  with no commissioning workflow beside them. A relative
+  with no commissioning workflow beside them, and where Creator has an
+  `advise/` shelf every subject has exactly one Creator advise workflow, whose
+  first heading names its agent (`# <agent>: <subject>`), and no advise
+  workflow names a subject no media agent serves. A relative
   `skills.external_dirs` entry resolves against the agent's directory in the
   tree (`../image-creator/skills/pipeline` is that agent's pipeline), as the
   runtime resolves it against the agent's home; one that leaves the team

@@ -115,6 +115,114 @@ class TeamHandsTest(unittest.TestCase):
     def test_agent_without_a_team_directory_is_skipped(self) -> None:
         self.assertEqual(({}, []), self.validate())
 
+    # ── Creator's advise workflows ───────────────────────────────────
+
+    def advise(self, subject: str, heading: str | None, hermes: Path | None = None) -> Path:
+        path = SOURCE_TREE.team_dir(hermes or self.hermes) / "creator" / "skills" / "advise" / subject / "SKILL.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = f"---\nname: advise-{subject}\ndescription: Advise {subject}.\n---\n"
+        path.write_text(text + (f"{heading}\n\n" if heading is not None else "") + "Body.\n", encoding="utf-8")
+        return path
+
+    def media(self) -> None:
+        self.leaf(AGENT, "speech/generate", "generate-speech")
+        self.leaf(OTHER, "clip/generate", "generate-clip")
+
+    def covered(self) -> None:
+        self.media()
+        self.advise("speech", f"# {AGENT}: speech")
+        self.advise("clip", f"# {OTHER}: clip")
+
+    def test_creator_coverage_passes_for_a_matching_tree(self) -> None:
+        self.covered()
+        served, errors = self.validate()
+        self.assertEqual([], errors)
+        self.assertEqual({"speech": AGENT, "clip": OTHER}, served)
+
+    def test_no_team_creator_means_no_coverage_check(self) -> None:
+        self.media()
+        self.assertEqual([], self.validate()[1])
+        creator = SOURCE_TREE.team_dir(self.hermes) / "creator" / "skills" / "pipeline" / "SKILL.md"
+        creator.parent.mkdir(parents=True)
+        creator.write_text("---\nname: creator-pipeline\ndescription: x\n---\n", encoding="utf-8")
+        self.assertEqual([], self.validate()[1])
+
+    def test_a_missing_advise_workflow_is_reported(self) -> None:
+        self.covered()
+        self.advise("speech", None).unlink()
+        _, errors = self.validate()
+        self.assertEqual(1, len(errors), errors)
+        self.assertTrue(errors[0].startswith("agent creator: "), errors)
+        self.assertIn(f"subject speech of {AGENT} has no advise workflow", errors[0])
+
+    def test_a_directory_without_a_skill_file_is_no_workflow(self) -> None:
+        self.covered()
+        (SOURCE_TREE.team_dir(self.hermes) / "creator" / "skills" / "advise" / "stray").mkdir()
+        self.assertEqual([], self.validate()[1])
+
+    def test_an_advise_workflow_for_a_subject_nobody_serves_is_reported(self) -> None:
+        self.covered()
+        extra = self.advise("mascot", f"# {AGENT}: mascot")
+        _, errors = self.validate()
+        self.assertEqual(1, len(errors), errors)
+        self.assertTrue(errors[0].startswith("agent creator: "), errors)
+        self.assertIn("names a subject no media agent serves", errors[0])
+        self.assertIn(str(extra), errors[0])
+
+    def test_a_wrong_heading_is_reported(self) -> None:
+        for heading in (f"# {OTHER}: speech", "# speech", f"# {AGENT}: speech, extended", f"{AGENT}: speech", None):
+            with self.subTest(heading=heading):
+                self.covered()
+                path = self.advise("speech", heading)
+                _, errors = self.validate()
+                self.assertEqual(1, len(errors), errors)
+                self.assertTrue(errors[0].startswith("agent creator: "), errors)
+                self.assertIn(f'must open with "# {AGENT}: speech"', errors[0])
+                self.assertIn(str(path), errors[0])
+
+    def test_a_heading_only_inside_a_fence_is_no_heading(self) -> None:
+        self.covered()
+        self.advise("speech", f"```text\n# {AGENT}: speech\n```")
+        _, errors = self.validate()
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn(f'must open with "# {AGENT}: speech"', errors[0])
+
+    def test_the_first_heading_outside_a_fence_decides(self) -> None:
+        self.covered()
+        self.advise("speech", f"```text\n# unrelated\n```\n\n# {AGENT}: speech")
+        self.assertEqual([], self.validate()[1])
+
+    def test_the_heading_names_the_agent_that_serves_the_subject(self) -> None:
+        self.covered()
+        self.advise("clip", f"# {AGENT}: clip")
+        errors = self.validate()[1]
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn(f'must open with "# {OTHER}: clip"', errors[0])
+
+    def test_the_overlay_shelf_counts_and_a_subject_in_both_trees_is_reported(self) -> None:
+        overlay = Path(self._tmp.name) / "overlay" / "hermes"
+        overlay.mkdir(parents=True)
+        self.media()
+        self.advise("speech", f"# {AGENT}: speech")
+        self.advise("clip", f"# {OTHER}: clip", overlay)
+        errors: list[str] = []
+        VALIDATOR.validate_team_hands(errors, TEAM.Sources(self.hermes, overlay))
+        self.assertEqual([], errors)
+        self.advise("clip", f"# {OTHER}: clip")
+        VALIDATOR.validate_team_hands(errors, TEAM.Sources(self.hermes, overlay))
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn("subject clip has more than one advise workflow", errors[0])
+
+    def test_an_overlay_shelf_alone_is_checked(self) -> None:
+        overlay = Path(self._tmp.name) / "overlay" / "hermes"
+        overlay.mkdir(parents=True)
+        self.media()
+        self.advise("speech", f"# {AGENT}: speech", overlay)
+        errors: list[str] = []
+        VALIDATOR.validate_team_hands(errors, TEAM.Sources(self.hermes, overlay))
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn(f"subject clip of {OTHER} has no advise workflow", errors[0])
+
     def test_the_real_team_passes(self) -> None:
         errors: list[str] = []
         VALIDATOR.validate_team_hands(errors, TEAM.Sources(Path(__file__).resolve().parents[2], None))

@@ -75,6 +75,9 @@ WORKER_PROFILES = (
 # leaves, one deliverable and one form each. Add a profile here when its
 # skeleton lands; subjects must stay unique across every listed hands.
 HANDS_PROFILES = ("image-creator", "video-creator", "audio-creator")
+# The team's advisor, and the shelf of its workflows (`advise/<subject>/SKILL.md`) below its `skills/`.
+TEAM_ADVISOR = "creator"
+ADVISE_SHELF = "advise"
 HANDS_VERBS = ("create", "generate", "edit", "source", "analyze")
 HANDS_COSTS = ("free", "metered")
 HANDS_FIELD_TYPES = ("text", "image", "file", "path", "int")
@@ -2174,8 +2177,9 @@ def validate_team_hands(errors: list[str], sources: Any = None) -> dict[str, str
     and each subject must be served by one agent (``validate_hands_subjects``). A file below ``pipeline/``
     that is no ``SKILL.md`` (a subject's ``references/``) is no leaf. The live commissioning workflow and
     the live no-technic rule do not apply: each team agent takes its own commissions, and the team's skill
-    pass checks the other shelves. Returns ``{subject: agent}`` for the team's subjects, for the Creator
-    coverage check; an agent with no pipeline is skipped.
+    pass checks the other shelves. A team Creator's advise workflows must cover those subjects
+    (``validate_team_advise_coverage``). Returns ``{subject: agent}`` for the team's subjects; an agent with
+    no pipeline is skipped.
     """
     team = _load_sibling("hermes_team_ownership", "team_ownership.py")
     sources = sources or team.default_sources()
@@ -2196,7 +2200,56 @@ def validate_team_hands(errors: list[str], sources: Any = None) -> dict[str, str
     for agent, leaves in leaves_by_agent.items():
         for path in leaves.values():
             served.setdefault(path.parent.parent.name, agent)
+    validate_team_advise_coverage(served, sources, errors)
     return served
+
+
+def validate_team_advise_coverage(served: dict[str, str], sources: Any, errors: list[str]) -> None:
+    """Creator's advise workflows match the subjects the team's media agents serve.
+
+    Checked only where ``<team>/creator/skills/advise/`` exists (public tree or overlay): every subject in
+    ``served`` (``{subject: agent}``) has exactly one ``advise/<subject>/SKILL.md`` whose first H1 outside a
+    fenced block is ``# <serving agent>: <subject>`` (``advise_heading_is``, the live rule's heading), and
+    no workflow names a subject no team media agent serves. A directory of the shelf without a
+    ``SKILL.md`` is no workflow. Errors are prefixed ``agent creator:``.
+    """
+    team = _load_sibling("hermes_team_ownership", "team_ownership.py")
+    shelves = [
+        shelf
+        for hermes in (sources.hermes, sources.overlay)
+        if hermes is not None
+        for shelf in [team.source_tree.team_dir(hermes) / TEAM_ADVISOR / "skills" / ADVISE_SHELF]
+        if shelf.is_dir()
+    ]
+    if not shelves:
+        return
+    workflows: dict[str, list[Path]] = {}
+    for shelf in shelves:
+        for child in sorted(shelf.iterdir()):
+            skill = child / "SKILL.md"
+            if skill_files.is_visible((child.name,)) and skill.is_file():
+                workflows.setdefault(child.name, []).append(skill)
+    for subject in sorted(served.keys() - workflows.keys()):
+        errors.append(
+            f"agent {TEAM_ADVISOR}: subject {subject} of {served[subject]} has no {ADVISE_SHELF} workflow:"
+            f" {shelves[0] / subject / 'SKILL.md'}"
+        )
+    for subject, paths in sorted(workflows.items()):
+        if subject not in served:
+            errors.append(
+                f"agent {TEAM_ADVISOR}: {ADVISE_SHELF} workflow names a subject no media agent serves: {paths[0]}"
+            )
+            continue
+        if len(paths) > 1:
+            errors.append(
+                f"agent {TEAM_ADVISOR}: subject {subject} has more than one {ADVISE_SHELF} workflow:"
+                f" {' and '.join(map(str, paths))}"
+            )
+        for path in paths:
+            if not advise_heading_is(path, served[subject], subject):
+                errors.append(
+                    f'agent {TEAM_ADVISOR}: {ADVISE_SHELF} workflow must open with "# {served[subject]}: {subject}": {path}'
+                )
 
 
 # ── Creator workflows (advisor tree) ────────────────────────────────────
@@ -2269,9 +2322,14 @@ def validate_creator_hands_parity(workflows: dict[str, Path], errors: list[str])
         subject = path.parent.name
         if subject not in served:
             continue
-        heading = re.search(r"^# .+$", FENCED_BLOCK.sub("", skill_body(path)), re.M)
-        if heading is None or heading.group(0) != f"# {served[subject]}: {subject}":
+        if not advise_heading_is(path, served[subject], subject):
             errors.append(f'creator workflow must open with "# {served[subject]}: {subject}": {name}')
+
+
+def advise_heading_is(skill: Path, hands: str, subject: str) -> bool:
+    """Whether a Creator workflow's first H1 outside a fenced block is ``# <hands>: <subject>``."""
+    heading = re.search(r"^# .+$", FENCED_BLOCK.sub("", skill_body(skill)), re.M)
+    return heading is not None and heading.group(0) == f"# {hands}: {subject}"
 
 
 # ── Creative Client references ───────────────────────────────────────────
