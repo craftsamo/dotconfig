@@ -41,11 +41,14 @@ plugin of its own. The person's OpenCode loads the same release from npm.
 - **Grants stay off on both sides.** Hermes leaves the `grants` toolset and
   `unattended` unset, and OpenCode lists its toolsets instead of `all`, so no
   GitHub write runs where no person can answer.
-- **Runs push, and the Assistant writes everything on GitHub.** An OpenCode
-  run only reads GitHub; its `github_*` requests can only be rejected. The
-  Assistant opens the run's PRs, links its stack, sets their metadata, writes
-  the record and mirrors the run's progress on its own cards
-  ([opencode-tools decision](opencode-tools-plugin.md)).
+- **A run writes GitHub for one owner; its caller writes the rest.** On the
+  person's own repositories an OpenCode run opens its pull requests and keeps
+  its unit's issue current, by rules that name that owner; any other
+  `github_*` request of a run can only be rejected. Its caller writes
+  everything else on its own cards: a plan's issues, another owner's pull
+  requests, a merge, a release
+  ([approvals-by-reversibility.md](approvals-by-reversibility.md),
+  [opencode-tools decision](opencode-tools-plugin.md)).
 - **Its skills arrive whole.** The package registers every skill it ships;
   the Assistant's conventions are its own technics, which point to them.
 
@@ -59,6 +62,7 @@ about than a write whose bounds were fixed in advance.
 
 - A new release is a pin change in `scripts/external-plugins.json` and
   `opencode/opencode.jsonc` together; a test keeps them equal.
-- Widening what a run may write, or approving one for the caller, reopens
-  GitHub writes with no card.
+- Widening what a run may write beyond the one owner, or approving a run's
+  request for the caller, opens GitHub writes with no card where the decision
+  keeps one.
 - Mandates for Hyperliquid and gcloud are unchanged.

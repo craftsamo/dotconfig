@@ -512,17 +512,18 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
 
 ## OpenCode integration
 
-Contract: [docs/opencode-tools.md](docs/opencode-tools.md). The Assistant drives
+Contract: [docs/opencode-tools.md](docs/opencode-tools.md). Engineer drives
 OpenCode through the third-party `opencode-tools` plugin; this repo holds its
-settings, `guards/opencode-tools-guard` and the Assistant's engineering
-workflows and technics. Keep these (each fails silently otherwise):
+settings, `guards/opencode-tools-guard` and Engineer's skills. Keep these
+(each fails silently otherwise):
 
 - **The run's constraints are `plugins.entries.opencode-tools.settings`.**
   `rules` come after the agent's own and reach every subagent, last match
-  wins: add denies, and reopen only named reads after a deny of the whole
-  action. An `allow` or `ask` that overlaps a person's own deny turns it into
-  something the Assistant can approve. Anything the Assistant must never
-  approve is a deny or a `never_approve` pattern, never an ask. Each policy
+  wins: add denies, and after a deny of the whole action reopen only named
+  reads and the writes a run publishes by itself (below). An `allow` or `ask`
+  that overlaps a person's own deny turns it into something Engineer can
+  approve, or a run can do unasked. Anything Engineer must never approve is a
+  deny or a `never_approve` pattern, never an ask. Each policy
   holds at most 100 rules (the package refuses more, and no tool registers);
   `test_opencode_tools_settings.py` pins the decisions that matter
   ([decision](docs/decisions/opencode-tools-plugin.md)).
@@ -531,19 +532,30 @@ workflows and technics. Keep these (each fails silently otherwise):
   at once; a build runs in the worktree `opencode_worktree_enter` makes under
   `worktree_root`. A read root never holds the home directory, where
   credentials live.
-- **A push leaves the machine only through `git_push_send`**, which the
-  Assistant checks against the `git_push_read` preview the run reported; the
-  package denies every shell push, and `rules` deny `gh stack push|submit|sync`.
-  The operating note's grant to push through that tool is what overrides the
-  package's own "do not push": keep the two together.
-- **A run never writes GitHub; the Assistant opens its PRs.** `rules` deny the
-  whole `github_*` action and reopen the named reads, and `never_approve` holds
-  `github_*`, so a request for one can only be rejected: a PR request carries
-  its whole body, and the package makes any request over 2000 characters
-  reject-only, so a run's `github_pr_create` would stall. The run reports each
-  PR's head, base, title and body; the Assistant opens the PRs, links a stack
-  and sets their metadata with its own github-tools tools
-  ([decision](docs/decisions/github-tools-plugin.md)).
+- **A push leaves the machine only through `git_push_send`**: the `write`
+  rules deny it and reopen it for a working tree whose path holds
+  `/Worktrees/`, the worktree root's name; keep the deny before the allow, or
+  a push elsewhere falls back to an ask Engineer can approve. The package
+  denies every shell push, and `rules` deny `gh stack push|submit|sync`. A
+  push names only its worktree, so no rule tells one owner's repository, one
+  branch or remote, or a forced push from another: the build role's note is
+  what overrides the package's own "do not push" and what holds those back.
+  Keep the note and the rule together.
+- **A run writes GitHub for one owner only.** `rules` deny the whole
+  `github_*` action, reopen the named reads, and allow seven tools for the
+  owner they name (a pull request's creation, edit and ready, a stack's link,
+  an issue's edit and comment, a board item's edit); the example names a
+  placeholder owner and the overlay's configuration the person's login, in
+  lowercase, as the tools write a target. The shell forms of those writes
+  stay denied (`gh pr`, `gh issue`, `gh release`, `gh workflow run`, a `gh`
+  call with a flag before its group), or a run goes around the owner check.
+  `never_approve` keeps `github_*`, so whatever the rules do not allow can
+  only be rejected. Never widen the allows to a second owner, a merge, a
+  release or an issue's creation
+  ([decision](docs/decisions/approvals-by-reversibility.md)). An allow covers
+  everything its tool can carry (a file, a board, a new label, an assignee),
+  and subagents take the rules without the note: before allowing a tool, read
+  what else a call of it can do, and name in the note what it must not.
 - **`session-history/opencode_api.py` reaches OpenCode only through
   `opencode api`** (output to files, minimal environment): a piped reply is cut
   off with exit status zero, `--param` drops query parameters (queries go in the

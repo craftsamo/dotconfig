@@ -26,27 +26,32 @@ configuration, a small guard and the Assistant's skills.
   [owner doc](../opencode-tools.md).
 - **Every write is a card.** A start, a steer, an interrupt, a fork, a reply
   to a run's request, an instruction entry and a worktree change each show the
-  user the package's approval card. The card of a build's start is the release
-  on the record; the user's approving words stay in the decision log. Routine
-  replies in a unit's worktree may be answered `always`, which the package
-  keys on the tool and the worktree.
+  person the package's approval card. Those cards are the only approval of a
+  job's routine steps: its caller's skills add none on top
+  ([approvals-by-reversibility.md](approvals-by-reversibility.md)). The
+  package keys a remembered answer on the tool and its target: a repository's
+  checkout for a read-only start and for entering a worktree, the job's
+  worktree for a write start and a reply.
 - **Builds only in a worktree.** `protected_dirs` holds `~/ghq`, so a write run
   never starts in a source checkout, the live dotconfig checkout included;
   `opencode_worktree_enter` gives the session a worktree under `~/Worktrees`.
-- **A run pushes through an approved `git_push_send`; the Assistant opens the
-  PRs.** The operating note overrides the package's own "do not push": the run
-  reports the push preview and each PR's head, base, title and body, then asks
-  for `git_push_send`, which the Assistant approves `once` against the preview.
-  The Assistant's own `git_push_send` works on its own directory and cannot
-  push a worktree. A PR request carries its whole body as JSON and a request
-  over 2000 characters is reject-only, so a run's `github_pr_create` would
-  stall on real PR bodies: the Assistant opens the PRs, links a native stack and
-  sets their metadata with its own tools, and every `github_*` request of a run
-  is reject-only.
-- **Two instruction entries.** `opencode-tools.issue` holds the issue the run
-  reads as its spec; a job not tracked on the user's GitHub also gets
-  `opencode-tools.tracking`. Two entries, since an upstream issue is a spec
-  even where the user keeps no record of their own.
+- **A run publishes its own work for one owner.** The `write` rules allow
+  `git_push_send` from a task worktree and seven GitHub tools for the owner
+  they name, and the build role's note overrides the package's own "do not
+  push". A rule sees a tool and its target only, so the note also names what
+  a call must not carry ([opencode-tools.md](../opencode-tools.md)
+  "Publication"). An allowed call raises no request, so the package's limit, which
+  makes a request over 2000 characters reject-only, never meets a pull
+  request's body. Everything else stays reject-only: `never_approve` holds
+  `github_*`, and on another owner's repository the run reports its pull
+  request texts for its caller to open
+  ([approvals-by-reversibility.md](approvals-by-reversibility.md)). Its caller
+  has no push of its own: Hermes' git tools work in the agent's own directory,
+  never in a run's worktree.
+- **The brief names the issue.** A run reads the issue its brief names as its
+  specification. A unit that runs long gets it as the `opencode-tools.issue`
+  entry instead, which outlasts the run's own compaction. Work with no issue
+  needs no entry saying so: a single change is tracked by its pull request.
 - **Grants off, `unattended` unset.** Grants are read only where no person can
   answer, and `unattended` is a profile-wide setting that would refuse every
   write in a chat too.
@@ -57,15 +62,15 @@ configuration, a small guard and the Assistant's skills.
 
 What the retired plugin did and the package does not, and what replaces it:
 
-| Retired                                                                           | Now                                                                                                                                        |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| A build refused without a bound issue or the user's reason                        | The Assistant sets `opencode-tools.issue` (and `opencode-tools.tracking` for an untracked job); its skill requires it, nothing enforces it |
-| The user's approving words passed as `approval`                                   | The build start's approval card                                                                                                            |
-| An output directory, a saved report, `progress.md` and a notice per finished step | The run's reply is its report; the Assistant saves what the job keeps and reports from notifications at each stop                          |
-| Refusing an approval of a PR edit beyond its metadata or a PR create with a board | The Assistant opens and edits the PRs itself; a run's `github_*` requests can only be rejected                                             |
-| A commit identity written into the worktree                                       | Not done: a run commits as the service's identity                                                                                          |
-| A branch deleted after a squash merge of its PR                                   | Kept as `not_landed`; deleting it is a separate step                                                                                       |
-| Quota funding board, service configuration catalog                                | Not offered                                                                                                                                |
+| Retired                                                                           | Now                                                                                                            |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A build refused without a bound issue or the user's reason                        | Not kept: the brief names the issue when the work has one                                                      |
+| The user's approving words passed as `approval`                                   | Not kept: the request is the approval, and the build start's card is the package's                             |
+| An output directory, a saved report, `progress.md` and a notice per finished step | The run's reply is its report; its caller saves what the job keeps and reports from notifications at each stop |
+| Refusing an approval of a PR edit beyond its metadata or a PR create with a board | The rules allow a run's pull request writes for one owner; any other `github_*` request can only be rejected   |
+| A commit identity written into the worktree                                       | Not done: a run commits as the service's identity                                                              |
+| A branch deleted after a squash merge of its PR                                   | Kept as `not_landed`; deleting it is a separate step                                                           |
+| Quota funding board, service configuration catalog                                | Not offered                                                                                                    |
 
 ## Consequences
 
@@ -73,9 +78,15 @@ What the retired plugin did and the package does not, and what replaces it:
   package is not installed into OpenCode, which a run could otherwise call.
 - Runs started by the retired plugin are not visible to the package's tools:
   they are finished before the cutover.
-- A write the user answers with a card per call costs more taps than the
-  retired plugin's own judgement within an approved scope; `always` on routine
-  replies is the relief until the package offers a narrower standing answer.
+- A write the person answers with a card per call costs more taps than the
+  retired plugin's own judgement within an approved scope. A job's cards come
+  at its start, where the person still is; fewer need the package to offer an
+  answer that covers a job.
+- What a push names (its branches, its remote, a forced update) and what a
+  GitHub write carries beyond its target (a file, a board, a new label, an
+  assignee) cannot be held by a rule until the packages name them in a
+  request. Until then they rest on the run's note and on its caller reading
+  each pull request before it reports.
 
 ## Do not
 
@@ -84,5 +95,5 @@ What the retired plugin did and the package does not, and what replaces it:
   session rule comes after the agent's and would reopen it.
 - Remove `~/ghq` from `protected_dirs`, or add the home directory to
   `read_roots`.
-- Let a run open or edit a PR, write an Issue or a board, or push from the
-  shell, or take `github_*` out of `never_approve`.
+- Let a run write GitHub for a second owner, merge, release or deploy, or push
+  from the shell, or take `github_*` out of `never_approve`.
