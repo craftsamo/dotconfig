@@ -98,12 +98,10 @@ capabilities:
   x-tools: { owner: null, users: [writer, marketer, searcher] }
   x-tools/media: { owner: marketer, users: [] }
   x_search: { owner: null, users: [writer, marketer, searcher] }
-  browser/writer: { owner: writer, users: [] }
 
   # Marketing
   google-tools/youtube: { owner: marketer, users: [searcher] }
   youtube-access: { owner: marketer, users: [searcher, video-creator] }
-  browser/marketer: { owner: marketer, users: [] }
 
   # Trading
   evm-access: { owner: overlay, users: [researcher, searcher, marketer] }

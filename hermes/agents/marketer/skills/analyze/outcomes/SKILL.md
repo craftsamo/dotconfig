@@ -58,21 +58,23 @@ and X conversation discovery also require `x-ranking`. Load each with
 `skill_view` returns unchanged without the earlier body, recover it with
 `read_file` on `${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md`, following
 `next_offset`. Instruction reads do not authorize browser work. Any actual
-browser page, including a dashboard read, follows
-[browsing](../../pipeline/references/browsing.md) and its lease.
+browser page follows [browsing](../../pipeline/references/browsing.md).
 
 Start with the question and the named account/content/period, not every metric
 an interface exposes. Resolve permission to inspect authenticated information;
-general marketing advice is not permission to browse all logged-in accounts.
-Prefer the tools, which need no browser and no lease; use
-[browsing](../../pipeline/references/browsing.md) only for what no tool reaches (a
-service dashboard such as Zenn's). Analysis changes nothing on any service: do not
-change settings, export/sharing permissions or start a recurring collector as part
-of reading results. A change the numbers point to is the person's decision, and on
-the YouTube channel it is the `operate-youtube` workflow, never a step of the reading.
+general marketing advice is not permission to read every account.
+Prefer the tools, which need no browser; use
+[browsing](../../pipeline/references/browsing.md) only for a public page no tool
+reaches. A dashboard no tool reads (Zenn's, X's own analytics) comes from the
+person: ask for the values, a screenshot or an export, with the account, the
+period and when they were read, and record them as supplied by the person.
+Analysis changes nothing on any service: do not change settings, export/sharing
+permissions or start a recurring collector as part of reading results. A change
+the numbers point to is the person's decision, and on the YouTube channel it is
+the `operate-youtube` workflow, never a step of the reading.
 
 Choose an available source: permitted public observation/search, an
-authorized tool, the existing account's dashboard or a user-supplied export.
+authorized tool, or values, a screenshot or an export the person supplies.
 Read the selected platform technic.
 
 - X: `x_post_read` (`timeline` for the account the request names, or `view` for
@@ -129,6 +131,5 @@ from.
 
 Minimize personal data. Prefer counts and necessary redacted excerpts; do not
 send private reader/customer records to Researcher or external analysis
-services without scoped consent. Record in [state](../../pipeline/references/state.md)
-and release the lease once navigation is safely complete. Collection itself
-makes no success verdict.
+services without scoped consent. Record in [state](../../pipeline/references/state.md).
+Collection itself makes no success verdict.

@@ -58,7 +58,7 @@ body is in the current context. If `skill_view` returns unchanged without the
 earlier body, recover it with `read_file` on
 `${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md`, following `next_offset`.
 Instruction reads do not authorize browser work. Any actual browser page
-follows [browsing](../../pipeline/references/browsing.md) and its lease.
+follows [browsing](../../pipeline/references/browsing.md).
 
 Choose channels from the person's and the reader's actual behavior, not a fixed
 SNS-to-newsletter funnel. One medium may serve several purposes; a channel used
@@ -76,8 +76,8 @@ Read the relevant platform technic before promising delivery:
 X `x-channel`, Substack `substack-channel`, note `note-channel`, Zenn `zenn-channel`.
 Distinguish what Writer can produce from what the destination holds and what
 Writer can actually save there: a note or Substack draft through its tool behind
-Writer's card, an X or Zenn draft in Writer's own browser after the person's
-exact consent. Other destinations need their own capability check before a plan
+Writer's card, an X or Zenn piece as a file from Writer that the person pastes
+and publishes. Other destinations need their own capability check before a plan
 depends on them. YouTube is the one channel Marketer operates itself: read its
 state and numbers with `google_youtube_read`, and bring a change on it to
 `operate-youtube`, never into a plan as a step already allowed.

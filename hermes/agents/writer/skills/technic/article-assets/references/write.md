@@ -45,9 +45,9 @@ never delete one merely to produce a superficially clean final file.
 QA: every marker has an unambiguous note, referenced sources match the
 requested role, actual media is distinct from a style example, and unresolved
 assets/editor steps are reported. Passing the text check does not verify the
-final render. Writer prepares the notes and the supplied files and saves the
-draft through its leaf's route; the editor-only blocks a save cannot carry, and
-publication, stay the person's.
+final render. Writer prepares the notes and the supplied files, then saves the
+draft or hands the piece over as its leaf says; the editor-only blocks a save
+cannot carry, and publication, stay the person's.
 
 ## Give the Asset a Reader Role
 

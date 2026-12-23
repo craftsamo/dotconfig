@@ -32,11 +32,10 @@ reads Substack.
 ## Reading with the substack-tools reads
 
 The substack-tools read tools read as the person's own account without the
-browser, so they take no lease (mechanics:
-`skill_view(name="substack-tools:posts")`, and `substack-tools:publication`,
-`substack-tools:drafts`, `substack-tools:inbox` as needed,
-`substack-tools:account` for status). They never save, publish or post for
-Marketer. Use them for:
+browser (mechanics: `skill_view(name="substack-tools:posts")`, and
+`substack-tools:publication`, `substack-tools:drafts`, `substack-tools:inbox` as
+needed, `substack-tools:account` for status). They never save, publish or post
+for Marketer. Use them for:
 
 - measurement: `substack_publication_read` `published` (per-post numbers) and
   `stats` (subscribers, open rate), recorded with the period they were read;
@@ -50,9 +49,9 @@ Reads are paced and capped, the budget shared with the other agents that read
 through the same tools; ask for what is needed and never loop or poll. A
 refused session, a rate limit or a request Substack wants the person to confirm
 is reported to the person, not worked around: the error names the command the
-person runs, and you never ask for cookies or a code in the conversation. The
-browser is for a dashboard view no tool exposes, per
-[browsing](../../pipeline/references/browsing.md), never the editor.
+person runs, and you never ask for cookies or a code in the conversation. A
+dashboard view no tool exposes comes from the person: values, a screenshot or an
+export, with the account, the period and when they were read.
 
 Email opens may reflect privacy/proxy behavior. Do not invent subscriber-level
 retention, attribution or deduplicated readers across platforms.
@@ -64,5 +63,5 @@ retention, attribution or deduplicated readers across platforms.
 - [Terms](https://substack.com/tos)
 
 Reviewed 2026-09-10. No unattended scraping or login bypass; the
-substack-tools paced reads with the person's stored session are the only
-non-browser reads.
+substack-tools paced reads with the person's stored session are the only reads
+of the person's own account.

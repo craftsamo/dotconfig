@@ -3,9 +3,9 @@ name: zenn-channel
 description: >-
   What a recommendation about Zenn must know and how to read it: a personal
   Article against a Scrap, a Book or synchronized content, Publication and
-  draft-preview risks, and that no tool reads Zenn so public pages and the
-  read-only browser are the only reads. A Marketer workflow loads it when the
-  work concerns Zenn; never selected alone.
+  draft-preview risks, and that no tool reads Zenn, so only public pages are
+  read and dashboard numbers come from the person. A Marketer workflow loads it
+  when the work concerns Zenn; never selected alone.
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -26,15 +26,16 @@ the destination explicitly. Draft preview sharing can make a draft readable
 by anyone with the link; its default scope must be inspected, not presumed
 private. Writer supplies the article and code; resolve article type and topics
 with the person rather than inventing expertise or tags to increase reach.
-Writer saves the drafts the person approves, in Writer's own browser; the person
-publishes. Marketer only reads Zenn.
+Writer hands the person the piece as a file; the person pastes and publishes it.
+Marketer only reads Zenn.
 
 ## Reading
 
 No tool reads Zenn. Public articles, likes and comments are public pages
-(web extract first); the person's dashboard and drafts need the browser under
-[browsing](../../pipeline/references/browsing.md), read only: never open the editor (opening a new
-one can create a draft) or toggle preview sharing.
+(web extract first, then [browsing](../../pipeline/references/browsing.md)). The
+person's dashboard and drafts are behind their login: ask for the values, a
+screenshot or an export, with the account, the period and when they were read,
+and record them as supplied by the person.
 
 Public likes and comments do not establish reads, revenue, reader identity or
 causal attribution.

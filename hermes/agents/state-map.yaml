@@ -157,7 +157,7 @@ stores:
       - browser-profile
     rule: keep
     reason: >-
-      Browser identities stay where they are.
+      A browser copy is made again from the pinned Brave profile, never moved.
   memory-locks:
     paths:
       - memories/*.lock
@@ -226,7 +226,7 @@ remake:
     by: overlay
   - what: push pairing in Hermes Mobile
     by: all
-  - what: browser sign-ins, as the sign-in unit says
-    by: all
+  - what: the browser sign-ins its pinned Brave profile has lost
+    by: assistant
   - what: grants and approvals in force
     by: all

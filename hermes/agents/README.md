@@ -42,8 +42,8 @@ the topology. How the team is built, tried and switched over:
 | --------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------- |
 | `assistant`     | Secretary: messages, mail, files, sheets, records, reports, money; splits multi-domain work | messaging-account sends, Gmail drafts, Drive, Sheets, Workspaces records, Stripe | its own (Sheets views, Apps Script) | its own reminders and reports; `ping` route |
 | `engineer`      | Repositories, OpenCode work, GitHub, infrastructure, dependency alerts                      | OpenCode requests, GitHub, worktrees, Cloudflare, Cloud Run                      | none                                | dependency-alert route and job              |
-| `writer`        | Articles, posts and scripts through to their services                                       | note, Substack, Zenn and X drafts; Substack publishing, scheduling and Notes     | a new one of its own (X, Zenn)      | none                                        |
-| `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes (API and Studio)                                         | its own (Studio, research browsing) | the X ranking watch                         |
+| `writer`        | Articles, posts and scripts through to their services                                       | note and Substack drafts; Substack publishing, scheduling and Notes              | none                                | none                                        |
+| `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes through the API                                          | none (public pages, signed out)     | the X ranking watch                         |
 | `researcher`    | Investigation, comparison, verification, guidance                                           | none                                                                             | none                                | none                                        |
 | `searcher`      | Lookups, sweeps, source maps                                                                | none                                                                             | none                                | none                                        |
 | `creator`       | Creative advice to the person and the media agents                                          | none                                                                             | none                                | none                                        |
@@ -90,24 +90,24 @@ references that hold acceptance or evidence rules go with them.
   `docs/`.
 - **Writer.** Keeps its destination workflows, scripts and writing technics,
   and folds in the Assistant's article and X workflows and the technics
-  `article-commissioning`, `service-drafts`, `x-draft-post`,
-  `x-draft-article` and `zenn-dev`, so one leaf carries a piece from the brief
-  to its saved draft. A draft and its release stay separate decisions. note,
-  Zenn and X offer no publishing tool: their drafts are published by the
-  person. Writer checks its own pieces against must-pass items, with no
-  numeric score and no second acceptance, and keeps a piece's files in the
-  Group's `.agent/`. Its Brave identity is added once the person has created
-  and signed in its profile.
+  `article-commissioning` and `service-drafts`, so one leaf carries a piece
+  from the brief to its saved draft on note or Substack. A draft and its
+  release stay separate decisions, and the person publishes a note draft: note
+  offers no publishing tool. An X or Zenn piece is handed over as a file the
+  person pastes into the service's editor. Writer checks its own pieces
+  against must-pass items, with no numeric score and no second acceptance, and
+  keeps a piece's files in the Group's `.agent/`.
 - **Marketer.** Keeps its strategy, review and analysis workflows and
   technics; its kernel, `plan/channels`, `plan/campaign` and channel technics
   are rewritten for direct requests and for channel operations. The
   Assistant's `marketing/plan/campaign` and `marketing-commissioning` fold into
   them. Campaign pieces are asked of Writer and the media agents; Marketer
   checks what comes back for fit with the campaign only, with no second
-  acceptance. Its YouTube API changes are behind the package's card, and a
-  Studio-only setting takes one yes per setting in its chat. The X ranking watch
-  reports to its Inbox with a request for Engineer. Its Brave identity is added
-  in the switch pull requests.
+  acceptance. Its YouTube API changes are behind the package's card; for a
+  setting only Studio changes it proposes the value and the person sets it. Its
+  browser reads public pages signed out, and numbers behind a login come from a
+  tool or the person. The X ranking watch reports to its Inbox with a request
+  for Engineer.
 - **Researcher and Searcher.** Keep their workflows and technics; their
   kernels and leaves are rewritten for a person's or a teammate's request, and
   the Assistant's acceptance checks fold into their own checks. In a turn the
@@ -196,6 +196,11 @@ references that hold acceptance or evidence rules go with them.
   `writer-commissioning` and `creative-commissioning` technics, once their
   subject questions and acceptance rules are folded into the owners' leaves.
 - The trading-advisor routing technic: the advisor becomes the owner.
+- Writes through a signed-in browser for Writer's and Marketer's domains: the
+  X and Zenn draft technics (`x-draft-post`, `x-draft-article`, `zenn-dev`) and
+  YouTube Studio's (`youtube-access:configure-studio`, turned off in Marketer's
+  configuration while the live Assistant has it). Each needs a login the person
+  keeps alive, and X prohibits scripting its website.
 - Grants, approvals and mandates in force: what they cover is approved again on
   the new owner's cards.
 
@@ -219,7 +224,7 @@ nothing under `--to` (it refreshes `reconcile.json`).
 | wallet records (send ledger, order log, new wallets, nonce)             | Assistant                         | the trading agent, so its caps and unresolved sends carry on                         |
 | wallet quotes and mandates (`web3-wallet/`)                             | Assistant                         | not moved: made again on the trading agent's cards                                   |
 | tracked cron jobs and webhook routes                                    | Assistant's `cron.d`, `webhook.d` | their owners' directories; a route's sender gets its new `/p/<agent>/` URL           |
-| browser identities                                                      | Assistant, Marketer               | kept where they are; Writer gets a new one                                           |
+| browser identities                                                      | Assistant, Marketer               | the Assistant's is made again from its Brave profile; no other agent has one         |
 | the agent's own work files (`workspace/`, `plans/`, `assets/`, `pets/`) | every profile                     | the same agent, unchanged                                                            |
 | caches, runtime state and the subprocess home (`home/`)                 | every profile                     | not moved: rebuilt in the new homes; a file needed from `home/` is recovered by hand |
 | sessions, Bot Chats, cron run history                                   | every profile                     | not moved: they stay in the old homes at the recovery location                       |

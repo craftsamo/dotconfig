@@ -143,7 +143,7 @@ bookmarks together with `read_at`. Record `read_at` and compare posts read at
 a similar age; For You stops ranking a post after 48 hours, so most change
 happens before then. Shares, dwell, profile and link clicks, follows and
 negative feedback are not visible in public counts (those stay in X's own
-analytics in the browser under `x-channel` browsing rules); views are
+analytics, which come from the person as `x-channel` says); views are
 not unique readers, and missing is not zero. Interpret through
 `analyze-outcomes`; small samples stay inconclusive.
 

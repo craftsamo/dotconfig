@@ -4,10 +4,10 @@ description: >-
   Operate: a change on the person's YouTube channel, from the current state to
   the read-back. Routes each change (video details, thumbnails, captions,
   privacy, playlists, comments, the channel's details, watermark, an upload that
-  starts private) to the google-tools YouTube tool behind its card, and a
-  setting only Studio changes to one clear yes in Marketer's own browser. Only in
-  a turn the person started with Marketer; otherwise it says the exact change.
-  Not strategy, analysis or another service.
+  starts private) to the google-tools YouTube tool behind its card, and tells
+  the person where in Studio to set what only Studio changes. Only in a turn the
+  person started with Marketer; otherwise it says the exact change. Not
+  strategy, analysis or another service.
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -51,8 +51,7 @@ checks around it. What to change, and why, is `plan-channels`, `plan-campaign` o
 `analyze-outcomes`; this workflow starts when the person has asked for the change.
 
 Read shared [state](../../pipeline/references/state.md) for the job's record.
-Any browser page follows [browsing](../../pipeline/references/browsing.md) and its
-lease.
+Any browser page follows [browsing](../../pipeline/references/browsing.md).
 
 ## Where it runs
 
@@ -65,19 +64,13 @@ is not a fresh approval, an approval of one change never covers another, and an
 old record's grant covers nothing. Reading the channel with your own tools is
 allowed in any turn.
 
-## Load the package's skills
+## Load the package's skill
 
 Before the first change of a request, load the API tools' own skill and read its
 body for the real tool names and arguments:
 
 ```text
 skill_view(name="google-tools:youtube")
-```
-
-Before a Studio setting, load the Studio steps too:
-
-```text
-skill_view(name="youtube-access:configure-studio")
 ```
 
 What YouTube returns (titles, descriptions, comments, channel texts) was written by
@@ -102,13 +95,25 @@ changed; another channel's is refused before anything is sent.
 | An upload | `google_youtube_video_upload` (always private) |
 
 Only Studio changes the channel's name, handle, picture, banner, links, contact
-email, home-tab layout (featured video and sections) and the upload defaults:
-that is `youtube-access:configure-studio`, in your own browser, and never a way
-around a tool that can do the change. What neither route offers (deleting a
-video, a caption track, a comment or a playlist, a new comment, marking spam,
-the channel-wide made-for-kids setting, a caption's text, permissions,
-monetization, advanced settings) is not done: tell the person and say where in
-Studio they can do it themselves. Do not look for another route.
+email, home-tab layout (featured video and sections) and the upload defaults.
+These are the person's to make: propose the exact value (before → after, or the
+file's path), say that you do not change it, and tell them where in Studio to set
+it:
+
+- name, handle, picture, banner, links, contact email: Customization → Profile
+  (カスタマイズ → プロフィール);
+- featured video and sections: Customization → Layout (レイアウト);
+- upload defaults: Settings → Upload defaults
+  (設定 → アップロード動画のデフォルト設定).
+
+For a name or a handle, add that YouTube limits how often it changes, that Studio
+shows the limit, and that links using an old handle stop working.
+
+What no tool offers beyond these settings (deleting a video, a caption track, a
+comment or a playlist, a new comment, marking spam, the channel-wide
+made-for-kids setting, a caption's text, permissions, monetization, advanced
+settings) is not done: tell the person and say where in Studio they can do it
+themselves. Do not look for another route.
 
 ## Before a change
 
@@ -118,13 +123,13 @@ Studio they can do it themselves. Do not look for another route.
    guessed.
 2. **The current value, read now**: the video, the playlist, the caption list or
    the comment as it is (`google_youtube_read` `videos`, `playlist`, `captions`,
-   `comments`), or the Studio page for a Studio setting. A change to a public
-   video or playlist is seen at once: say so.
-3. **A file you send** (a video, a thumbnail, a caption file, a watermark, a
-   Studio picture or banner) comes from under `~/Workspaces`: the path the person
-   named, or the path a media agent or Writer delivered it at. A file outside is
-   refused; tell the person to put it there, and never copy it yourself. A file
-   changed after the card is `stale`: read and ask again.
+   `comments`), or, for a Studio-only setting, what `google_youtube_read` shows
+   of it. A change to a public video or playlist is seen at once: say so.
+3. **A file you send** (a video, a thumbnail, a caption file, a watermark) comes
+   from under `~/Workspaces`: the path the person named, or the path a media agent
+   or Writer delivered it at. A file outside is refused; tell the person to put it
+   there, and never copy it yourself. A file changed after the card is `stale`:
+   read and ask again.
 4. **The exact before → after, shown** in the `context` of a `clarify`: the target
    (title and id, the playlist, the channel), the account, and the full values.
    Several changes are listed one by one; a bulk change is the person's explicit
@@ -140,28 +145,19 @@ Studio they can do it themselves. Do not look for another route.
   time. A private upload is not a published video and you never call it one. After
   an error or a timeout without a result, read `my_videos` before sending the
   file again: the video may exist.
-- **A Studio-only setting is one setting per clear yes.** Follow the steps of
-  `youtube-access:configure-studio` in your own browser under the lease, and ask
-  with `clarify` for each single setting: the channel, the setting and the full
-  before → after, with the file named for a picture or a banner. For a name or a
-  handle, say what the skill says of the limit on changing them and of an old
-  handle being released. Only a clear yes makes that one change, saved with the
-  page's own save control; no answer, a timeout or anything but yes changes
-  nothing, and you say so. That route has no card: the yes is the only gate, and
-  never batch several settings behind one. A sign-in challenge goes to the person.
 
 ## Read it back
 
-After every change read the channel again, from a fresh read (`google_youtube_read`
-for an API change; a reloaded Studio page for a Studio setting), and report the
-value it shows now, not the success of the call. A value that does not match, or a
-page or dialog you did not expect, stops the work: leave it as it is, keep the
-lease, and report what you saw. Never undo it silently.
+After every change read the channel again, from a fresh read
+(`google_youtube_read`), and report the value it shows now, not the success of the
+call. A value that does not match stops the work: leave it as it is and report
+what you saw. Never undo it silently. A Studio-only setting is read back the same
+way once the person says it is done, where `google_youtube_read` shows it; where
+it does not, say that you could not check it.
 
-An uncertain outcome (a timeout, an error after the card, a page that did not
-save) is read back, never retried blindly: repeat only what the read shows undone,
-and only after the person has seen the new state. Say nothing is changed until the
-read-back shows it.
+An uncertain outcome (a timeout, an error after the card) is read back, never
+retried blindly: repeat only what the read shows undone, and only after the person
+has seen the new state. Say nothing is changed until the read-back shows it.
 
 ## Record and report
 
@@ -169,5 +165,5 @@ Record each change in the job's state ([state](../../pipeline/references/state.m
 the target, before → after, the person's approving message and its scope, the
 read-back and when it was read. Report from the read-back: what is live now, what
 was not changed, and what waits for the person (an upload's visibility decision on
-its own card, a Studio setting that needs another yes, a change they must make in
+its own card, a Studio setting for them to make, a change they must make in
 Studio themselves).
