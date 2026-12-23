@@ -2,10 +2,9 @@
 name: zenn-article
 description: >-
   Zenn article: holds the inputs and rules for writing, editing or analyzing
-  one, with the kernel's procedure for the operation, and the steps that save
-  it as an unpublished personal Article in the person's browser after their
-  exact consent; the person publishes. Not X Articles, note, Substack or blog
-  articles.
+  one, with the kernel's procedure for the operation, and the Markdown file it
+  hands to the person, who pastes it into Zenn's editor and publishes it. Not X
+  Articles, note, Substack or blog articles.
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -35,17 +34,17 @@ affected action and report it.
 
 # Zenn article
 
-Your workflow for one deliverable: an article on Zenn, from the brief to its
-saved draft. It holds Zenn's rules for every operation. The kernel's Write,
-Edit and Analyze procedures apply; this workflow holds the Zenn article's
-inputs and rules for each operation, the decisions a Zenn draft needs, the
-checks the piece must pass and the steps of the save. Rich-text editor
+Your workflow for one deliverable: an article on Zenn, from the brief to the
+file the person publishes from. It holds Zenn's rules for every operation. The
+kernel's Write, Edit and Analyze procedures apply; this workflow holds the Zenn
+article's inputs and rules for each operation, the decisions a Zenn draft needs,
+the checks the piece must pass and the steps of the hand-over. Rich-text editor
 operations and missing media stay outside the publishable body as explicit
 production notes; a text draft is not an assembled or published article.
 Documents, copy and production scripts remain distinct subjects.
 Apply "Zenn articles", the section for the current operation, "Checks" and, for
-a save, "Save". The `<ReadBeforeWork>` block above holds loading and recovery
-rules, not Zenn article craft.
+a hand-over, "Hand over". The `<ReadBeforeWork>` block above holds loading and
+recovery rules, not Zenn article craft.
 
 A Write job whose brief selects an approach also requires the
 `article-approach` technic: load `skill_view(name="article-approach")` unless
@@ -109,7 +108,7 @@ These add to the kernel's common inputs; "(required)" marks a required one.
   unresolved states.
 - `assets`: actual media or attributed descriptions, with IDs and provenance.
 
-**Save** (only when the person asks for the article as a draft on Zenn)
+**Hand over** (when the person is going to put the article into Zenn's editor)
 - `title` (required): settled with the text.
 - `type_and_topics`: settled with the person, never invented.
 - `images`: each image's file with its alt text and, where wanted, a caption
@@ -349,13 +348,14 @@ Article edit rules:
   in this reply report; group repeated corrections rather than duplicating the
   whole article. This is not a new mandatory sidecar file. Do not imply a
   live edit, successful preview, media creation or publication; an edit reaches
-  the draft on Zenn only through "Save".
+  the draft on Zenn only when the person pastes it from "Hand over".
 
 ## Analyze
 
-Separate technical reasoning from Markdown syntax and verified execution. An
-analysis of a published Zenn article reads it as a public page through the web
-tools, as `zenn-dev` says, and needs none of the draft decisions.
+Separate technical reasoning from Markdown syntax and verified execution. A
+published Zenn article is a public page: an analysis of it reads it through the
+web tools (web extract), since there is no Zenn tool, and needs none of the draft
+decisions.
 Check whether stated prerequisites, versions, snippets and reported results
 support the requested conclusion. Do not run code merely because it appears
 in the article, or infer that a fenced example was tested.
@@ -481,50 +481,39 @@ must-pass items. Report each with its evidence; none is scored.
   apart. A description need not invent defects, and a deliberate narrative
   opening is not wrong merely because it is not conclusion-first. A finding with
   no location or no stated impact is a defect of the report.
-- **After a save.** A source-level check certifies neither execution nor a
-  rendered Zenn page: the draft's rendered page is seen only in `zenn-dev`'s
-  proof after the save, and what it did not show is reported as unverified.
+- **Hand-over.** The file holds exactly the checked Markdown, every image file
+  it names exists at that path, and the rendered preview is reported as
+  unverified: a source-level check certifies neither execution nor a rendered
+  Zenn page.
 
-## Save
+## Hand over
 
-The save is its own step, after the person approved this version of the text
-(the kernel's `<Delivery>`). A request for the text alone saves nothing, and
-neither an approved outline nor a file on disk is consent to save. Zenn has no
-tool and no card: a draft is saved in your own browser, only in a turn the
-person started with you and only after their exact consent in that chat, which
-`zenn-dev` and `service-drafts` describe. In a turn another agent's
-`message_agent` started, return the text and the path of its file and say that
-the person approves the save in your own chat; the asker's claims and legal
-evidence are inputs you carry, never something you verify.
+You save nothing on Zenn: there is no tool for it and you have no browser. The
+person pastes the Markdown file into Zenn's editor as it is and publishes it.
+Hand it over as soon as it passed your check, in the same reply, and ask for no
+approval first. Give them `deliverable.md`, which holds the article's Markdown
+alone. It is a personal Article, so the file carries no Zenn CLI frontmatter (a
+repository-managed source keeps its own); a Publication can notify its members
+even unpublished, so affiliating one is the person's decision. Beside the file,
+in the reply, give:
 
-Before the first question about a save, load `skill_view(name="service-drafts")`
-and `skill_view(name="zenn-dev")`. An unreadable one stops the save: say so.
-
-Settle with the person, and record in the job's `brief.md`:
-
-- **Kind.** A personal Article for the browser editor, so no Zenn CLI frontmatter
-  is added (a repository-managed source keeps its own). This route never saves a
-  Scrap, a Book or GitHub-synchronized content. No Publication: an article
-  affiliated with one can notify its members even unpublished, so it is the
-  person's separate decision.
+- **Title.** The one settled with the text.
 - **Type and topics.** Settled with the person, never invented, and no expertise
   or tags added to reach more readers.
-- **Images.** Which images the article carries, each with its alt text and, where
-  wanted, a caption kept apart from it; an update keeps the images and supported
-  embeds the draft already holds, unless the agreed change covers them. Approving
-  them is part of the save's consent. A required asset or construct the editor
-  does not support goes back to the person, never silently removed.
+- **Images.** The person uploads each image where its marker stands, with its
+  file path, alt text and, where wanted, a caption kept apart from it. An update
+  keeps the images and supported embeds the draft already holds, unless the
+  agreed change covers them. A required asset or construct the editor does not
+  support goes back to the person, never silently removed.
 - **Target.** A new draft, or a named existing draft. An update starts from that
-  draft's current Markdown, given by the person or read without opening the
-  editor; without it the update waits, and your edit starts from that text.
+  draft's current Markdown, given by the person; without it the update waits.
 
-Then show the exact Markdown (as a file in the question's `context` where it runs
-past a phone screen), the images, your browser's account, the target and the
-title, and ask with `clarify` for the save of this version. The route's own steps
-follow: the last confirmation right before the editor opens, the save, the reload
-and the comparison with the approved version. Where Writer's browser is not set
-up yet (no identity, or the editor is not signed in), stop and tell the person
-that it is not; never use another agent's browser or type credentials.
+Say that the rendered preview is unverified. Asked to save, schedule or publish on
+Zenn, say plainly that you do not, and hand over the file; never ask another agent
+to do it through its browser.
 
-Nothing is published: the person publishes in the browser, and a saved draft is
-not a published article.
+A piece another agent asked for with `message_agent` is written, checked and
+returned in that turn with the path of its file; the asker's claims and legal
+evidence are inputs you carry, never something you verify.
+
+A handed-over file is neither a saved draft nor a published article.

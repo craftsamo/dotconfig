@@ -39,29 +39,30 @@ KERNEL_NAME = "writer-pipeline"
 SOUL = TREE / "SOUL.example.md"
 
 # The skills the tree holds, by their place below ``skills/``: the kernel, the destination workflows (articles and
-# posts that are saved as drafts, and the five script kinds) and the technics. A workflow's name is its path with
-# the slash made a hyphen (``note/article`` is ``note-article``).
+# posts that are saved as drafts or handed over as files, and the five script kinds) and the technics. A workflow's
+# name is its path with the slash made a hyphen (``note/article`` is ``note-article``).
+SAVING_WORKFLOWS = ("note/article", "substack/article")
+HAND_OVER_WORKFLOWS = ("zenn/article", "x/article", "x/post")
+DESTINATION_WORKFLOWS = (*SAVING_WORKFLOWS, *HAND_OVER_WORKFLOWS)
 ARTICLE_WORKFLOWS = ("note/article", "substack/article", "zenn/article", "x/article")
-SAVING_WORKFLOWS = (*ARTICLE_WORKFLOWS, "x/post")
 SCRIPT_WORKFLOWS = (
     "script/narration", "script/screenplay", "script/storyboard", "script/comic", "script/slides",
 )
-WORKFLOWS = (*SAVING_WORKFLOWS, *SCRIPT_WORKFLOWS)
-TECHNICS = (
-    "article-approach", "article-assets", "script-production", "service-drafts", "x-draft-post", "x-draft-article",
-    "zenn-dev",
-)
+WORKFLOWS = (*DESTINATION_WORKFLOWS, *SCRIPT_WORKFLOWS)
+TECHNICS = ("article-approach", "article-assets", "script-production", "service-drafts")
 SKILL_PATHS = ("pipeline", *WORKFLOWS, *(f"technic/{name}" for name in TECHNICS))
 # What each saving workflow loads for its route, by the literal call it makes (the validator resolves each).
 SAVE_ROUTES = {
     "note/article": ("note-access:read", "note-access:check-format", "note-access:draft", "service-drafts"),
     "substack/article": ("substack-tools:publishing", "service-drafts"),
-    "zenn/article": ("zenn-dev", "service-drafts"),
-    "x/article": ("x-draft-article", "service-drafts"),
-    "x/post": ("x-draft-post", "service-drafts"),
 }
-# The browser routes: the technics that open an editor of X or Zenn.
-BROWSER_ROUTES = ("x-draft-post", "x-draft-article", "zenn-dev")
+# The technics of a browser draft, which Writer has none of.
+BROWSER_TECHNICS = ("x-draft-post", "x-draft-article", "zenn-dev")
+# What no skill of the tree may say: a browser technic, the browser tool, or a save through a browser.
+BROWSER_TERMS = (
+    *BROWSER_TECHNICS, "browser_exec", "saved through the browser", "draft in the browser", "browser composer",
+    "browser's editor", "your own browser",
+)
 
 CONFIG = TREE / "config.example.yaml"
 LIVE_WRITER_CONFIG = source_tree.live_dir(HERMES) / AGENT / "config.example.yaml"
@@ -82,7 +83,7 @@ ENABLED_PLUGINS = (
 GUARDED_PLUGINS = ("substack-tools", "x-tools", "writing-tools")
 SUBSTACK_TOOLSETS = ("account", "posts", "inbox", "publication", "drafts", "publishing", "notes")
 TOOLSETS = (
-    "web", "browser", "file", "vision", "x_search", "skills", "memory", "clarify", "delegation", "note_access",
+    "web", "file", "vision", "x_search", "skills", "memory", "clarify", "delegation", "note_access",
     "writing-tools-text", *(f"substack-tools-{name}" for name in SUBSTACK_TOOLSETS), "x-tools-posts",
 )
 # What belongs to another agent's domain: the Assistant's, Engineer's and Marketer's tools and services.
@@ -141,22 +142,24 @@ WRITE_RULE_PHRASES = (
     "An external write is a write to an outside service",
     "happens only in a turn the person started in a conversation with you",
     "your Bot Chat, another app chat or the CLI",
-    "A browser route has no card",
+    "It is behind its card",
     "an approval of one write never covers another",
     "In a turn another agent's `message_agent` started, a group-chat turn, a Kanban run or a cron run you make no"
     " external write",
     "the person approves it in your own chat",
     "A reply that wakes you (<Coordination>) is never a fresh approval",
-    "Never use another agent's browser identity",
-    "Note, Zenn and X offer no publishing tool: the person publishes those drafts",
+    "A sign-in a tool asks for goes to the person, and you never type credentials",
+    "Note offers no publishing tool: the person publishes",
+    "X and Zenn pieces are pasted and published by the person",
+    "X and Zenn have no write tool and you have no browser, so their pieces are handed over as files",
 )
 # What the operating prompt says about a write.
 PROMPT_WRITE_PHRASES = (
     "An external write is a write to an outside service",
     "It happens only in a turn the person started in a conversation with you",
     "your own Bot Chat, another app chat or the CLI",
-    "needs the person's exact consent to the text, the images, the account and the target in that chat before the"
-    " editor opens",
+    "and only behind its card",
+    "You have no browser and no write tool for X or Zenn: hand their pieces over as files",
     "Never write externally in a turn another agent's `message_agent` started, a group-chat turn, a Kanban run or a"
     " cron run",
     "the person approves it in your own chat",
@@ -242,7 +245,7 @@ PROMPT_WRITING_PHRASES = (
     "Name a defect at its place, with the passage",
     "what was checked and what could not be",
     "There is no numeric score and no second acceptance: the person decides on the card",
-    "the person publishes note, Zenn and X drafts",
+    "the person publishes note drafts and X and Zenn pieces",
     "Humanizer is used only on an explicit request",
 )
 # Where the kernel keeps a piece's files, and the Assistant's part of them.
@@ -271,49 +274,43 @@ PLUGIN_SKILL_CALLS = (
 NAMED_SKILLS = (
     "note-article", "substack-article", "zenn-article", "x-article", "x-post", "script-narration",
     "script-screenplay", "script-storyboard", "script-comic", "script-slides", "article-approach", "article-assets",
-    "script-production", "service-drafts", "x-draft-post", "x-draft-article", "zenn-dev",
+    "script-production", "service-drafts",
 )
 # Words of a numeric rubric the Writer's own check must not carry.
 RUBRIC_WORDS = ("at least 90", "mean of", "92", "pass mark", "corrective return")
 
-# What every browser route (X post, X Article, Zenn) says of a teammate's turn and of the browser being the
-# Writer's own; each is read with its line breaks folded into spaces.
-BROWSER_PHRASES = (
-    "A teammate's `message_agent` turn never saves",
-    "Writer's browser is not set up yet",
-    "never open or ask for another agent's browser",
-    "never sign in or type credentials yourself",
+# What a hand-over workflow says of a teammate's request for a piece: the text and its file, and its claims.
+TEAMMATE_PIECE_PHRASES = ("`message_agent`", "the path of its file", "claims and legal evidence are inputs you carry")
+# What every hand-over says of approval: the checked piece goes out at once.
+HAND_OVER_NO_APPROVAL_PHRASE = (
+    "Hand it over as soon as it passed your check, in the same reply, and ask for no approval first"
 )
-# What each browser route says of the person's exact consent, before any editor opens.
-CONSENT_PHRASES = {
-    "x-draft-post": (
-        "Only on request, only approved text",
-        "Opening the composer can autosave, so the consent comes first",
+# What a hand-over says of itself: nothing is saved, and a file is not a draft.
+HAND_OVER_PHRASES = {
+    "zenn/article": (
+        "You save nothing on Zenn: there is no tool for it and you have no browser",
+        "Give them `deliverable.md`, which holds the article's Markdown alone",
+        "A handed-over file is neither a saved draft nor a published article",
+        "never ask another agent to do it through its browser",
+        "Say that the rendered preview is unverified",
     ),
-    "x-draft-article": (
-        "Exact consent, risk disclosed",
-        "approved the exact text and images for this draft before you open the editor (autosave writes at once)",
+    "x/article": (
+        "You save nothing on X: there is no tool for it and you have no browser",
+        "A handed-over file is neither a saved draft nor a published Article",
+        "never ask another agent to do it through its browser",
     ),
-    "zenn-dev": (
-        "Exact consent.",
-        "Opening a new editor can itself create a draft, so the consent comes first",
+    "x/post": (
+        "You save nothing on X: there is no tool for it and you have no browser",
+        "A handed-over file is neither a saved draft nor a post",
+        "never ask another agent to do it through its browser",
     ),
 }
-# What the X routes say of the account risk, and what every browser route keeps once the draft is saved.
-X_RISK_PHRASES = ("prohibit scripting the website", "once per job", "a risk they accept")
-BROWSER_PROOF_PHRASES = {
-    "x-draft-post": ("Keep one composer tab as the only writer", "`save-uncertain`", "Never create a second draft"),
-    "x-draft-article": ("Keep one editor tab as the only writer", "`save-uncertain`", "Never delete or repost silently"),
-    "zenn-dev": ("Keep one editor tab as the only writer", "`save-uncertain`", "never create a second draft"),
-}
-# What a saving workflow says of a teammate's request for a piece: the text and its file, and no save.
-TEAMMATE_SAVE_PHRASES = ("`message_agent`", "the path of its file", "claims and legal evidence are inputs you carry")
 # What service-drafts keeps for every route.
 SERVICE_DRAFT_PHRASES = (
     "approval of an outline or a local file is not consent to save",
-    "never opens or asks for another agent's browser and never signs in itself",
     "In a turn another agent's `message_agent` started",
     "you save nothing",
+    "X and Zenn have no draft route; their workflows hand the piece over as a file",
 )
 PUBLISH_OPS_PHRASES = (
     "the person's approving message (not your own summary of it)",
@@ -341,21 +338,11 @@ SUBSTACK_SAVE_PHRASES = (
     "`substack-tools:notes`",
     "A saved draft is not a published post",
 )
-BROWSER_SAVE_WORKFLOWS = ("zenn/article", "x/article", "x/post")
-BROWSER_SAVE_PHRASES = (
-    "only after their exact consent in that chat",
-    "Where Writer's browser is not set up yet",
-    "never use another agent's browser",
-    "stop and tell the person that it is not",
-)
-# The one marker contract of an X Article: what its leaf says, and how its editor technic maps the markers.
+# The one marker contract of an X Article: what its leaf says, and how the person applies it in the editor.
 X_ARTICLE_MARKER_PHRASES = (
     "One marker contract", "`[[image:id]]`", "`[[embed:id]]`", "`[[table:id]]`", "That is the only marker form",
-)
-X_ARTICLE_EDITOR_PHRASES = (
-    "figure markers in Writer's one form: `[[image:id]]` and `[[embed:id]]`",
-    "The markers map to editor steps by ID",
-    "no `[[image:` or `[[embed:` text",
+    "The person replaces each marker at its editor step, which the hand-over lists by ID",
+    "an unresolved `[[table:id]]` means the piece is not ready to hand over as complete",
 )
 # The checks of the acceptance that the X post leaf and the article leaves fold into themselves.
 X_POST_CHECK_PHRASES = (
@@ -377,14 +364,11 @@ ARTICLE_CHECK_PHRASES = (
     "a deliberate narrative opening is not wrong merely because it is not conclusion-first",
     "is not called publication-ready while assets or editor work remain",
 )
-# The technics that read through the X tools, and the routes service-drafts names.
-X_ROUTES = ("x-draft-post", "x-draft-article")
-SERVICE_DRAFT_ROUTES = (
-    "x-draft-post", "x-draft-article", "zenn-dev", "note-access:draft", "substack-tools:publishing",
-)
+# The routes service-drafts names.
+SERVICE_DRAFT_ROUTES = ("note-access:draft", "substack-tools:publishing")
 
 # A sentence of a skill that has Writer press or choose a publishing control, or says it publishes or schedules,
-# and holds no word of refusal. The browser routes' own sentences about these controls are refusals.
+# and holds no word of refusal.
 PUBLISHING_ACTS = re.compile(
     r"\b(press|presses|click|clicks|hit|tap)\b[^.;:]*\b(publish|post|reply|schedule)\b"
     r"|\byou (may |can |then |also )?(publish|schedule)\b",
@@ -397,7 +381,7 @@ HANDLE = re.compile(r"(?<![\w@./])@[A-Za-z0-9_]{2,15}\b")
 # permission, and holds no word of refusal. The tree's own sentences about cron are refusals, so none may match.
 # A job's directory is where a job keeps its files, not a scheduled job, and a Substack schedule is a release.
 SCHEDULED_WORDS = re.compile(r"\bcron\b|\bscheduled (run|job)s?\b|\broutines?\b", re.IGNORECASE)
-# Writer's own writes besides the generic ones: a note save, a Substack draft, release or Note, a draft in the browser.
+# Writer's own writes besides the generic ones: a note save, a Substack draft, release or Note.
 WRITE_WORDS = re.compile(
     r"\b(send|sends|sent|write|writes|post|posts|publish|publishes|save|saves|release|releases|start|starts"
     r"|reply|replies|answer|answers|push|pushes|open|opens)\b",
@@ -525,7 +509,7 @@ def test_the_kernel_answers_a_teammates_request_with_text_and_file_and_never_a_w
     text = folded(KERNEL)
     for phrase in TEAMMATE_REQUEST_PHRASES:
         assert phrase in text, phrase
-    assert "A request that needs a write (a save, a release, a Note, a draft in the browser)" in text
+    assert "A request that needs a write (a save, a release, a Note)" in text
     assert "A request outside your domain: say whose it is and stop" in text
 
 
@@ -627,7 +611,7 @@ def test_an_article_workflow_loads_the_approach_and_asset_technics(workflow: str
     assert 'skill_view(name="article-assets")' in text
 
 
-# ── the destination workflows and their saves ────────────────────────────────
+# ── the destination workflows, their saves and their hand-overs ──────────────
 
 
 @pytest.mark.parametrize("workflow", SAVING_WORKFLOWS)
@@ -648,10 +632,24 @@ def test_a_saving_workflow_holds_its_own_checks_and_its_save(workflow: str) -> N
 
 @pytest.mark.parametrize("workflow", SAVING_WORKFLOWS)
 def test_a_saving_workflow_saves_nothing_in_a_teammates_turn(workflow: str) -> None:
-    text = " ".join((SKILLS / workflow / "SKILL.md").read_text(encoding="utf-8").split())
-    for phrase in TEAMMATE_SAVE_PHRASES:
+    text = folded(SKILLS / workflow / "SKILL.md")
+    for phrase in TEAMMATE_PIECE_PHRASES:
         assert phrase in text, phrase
     assert "neither an approved outline nor a file on disk is consent to save" in text
+
+
+@pytest.mark.parametrize("workflow", HAND_OVER_WORKFLOWS)
+def test_a_hand_over_workflow_holds_its_own_checks_and_hands_the_piece_over(workflow: str) -> None:
+    path = SKILLS / workflow / "SKILL.md"
+    text = path.read_text(encoding="utf-8")
+    for heading in ("## Checks", "## Hand over"):
+        assert len(re.findall(rf"^{heading}$", text, re.MULTILINE)) == 1, heading
+    assert not re.search(r"^## Save$", text, re.MULTILINE)
+    assert "`<QualityAssurance>`" in text
+    assert "none is scored" in folded(path)
+    assert "service-drafts" not in text
+    for phrase in (*HAND_OVER_PHRASES[workflow], HAND_OVER_NO_APPROVAL_PHRASE, *TEAMMATE_PIECE_PHRASES):
+        assert phrase in folded(path), phrase
 
 
 def test_a_note_save_goes_through_the_plugins_card_and_is_read_back() -> None:
@@ -666,22 +664,12 @@ def test_a_substack_save_is_a_draft_and_its_release_is_a_decision_of_its_own() -
         assert phrase in text, phrase
 
 
-@pytest.mark.parametrize("workflow", BROWSER_SAVE_WORKFLOWS)
-def test_a_browser_save_waits_for_the_persons_exact_consent_and_writers_own_browser(workflow: str) -> None:
-    text = folded(SKILLS / workflow / "SKILL.md")
-    for phrase in BROWSER_SAVE_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_x_article_marker_is_the_writers_one_contract_and_the_editor_technic_maps_it() -> None:
-    leaf = folded(SKILLS / "x" / "article" / "SKILL.md")
+def test_the_x_article_marker_is_the_writers_one_contract() -> None:
+    path = SKILLS / "x" / "article" / "SKILL.md"
+    leaf = folded(path)
     for phrase in X_ARTICLE_MARKER_PHRASES:
         assert phrase in leaf, phrase
-    route = folded(SKILLS / "technic" / "x-draft-article" / "SKILL.md")
-    for phrase in X_ARTICLE_EDITOR_PHRASES:
-        assert phrase in route, phrase
-    for path in (SKILLS / "x" / "article" / "SKILL.md", SKILLS / "technic" / "x-draft-article" / "SKILL.md"):
-        assert "[IMAGE" not in path.read_text(encoding="utf-8"), relative(path)
+    assert "[IMAGE" not in path.read_text(encoding="utf-8")
 
 
 def test_an_x_post_leaf_folds_the_post_checks_of_the_acceptance_it_replaces() -> None:
@@ -700,30 +688,27 @@ def test_an_article_leaf_folds_the_article_checks_of_the_acceptance_it_replaces(
 # ── the technics ─────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("technic", BROWSER_ROUTES)
-def test_a_browser_route_requires_the_exact_consent_and_writers_own_browser(technic: str) -> None:
-    text = folded(SKILLS / "technic" / technic / "SKILL.md")
-    for phrase in (*BROWSER_PHRASES, *CONSENT_PHRASES[technic], *BROWSER_PROOF_PHRASES[technic]):
-        assert phrase in text, phrase
+@pytest.mark.parametrize("technic", BROWSER_TECHNICS)
+def test_the_tree_holds_no_browser_technic(technic: str) -> None:
+    assert not (SKILLS / "technic" / technic).exists()
 
 
-@pytest.mark.parametrize("technic", X_ROUTES)
-def test_an_x_route_discloses_the_account_risk_and_reads_through_the_x_tools(technic: str) -> None:
-    text = folded(SKILLS / "technic" / technic / "SKILL.md")
-    for phrase in X_RISK_PHRASES:
-        assert phrase in text, phrase
-    assert 'skill_view(name="x-tools:posts")' in text
-    assert "`x_post_read`" in text
-    assert "never write a handle into a skill" in text
+def test_no_skill_names_a_browser_technic_the_browser_tool_or_a_browser_save() -> None:
+    found = [
+        f"{relative(path)}: {term}"
+        for path in skill_files_of_tree()
+        for term in BROWSER_TERMS
+        if term in folded(path)
+    ]
+    assert found == []
 
 
-def test_zenn_dev_keeps_its_note_that_the_route_has_had_no_live_trial() -> None:
-    text = folded(SKILLS / "technic" / "zenn-dev" / "SKILL.md")
-    assert "The save path has no approved live trial yet" in text
-    assert "web extract before the browser" in text
+def test_a_zenn_analysis_reads_a_public_page_through_the_web_tools() -> None:
+    text = folded(SKILLS / "zenn" / "article" / "SKILL.md")
+    assert "reads it through the web tools (web extract), since there is no Zenn tool" in text
 
 
-def test_service_drafts_keeps_the_consent_the_last_gate_and_writers_own_browser() -> None:
+def test_service_drafts_keeps_the_consent_and_the_last_gate() -> None:
     text = folded(SKILLS / "technic" / "service-drafts" / "SKILL.md")
     for phrase in SERVICE_DRAFT_PHRASES:
         assert phrase in text, phrase
@@ -935,9 +920,10 @@ def test_the_cli_toolsets_mirror_the_agents_plus_no_mcp() -> None:
     assert set(config["platform_toolsets"]) == {"cli", "telegram", "discord"}
 
 
-def test_the_agent_has_the_browser_but_no_terminal() -> None:
+def test_the_agent_has_no_browser_and_no_terminal() -> None:
     config = read_config(CONFIG)
-    assert "browser" in config["toolsets"]
+    assert "browser" not in config["toolsets"]
+    assert "browser" not in config["platform_toolsets"]["cli"]
     assert "terminal" not in config["toolsets"]
     assert config["terminal"]["cwd"] == WORKSPACES
 
@@ -1069,7 +1055,7 @@ def test_the_prompt_loads_the_kernel_and_names_its_domain() -> None:
     prompt = prompt_of(read_config(CONFIG))
     assert f"The `{KERNEL_NAME}` kernel is loaded into every session and governs every request" in prompt
     assert "Substack publishing, scheduling and Notes" in prompt
-    assert "articles, posts and scripts; note, Substack, Zenn and X drafts" in prompt
+    assert "articles, posts and scripts; note and Substack drafts; X and Zenn pieces handed over as files" in prompt
     assert "reload it with skill_view" in prompt
 
 

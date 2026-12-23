@@ -2,9 +2,9 @@
 name: x-post
 description: >-
   X post or thread: holds the inputs and rules for writing, editing or
-  analyzing one, with the kernel's procedure for the operation, and the steps
-  that save it as a draft in the person's browser composer after their exact
-  consent; the person publishes. Not X Articles or Instagram captions.
+  analyzing one, with the kernel's procedure for the operation, and the file it
+  hands to the person, who pastes it into X's composer and posts it. Not X
+  Articles or Instagram captions.
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -34,16 +34,16 @@ affected action and report it.
 # X post
 
 Your workflow for one deliverable: an X post or an ordered thread, from the
-brief to its saved draft. It holds X's rules for every operation. The kernel's
-Write, Edit and Analyze procedures apply; this workflow holds the X post's
-inputs and rules for each operation, the checks the piece must pass and the
-steps of the save. X Articles, private messages and in-image text are different
-subjects. The person publishes: what only the composer or X itself can show (an
-account's limits, how the posts render) is theirs to look at, and your report
-names it as unchecked.
+brief to the file the person posts from. It holds X's rules for every
+operation. The kernel's Write, Edit and Analyze procedures apply; this workflow
+holds the X post's inputs and rules for each operation, the checks the piece must
+pass and the steps of the hand-over. X Articles, private messages and in-image
+text are different subjects. The person publishes: what only the composer or X
+itself can show (an account's limits, how the posts render) is theirs to look at,
+and your report names it as unchecked.
 Apply "X posts and threads", the section for the current operation, "Checks"
-and, for a save, "Save". The `<ReadBeforeWork>` block above holds loading and
-recovery rules, not X craft.
+and, for a hand-over, "Hand over". The `<ReadBeforeWork>` block above holds
+loading and recovery rules, not X craft.
 
 ## Inputs
 
@@ -82,11 +82,8 @@ These add to the kernel's common inputs; "(required)" marks a required one.
 - `media`: supplied media or descriptions and their source; unavailable
   visual evidence stays unknown.
 
-**Save** (only when the person asks for the post or thread as a draft on X)
-- `account` (required): the person's account the draft belongs to, which the
-  composer must show; it comes from the person, never from a skill.
-- `target` (required): a new draft, or the named draft it replaces.
-- `media`: every file of the draft, mapped to its post ID.
+**Hand over** (when the person is going to post the text)
+- `media`: every file of the post or thread, mapped to its post ID.
 
 ## X posts and threads
 
@@ -178,8 +175,8 @@ Post write rules:
   internal draft instructions, not post text. A missing required asset
   remains needs-media; do not remove its marker to pretend completion.
 - For a thread, use labelled plain-text body blocks; IDs, media assignments
-  and notes stay outside them. The bodies reach the save exactly as written,
-  never reworded on the way.
+  and notes stay outside them. The bodies reach the hand-over exactly as
+  written, never reworded on the way.
 - Check: required caveats, claims, handles and action against the brief and
   supplied evidence.
 - Check: post order and the ID-to-media mapping. A post describing an unseen
@@ -193,8 +190,7 @@ Post write rules:
 - Report: whether the draft is a single post or a thread; the post IDs and
   their media assignments; unresolved assets and decisions. Distinguish text
   complete from a publishable unit. Platform fit and the claims' evidence stay
-  as unchecked as the sources leave them, and the exact consent of "Save" comes
-  before any draft is entered on X.
+  as unchecked as the sources leave them.
 
 ## Edit
 
@@ -211,7 +207,7 @@ Treat bodies as plain text, not Markdown rendered by a browser. Current
 long-post permissions and weighted limits belong to the publishing surface;
 measure with an available reliable method or leave fit unverified.
 Editing a draft never updates a live post or carries over its Publish approval;
-a revised draft reaches X only through "Save".
+a revised draft reaches X only when the person pastes it from "Hand over".
 
 The documentary check is not a composer test.
 
@@ -246,7 +242,7 @@ readers. If P20 already has the revised wording, return a no-op, not a new hook.
 Counterexample: "Not Sundays" loses subject and trial scope when shared alone.
 QA: compare P20's subject/qualifier to the material; confirm P10, IDs/order unchanged.
 Check supplied hard limits with a reliable method; account fit/engagement are unverified.
-The new draft needs the person's approval; no live post or publication approval is updated.
+No live post or publication approval is updated.
 
 LOCAL adaptation; upstream has no specialized X-post-edit guide. Use
 [revision-guide.md](https://github.com/coji/natural-japanese/blob/v1.5.0/skills/natural-japanese/references/revision-guide.md) for selective changes and supplied voice,
@@ -271,7 +267,8 @@ Post edit rules:
 - Check: hard limits only with a reliable available method, recording the
   method. Otherwise unverified; no platform-fit claim from an estimated count.
 - Report: the affected post IDs and the ID/media mapping of the complete
-  revised file, bodies exactly as saved. State that no live post was changed.
+  revised file, bodies exactly as handed over. State that no live post was
+  changed.
 
 ## Analyze
 
@@ -362,7 +359,7 @@ items. Report each with its evidence; none is scored.
   IDs: order, IDs and media assignments stay as they were unless the scope says
   otherwise.
 - **Separable bodies.** The text of each post is separable from IDs, markup fences
-  and production notes, so it can be saved exactly as written. An unresolved
+  and production notes, so it can be typed exactly as written. An unresolved
   insertion marker or a required attachment that is unavailable means the unit is
   not ready to publish. No current platform limit is invented, a rough count is
   not a measured fit, and an unresolved required check stays unverified.
@@ -375,44 +372,29 @@ items. Report each with its evidence; none is scored.
   unknowns apart. A description need not invent defects, and a claim that
   brevity "will increase reach" has no textual proof: presented as fact it is a
   defect of the report.
-- **After a save.** The reopened draft matches the approved bodies and media in
-  order, and nothing went out (see "Save").
+- **Hand-over.** The file holds exactly the checked bodies in order, every
+  media file it names exists at that path, and what the composer will accept
+  (length, thread, media combination) is reported as unverified.
 
-## Save
+## Hand over
 
-The save is its own step, after the person approved this version of the text
-(the kernel's `<Delivery>`). A request for the text alone saves nothing, and
-neither an approved outline nor a file on disk is consent to save. X has no tool
-and no card: the draft is saved in your own browser's composer, only in a turn
-the person started with you and only after their exact consent in that chat,
-which `x-draft-post` and `service-drafts` describe.
+You save nothing on X: there is no tool for it and you have no browser. The
+person pastes the text into X's composer and posts it. Hand it over as soon as it
+passed your check, in the same reply, and ask for no approval first. Give them:
 
-A campaign piece Marketer (or another agent) asks for through `message_agent` is
-written, checked and returned in that turn with the path of its file; the asker's
-claims and legal evidence are inputs you carry, never something you verify, and
-the save waits for the person's own turn with you.
+- `deliverable.md` with each post's body on its own, exactly as it is to be
+  typed, in order and separable from IDs and notes;
+- a short list of what they do in the composer: which body goes in which post,
+  and which media file (path) and alt text goes with which post.
 
-Before the first question about a save, load `skill_view(name="service-drafts")`
-and `skill_view(name="x-draft-post")`. An unreadable one stops the save: say so.
+Say what the composer decides and you did not verify: whether a long post, a
+thread or a media combination is accepted depends on the account. An edit of a
+live post, or of a draft the person keeps on X, starts from the current text the
+person gives. Asked to save, schedule or post on X, say plainly that you do not,
+and hand over the file; never ask another agent to do it through its browser.
 
-Settle with the person, and record in the job's `brief.md`:
+A piece another agent asked for with `message_agent` is written, checked and
+returned in that turn with the path of its file; the asker's claims and legal
+evidence are inputs you carry, never something you verify.
 
-- **The account.** The person's account the draft belongs to, which the composer
-  must show. The handle comes from the person; no skill carries one.
-- **Target.** A new draft, or the named draft it replaces; a replacement is read
-  from the draft list first, and a change since the person approved is asked anew.
-- **Text and media.** The exact bodies by post ID and every media file mapped to
-  its post; a long post, a thread or a media combination is checked against what
-  the composer offers, never assumed from an ordinary text draft.
-- **Left alone.** Publishing, scheduling, replying, the audience and who can
-  reply stay the person's whatever the page offers.
-
-Then show the exact text and media (as a file in the question's `context` where it
-runs past a phone screen), disclose the account risk once per job as
-`x-draft-post` says, and ask with `clarify` for the save of this version. The
-route's own steps follow: the composer, the save-as-draft action, the reload from
-the draft list and the proof that nothing was published. Where Writer's browser
-is not set up yet (no identity, or the composer is not signed in), stop and tell
-the person that it is not; never use another agent's browser or sign in yourself.
-
-Nothing is published: the person publishes, and a saved draft is not a post.
+A handed-over file is neither a saved draft nor a post.

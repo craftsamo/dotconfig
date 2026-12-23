@@ -42,7 +42,7 @@ the topology. How the team is built, tried and switched over:
 | --------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------- |
 | `assistant`     | Secretary: messages, mail, files, sheets, records, reports, money; splits multi-domain work | messaging-account sends, Gmail drafts, Drive, Sheets, Workspaces records, Stripe | its own (Sheets views, Apps Script) | its own reminders and reports; `ping` route |
 | `engineer`      | Repositories, OpenCode work, GitHub, infrastructure, dependency alerts                      | OpenCode requests, GitHub, worktrees, Cloudflare, Cloud Run                      | none                                | dependency-alert route and job              |
-| `writer`        | Articles, posts and scripts through to their services                                       | note, Substack, Zenn and X drafts; Substack publishing, scheduling and Notes     | a new one of its own (X, Zenn)      | none                                        |
+| `writer`        | Articles, posts and scripts through to their services                                       | note and Substack drafts; Substack publishing, scheduling and Notes              | none                                | none                                        |
 | `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes (API and Studio)                                         | its own (Studio, research browsing) | the X ranking watch                         |
 | `researcher`    | Investigation, comparison, verification, guidance                                           | none                                                                             | none                                | none                                        |
 | `searcher`      | Lookups, sweeps, source maps                                                                | none                                                                             | none                                | none                                        |
@@ -90,14 +90,13 @@ references that hold acceptance or evidence rules go with them.
   `docs/`.
 - **Writer.** Keeps its destination workflows, scripts and writing technics,
   and folds in the Assistant's article and X workflows and the technics
-  `article-commissioning`, `service-drafts`, `x-draft-post`,
-  `x-draft-article` and `zenn-dev`, so one leaf carries a piece from the brief
-  to its saved draft. A draft and its release stay separate decisions. note,
-  Zenn and X offer no publishing tool: their drafts are published by the
-  person. Writer checks its own pieces against must-pass items, with no
-  numeric score and no second acceptance, and keeps a piece's files in the
-  Group's `.agent/`. Its Brave identity is added once the person has created
-  and signed in its profile.
+  `article-commissioning` and `service-drafts`, so one leaf carries a piece
+  from the brief to its saved draft on note or Substack. A draft and its
+  release stay separate decisions, and the person publishes a note draft: note
+  offers no publishing tool. An X or Zenn piece is handed over as a file the
+  person pastes into the service's editor. Writer checks its own pieces
+  against must-pass items, with no numeric score and no second acceptance, and
+  keeps a piece's files in the Group's `.agent/`.
 - **Marketer.** Keeps its strategy, review and analysis workflows and
   technics; its kernel, `plan/channels`, `plan/campaign` and channel technics
   are rewritten for direct requests and for channel operations. The

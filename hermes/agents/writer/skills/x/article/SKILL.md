@@ -2,10 +2,9 @@
 name: x-article
 description: >-
   X Article: holds the inputs and rules for writing, editing or analyzing
-  one, with the kernel's procedure for the operation, and the steps that finish
-  it as a draft the person created in their browser's editor after their exact
-  consent; the person publishes. Not X posts or threads, note, Zenn, Substack
-  or blog articles.
+  one, with the kernel's procedure for the operation, and the file it hands to
+  the person, who pastes it into X's Article editor and publishes it. Not X
+  posts or threads, note, Zenn, Substack or blog articles.
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -35,17 +34,17 @@ affected action and report it.
 
 # X Article
 
-Your workflow for one deliverable: an X Article, from the brief to its finished
-draft. It holds X Article's rules for every operation. The kernel's Write, Edit
-and Analyze procedures apply; this workflow holds the X Article's inputs and
-rules for each operation, the decisions an X Article draft needs, the checks the
-piece must pass and the steps of the save. Rich-text editor operations and
-missing media stay outside the publishable body as explicit production notes; a
-text draft is not an assembled or published article. Documents, copy and
-production scripts remain distinct subjects.
+Your workflow for one deliverable: an X Article, from the brief to the file the
+person publishes from. It holds X Article's rules for every operation. The
+kernel's Write, Edit and Analyze procedures apply; this workflow holds the X
+Article's inputs and rules for each operation, the decisions an X Article draft
+needs, the checks the piece must pass and the steps of the hand-over. Rich-text
+editor operations and missing media stay outside the publishable body as
+explicit production notes; a text draft is not an assembled or published
+article. Documents, copy and production scripts remain distinct subjects.
 Apply "X Articles", the section for the current operation, "Checks" and, for a
-save, "Save". The `<ReadBeforeWork>` block above holds loading and recovery
-rules, not X Article craft.
+hand-over, "Hand over". The `<ReadBeforeWork>` block above holds loading and
+recovery rules, not X Article craft.
 
 A Write job whose brief selects an approach also requires the
 `article-approach` technic: load `skill_view(name="article-approach")` unless
@@ -109,9 +108,7 @@ These add to the kernel's common inputs; "(required)" marks a required one.
   unresolved states.
 - `assets`: actual media or attributed descriptions, with IDs and provenance.
 
-**Save** (only when the person asks for the article to be finished in the editor)
-- `edit_url` (required): the edit URL of the draft the person created, or the
-  draft they name; Writer never creates the empty draft.
+**Hand over** (when the person is going to put the article into X's editor)
 - `title` (required): the Article's title, settled with the text.
 - `cover`: a file of its own, where the person wants one.
 
@@ -124,8 +121,9 @@ Official reference: https://help.x.com/en/using-x/articles
 An X Article uses the dedicated rich-text editor. It is not a long post or
 a thread; do not promise raw Markdown import. The canonical source is
 Markdown, and each element is applied with the editor's own control when the
-article is assembled in the editor ("Save"). Editor controls observed 2026-10-01
-(toolbar and the 挿入 menu; rendering of each was not separately tested):
+person assembles the article in the editor ("Hand over"). Editor controls
+observed 2026-10-01 (toolbar and the 挿入 menu; rendering of each was not
+separately tested):
 
 | Expression | Editor control | Source handling |
 | --- | --- | --- |
@@ -158,10 +156,9 @@ asset exists yet, and report needs-assets.
 line of its own, with the ID's record in `<draft-stem>.production.md` (source
 file or URL, alt text, caption). That is the only marker form: the source never
 carries the editor's own placeholder text, such as a bracketed `IMAGE:` line.
-Finishing the draft in the editor (`x-draft-article`) maps each marker to its
-editor step by ID, and the check after the save looks for the markers it must
-have replaced; an unresolved `[[table:id]]` has no editor step and stops the
-save.
+The person replaces each marker at its editor step, which the hand-over lists by
+ID; an unresolved `[[table:id]]` means the piece is not ready to hand over as
+complete.
 
 Keep the opening understandable outside the article's full context, but do
 not turn every article into a promotional hook. Preserve useful headings
@@ -373,7 +370,7 @@ Article edit rules:
   in this reply report; group repeated corrections rather than duplicating the
   whole article. This is not a new mandatory sidecar file. Do not imply a
   live edit, successful preview, media creation or publication; an edit reaches
-  the draft on X only through "Save".
+  the draft on X only when the person puts it there from "Hand over".
 
 ## Analyze
 
@@ -504,46 +501,34 @@ must-pass items. Report each with its evidence; none is scored.
   apart. A description need not invent defects, and a deliberate narrative
   opening is not wrong merely because it is not conclusion-first. A finding with
   no location or no stated impact is a defect of the report.
-- **After a save.** The reloaded editor matches the source (`x-draft-article`
-  lists the assertions), no marker text is left, and what the preview did not
-  show is reported as unverified.
+- **Hand-over.** The file holds exactly the checked source, every media file
+  and URL the production notes name for a marker exists, and how the editor
+  renders it is reported as unverified.
 
-## Save
+## Hand over
 
-The save is its own step, after the person approved this version of the text
-(the kernel's `<Delivery>`). A request for the text alone saves nothing, and
-neither an approved outline nor a file on disk is consent to save. X has no tool
-and no card: the draft is finished in your own browser, only in a turn the
-person started with you and only after their exact consent in that chat, which
-`x-draft-article` and `service-drafts` describe. In a turn another agent's
-`message_agent` started, return the text and the path of its file and say that
-the person approves the save in your own chat; the asker's claims and legal
+You save nothing on X: there is no tool for it and you have no browser. The
+person puts the article into X's Article editor and publishes it. Hand it over as
+soon as it passed your check, in the same reply, and ask for no approval first.
+Give them `deliverable.md` and a short list of what they do in the editor:
+
+- **Title.** It goes into the title field; the body carries no H1.
+- **Body.** A plain-text paste keeps the words but drops bold, italic and links.
+  Say which to set again in the editor.
+- **Headings.** They are set in the editor as 小見出し; list them.
+- **Tables.** Each is made with 挿入 → 表 from the pipe rows of the file.
+- **Markers.** Each `[[image:id]]` and `[[embed:id]]` is replaced, in order, by
+  the file or post URL its production note names, with the note's alt text and
+  caption.
+
+Say what you did not verify: the editor's rendering, the alt text workflow and
+the account's eligibility. An update starts from the current text of the draft,
+which the person gives. Asked to save, schedule or publish on X, say plainly that
+you do not, and hand over the file; never ask another agent to do it through its
+browser.
+
+A piece another agent asked for with `message_agent` is written, checked and
+returned in that turn with the path of its file; the asker's claims and legal
 evidence are inputs you carry, never something you verify.
 
-Before the first question about a save, load `skill_view(name="service-drafts")`
-and `skill_view(name="x-draft-article")`. An unreadable one stops the save: say
-so.
-
-Settle with the person, and record in the job's `brief.md`:
-
-- **The draft.** For a new Article the person creates the empty draft and hands
-  over its edit URL; you never create one. A named existing draft is edited from
-  its live content, which outranks your file.
-- **The account.** The person's account the draft belongs to, which the editor's
-  `page_info()` must show. The handle comes from the person; no skill carries one.
-- **Text and figures.** The exact source, its markers and the production notes
-  that give each marker's file, alt text and caption; every figure and embed is
-  the person's approved material, never generated here.
-- **Left alone.** Publishing, scheduling, the audience and paid settings stay the
-  person's whatever the page offers.
-
-Then show the exact text (as a file in the question's `context`), the figures and
-the draft's edit URL, disclose the account risk once per job as `x-draft-article`
-says, and ask with `clarify` for the save of this version. The route's own
-steps follow: the snapshot, the smallest edit, the reload and the comparison.
-Where Writer's browser is not set up yet (no identity, or the editor is not
-signed in), stop and tell the person that it is not; never use another agent's
-browser or sign in yourself.
-
-Nothing is published: the person publishes in the browser, and a finished draft
-is not a published Article.
+A handed-over file is neither a saved draft nor a published Article.
