@@ -59,7 +59,10 @@ tracked, machine-agnostic files in `hermes/launchd/`:
   drains, so the launcher waits up to `RESTART_WAIT`, printing what the gateway
   is waiting on every 30 s, and exits 2 rather than forcing the stop when the
   wait passes: the restart is still pending inside the gateway. A quick
-  check can shorten the wait with `RESTART_WAIT=60`.
+  check can shorten the wait with `RESTART_WAIT=60`. `stop` drains the same
+  way, but first writes `~/.local/state/hermes/<label>.hold` (outside
+  `~/.hermes`, so restoring the home does not lift it), which the launcher
+  checks first and exits 0 on, so the job stays parked until `start`.
 
 **Adapters.** No synchronous SQLite in the gateway: gateway DB calls
 run off the asyncio loop (`AsyncSessionDB` / `asyncio.to_thread`) because
@@ -84,6 +87,8 @@ A2A listeners; stop any gateway elsewhere first):
 ```
 hermes/launchd/gateway-launchctl.sh install      # render template + load
 hermes/launchd/gateway-launchctl.sh restart       # planned restart (drain + resume)
+hermes/launchd/gateway-launchctl.sh stop          # drain, then stay down
+hermes/launchd/gateway-launchctl.sh start         # lift the hold and start
 hermes/launchd/gateway-launchctl.sh status        # check
 hermes/launchd/gateway-launchctl.sh uninstall      # unload + remove
 ```
