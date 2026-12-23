@@ -26,8 +26,8 @@ package's; profiles keep it as the first way to find posts.
 | How the tools are used                                           | the package's skills, `x-tools:<toolset>`                                                                          | each profile                  |
 | What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                     |
 | The post and X Article draft exceptions in the browser           | the Assistant's technics `x-draft-post` and `x-draft-article`                                                      | Assistant                     |
-| How Marketer reads ranking, results and conversations            | `profiles/marketer/skills/technic/x-ranking/SKILL.md`                                                              | Marketer                      |
-| Ranking watch                                                    | `scripts/x-ranking-watch.py`, `profiles/assistant/scripts/x-ranking-watch.sh`                                      | Assistant                     |
+| How Marketer reads ranking, results and conversations            | `agents/marketer/skills/technic/x-ranking/SKILL.md`                                                                | Marketer                      |
+| Ranking watch                                                    | `scripts/x-ranking-watch.py`, `agents/marketer/scripts/x-ranking-watch.sh`                                         | Marketer                      |
 | OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                      |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
@@ -136,17 +136,18 @@ The guard (`x-tools-guard`) adds:
 
 ## Ranking watch
 
-A weekly Assistant job (kept in the private overlay, because its delivery names
-a chat) runs `profiles/assistant/scripts/x-ranking-watch.sh`, which runs
+A weekly job of Marketer's (kept in the private overlay) runs
+`agents/marketer/scripts/x-ranking-watch.sh`, which runs
 `scripts/x-ranking-watch.py check` against `scripts/x-ranking-baseline.json`.
 It compares the published defaults of
 [xai-org/x-algorithm](https://github.com/xai-org/x-algorithm): watched
 parameters (weights, cold-start, `Enable*` switches), `MAX_POST_AGE`, Notable
 Updates headings, and filter and source files; the daily sync commit alone is
 not a change. When values match, the script prints `{"wakeAgent": false}` and
-no model runs. When values differ, the report wakes the Assistant, which starts
-an OpenCode plan on this repository and files its proposal in the Hermes app's
-Inbox, where a reply continues it, building nothing. A read failure exits 1 and
+no model runs. When values differ, the report wakes Marketer, which files in the
+Hermes app's Inbox what moved, what that changes in its X advice and a request
+the person can paste into Engineer's chat to update the technic. It starts no
+OpenCode run and asks no agent. A read failure exits 1 and
 reaches the phone as a failure alert (`failure_deliver: push`). The baseline
 is refreshed (`x-ranking-watch.py refresh`) in the same change that updates the `x-ranking` technic, and `scripts/tests/test_x_ranking_watch.py`
 holds the two together. The script remembers the last diff it reported under
