@@ -15,8 +15,11 @@ task branch it is on (with a lease) and a native stack's layers, never main
 or any other branch. So commission a
 branch's repair from the session that built it, a chain's after it is linked
 into a native stack (below); main, or a branch no build session holds, ends
-with a verified result the user pushes, never a push of the run's. And every
-push is against the tip the run read, so a change made meanwhile refuses it:
+with a verified result the user pushes, never a push of the run's. A
+repair's push waits for your acceptance like any other: the run reports the
+conditions as met locally with its push preview, and pushes on your word. And
+every push is against the tip the run read, so a change made meanwhile
+refuses it:
 when several branches move, ask that every condition holds locally before
 anything is pushed, and that a refused push stops the run with each branch's
 state reported.

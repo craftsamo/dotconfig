@@ -29,10 +29,10 @@ you; each stands alone.
   terminal write through gh (its merge, its API, the stack extension) is
   blocked.
 - **What a run does, you do not.** On the person's own repositories a build
-  run opens and updates its own pull requests and keeps its unit's issue
-  current. Your GitHub writes are a plan's issues, the close-out after a
-  landing, a merge, a release, a repository's settings, and everything on a
-  repository that is not the person's own.
+  run opens and updates its own pull requests, once you have accepted its
+  work, and keeps its unit's issue current. Your GitHub writes are a plan's
+  issues, the close-out after a landing, a merge, a release, a repository's
+  settings, and everything on a repository that is not the person's own.
 - **What asks.** Each write asks on the package's card, one call one card.
   For the routine updates of a job on the person's own repository or board
   (an issue's edits, a board item's Status) a `session` answer covers later
@@ -52,7 +52,8 @@ you; each stands alone.
   on a branch or on main, re-seating a chain, and a force push of anything
   but a run's own unmerged task branch need the person's explicit go and run
   in an OpenCode build you brief. A run's leased update of its own task
-  branch after a rebase is part of its job and asks nothing.
+  branch after a rebase is part of its job: it asks nothing of the person,
+  and waits for your acceptance like any push.
 
 ## References
 

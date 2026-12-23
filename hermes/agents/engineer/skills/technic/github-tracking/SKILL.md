@@ -29,7 +29,8 @@ what this person expects.
 | Step | Who |
 | --- | --- |
 | The plan: the parent, its units as drafts of a specification, their order, the board items | you, from the roadmap a `plan` run returned |
-| A unit's kickoff (its body made final: research, decisions folded in, the layers as a checklist, Status In Progress), each layer's pull request, the checklist's ticks | the run, on the person's own repositories; what it cannot decide comes to you as a question |
+| A unit's kickoff (its body made final: research, decisions folded in, the layers as a checklist, Status In Progress) | the run, at its start, on the person's own repositories; what it cannot decide comes to you as a question |
+| Each layer's pull request and the checklist's ticks | the run, once you have accepted its work (`commissioning`) |
 | A change of plan: a unit added, dropped, split or merged | you |
 | Landing | the person: a merge on its card, or a stack's handoff (`skill_view(name="github", file_path="references/merge.md")`) |
 | The close-out | you, right after the landing |
@@ -81,9 +82,10 @@ own means you read it wrong: stop and tell the person.
   or Status matters; never a pull request's slice. Status is Todo, In
   Progress, Waiting, Done or Cancelled. No board is made unasked: without
   one the plan is issues and relations, and you say so.
-- **A unit's branch** is `<issue>-<slug>/l1`; the run grows the stack from
-  it. A unit never takes a linked development branch: a pull request from one
-  closes the issue on its first merge.
+- **A unit's branch** is `<issue>-<slug>/top`, the last layer of its stack:
+  the run's session stays on it, and the run cuts the lower layers below it
+  (`<issue>-<slug>/l1`, `/l2`, …). A unit never takes a linked development
+  branch: a pull request from one closes the issue on its first merge.
 - **What a body may say.** Facts tied to where they can be checked, never
   the person's words quoted. On a repository others can read, nothing about
   the person's business, customers, accounts or other people, and no path or
