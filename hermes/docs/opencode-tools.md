@@ -87,6 +87,12 @@ The `grants` toolset stays off and `unattended` unset: a grant is read only
 where no person can answer, and `unattended` would refuse every write in a
 chat too.
 
+The notice that starts a turn is written for the agent, so the plugin hands it
+hidden and a Hermes app shows only the agent's answer. That needs a local patch
+of the runtime
+([README "Runtime dependency: local patches"](../README.md#runtime-dependency-local-patches));
+without it an app shows the notice among the person's messages.
+
 **Rules.** A session's rules come after the agent's own and reach its
 subagents, and the last match wins. So `rules` holds denies, the reads that
 reopen a denied action, and the few asks a write run needs (git writes the
