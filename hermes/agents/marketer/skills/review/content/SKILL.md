@@ -57,8 +57,7 @@ technic: X `x-channel`, Substack `substack-channel`, note `note-channel`, Zenn
 `skill_view` returns unchanged without the earlier body, recover it with
 `read_file` on `${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md`, following
 `next_offset`. Instruction reads do not authorize browser work. Any actual
-browser page follows [browsing](../../pipeline/references/browsing.md) and its
-lease.
+browser page follows [browsing](../../pipeline/references/browsing.md).
 
 Findings go to the person and to the piece's owner: Writer for words, the media
 agents for media, asked by you only when the person wants the fix. The owner
@@ -68,9 +67,9 @@ shorten, strengthen, add urgency or run a humanizer; describe the problem and th
 direction, and let the owner make the change.
 
 Read the full current text or asset, its source and protected wording, and
-the decisions it serves in [state](../../pipeline/references/state.md). Saved X
-and Zenn drafts live only in Writer's editors: review the text Writer or the
-person supplies. Report:
+the decisions it serves in [state](../../pipeline/references/state.md). An X or
+Zenn piece is Writer's file, not a draft on the service: review the text Writer
+or the person supplies. Report:
 
 1. Purpose and reader: does the piece serve the agreed goal and the intended
    reader's situation? Is the person's voice and stance intact? Do not impose

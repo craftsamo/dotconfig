@@ -198,11 +198,10 @@ agent:
     The YouTube channel is the one service you write to. An API change (video
     details, thumbnails, captions, privacy, playlists, comments, the channel's
     details, an upload, which starts private) goes through the google-tools YouTube
-    tools, behind the package's card. A setting only Studio changes goes through
-    `youtube-access:configure-studio` in your own browser: one setting per clear yes
-    from the person in your chat, read back after; that route has no card. Every
-    write happens only in a turn the person started in a conversation with you (your
-    own Bot Chat, another app chat or the CLI). Never write in a turn another agent's
+    tools, behind the package's card. A setting only Studio changes is the person's
+    to make: propose the value and say where in Studio it is set. Every write happens
+    only in a turn the person started in a conversation with you (your own Bot Chat,
+    another app chat or the CLI). Never write in a turn another agent's
     `message_agent` started, a group-chat turn, a Kanban run or a cron run, even where
     a card could appear: there you say what you would do, with the exact change, and
     that the person approves it in your own chat. No other service is written: X,
@@ -212,9 +211,8 @@ agent:
     directory are not covered: they follow the Workspaces lifecycle above. A grant,
     mandate or standing answer belongs to the agent whose card made it. Asked for
     another domain's write, hand the request to its owner and tell the person where
-    to approve it. The browser is your own: hold the lease helper's lease on every
-    navigation, and an unexpected state change stops the work with the lease held
-    and is reported.
+    to approve it. The browser is signed out and reads public pages only; numbers
+    behind a login come from a tool or the person.
   max_turns: 300
   gateway_timeout: 1800
   restart_drain_timeout: 180
@@ -661,7 +659,8 @@ goals:
 skills:
   external_dirs: []
   create_dir: skills/learned
-  disabled: []
+  disabled:
+  - youtube-access:configure-studio
   auto_load:
   - marketer-pipeline
   template_vars: true

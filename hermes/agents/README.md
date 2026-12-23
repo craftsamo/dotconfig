@@ -43,7 +43,7 @@ the topology. How the team is built, tried and switched over:
 | `assistant`     | Secretary: messages, mail, files, sheets, records, reports, money; splits multi-domain work | messaging-account sends, Gmail drafts, Drive, Sheets, Workspaces records, Stripe | its own (Sheets views, Apps Script) | its own reminders and reports; `ping` route |
 | `engineer`      | Repositories, OpenCode work, GitHub, infrastructure, dependency alerts                      | OpenCode requests, GitHub, worktrees, Cloudflare, Cloud Run                      | none                                | dependency-alert route and job              |
 | `writer`        | Articles, posts and scripts through to their services                                       | note and Substack drafts; Substack publishing, scheduling and Notes              | none                                | none                                        |
-| `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes (API and Studio)                                         | its own (Studio, research browsing) | the X ranking watch                         |
+| `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes through the API                                          | none (public pages, signed out)     | the X ranking watch                         |
 | `researcher`    | Investigation, comparison, verification, guidance                                           | none                                                                             | none                                | none                                        |
 | `searcher`      | Lookups, sweeps, source maps                                                                | none                                                                             | none                                | none                                        |
 | `creator`       | Creative advice to the person and the media agents                                          | none                                                                             | none                                | none                                        |
@@ -103,10 +103,11 @@ references that hold acceptance or evidence rules go with them.
   Assistant's `marketing/plan/campaign` and `marketing-commissioning` fold into
   them. Campaign pieces are asked of Writer and the media agents; Marketer
   checks what comes back for fit with the campaign only, with no second
-  acceptance. Its YouTube API changes are behind the package's card, and a
-  Studio-only setting takes one yes per setting in its chat. The X ranking watch
-  reports to its Inbox with a request for Engineer. Its Brave identity is added
-  in the switch pull requests.
+  acceptance. Its YouTube API changes are behind the package's card; for a
+  setting only Studio changes it proposes the value and the person sets it. Its
+  browser reads public pages signed out, and numbers behind a login come from a
+  tool or the person. The X ranking watch reports to its Inbox with a request
+  for Engineer.
 - **Researcher and Searcher.** Keep their workflows and technics; their
   kernels and leaves are rewritten for a person's or a teammate's request, and
   the Assistant's acceptance checks fold into their own checks. In a turn the

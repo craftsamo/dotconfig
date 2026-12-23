@@ -29,8 +29,8 @@ card; the person publishes. Marketer only reads note.
 
 ## Reading with the note tool
 
-The `note` tool reads without the browser and needs no lease; for Marketer it
-has no save. Its mechanics are `skill_view(name="note-access:read")`. Use:
+The `note` tool reads without the browser; for Marketer it has no save. Its
+mechanics are `skill_view(name="note-access:read")`. Use:
 
 - `drafts` / `draft` for the person's unpublished drafts as Markdown (with
   `updatable`, `scheduled`, `paid_area`), when reviewing a saved draft;

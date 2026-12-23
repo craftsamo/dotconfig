@@ -58,7 +58,7 @@ body is in the current context. If `skill_view` returns unchanged without the
 earlier body, recover it with `read_file` on
 `${HERMES_SKILL_DIR}/../../technic/<name>/SKILL.md`, following `next_offset`.
 Instruction reads do not authorize browser work. Any actual browser page
-follows [browsing](../../pipeline/references/browsing.md) and its lease.
+follows [browsing](../../pipeline/references/browsing.md).
 
 Work from an observed problem or a clearly labeled hypothesis. If neither exists,
 return to `plan-discovery`. Compare what the person can deliver: a tool,
