@@ -1,6 +1,6 @@
 # OpenCode tools
 
-How the Assistant drives the person's OpenCode: who decides what, the
+How Engineer drives the person's OpenCode: who decides what, the
 third-party package and its settings, the guard, and rendered-UI checks. It
 runs on [craft-agent/opencode-tools](https://github.com/craft-agent/opencode-tools),
 whose README is the contract for the tools themselves (runs, roles, rulesets,
@@ -10,78 +10,75 @@ requests, worktrees, notifications). Why the package:
 
 ## Who does what
 
-OpenCode is the developer. It investigates, plans, implements, tests, reviews
-and commits with its own agents and skills (`opencode/AGENTS.md`), and owns
-every technical choice: methods, checks, commit and PR splitting. The Assistant
-commissions it on the user's behalf rather than relaying between them: it
-briefs OpenCode in plain prose on what the user wants and why and on the
-current stage's goal, turns OpenCode's proposals and questions into plain
-language for the user, keeps the job's decision log (the user's exact words
-live there), obtains the user's explicit implementation approval, answers what
-the runs pause on and accepts the result. People read the briefs in OpenCode
-too, and a relay of quoted remarks, restated approvals and step-by-step orders
+OpenCode is the developer. It investigates, plans, implements, tests, reviews,
+commits and publishes with its own agents and skills (`opencode/AGENTS.md`),
+and owns every technical choice: methods, checks, commit and PR splitting.
+Engineer is the person's delegate: it takes a job, briefs OpenCode in plain
+prose on what is wanted and why, answers what a run pauses on within the
+job's scope, checks what comes back against the request, and reports the pull
+requests with their evidence. It asks the person to approve no plan; what
+still asks is a short list
+([decision](./decisions/approvals-by-reversibility.md)). People read the
+briefs in OpenCode too, and a relay of quoted remarks and step-by-step orders
 reads as a subcontract and narrows the run, so a brief is written as
-`opencode-tools:brief` says, in the Assistant's own voice as the client. It
-never edits target code itself, and it sends every code question or change to
-OpenCode, however small. The Assistant's engineering workflows
-and their `engineering-commissioning` technic carry those decisions; the package's skills
-carry the tool mechanics. The CLI `default` profile has no OpenCode tools:
-there the person runs OpenCode directly.
+`opencode-tools:brief` says, in Engineer's own voice as the client. It never
+edits target code itself, and it sends every code question or change to
+OpenCode, however small. Engineer's `commissioning` skill carries those
+decisions; the package's skills carry the tool mechanics. A design worked out
+in conversation is not relayed through Engineer: the person does that in
+OpenCode itself, at the terminal or from the phone. The CLI `default` profile
+has no OpenCode tools.
 
-| Relationship                 | Owner of decisions                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| User with the Assistant      | What people can do and see, what is stored, scope, cost, the approval of each unit |
-| Assistant with OpenCode      | The brief (what and why), the stage's goal, the decision log, acceptance evidence  |
-| OpenCode with its own agents | Technical design, methods, exploration, testing, review, commit and PR splitting   |
+| Relationship                 | Owner of decisions                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The person with Engineer     | The job and its scope; what a new product is for, what is stored and cost; a merge, a release, a deploy |
+| Engineer with OpenCode       | The brief (what and why), answers within the job's scope, acceptance evidence                           |
+| OpenCode with its own agents | Technical design, methods, exploration, testing, review, commit and PR splitting, a pull request's text |
 
 Work is planned in execution units: one goal that lands in one merge (one PR
-or one native stack), one issue on GitHub. A unit's approval releases it, all
-its layers, through QA, task-branch push and PR delivery; never merge,
-deployment, repository creation or default-branch push. Every job on a
-repository the user owns or belongs to is recorded on GitHub unless the user
-excludes it ([github-tools.md](./github-tools.md),
-[decision](./decisions/issue-driven-engineering.md)); the issue the run works
-from (the user's own, or an upstream issue on someone else's repository) reaches
-it as the session's `opencode-tools.issue` instruction entry, which the
-operating note tells the run to read as the specification. A job excluded from
-GitHub, or with no issue on the user's fork, also gets an
-`opencode-tools.tracking` entry saying it is not tracked on the user's GitHub;
-a build never starts without the issue entry or, for a job with no issue at
-all, the tracking entry. Nothing enforces it: the Assistant's skills require it.
+or one native stack). The request releases its unit through QA, task-branch
+push and PR delivery; never a merge, a deployment, a repository's creation or
+a default-branch push. Work that spans several pull requests or sessions is
+planned as issues on GitHub, a parent with its units
+([github-tools.md](./github-tools.md)); a single change is its pull request.
+The issue a run works from (the person's own, or an upstream issue on someone
+else's repository) is named in its brief, or for a unit that runs long in the
+session's `opencode-tools.issue` instruction entry, and the operating note
+tells the run to read it as the specification.
 
 ## Shape
 
-| Piece                                                       | Home                                                                        |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Tools and skills                                            | the package, installed at `~/.hermes/plugins/opencode-tools`                |
-| The pinned release                                          | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py` |
-| Refusals where no person can answer, progress lines         | `plugins/guards/opencode-tools-guard`                                       |
-| Roles, note, rules, roots (`settings`)                      | `plugins.entries.opencode-tools` in the Assistant's config                  |
-| What the settings must keep                                 | `scripts/tests/test_opencode_tools_settings.py`                             |
-| When and how the Assistant briefs, starts, answers, accepts | the Assistant's engineering workflows and technics                          |
+| Piece                                                  | Home                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Tools and skills                                       | the package, installed at `~/.hermes/plugins/opencode-tools`                |
+| The pinned release                                     | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py` |
+| Refusals where no person can answer, progress lines    | `plugins/guards/opencode-tools-guard`                                       |
+| Roles, notes, rules, roots (`settings`)                | `plugins.entries.opencode-tools` in Engineer's config                       |
+| What the settings must keep                            | `scripts/tests/test_opencode_tools_settings.py`                             |
+| When and how Engineer briefs, starts, answers, accepts | Engineer's `commissioning` skill                                            |
 
 The package is not installed into OpenCode: a session it starts could
-otherwise call it. Only the Assistant enables it, in its private config:
-`opencode-tools` and `opencode-tools-guard` in `plugins.enabled`, and the
-toolsets `opencode-tools-{service,run,request,instruction,worktree,history}` in
+otherwise call it. Only Engineer enables it: `opencode-tools` and
+`opencode-tools-guard` in `plugins.enabled`, and the toolsets
+`opencode-tools-{service,run,request,instruction,worktree,history}` in
 `toolsets` and the `cli` list of `platform_toolsets` (which a Hermes app chat
-uses), never `a2a` (a run belongs to a conversation with the user).
+uses).
 
 ## Settings
 
-| Setting             | Value and why                                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `roles`             | plan, review, debug, design (read-only) and build (write), each the person's own agent, `caller_model: allow`                                    |
-| `note`              | Hermes as the client; plain commands; the issue entry as the spec; the push preview and PR texts reported, the push only through `git_push_send` |
-| `rules`             | per policy, after the package's own: the account tools and the whole `github_*` action denied, the reads reopened, a write run's few git asks    |
-| `never_approve`     | `github_*`, the worktree tools and the account tools: a request for one can only be rejected                                                     |
-| `protected_dirs`    | `~/ghq`: no write run in a source checkout, the live dotconfig one included                                                                      |
-| `read_roots`        | the source checkouts and worktrees, the skill directories, OpenCode's config and reference clones; read-only runs only                           |
-| `worktree_root`     | `~/Worktrees`, git-tools' layout                                                                                                                 |
-| `wait_seconds`      | 900: the package ends a call 30 s later, inside the Assistant's tool limit                                                                       |
-| `notify`            | on, with the entry's `allow_gateway_injection`: a run's next stop starts a turn in its chat or Hermes app conversation                           |
-| `allowed_providers` | anthropic, openai                                                                                                                                |
-| `require_plugins`   | `[opencode-tools-guard]`                                                                                                                         |
+| Setting             | Value and why                                                                                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roles`             | plan, review, debug, design (read-only) and build (write), each the person's own agent, `caller_model: allow`; the build role's `note` is a run's publication contract                                                                                         |
+| `note`              | Hermes as the client; plain commands; the issue the brief names as the spec                                                                                                                                                                                    |
+| `rules`             | per policy, after the package's own: the account tools and the whole `github_*` action denied, the reads reopened; for a write run also the task-branch push and seven GitHub writes for one owner, the shell forms of those writes denied, and a few git asks |
+| `never_approve`     | `github_*`, the worktree tools and the account tools: a request for one can only be rejected                                                                                                                                                                   |
+| `protected_dirs`    | `~/ghq`: no write run in a source checkout, the live dotconfig one included                                                                                                                                                                                    |
+| `read_roots`        | the source checkouts and worktrees, the skill directories, OpenCode's config and reference clones; read-only runs only                                                                                                                                         |
+| `worktree_root`     | `~/Worktrees`, git-tools' layout                                                                                                                                                                                                                               |
+| `wait_seconds`      | 900: the package ends a call 30 s later, inside Engineer's tool limit                                                                                                                                                                                          |
+| `notify`            | on, with the entry's `allow_gateway_injection`: a run's next stop starts a turn in its chat or Hermes app conversation                                                                                                                                         |
+| `allowed_providers` | anthropic, openai                                                                                                                                                                                                                                              |
+| `require_plugins`   | `[opencode-tools-guard]`                                                                                                                                                                                                                                       |
 
 The `grants` toolset stays off and `unattended` unset: a grant is read only
 where no person can answer, and `unattended` would refuse every write in a
@@ -95,10 +92,11 @@ without it an app shows the notice among the person's messages.
 
 **Rules.** A session's rules come after the agent's own and reach its
 subagents, and the last match wins. So `rules` holds denies, the reads that
-reopen a denied action, and the few asks a write run needs (git writes the
-package does not ask for, `gh stack`), each limited to 100 per policy. An
-`ask` the Assistant could only reject would stall the run, so what
-`never_approve` holds is denied instead. An `allow` or `ask` that
+reopen a denied action, what a write run publishes by itself (below), and the
+few asks a write run needs (git writes the package does not ask for,
+`gh stack`), each limited to 100 per policy. An `ask` Engineer could only
+reject would stall the run, so what `never_approve` holds is denied or
+allowed, never asked. An `allow` or `ask` that
 overlaps a person's own deny would reopen it: the build agent's own asks
 (deployments, publications, secrets) stay where they are, and the global
 `policies` hold the hard denies no session rule can lift. What every run is
@@ -107,23 +105,67 @@ discards, secret files, its own tools) is the package's. Both policies also
 deny the exact shell command `keystow` with no argument (`ls` and `--help`
 fall through to the agent's own rules), since that interface can change items.
 
-**Publication.** A run commits on its task branch and publishes only through
-`git_push_send`, which asks the Assistant: it reports `git_push_read`'s preview
-and the head, base, title and body of each PR first, and the Assistant approves
-the push `once` against that preview after reading the texts (no Phase names,
-decision numbers, tools or agents, local paths or machine state). It opens no
-PR: a PR request carries its whole body as JSON and the package makes any
-request over 2000 characters reject-only, so a run's `github_pr_create` would
-stall on a real body. So `rules` deny the whole `github_*` action and reopen
-the reads, and `never_approve` holds `github_*`. The Assistant opens each PR
-with its own `github_pr_create` (`head_sha` the pushed tip), links a native
-stack with `github_stack_link` and sets labels, assignees, reviewers and
-milestone, each on its own card ([github-tools.md](./github-tools.md)).
+**Publication.** A write run publishes its own work on the person's
+repositories ([decision](./decisions/approvals-by-reversibility.md)). The
+`write` rules deny `git_push_send` and allow it again for a working tree
+whose path holds `/Worktrees/`, the worktree root's name, and they allow
+`github_pr_create`, `github_pr_edit`, `github_pr_ready`,
+`github_stack_link`, `github_issue_edit`, `github_issue_comment` and
+`github_project_item_edit` for one owner. A GitHub tool names the repository
+or board it writes, in lowercase, so the rule's resource is `<owner>/*`: the
+example carries the placeholder `example-owner`, and the overlay's
+configuration the person's login. The shell forms of those writes are denied
+(`gh pr`, `gh issue`, `gh release`, `gh workflow run` and a `gh` call with a
+flag before its group, beside `gh api`, `gh repo` and `gh project`), so a run
+reaches GitHub through the tools and their owner check. The rules match a
+command's text and are no sandbox: they close the ordinary way around the
+tools, not every spelling of it. Every other GitHub write stays denied for
+every owner: a merge, a pull request's close or comment, an issue's creation
+or close, a release, a workflow run, a repository's settings.
 
-**Cards.** Every write of the package shows the user its approval card; the
-card of a build's start is the unit's release on the record. A routine reply
-in a unit's worktree may be answered `always`: the package keys the answer on
-the tool and the worktree, and `never_approve` still rejects what it lists.
+The build role's `note` is the other half. It overrides the package's own "do
+not push", tells the run to push each layer and open its PR as its
+`pullrequest` skill says and to keep the unit's issue current as
+`approach-github-delivery` says, and holds publication back on any other
+owner's repository and wherever the brief says so. There the run reports
+`git_push_read`'s preview and each PR's head, base, title and body, pushes
+when Engineer says the person agreed, and Engineer opens those PRs with its
+own `github_pr_create` on its card ([github-tools.md](./github-tools.md));
+from a fork, which that tool cannot open from, Engineer hands the person the
+agreed text and the link that opens it. A
+push names only its worktree, so no rule tells one owner's repository from
+another's: on another owner's repository the note and Engineer's brief hold
+the push back, not a rule.
+
+A rule sees a tool and its target, never what the call carries. Which
+branches and which remote a push names, whether it replaces commits on the
+remote, a file attached to a pull request, a board it is put on, a label or
+milestone an edit creates and whom it assigns reach no rule, and a run's
+subagents take the rules without the note. The note states each as a limit:
+the run's own task branch and stack layers, to `origin`; a leased update
+after a rebase or a fixup as the only push that replaces commits; the run's
+own pull requests, issue and board item; nothing attached, no board, no new
+label or milestone, nobody assigned or mentioned but the owner; no
+publication by a subagent. git-tools itself refuses the default branch and a
+forced push over commits it has not fetched or onto a protected branch, and
+leases every push on the commit its preview saw. Beyond that, these limits
+hold because the run follows its note, and Engineer reads each pull request
+before it reports: what must be enforced belongs in the packages, never in a
+wider rule.
+
+A run never merges, releases or deploys. Engineer does so only when the
+person asks, on the card of that call.
+
+**Cards.** Every write of the package shows the person its approval card: a
+start, a steer, an interrupt, a fork, a reply to a run's request, an
+instruction entry and a worktree change. The cards are the package's and
+stay; Engineer's contract adds no approval of its own on top of them. A
+remembered answer is keyed on the tool and its target. A read-only start and
+`opencode_worktree_enter` name the repository's checkout, so a `session`
+answer covers later jobs on that repository in the conversation; a write
+start, a reply and `opencode_worktree_leave` name the job's worktree, which
+is new for each job. A job's cards therefore come at its start, and
+`never_approve` still rejects what it lists.
 
 ## Guard
 
@@ -146,8 +188,8 @@ a rule on the package's command line alone would protect nothing.
 
 `ai-history opencode` and the `/activity` summary read OpenCode's sessions
 through `plugins/orchestration/session-history` ([session-history.md](./session-history.md));
-the package's `opencode_history_read` answers the same questions to the
-Assistant.
+the package's `opencode_history_read` answers the same questions to
+Engineer.
 
 ## Rendered UI
 
@@ -174,14 +216,16 @@ Three questions, three owners:
   changed pair into a new `comparisons/<time>/` folder with `comparison.json`;
   a comparison with no changed pair saves nothing. The two saving tools ask
   through the `webui_*` permission rule, which whoever drives the session
-  answers (the Assistant, in a commissioned run). The Assistant decides whether
-  the approved scope explains each change.
-- **The look itself** — the user. The Assistant asks only when no baseline exists
-  yet, when a change is not explained by the approved scope, or when the approved
-  change is a new look. An approved look becomes the baseline.
+  answers (Engineer, in a commissioned run). Engineer decides whether the
+  job's scope explains each change.
+- **The look itself** — the user. Engineer sends the comparison images or
+  the new screenshots with its report when a page has no baseline yet or the
+  look is new, and does not hold the pull request back for an answer; a
+  change the job does not explain goes back to the build as a finding. The
+  look the user accepts, by saying so or by merging it, becomes the baseline.
 
-Screenshots come from the headless check, never from the Assistant's logged-in
-browser profile.
+Screenshots come from the headless check, never from a logged-in browser
+profile.
 
 ## Install and update
 
@@ -196,7 +240,9 @@ restart the gateway (`launchd/gateway-launchctl.sh restart`).
 1. Run `../install.sh` on the merged checkout, so the guard is linked into
    `~/.hermes/plugins`.
 2. Install the plugin (above).
-3. In the Assistant's private config, enable the plugin and its guard, add the
-   toolsets above, and copy the `opencode-tools` entry from the example.
-4. Restart the gateway, and check that `hermes -p assistant plugins list`
+3. In Engineer's private config, enable the plugin and its guard, add the
+   toolsets above, and copy the `opencode-tools` entry from the example with
+   the person's own login, in lowercase, in place of `example-owner` (the
+   `write` rules and the build role's note).
+4. Restart the gateway, and check that `hermes -p engineer plugins list`
    shows both plugins loaded before a run starts.
