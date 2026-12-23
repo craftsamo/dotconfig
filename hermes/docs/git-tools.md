@@ -99,7 +99,7 @@ only for the package's own plumbing.
 
 `scripts/external-plugins.py install` (from the live checkout) runs
 `hermes plugins install craft-agent/git-tools --ref <commit> --force
---no-deps --no-enable` at the commit `scripts/external-plugins.json` pins;
+--no-enable` at the commit `scripts/external-plugins.json` pins;
 `status` compares the installed commit with the pin. Never install another
 commit by hand or link a checkout into the plugin directory.
 

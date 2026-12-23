@@ -671,10 +671,9 @@ EOF
 # metadata and HEAD itself, so a root already at the pins installs nothing; a package whose tracked pin
 # differs from the live one is not installed. The overlay's manifest is linked into this root as the
 # overlay links it into the live one, never copied from the live home.
-# The runtime refuses `--no-deps` for a package that a live profile of the root enables (a home
-# holding a config.yaml, profile.yaml or SOUL.md), so this runs before install_agent seeds a non-default
-# home, and afterwards each package is checked in place: an agent needing one that is not is left
-# without a new home (agent_blocked), so that the next run can install it.
+# This runs before install_agent seeds a non-default home, and afterwards each package is checked in
+# place: an agent needing one that is not is left without a new home (agent_blocked), so that no home
+# enables a package the root lacks.
 install_third_party() {
   say "[third-party plugins]"
   TP_BLOCKED=

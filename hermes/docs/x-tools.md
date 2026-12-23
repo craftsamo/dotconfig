@@ -158,7 +158,7 @@ again (e.g. after a failed plan).
 ## Install and update
 
 `scripts/external-plugins.py install` (from the live checkout) runs
-`hermes plugins install craft-agent/x-tools --ref <commit> --force --no-deps
+`hermes plugins install craft-agent/x-tools --ref <commit> --force
 --no-enable` for the commit `external-plugins.json` pins; `status` compares the
 installed commit with the pin. The release commit carries the built `dist/`;
 never install it by hand at another commit or link it from a checkout.

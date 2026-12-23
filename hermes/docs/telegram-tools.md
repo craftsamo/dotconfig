@@ -102,7 +102,7 @@ The guard (`telegram-tools-guard`) adds, for every `telegram_*` tool:
 
 `scripts/external-plugins.py install` (from the live checkout) runs
 `hermes plugins install craft-agent/telegram-tools --ref <commit> --force
---no-deps --no-enable` for the commit `external-plugins.json` pins; `status`
+--no-enable` for the commit `external-plugins.json` pins; `status`
 compares the installed commit with the pin. The runtime clones the release
 commit (which carries the built `dist/`), verifies it and records the pin in
 `~/.hermes/plugins/.install-metadata.json`; `--force` accepts the security
