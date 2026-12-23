@@ -208,12 +208,14 @@ already answered.
    times quicker and good enough for minutes. Done, it names `transcript.txt`
    (timestamped lines) — speakers are not labelled, so say so; with `mic`
    the user's own words are in it too, unlabelled like the rest.
-7. **Minutes** are Writer's: `specialist_call` to `writer` with the
+7. **Minutes** are Writer's, and the user takes them there: a transcript holds
+   what other people said, so never send it or its content to another agent
+   yourself. Give the user a request to paste into Writer's chat: the
    `transcript.txt` path, the meeting's name, date, who attended (from the
    channel's member list at start and end, if you noted it), whether the
    user's own voice is in the transcript and the `muted_spans` to leave out
    of the record, and what the user wants (decisions, action items, a
-   summary), and deliver Writer's document.
+   summary). Writer delivers the document in its chat.
    Do not write the minutes yourself unless the user asks for a quick one.
 8. **Later**: `recordings` lists what is kept and which have transcripts; the
    files stay under the recordings folder until the user removes them.
