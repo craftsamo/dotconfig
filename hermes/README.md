@@ -58,7 +58,11 @@ the configs still load, but some parts fail silently or not at all:
 - real-profile browser isolation ([`docs/ops/browser.md`](docs/ops/browser.md));
 - room for a plugin's approval card past the 500-unit reason cut, without
   which a long card (a stack merge with several layers) is refused
-  ([`docs/access-common.md`](docs/access-common.md) "Card shape").
+  ([`docs/access-common.md`](docs/access-common.md) "Card shape");
+- a plugin's notice kept hidden from the person (`display_kind` on
+  `inject_message`), without which a Hermes app shows each OpenCode notice
+  among the person's messages
+  ([`docs/opencode-tools.md`](docs/opencode-tools.md) "Settings").
 
 The base is a `pin/main-<date>` branch: upstream `main` fixed at one commit,
 the first parent at the root of `local`. `origin/main` moves on past it and is
