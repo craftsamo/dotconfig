@@ -744,6 +744,27 @@ def test_paths_that_still_reach_the_live_home_are_reported(tmp_path: Path):
     assert (staging_of(home) / "profiles" / "alpha" / "config.yaml").is_file()
 
 
+def test_a_live_browser_identity_is_never_seeded(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    overlay = make_overlay(tmp_path)
+    config = overlay / "agents" / "extra" / "config.yaml"
+    identity = config.read_text() + "browser:\n  use_real_profile: true\n  real_profile_pin: Profile 1\n"
+    seeded = config.read_text()
+    config.write_text(identity)
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 1 and "names a live browser identity" in done.stderr
+    assert not (staging_of(home) / "profiles" / "extra").exists()
+    assert (staging_of(home) / "profiles" / "alpha" / "config.yaml").is_file()
+
+    config.write_text(seeded)
+    assert run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent)).returncode == 0
+    config.write_text(identity)
+    done = run(home, "install", tree=tree, HERMES_PRIVATE_ROOT=str(overlay.parent))
+    assert done.returncode == 0, done.stderr
+    assert (staging_of(home) / "profiles" / "extra" / "config.yaml").read_text() == seeded
+
+
 def test_an_overlay_checkout_that_is_absent_is_no_error(tmp_path: Path):
     home = make_home(tmp_path)
     tree = make_tree(tmp_path)

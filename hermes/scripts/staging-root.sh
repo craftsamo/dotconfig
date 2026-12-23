@@ -748,6 +748,13 @@ install_agent() {
   ia_ov=
   [ -z "$OVERLAY_HERMES" ] || ia_ov="$OVERLAY_HERMES/$TEAM/$ia_agent"
   say "[agent $ia_agent]"
+  # Two homes that sign in with the same cookies sign each other out, and the staging agent's relaunch
+  # of its browser would stop the live one. An existing home keeps the configuration it was seeded with.
+  if [ ! -e "$ia_home/config.yaml" ] && [ -n "$ia_ov" ] && [ -f "$ia_ov/config.yaml" ] &&
+    grep -qE '^[[:space:]]+use_real_profile:[[:space:]]*true' "$ia_ov/config.yaml"; then
+    warn "$ia_ov/config.yaml names a live browser identity (browser.use_real_profile): $ia_agent gets no staging home"
+    return 0
+  fi
   make_dir "$ia_home" || return 0
 
   if [ -n "$ia_ov" ] && [ -f "$ia_ov/config.yaml" ]; then

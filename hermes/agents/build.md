@@ -81,7 +81,7 @@ root's homes, listeners or routines.
 | Sign-in       | a Nous login in the staging root's own `auth.json`, and `hermes webapp register` with the staging HTTPS URL, which writes that root's registration and `webapp.public_url`; nothing copied from the live root |
 | Notifications | none: the sessions-only gateway runs no push platform; push is checked after the switch                                                                                                                       |
 | Routines      | no schedule and no event: no `cron.d` or `webhook.d` is linked and the sessions-only gateway ticks no cron; a job's script or prompt is tried by running it by hand                                           |
-| Browser       | no identity of a live agent: the Assistant, the one agent that has one, gets it in its configuration at the switch                                                                                            |
+| Browser       | no identity of a live agent: the installer seeds no home from a configuration that names one (the Assistant's), and a home seeded before keeps its own configuration                                          |
 | Models        | the providers its own root can reach (the Claude CLI login and the keys keystow passes); a tier that needs an OAuth login of the live root is absent there                                                    |
 
 The account tools keep their state on the machine (`~/.local/state/<package>`,
