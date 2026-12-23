@@ -121,18 +121,20 @@ def a_person_can_answer(monkeypatch, automatic):
     tools.approval, tools.approval_context = approval, context
     monkeypatch.setitem(sys.modules, "tools", tools)
     monkeypatch.setattr(plugin.human_gate, "no_human", REAL_NO_HUMAN)
-    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda: automatic)
+    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda allow=(): automatic)
 
 
 @pytest.mark.parametrize("automatic", [None, "this is a Kanban run", "this is a group-chat turn"])
 def test_the_inbound_peer_check_only_recognizes_a2a(monkeypatch, automatic):
-    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda: automatic)
+    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda allow=(): automatic)
     assert REAL_INBOUND_PEER() is False
 
 
 def test_the_adapter_lane_and_the_forwarded_lane_are_both_an_inbound_peer(monkeypatch):
     """The shared check names both (the adapter's platform and the forwarded policy) with one reason."""
-    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda: plugin.human_gate.AUTOMATIC_LABELS["a2a"])
+    monkeypatch.setattr(
+        plugin.human_gate, "automatic_turn", lambda allow=(): plugin.human_gate.AUTOMATIC_LABELS["a2a"]
+    )
     assert REAL_INBOUND_PEER() is True
     monkeypatch.setattr(plugin, "_inbound_peer", REAL_INBOUND_PEER)
     for tool in WRITES:

@@ -259,6 +259,45 @@ def test_no_human_names_an_automatic_turn_after_the_other_checks(monkeypatch):
     assert hg.no_human() == "yolo mode is on"
 
 
+def test_no_human_lets_a_caller_allow_a_bot_authored_turn(monkeypatch):
+    hermes(monkeypatch)
+    turn(monkeypatch, author=BOT_AUTHOR)
+    assert hg.no_human() == MESSAGE_AGENT
+    assert hg.no_human(allow={hg.BOT_AUTHOR}) is None
+    assert hg.no_human(allow=[hg.CRON]) == MESSAGE_AGENT
+
+
+@pytest.mark.parametrize("signals, reason", [
+    ({"source": "bot_room", "policy_platform": "bot_room"}, AUTOMATIC["bot_room"]),
+    ({"kanban": "t_1"}, AUTOMATIC["kanban"]),
+    ({"cron": object()}, AUTOMATIC["cron"]),
+    ({"platform": "webhook"}, AUTOMATIC["webhook"]),
+    ({"platform": "a2a"}, AUTOMATIC["a2a"]),
+    ({"cron": object(), "author": BOT_AUTHOR}, AUTOMATIC["cron"]),
+])
+def test_allowing_a_bot_authored_turn_lets_no_other_door_through(monkeypatch, signals, reason):
+    hermes(monkeypatch)
+    turn(monkeypatch, **signals)
+    assert hg.no_human(allow={hg.BOT_AUTHOR}) == reason
+
+
+@pytest.mark.parametrize("setup, reason", [
+    ({"yolo": True}, "yolo mode is on"),
+    ({"mode": "off"}, "approvals are off (approvals.mode: off)"),
+    ({"presence": NOBODY}, "nobody is present to answer"),
+])
+def test_allowing_a_door_never_lets_a_missing_person_through(monkeypatch, setup, reason):
+    hermes(monkeypatch, **setup)
+    turn(monkeypatch, author=BOT_AUTHOR)
+    assert hg.no_human(allow={hg.BOT_AUTHOR}) == reason
+
+
+def test_allowing_a_door_still_fails_closed_when_the_turn_cannot_be_read(monkeypatch):
+    hermes(monkeypatch)
+    turn(monkeypatch, broken=("gateway.session_policy", "active_policy"))
+    assert hg.no_human(allow={hg.BOT_AUTHOR}) == hg.UNREADABLE_TURN
+
+
 @pytest.mark.parametrize("where", sorted(PERSON_TURNS))
 def test_no_human_lets_a_turn_the_person_started_through(monkeypatch, where):
     hermes(monkeypatch)
