@@ -748,6 +748,11 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
+  test("mobile notifications are pinned and give agents no notify_phone tool", () => {
+    const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("opencode-mobile-notifications@"))
+    expect(plugin).toEqual({ package: "opencode-mobile-notifications@0.1.2", options: { tool: false } })
+  })
+
   test("writing-tools 0.3.0 is loaded read-only with the text toolset and spaced Latin and units", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/writing-tools@"))
     expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/writing-tools@0.3.0")
