@@ -221,6 +221,27 @@ def test_install_command_names_the_subdir_only_when_set():
     assert nested[4:6] == ["--ref", PIN]
 
 
+def test_install_replaces_an_enabled_plugin_and_never_asks(tmp_path, monkeypatch):
+    """The runtime refuses --no-deps for a plugin a profile enables, and asks its questions only on a terminal."""
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append((argv, kwargs))
+        _write_metadata(tmp_path, {"sub-plugin": {"pinned": True, "revision": PIN}})
+        return ep.subprocess.CompletedProcess(argv, 0)
+
+    _write_metadata(tmp_path, {"sub-plugin": {"pinned": True, "revision": "b" * 40}})
+    (tmp_path / "plugins" / "sub-plugin").mkdir()
+    monkeypatch.setattr(ep, "is_live_checkout", lambda script: True)
+    monkeypatch.setattr(ep.subprocess, "run", fake_run)
+    manifest = {"sub-plugin": {**_entry(), "subdir": "plugins/x"}}
+    assert ep.cmd_install(manifest, tmp_path, []) == 0
+    [(argv, kwargs)] = calls
+    assert argv[4:] == ["--ref", PIN, "--force", "--no-enable"]
+    assert kwargs["stdin"] is ep.subprocess.DEVNULL
+    assert kwargs["env"]["HERMES_HOME"] == str(tmp_path)
+
+
 def test_requires_setting_must_be_a_setting_name():
     with pytest.raises(ep.ManifestError):
         ep.validate_manifest({"one": {**_entry(), "requires_setting": ["require_plugins"]}})
