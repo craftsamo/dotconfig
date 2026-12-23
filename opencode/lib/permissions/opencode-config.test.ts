@@ -748,9 +748,12 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
-  test("mobile notifications are pinned and give agents no notify_phone tool", () => {
-    const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("opencode-mobile-notifications@"))
-    expect(plugin).toEqual({ package: "opencode-mobile-notifications@0.1.2", options: { tool: false } })
+  // The wrapper loads the package itself: listing both would notify twice.
+  test("mobile notifications load once, pinned, and give agents no notify_phone tool", async () => {
+    const plugins = config.plugins.filter((plugin) => (typeof plugin === "string" ? plugin : plugin.package).includes("mobile-notifications"))
+    expect(plugins).toEqual([{ package: "./lib/mobile-notifications", options: { tool: false, waitSeconds: 30 } }] as typeof plugins)
+    const { dependencies } = await Bun.file(join(import.meta.dir, "../../package.json")).json()
+    expect(dependencies["opencode-mobile-notifications"]).toBe("0.1.2")
   })
 
   test("writing-tools 0.3.0 is loaded read-only with the text toolset and spaced Latin and units", () => {

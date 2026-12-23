@@ -2,6 +2,7 @@
   "private": true,
   "dependencies": {
     "@craftsamo/opencode-model-fallback": "0.2.1",
+    "opencode-mobile-notifications": "0.1.2",
     "zod": "4.1.8"
   }
 }

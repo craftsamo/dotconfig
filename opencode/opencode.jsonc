@@ -104,10 +104,13 @@
     // Push notifications for the official iOS app: when a run started from the
     // phone, or in a session with Always Notify on, ends, the session's model
     // writes a short summary that is encrypted for the phone. The app looks
-    // for this plugin; the server's built-in push does not reach it. Pinned:
-    // it runs in the server and sees every session. `tool` off leaves out
-    // notify_phone, so an agent cannot message the phone on its own.
-    { "package": "opencode-mobile-notifications@0.1.2", "options": { "tool": false } },
+    // for this plugin; the server's built-in push does not reach it. The
+    // local plugin wraps opencode-mobile-notifications (pinned in
+    // package.json: it runs in the server and sees every session) and adds a
+    // notification for a permission or question left unanswered for
+    // `waitSeconds`. `tool` off leaves out notify_phone, so an agent cannot
+    // message the phone on its own.
+    { "package": "./lib/mobile-notifications", "options": { "tool": false, "waitSeconds": 30 } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
     // reports its window spent (for a provider in spendCredits, unless Quota
