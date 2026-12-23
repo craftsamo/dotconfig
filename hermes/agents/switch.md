@@ -171,7 +171,9 @@ the seconds of each step and keep them in `~/.hermes-switch/journal.jsonl`, and
 
    - `stop` exits 2: as above, paste the block again once the turns have ended.
    - `rollback` fails: the gateway stays down. Fix what it names and paste the
-     block again.
+     block again. A checkout that is not clean usually holds what Hermes wrote
+     into its own `config.yaml` files: read the diff, then record it on `main`
+     or discard it with `git checkout`.
 
 2. Start the gateway, **only when the last line says
    `next: … gateway-launchctl.sh start`**:

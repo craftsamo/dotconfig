@@ -106,10 +106,10 @@ through `keystow run`, by name, never on a command line.
 `cloudflared` itself comes from Homebrew and is told not to self-update under
 launchd (`--no-autoupdate`); `status` reads its readiness on
 `127.0.0.1:20241/ready` (`CLOUDFLARED_METRICS_PORT` overrides). Route the
-hostname to the webhook path prefix (`/p/<profile>/webhooks/`) rather than the
-whole origin when the dashboard allows: the listener answers every unsigned
-POST with a 4xx anyway, but the health and profile-ingress paths need not be
-public.
+hostname to the webhook path prefix of each profile that has a route
+(`p/<profile>/webhooks`, one rule each) rather than the whole origin: the
+listener answers every unsigned POST with a 4xx anyway, but the health and
+profile-ingress paths need not be public.
 
 ### Account sync agents
 

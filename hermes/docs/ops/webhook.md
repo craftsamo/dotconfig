@@ -38,7 +38,12 @@ neutral and tracks no routes of its own.
 
 The listener is loopback only. A public hostname reaches it through a tunnel
 run as a service ([services.md "Webhook tunnel"](services.md#webhook-tunnel));
-the hostname itself is machine-local and lives in the private overlay.
+the hostname itself is machine-local and lives in the private overlay. The tunnel
+passes only the path prefixes published for it, one `p/<profile>/webhooks` rule
+per profile that has a route. The first route of a profile, or a route moved to
+another one, needs that profile's rule too: without it the sender gets an empty
+404 that the listener never sees. A 404 that says `Unknown route` comes from the
+listener, for a bad signature too, so test with a signed delivery.
 
 ## A route directory
 
