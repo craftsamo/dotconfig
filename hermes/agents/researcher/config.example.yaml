@@ -5,10 +5,10 @@ model:
 providers: {}
 fallback_providers:
 - provider: anthropic
-  model: claude-opus-5-5
+  model: claude-opus-5-6
   base_url: https://api.anthropic.com
 - provider: anthropic
-  model: claude-sonnet-5-5
+  model: claude-sonnet-5-6
   base_url: https://api.anthropic.com
 - provider: xai-oauth
   model: grok-4.7
@@ -372,7 +372,7 @@ auxiliary:
     extra_body: {}
   compression:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 120
@@ -384,7 +384,7 @@ auxiliary:
       api_mode: chat_completions
   skills_hub:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 30
@@ -396,7 +396,7 @@ auxiliary:
       api_mode: chat_completions
   approval:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 30
@@ -408,7 +408,7 @@ auxiliary:
       api_mode: chat_completions
   mcp:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 30
@@ -420,7 +420,7 @@ auxiliary:
       api_mode: chat_completions
   title_generation:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 30
@@ -432,7 +432,7 @@ auxiliary:
       api_mode: chat_completions
   tts_audio_tags:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 30
@@ -444,7 +444,7 @@ auxiliary:
       api_mode: chat_completions
   triage_specifier:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 120
@@ -456,7 +456,7 @@ auxiliary:
       api_mode: chat_completions
   kanban_decomposer:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 180
@@ -468,7 +468,7 @@ auxiliary:
       api_mode: chat_completions
   profile_describer:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 60
@@ -480,7 +480,7 @@ auxiliary:
       api_mode: chat_completions
   curator:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 600
@@ -492,7 +492,7 @@ auxiliary:
       api_mode: chat_completions
   monitor:
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 60
@@ -505,7 +505,7 @@ auxiliary:
   background_review:
     enabled: true
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 120
