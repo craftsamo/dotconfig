@@ -3,24 +3,24 @@
 Hermes design docs — index: [`../PROFILES.md`](../PROFILES.md). The team
 itself: [`README.md`](README.md).
 
-The team is built beside the live setup, tried in a staging root of its own,
-and switched over in one step that can be undone. Nothing in this tree reaches
-`~/.hermes` before the switch.
+The team was built beside the profiles it replaces, is tried in a staging root
+of its own, and is switched over in one step that can be undone.
 
 ## The tree
 
-- `hermes/agents/<agent>/` holds what `hermes/profiles/<agent>/` holds today
-  for a live profile: `config.example.yaml`, `SOUL.example.md`, the source of
+- `hermes/agents/<agent>/` holds what `hermes/profiles/<agent>/` holds
+  for an old profile: `config.example.yaml`, `SOUL.example.md`, the source of
   its `profile.yaml`, `skills/`, `scripts/`, `cron.d/` and `webhook.d/`. The
   overlay mirrors it in its own `hermes/agents/<agent>/` for the private
   configuration, persona, technics, jobs and the trading agent.
 - The sources stay here. Both installers build the homes under
-  `~/.hermes/profiles/` from the tree `hermes/installed-tree` names: `profiles`
-  today, so neither reads `hermes/agents/`, or `agents`. The live gateway serves
+  `~/.hermes/profiles/` from the tree `hermes/installed-tree` names: `agents`,
+  or `profiles`, the tree from before the switch, which a rollback installs
+  again. The live gateway serves
   an eligible home that appears there (a valid name with a `config.yaml` or
   `profile.yaml`) within 30 seconds. #917 removes the setting and the
   `profiles` tree.
-- With `agents`, each home gets the same wiring as a live profile's, except that
+- With `agents`, each home gets the same wiring as an old profile's, except that
   its `profile.yaml` is written as a file once every home exists, every home
   links the one `hermes/.no-bundled-skills`, the overlay's skills are linked
   into the home's `skills/` beside the public ones, and the root home has no

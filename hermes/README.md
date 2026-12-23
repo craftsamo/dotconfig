@@ -126,9 +126,10 @@ serve; the repo is the source, re-run `install.sh` after editing); and
 `plugins` as a link to the one `~/.hermes/plugins` tree (plugin discovery is
 `HERMES_HOME`-scoped). It never links `cron/`.
 
-[`installed-tree`](installed-tree) says which tree those homes are built from,
-`profiles` (above) or `agents`, the [agent team](agents/README.md); #917 removes
-it. With `agents`, `hermes/agents/<name>/` is wired the same way, except that
+[`installed-tree`](installed-tree) says which tree those homes are built from:
+`agents`, the [agent team](agents/README.md). `profiles` (above) is the setup
+from before the switch, kept for a rollback; #917 removes both. With `agents`,
+`hermes/agents/<name>/` is wired the same way, except that
 `profile.yaml` is a file written from the ownership table, `.no-bundled-skills`
 is the one in `hermes/`, and `~/.hermes/skills/` has no `pipeline`. Neither
 installer changes anything under `~/.hermes` while a home there still links into

@@ -1,5 +1,8 @@
 # Topology and operating layers
 
+> This describes the profiles from before the switch to the agent team, whose
+> topology is [`../agents/README.md`](../agents/README.md). #917 rewrites it.
+
 Process topology, the multiplex gateway and A2A peer graph, delegation layers, the profile roster, the per-profile operating layers and the shared entry/rollout contracts. Read it before changing profiles, peers, toolsets or a rollout. Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 
 ## Topology

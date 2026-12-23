@@ -94,7 +94,7 @@ turn, and its reply pushes like any other. A test pins the value.
 
 The official `hermes-mobile-app-connector` plugin (installed from the default
 catalog) sends the pushes. Pairing is per profile, so it is enabled in the
-root home and the Assistant, each listing `mobile_device` in
+root home and in every agent, each listing `mobile_device` in
 `agent.disabled_toolsets`: the plugin also registers 16 phone-access tools
 (calendar, health, location), kept off until wanted (a test pins it).
 

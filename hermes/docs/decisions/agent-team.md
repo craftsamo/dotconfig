@@ -1,6 +1,6 @@
 # The profiles become a team of independent agents
 
-Status: decided; in force from the switch to the new team
+Status: in force
 Owner doc: agents/README.md
 
 ## Decision

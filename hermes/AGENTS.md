@@ -33,6 +33,11 @@ skills.
 
 ## Repository and install
 
+- **The installed agents come from `agents/`, not `profiles/`**
+  ([`installed-tree`](installed-tree) says so). `profiles/` is the setup from
+  before the switch, kept only so that a rollback can install it: an edit there
+  reaches no running agent and shows no error. Where a rule below names
+  `profiles/<p>/`, read `agents/<p>/`. #917 removes the old tree.
 - **Edit here, never `~/.hermes/…`** — the tracked files there are links back
   to this repo, and a profile's `scripts/` holds copies the next `install.sh`
   overwrites. New files need `../install.sh`; `link()` never overwrites a real
@@ -317,7 +322,7 @@ skills.
   ([docs/profiles/writer.md "Writer workflows"](docs/profiles/writer.md#writer-workflows)).
   Creator's `advise` is such an entry: run `../install.sh` the same way after
   adding it ([docs/profiles/creator.md](docs/profiles/creator.md)).
-- **In the live `profiles/` tree, each Marketer workflow has exactly one
+- **In the old `profiles/` tree, each Marketer workflow has exactly one
   Assistant marketing workflow of the same name** at
   `profiles/assistant/skills/marketing/<verb>/<object>/`; add or
   retire them together (the validator checks the pairs; see
@@ -439,7 +444,7 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
   the shape. "Never a technic" is about the pipeline leaves: in the agent team
   Video Creator's inspection is a technic of its own (`video-inspection`),
   because it runs several agents' checks, not one form.
-- In the live `profiles/` tree, each served subject has one Assistant
+- In the old `profiles/` tree, each served subject has one Assistant
   commissioning workflow (`commission-<subject>`) and one Creator workflow
   (`advise-<subject>`); both mirror subjects, not forms, and land with their
   hands family, never as placeholder stubs. In the agent team (`agents/`) each
