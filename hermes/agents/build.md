@@ -14,10 +14,20 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   its `profile.yaml`, `skills/`, `scripts/`, `cron.d/` and `webhook.d/`. The
   overlay mirrors it in its own `hermes/agents/<agent>/` for the private
   configuration, persona, technics, jobs and the trading agent.
-- Neither installer reads `hermes/agents/`: both link only
-  `hermes/profiles/*`, and the live gateway serves an eligible home that
-  appears there (a valid name with a `config.yaml` or `profile.yaml`) within 30
-  seconds.
+- The sources stay here. Both installers build the homes under
+  `~/.hermes/profiles/` from the tree `hermes/installed-tree` names: `profiles`
+  today, so neither reads `hermes/agents/`, or `agents`. The live gateway serves
+  an eligible home that appears there (a valid name with a `config.yaml` or
+  `profile.yaml`) within 30 seconds. #917 removes the setting and the
+  `profiles` tree.
+- With `agents`, each home gets the same wiring as a live profile's, except that
+  its `profile.yaml` is written as a file once every home exists, every home
+  links the one `hermes/.no-bundled-skills`, the overlay's skills are linked
+  into the home's `skills/` beside the public ones, and the root home has no
+  pipeline skill.
+- Neither installer mixes the trees: while a home under `~/.hermes/profiles/`
+  links into the tree the setting does not name, it changes nothing under
+  `~/.hermes`, so the old homes are moved out first.
 - Each agent's `profile.yaml` becomes a file of its own home, seeded from the
   source in the tree: the Webapp's agent editor writes it, so a link would
   write into this repository. It carries `ui_meta.hermes-bots` with the agent's
@@ -28,8 +38,9 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   the new tree asks for the new one: a write owner read from configuration
   defaults to today's owner.
 - The validator and the tests reach the new tree through one root setting
-  (`scripts/source_tree.py`), so the switch flips that setting instead of every
-  path.
+  (`scripts/source_tree.py`), so no path spells the directory name. The switch
+  leaves it as it is; #917 removes the validator's legacy pass over
+  `hermes/profiles/`.
 - The validator's team pass checks every agent's configurations against the
   ownership table and every agent's skills, the overlay's included:
   frontmatter, no links, no entry in both trees (the staging root links whole

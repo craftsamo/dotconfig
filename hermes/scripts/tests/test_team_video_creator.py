@@ -96,7 +96,7 @@ TECHNIC_WRITTEN = ("SKILL.md", "references/explainer.md")
 TECHNIC_COPIED = ("references/explainer.json", "scripts/inspection.py")
 TECHNIC_FILES = tuple(f"skills/technic/{TECHNIC_NAME}/{name}" for name in (*TECHNIC_WRITTEN, *TECHNIC_COPIED))
 # The live files the tree leaves out: the roster generates the profile description.
-LEFT_OUT_FILES = ("profile.yaml",)
+LEFT_OUT_FILES = (".no-bundled-skills", "profile.yaml")
 # The option references that differ from the live copy, because they spoke to the Assistant or a caller: the
 # kernel's craft reading, mix timing and Three graphics, and the leaves' own authoring, study, capture and
 # character references.

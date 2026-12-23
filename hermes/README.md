@@ -126,6 +126,14 @@ serve; the repo is the source, re-run `install.sh` after editing); and
 `plugins` as a link to the one `~/.hermes/plugins` tree (plugin discovery is
 `HERMES_HOME`-scoped). It never links `cron/`.
 
+[`installed-tree`](installed-tree) says which tree those homes are built from,
+`profiles` (above) or `agents`, the [agent team](agents/README.md); #917 removes
+it. With `agents`, `hermes/agents/<name>/` is wired the same way, except that
+`profile.yaml` is a file written from the ownership table, `.no-bundled-skills`
+is the one in `hermes/`, and `~/.hermes/skills/` has no `pipeline`. Neither
+installer changes anything under `~/.hermes` while a home there still links into
+the other tree ([`agents/build.md`](agents/build.md) "The tree").
+
 The private overlay (the sibling `private-dotconfig` checkout), when present,
 runs its own `install.sh` last and links the real `config.yaml` and `SOUL.md`
 of every profile, and its plugins, straight into `~/.hermes`. A seed the
@@ -202,8 +210,8 @@ Run from `~/.config/hermes`.
   (with its `skills.external_dirs`), every `skill_view` and `skills.auto_load`
   entry resolving for the agent under each of its configurations (plugin
   skills through the plugin's own audience), and local links. The tree is
-  reached through the one setting in `scripts/source_tree.py`; the switch
-  flips it and drops the checks above, which cover `profiles/` only
+  reached through the one setting in `scripts/source_tree.py`; #917 drops the
+  checks above, which cover `profiles/` only
   ([`agents/build.md`](agents/build.md)).
 - `hermes-python --test scripts/audit-hands-references.py --root .. --json`
   (or `--leaf <repo-relative leaf dir>` for one leaf; needs PyYAML) — the

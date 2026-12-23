@@ -352,8 +352,8 @@ def _terminal_managed_path(token: _ShellToken, cwd: Path | None, destructive: bo
             parts = path.relative_to(root).parts
             if parts and parts[-1] == "skills" and "skills" not in parts[:-1]:
                 return str(path)
-            if destructive and (not parts or parts == ("profiles",) or
-                                (len(parts) == 2 and parts[0] == "profiles")):
+            if destructive and (not parts or
+                                (len(parts) <= 2 and parts[0] in ("profiles", "agents"))):
                 return str(path)
     return None
 

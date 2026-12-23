@@ -83,7 +83,7 @@ SKILL_PATHS = ("", *LEAF_PATHS)
 NEW_FILES = ("skills/pipeline/references/reference-research.md", "skills/pipeline/references/ui-design.md",
              "skills/pipeline/references/delivery.md", *(f"skills/pipeline/{brief}" for brief in BRIEFS))
 # The live files the tree leaves out: the roster generates the profile description.
-LEFT_OUT_FILES = ("profile.yaml",)
+LEFT_OUT_FILES = (".no-bundled-skills", "profile.yaml")
 # The option references that differ from the live copy, because they spoke to the Assistant or a caller. The craft
 # reading changes only the lines that named the Assistant; the card spec is rewritten in the same neutral words.
 CHANGED_REFERENCES = (

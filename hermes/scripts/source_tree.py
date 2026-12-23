@@ -3,12 +3,12 @@
 The live profiles are ``hermes/profiles/<agent>/``; the team the rebuild builds
 is ``hermes/agents/<agent>/`` (``hermes/agents/build.md`` "The tree"). The
 validator's team pass and its tests reach the team tree only through ``TEAM``
-and the helpers below, so no path spells the directory name. The switch moves
-``hermes/agents/<agent>/`` to ``hermes/profiles/<agent>/``: it sets ``TEAM`` to
-``"profiles"`` (equal to ``LIVE``) and removes the validator's legacy pass,
-which checks ``hermes/profiles/`` with the Assistant-specific rules, in the same
-change. Until then the two trees are checked apart and the legacy rules stay as
-they are.
+and the helpers below, so no path spells the directory name. The team's sources
+stay in ``hermes/agents/``: the switch changes ``hermes/installed-tree``, the
+tree the installers build the Hermes homes from. #917 then removes
+``hermes/profiles/`` and the validator's legacy pass, which checks it with the
+Assistant-specific rules. Until then the two trees are checked apart and the
+legacy rules stay as they are.
 
 The private overlay mirrors the layout: its ``hermes/`` root holds the same
 ``<TEAM>/`` directory. It is the checkout ``HERMES_PRIVATE_ROOT`` names (the
