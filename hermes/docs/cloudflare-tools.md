@@ -144,7 +144,7 @@ The guard (`cloudflare-tools-guard`) adds, for every `cloudflare_*` tool:
 
 `scripts/external-plugins.py install` (from the live checkout) runs
 `hermes plugins install craft-agent/cloudflare-tools --ref <commit> --force
---no-deps --no-enable` for the commit `external-plugins.json` pins; `status`
+--no-enable` for the commit `external-plugins.json` pins; `status`
 compares the installed commit with the pin. `--force` accepts the security
 scan's caution (the tunnel tools name a permission the scan rates as a
 tunneling service). Never install it by hand at another commit or link it

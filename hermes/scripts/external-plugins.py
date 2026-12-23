@@ -23,10 +23,14 @@ error.
     no pinned revision) or ``differs (installed <short>, pinned <short>)``; exit 0 only when all
     are ok. Read-only. A ``subdir`` plugin has no ``.git``: it is installed when its directory
     exists, and its revision is the metadata record's alone.
-  * ``install [name ...]`` — run ``hermes plugins install <repo> --ref <commit> --force --no-deps
-    --no-enable`` for every plugin (or the named ones) that is not ok, then re-check. ``--force``
-    replaces the directory and accepts the scan's "caution" verdict (a prebuilt bundle over 1 MB).
-    Refused (exit 2) unless this script runs from the live checkout, never a task worktree.
+  * ``install [name ...]`` — run ``hermes plugins install <repo> --ref <commit> --force --no-enable``
+    for every plugin (or the named ones) that is not ok, then re-check. ``--force`` replaces the
+    directory and accepts the scan's "caution" verdict (a prebuilt bundle over 1 MB). Never add
+    ``--no-deps``: the runtime then refuses to replace a plugin any profile enables. The command gets
+    no terminal to ask on, so a release that needs new Python packages is refused, leaving the
+    installed one in place, and an offer to install Node packages is declined (a release carries its
+    built ``dist/``). Refused (exit 2) unless this script runs from the live checkout, never a task
+    worktree.
 
 Both commands take ``--hermes-home`` (default ``$HERMES_HOME`` or ``~/.hermes``). The npm version
 must match the pinned ``version`` in ``opencode/opencode.jsonc``: both sides share one account
@@ -202,7 +206,7 @@ def is_live_checkout(script: Path, live: Path = LIVE_CHECKOUT) -> bool:
 def install_command(entry: dict[str, Any]) -> list[str]:
     identifier = f"{entry['repo']}#{entry['subdir']}" if entry.get("subdir") else entry["repo"]
     return ["hermes", "plugins", "install", identifier, "--ref", entry["commit"],
-            "--force", "--no-deps", "--no-enable"]
+            "--force", "--no-enable"]
 
 
 def print_status(statuses: dict[str, str]) -> bool:
@@ -230,7 +234,7 @@ def cmd_install(manifest: dict[str, dict[str, Any]], hermes_home: Path, names: l
         if status == OK:
             continue
         print(f"{name}: {status}; installing")
-        result = subprocess.run(install_command(selected[name]), env=env)
+        result = subprocess.run(install_command(selected[name]), env=env, stdin=subprocess.DEVNULL)
         if result.returncode != 0:
             print(f"{name}: hermes plugins install exited {result.returncode}", file=sys.stderr)
     return 0 if print_status(collect_status(selected, hermes_home)) else 1

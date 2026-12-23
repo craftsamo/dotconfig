@@ -85,8 +85,8 @@ LSOF_STUB = """#!/bin/sh
 exit 0
 """
 # The pinned installer, called as `--hermes-home DIR install NAME...`: it logs the call and how many
-# agent configurations the root held by then (the runtime refuses --no-deps for a package a live
-# profile enables, so none may exist yet), then installs each name as the runtime does: a git checkout
+# agent configurations the root held by then (packages come before the homes that enable them, so
+# none may exist yet), then installs each name as the runtime does: a git checkout
 # at the pinned commit in DIR/plugins/NAME and its pinned record in .install-metadata.json (the pin comes
 # from the manifest beside it, else DIR's local.json). A name listed in `installer-fails` (all of them
 # when the file is empty) is not installed and the exit status is 1, as after a failed install.
@@ -885,8 +885,7 @@ def test_a_failed_install_is_reported_by_name_and_the_rest_goes_on_without_the_a
 
 
 def test_a_failed_install_does_not_block_the_retry_and_the_agent_is_seeded_then(tmp_path: Path):
-    """The runtime refuses --no-deps for a package a live profile enables: the failed run must leave no home
-    that does, so that the next run installs it and seeds the agent."""
+    """A failed run leaves no home that enables the missing package; the next run installs it and seeds the agent."""
     home = make_home(tmp_path)
     tree = tree_enabling(tmp_path, "pkg-one", "pkg-two")
     fails = write(home / "bin" / "installer-fails", "pkg-two\n")
