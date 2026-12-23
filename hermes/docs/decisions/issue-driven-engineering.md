@@ -1,6 +1,12 @@
 # Every repository job is an issue before it is built
 
-Status: in force
+Superseded in part by
+[approvals-by-reversibility.md](approvals-by-reversibility.md): only work that
+spans several pull requests or sessions is planned as issues, and a run keeps
+its unit's issue current itself. The execution unit, the rule that a layer is
+never an issue and the rule for someone else's repository stand.
+
+Status: superseded in part by decisions/approvals-by-reversibility.md
 Owner doc: docs/opencode-tools.md "Who does what"; the Assistant's engineering
 workflows (`profiles/assistant/skills/engineering/`) and the
 `engineering-commissioning` technic

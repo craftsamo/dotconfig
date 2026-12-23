@@ -35,6 +35,11 @@ tried and switched over: [`build.md`](build.md).
   owner and tells the person where to approve it.
 - **Reads are shared, approvals are not.** A grant, mandate or standing rule
   belongs to the agent whose card made it and covers that agent's writes only.
+- **Approval follows what cannot be taken back.** The request is the approval
+  of the work; a card is for what lands, reaches other people or costs money.
+  Engineer and the media agents are built on it, and the other agents keep the
+  gates their kernels set
+  ([decision](../docs/decisions/approvals-by-reversibility.md)).
 
 ## Roster
 
