@@ -66,8 +66,9 @@ SKILL_MOUNTS = [f"{UPSTREAM}/optional-skills/devops/watchers"]
 ENGINEERING_PLUGINS = (
     "opencode-tools", "github-tools", "git-tools", "cloudflare-tools", "google-tools", "writing-tools",
 )
-# The four whose settings are the live Assistant example's, word for word.
-CARRIED_ENTRIES = ("opencode-tools", "github-tools", "git-tools", "cloudflare-tools")
+# The three whose settings are the live Assistant example's, word for word; the run settings are Engineer's
+# own, pinned by `test_opencode_tools_settings.py`.
+CARRIED_ENTRIES = ("github-tools", "git-tools", "cloudflare-tools")
 ENABLED_PLUGINS = (
     "workspace-repos", "opencode-tools", "opencode-tools-guard", "github-tools", "github-tools-guard", "git-tools",
     "git-tools-guard", "cloudflare-tools", "cloudflare-tools-guard", "google-tools", "google-tools-guard",

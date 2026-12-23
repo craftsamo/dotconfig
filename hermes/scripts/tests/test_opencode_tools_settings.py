@@ -1,13 +1,14 @@
-"""The Assistant's ``opencode-tools`` settings in ``config.example.yaml``.
+"""Engineer's ``opencode-tools`` settings in its ``config.example.yaml``.
 
-``opencode-tools`` is the third-party plugin that replaced the in-repo ``opencode`` one. The
-example holds only its ``plugins.entries`` settings (the private overlay enables the plugin and its
-toolsets), and what the package cannot check for itself is pinned here: the guard it requires, the
-deadline nesting, the role shape and the rules a run's caller never has to re-open.
+``opencode-tools`` is the third-party plugin that replaced the in-repo ``opencode`` one. What the
+package cannot check for itself is pinned here: the guard it requires, the deadline nesting, the role
+shape, what a run may publish by itself and for whom, and the rules a run's caller never has to
+re-open.
 """
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 import re
 
@@ -16,7 +17,11 @@ import pytest
 
 
 HERMES = Path(__file__).resolve().parents[2]
-EXAMPLE = HERMES / "profiles" / "assistant" / "config.example.yaml"
+_SOURCE_TREE_SPEC = importlib.util.spec_from_file_location("hermes_source_tree", HERMES / "scripts" / "source_tree.py")
+assert _SOURCE_TREE_SPEC and _SOURCE_TREE_SPEC.loader
+source_tree = importlib.util.module_from_spec(_SOURCE_TREE_SPEC)
+_SOURCE_TREE_SPEC.loader.exec_module(source_tree)
+EXAMPLE = source_tree.team_dir(HERMES) / "engineer" / "config.example.yaml"
 
 PLUGIN = "opencode-tools"
 GUARD = "opencode-tools-guard"
@@ -31,7 +36,18 @@ NOTE_LIMIT = 2000
 RULE_LIMIT = 100
 # The reply deadline is waited inside one tool call, so the caller's deadline must outlast it.
 CALLER_MARGIN_SECONDS = 30
-# A run's request for these can only be rejected: the Assistant opens PRs and writes GitHub itself.
+# Placeholder login whose repositories and boards a write run may publish to; the overlay's config names the real one.
+OWNER = "example-owner"
+# What no rule can hold, since a rule sees a tool and its target: the build note states each as the run's own limit.
+PUBLICATION_LIMITS = (
+    "Push only this run's task branch and the layers of its stack, to `origin`",
+    "a push that replaces remote commits is only their leased update after a rebase or a fixup",
+    "only on this run's own PRs, its issue and that issue's board item",
+    "attach no file, put no PR on a board, create no label or milestone",
+    "assign or mention nobody but the repository's owner",
+    "no subagent pushes or writes GitHub",
+)
+# A run's request for these can only be rejected: what the rules do not allow outright is denied, never asked.
 NEVER_APPROVED = ["github_issue_create", "github_project_item_edit", "github_pr_create", "github_stack_link",
                   "github_pr_edit", "github_pr_merge", "git_worktree_add", "signal_message_send",
                   "substack_draft_publish"]
@@ -77,12 +93,6 @@ def test_the_in_repo_opencode_plugin_is_gone(config):
         assert "opencode" not in toolsets, f"platform_toolsets.{platform} still lists opencode"
 
 
-def test_the_example_does_not_enable_the_plugin(config):
-    """Enabling a third-party plugin is the private overlay's; the example holds its settings."""
-    assert PLUGIN not in config["plugins"]["enabled"]
-    assert PLUGIN not in config["toolsets"]
-
-
 def test_the_guard_is_required(settings):
     assert settings["require_plugins"] == [GUARD]
 
@@ -122,6 +132,21 @@ def test_notes_fit_the_limit(settings):
         assert len(role.get("note", "")) <= NOTE_LIMIT, name
 
 
+def test_only_the_build_note_carries_the_publication_contract(settings):
+    build_note = settings["roles"]["build"]["note"]
+    for phrase in (f"`{OWNER}`", 'overrides "do not push" above', "git_push_send", "github_pr_create"):
+        assert phrase in build_note, phrase
+    # A rule sees a tool and its target only: what a call must not carry is the note's to say.
+    for limit in PUBLICATION_LIMITS:
+        assert limit in build_note, limit
+    note = settings["note"]
+    assert "git_push_send" not in note
+    assert "github_pr_create" not in note
+    for name, role in settings["roles"].items():
+        if role["policy"] == "read-only":
+            assert "git_push_send" not in role.get("note", ""), name
+
+
 def test_rules_are_well_formed(settings):
     assert set(settings["rules"]) == {"read-only", "write"}
     for policy, rules in settings["rules"].items():
@@ -152,11 +177,45 @@ WRITE_DECISIONS = [
     ("shell", "gh stack submit --draft", "deny"),
     ("shell", "git merge main", "ask"),
     ("shell", "git merge-base a b", None),
+    # A run publishes from its task worktree, on the owner's repositories and boards, through the tools.
+    ("git_push_send", "/Users/someone/Worktrees/app/task-fix", "allow"),
+    # Elsewhere a push is denied, never left to the agent's own ask, which the run's caller could approve.
+    ("git_push_send", "/Users/someone/ghq/github.com/owner/app", "deny"),
+    ("git_push_send", "*", "deny"),
+    ("github_pr_create", f"{OWNER}/app", "allow"),
+    ("github_pr_edit", f"{OWNER}/app", "allow"),
+    ("github_pr_ready", f"{OWNER}/app", "allow"),
+    ("github_stack_link", f"{OWNER}/app", "allow"),
+    ("github_issue_edit", f"{OWNER}/app", "allow"),
+    ("github_issue_comment", f"{OWNER}/app", "allow"),
+    ("github_project_item_edit", f"{OWNER}/projects/3", "allow"),
+    # Every other owner, and a target the tool could not resolve, stays denied.
+    ("github_pr_create", "another-owner/app", "deny"),
     ("github_pr_create", "*", "deny"),
-    ("github_stack_link", "*", "deny"),
-    ("github_pr_edit", "*", "deny"),
-    ("github_issue_create", "*", "deny"),
-    ("github_project_item_edit", "*", "deny"),
+    ("github_issue_edit", "another-owner/app", "deny"),
+    ("github_project_item_edit", "another-owner/projects/3", "deny"),
+    # What lands, reaches other people or plans the work is never a run's, on any owner.
+    ("github_pr_merge", f"{OWNER}/app", "deny"),
+    ("github_pr_close", f"{OWNER}/app", "deny"),
+    ("github_pr_comment", f"{OWNER}/app", "deny"),
+    ("github_issue_create", f"{OWNER}/app", "deny"),
+    ("github_issue_close", f"{OWNER}/app", "deny"),
+    ("github_project_item_add", f"{OWNER}/projects/3", "deny"),
+    ("github_release_create", f"{OWNER}/app", "deny"),
+    ("github_workflow_run", f"{OWNER}/app", "deny"),
+    ("github_repo_create", f"{OWNER}/app", "deny"),
+    # The `gh` forms that write are closed, a flag before the group included; the rules match a command's text
+    # and are no sandbox.
+    ("shell", "gh pr create --fill", "deny"),
+    ("shell", "gh pr -R owner/app edit 3 --title x", "deny"),
+    ("shell", "gh pr merge 3", "deny"),
+    ("shell", "gh pr checkout 3", "deny"),
+    ("shell", "gh issue comment 3 -b x", "deny"),
+    ("shell", "gh release create v1", "deny"),
+    ("shell", "gh workflow run deploy.yml", "deny"),
+    ("shell", "gh -R owner/app pr create --fill", "deny"),
+    ("shell", "gh --repo owner/app issue comment 3 -b x", "deny"),
+    ("shell", "gh run list -R owner/app", None),
 ]
 COMMON_DECISIONS = [
     ("github_pr_read", "*", "allow"),
@@ -194,6 +253,35 @@ def test_rule_decisions(settings, policy, action, resource, expected):
     assert _decide(settings["rules"][policy], action, resource) == expected
 
 
+def test_only_the_owner_is_published_to(settings):
+    published = {
+        policy: [
+            rule for rule in rules
+            if rule["effect"] == "allow" and rule["action"].startswith("github_") and not rule["action"].endswith("_read")
+        ]
+        for policy, rules in settings["rules"].items()
+    }
+    for rule in published["write"]:
+        assert rule["resource"] == f"{OWNER}/*", rule
+    actions = {rule["action"] for rule in published["write"]}
+    assert len(actions) == 7
+    assert actions == {
+        "github_pr_create", "github_pr_edit", "github_pr_ready", "github_stack_link", "github_issue_edit",
+        "github_issue_comment", "github_project_item_edit",
+    }
+    assert published["read-only"] == []
+
+
+def test_a_push_is_allowed_from_a_task_worktree_only(settings):
+    rules = settings["rules"]
+    assert [rule for rule in rules["write"] if rule["action"] == "git_push_send"] == [
+        {"action": "git_push_send", "resource": "*", "effect": "deny"},
+        {"action": "git_push_send", "resource": "*/Worktrees/*", "effect": "allow"},
+    ]
+    assert not [rule for rule in rules["read-only"] if rule["action"] == "git_push_send" and rule["effect"] == "allow"]
+    assert _decide(rules["read-only"], "git_push_send", "/Users/someone/Worktrees/app/task-fix") == "deny"
+
+
 def test_never_approve_covers_the_writes_a_caller_must_not_approve(settings):
     patterns = settings["never_approve"]
     for tool in NEVER_APPROVED:
@@ -201,7 +289,7 @@ def test_never_approve_covers_the_writes_a_caller_must_not_approve(settings):
 
 
 def test_no_rule_asks_for_what_can_only_be_rejected(settings):
-    """An ask the Assistant can only reject stalls the run: such an action is denied instead."""
+    """An ask its caller can only reject stalls the run: such an action is denied instead."""
     for policy, rules in settings["rules"].items():
         for rule in rules:
             if rule["effect"] == "ask":

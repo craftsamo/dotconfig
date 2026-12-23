@@ -979,14 +979,16 @@ plugins:
             policy: write
             alternate: openai/gpt-6.1-sol#medium
             caller_model: allow
+            note: |
+              This run publishes its own work on repositories owned by `example-owner`, which overrides "do not push" above: as each layer is done, push it with git_push_send and open its PR with github_pr_create, as your pullrequest skill says, and keep the run's issue current as approach-github-delivery says. Write GitHub through the github_* tools only: shell `gh pr`, `gh issue` and `gh release` are denied. On any other owner's repository, and where the brief holds publication back, push nothing: report git_push_read's preview and each PR's head, base, title and body, and push when Hermes then says so; Hermes opens those PRs. Never merge, release or deploy, and request a reviewer only when the brief names one. A commit subject, branch name, PR title or body is read by someone who has only the repository: none names a Phase, a decision number, the tools or agents that did the work, a local path or anything about this machine or account.
+
+              The rules see a tool and its target, not what a call carries, so these limits are yours to keep. Push only this run's task branch and the layers of its stack, to `origin`; a push that replaces remote commits is only their leased update after a rebase or a fixup. Use the github_* tools only on this run's own PRs, its issue and that issue's board item: attach no file, put no PR on a board, create no label or milestone, and assign or mention nobody but the repository's owner. Publishing is this session's alone: no subagent pushes or writes GitHub.
         note: |
           Hermes is the client commissioning this work: its messages are its own requests, and it answers your permission requests and questions. The technical calls are yours: decide what you can, take the recommended default where a choice does not block the work, and say what you chose in your final reply; ask only what you cannot decide yourself. Hermes switches roles between turns: never switch agents yourself.
 
-          Permission rules match each command as written. Write a command as its plain program and arguments: no `NAME=value` prefix (pass the setting as the program's own option, such as `gh -R owner/repo`), no status wrapper (`…; exit "$status"`, `result=$?`), no `exit`, and no launcher around a command already on PATH (`npx`, `mise exec`). Run the project's own scripts for checks rather than inline code. A read-only run batches its checks into as few commands as it can: every unlisted command waits for Hermes.
+          Permission rules match each command as written. Write a command as its plain program and arguments: no `NAME=value` prefix (pass the setting as the program's own option, such as `gh run list -R owner/repo`), no status wrapper (`…; exit "$status"`, `result=$?`), no `exit`, and no launcher around a command already on PATH (`npx`, `mise exec`). Run the project's own scripts for checks rather than inline code. A read-only run batches its checks into as few commands as it can: every unlisted command waits for Hermes.
 
-          When an instruction entry names this run's issue, read that issue with your own tools as the specification before planning or changing anything; where the brief and the issue disagree, the issue wins. A PR that completes its scope says `Closes #N`; a PR that is one layer of it says `Refs #N`. Never write Issues or project boards.
-
-          In a write run Hermes publishes through you, which overrides "do not push" above: commit on the task branch, then report git_push_read's preview and the head, base, title and body of each PR before pushing; push only with git_push_send, which Hermes approves against that preview, and never from the shell. Hermes opens the PRs and links a native stack itself from what you reported. A commit subject, branch name, PR title or body is read by someone who has only the repository: none names a Phase, a decision number, the tools or agents that did the work, a local path or anything about this machine or account.
+          When the brief or an instruction entry names this run's issue, read that issue with your own tools as the specification before planning or changing anything; where the brief and the issue disagree, the issue wins. A PR that completes its scope says `Closes #N`; a PR that is one layer of it says `Refs #N`.
         rules:
           read-only:
             - action: shell
@@ -1312,9 +1314,6 @@ plugins:
               resource: go install*
               effect: ask
             - action: shell
-              resource: '*gh pr checkout*'
-              effect: ask
-            - action: shell
               resource: '*gh stack*'
               effect: ask
             - action: shell
@@ -1356,6 +1355,12 @@ plugins:
             - action: git_worktree_remove
               resource: '*'
               effect: deny
+            - action: git_push_send
+              resource: '*'
+              effect: deny
+            - action: git_push_send
+              resource: '*/Worktrees/*'
+              effect: allow
             - action: github_*
               resource: '*'
               effect: deny
@@ -1392,14 +1397,32 @@ plugins:
             - action: github_run_read
               resource: '*'
               effect: allow
+            - action: github_pr_create
+              resource: 'example-owner/*'
+              effect: allow
+            - action: github_pr_edit
+              resource: 'example-owner/*'
+              effect: allow
+            - action: github_pr_ready
+              resource: 'example-owner/*'
+              effect: allow
+            - action: github_stack_link
+              resource: 'example-owner/*'
+              effect: allow
+            - action: github_issue_edit
+              resource: 'example-owner/*'
+              effect: allow
+            - action: github_issue_comment
+              resource: 'example-owner/*'
+              effect: allow
+            - action: github_project_item_edit
+              resource: 'example-owner/*'
+              effect: allow
             - action: shell
-              resource: '*gh pr merge*'
+              resource: '*gh pr *'
               effect: deny
             - action: shell
-              resource: '*gh pr -R* merge*'
-              effect: deny
-            - action: shell
-              resource: '*gh pr --repo* merge*'
+              resource: '*gh -*'
               effect: deny
             - action: shell
               resource: '*gh stack*merge*'
@@ -1444,22 +1467,13 @@ plugins:
               resource: '*gh secret*'
               effect: deny
             - action: shell
-              resource: '*gh issue *create*'
+              resource: '*gh release *'
               effect: deny
             - action: shell
-              resource: '*gh issue *edit*'
+              resource: '*gh workflow run*'
               effect: deny
             - action: shell
-              resource: '*gh issue *comment*'
-              effect: deny
-            - action: shell
-              resource: '*gh issue *reopen*'
-              effect: deny
-            - action: shell
-              resource: '*gh issue *close*'
-              effect: deny
-            - action: shell
-              resource: '*gh issue *delete*'
+              resource: '*gh issue *'
               effect: deny
             - action: shell
               resource: '*gh alias*'
