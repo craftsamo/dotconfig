@@ -111,9 +111,11 @@ asking again, and never a step whose check failed or did not run. Publishing is 
 only when the plan's publish timing says so, and asks at the layer boundary
 when the plan does not say. A narrower restriction from the user or the
 session's instructions (local commit only, no push) wins. In a run Hermes
-commissions, its operating note sets the publish timing. When the layers
-form a native stack, the report of the publication that completes its goal
-ends with its landing plan: the merge title and message written out in full
+commissions, its operating note sets the publish timing; where the note has
+the run report before it publishes, what it then publishes is exactly what
+it reported, with nothing rebased, amended or reworded in between. When the
+layers form a native stack, the report of the publication that completes its
+goal ends with its landing plan: the merge title and message written out in full
 and the commands that land it as one merge commit (pullrequest
 `<MergeMessageHandoff>`); Build lands it only when the user asks, and never
 in a run Hermes commissions. At phase
