@@ -36,6 +36,13 @@
 # author.
 set -e
 
+# A planned stop (gateway-launchctl.sh stop): exit 0, so that launchd leaves the job down.
+if [ -f "$HOME/.local/state/hermes/ai.hermes.multiplex.hold" ]; then
+  echo "$(date '+%Y-%m-%d %H:%M:%S') held by a planned stop; lift it with launchd/gateway-launchctl.sh start" \
+    2>/dev/null >>"$HOME/.hermes/logs/gateway-multiplex.log" || true
+  exit 0
+fi
+
 # keystow's links first, so that a command the gateway starts by name (opencode, node, ...)
 # receives what keystow's configuration gives it; then ~/.config/bin (the launchers,
 # hermes-python). Hermes prepends its own PM tool and dependency dirs inside the process.

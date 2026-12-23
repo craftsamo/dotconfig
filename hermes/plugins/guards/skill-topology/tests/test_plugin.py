@@ -255,6 +255,18 @@ class ManagedSkillWriteGuardTest(unittest.TestCase):
             self.assertEqual(self.guard("terminal", command=command)["action"], "block")
         self.assertIsNone(self.guard("terminal", command="cp -rt /tmp/unrelated-output /tmp/in"))
 
+    def test_team_tree_containers_are_protected_like_profiles(self) -> None:
+        agents = self.plugin.MANAGED_ROOT / "agents"
+        for target in (agents, agents / "image-creator"):
+            for command in (f"rm -rf {target}", f"mv {target} /tmp/out", f"cp -r /tmp/in {target}",
+                            f"cp -rt {target} /tmp/in", f"chmod -R 755 {target}"):
+                with self.subTest(command=command):
+                    self.assertEqual(self.guard("terminal", command=command)["action"], "block")
+        for command in (f"cp /tmp/in {agents}/notes.txt", f"cp -t{agents} /tmp/in",
+                        f"cp -- /tmp/in {agents}/notes.txt"):
+            with self.subTest(command=command):
+                self.assertIsNone(self.guard("terminal", command=command))
+
     def test_ambiguous_chmod_flags_are_reference_gated(self) -> None:
         for option in ("-Rw", "-R+x", "-Rf-w", "--unknown-mode"):
             with self.subTest(option=option):

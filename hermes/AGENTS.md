@@ -252,7 +252,8 @@ skills.
   listeners (Webapp, webhook, A2A ports).
   Restart with `launchd/gateway-launchctl.sh restart` (or `install`, which
   restarts the same way when the plist is unchanged) or `/restart`; stop with
-  `uninstall`. Never restart by unloading the job or `launchctl kickstart -k`:
+  `stop`, whose hold file keeps the gateway down until `start`. Never restart by
+  unloading the job or `launchctl kickstart -k`:
   that SIGTERM reads as an unplanned kill, so interrupted turns are not resumed
   and replies still being sent wait for the next boot. The gateway waits for
   running turns with no cap, so the launcher's wait never falls back to a kill;

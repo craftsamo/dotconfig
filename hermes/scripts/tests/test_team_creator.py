@@ -71,7 +71,6 @@ SUBJECT_COUNT = 22
 # the live text said "the client". The other sixteen are byte for byte the live ones.
 CHANGED_ADVISE = {"ad": 1, "diagram": 1, "mascot": 2, "promotion": 2, "reimagine": 2, "speech": 1}
 TREE_FILES = (
-    ".no-bundled-skills",
     "SOUL.example.md",
     "config.example.yaml",
     "skills/pipeline/SKILL.md",

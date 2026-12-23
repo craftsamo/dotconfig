@@ -23,7 +23,7 @@ name instead of "Python".
 
 ### Gateway
 
-`launchd/gateway-launchctl.sh {install,restart,status,uninstall}` manages the
+`launchd/gateway-launchctl.sh {install,restart,stop,start,status,uninstall}` manages the
 multiplex gateway (`ai.hermes.multiplex`), **one host only** (one process owns the
 Webapp, webhook and A2A listeners). **Restart = `restart`** (or `/restart` in chat): SIGUSR1, the
 gateway's planned restart — it waits for running turns to finish with no cap,
@@ -32,7 +32,12 @@ relaunches it. The launcher waits up to `RESTART_WAIT` and never forces the stop
 (the budget: [operations.md](../operations.md)
 "Gateway as a persistent service"). `install` re-renders the plist and takes the same
 path when nothing changed; only a changed plist is reloaded, which SIGTERMs the
-gateway as an unplanned stop. **Stop = `uninstall`**. **Never** run `hermes gateway run`
+gateway as an unplanned stop. **Stop = `stop`**: turns finish as for `restart`, then
+a hold file, `~/.local/state/hermes/<label>.hold`, keeps the gateway down, also
+across a login, until `start`; `install` and `restart` refuse meanwhile.
+The hold binds the LaunchAgent only; a Hermes client left open (TUI, Desktop)
+may start a gateway of its own, so close them for maintenance.
+`uninstall` removes the job. **Never** run `hermes gateway run`
 or `restart` in a terminal while it is loaded — a second gateway competes for the
 same listeners (`pgrep -fl 'gateway run'` ⇒ exactly 1). The A2A
 endpoints are the loopback ports `9903`–`9909`, one per A2A-serving profile

@@ -19,6 +19,7 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+PRIVATE_DOTCONFIG="${PRIVATE_DOTCONFIG:-$(dirname "$DOTFILES")/private-dotconfig}"
 status=0
 
 # GitHub CLI extensions. `gh` has no manifest of its own — the installed set is
@@ -334,6 +335,23 @@ for arg in "$@"; do
   esac
 done
 
+# #917 removes the setting and every `profiles` branch below: the tree under hermes/ the Hermes homes
+# are built from, `profiles` (the live profiles) or `agents` (the agent team). No file means
+# `profiles`; any other content stops here, before anything is changed.
+HERMES_TREE=profiles
+if [ -e "$DOTFILES/hermes/installed-tree" ]; then
+  HERMES_TREE="$(cat "$DOTFILES/hermes/installed-tree")"
+  HERMES_TREE="${HERMES_TREE#"${HERMES_TREE%%[![:space:]]*}"}"
+  HERMES_TREE="${HERMES_TREE%"${HERMES_TREE##*[![:space:]]}"}"
+fi
+case "$HERMES_TREE" in
+  profiles | agents) ;;
+  *)
+    echo "ERROR: hermes/installed-tree must say profiles or agents, not '$HERMES_TREE'" >&2
+    exit 1
+    ;;
+esac
+
 # A bundle failure should not stop the symlink phase; surface it via exit code.
 if [ "$deps" = 1 ]; then
   install_deps || status=1
@@ -372,6 +390,9 @@ ENTRY_ROOTS=(opencode opencode/agents opencode/skills)
 # would replace a link with a real file on the first change (same as grok's
 # config.toml). Copied from the repo once; the tool owns it after.
 SEEDED=(opencode/cli.json)
+# #917 removes this: a tracked entry that is not linked, and whose link from an earlier run is
+# removed. "[hermes]" sets it.
+UNLINKED_ENTRY=""
 
 in_list() {
   local needle="$1"
@@ -399,6 +420,13 @@ link_entries() {
       link_entries "$rel/$child" "$dest/$child"
     elif in_list "$rel/$child" "${SEEDED[@]}"; then
       [ -e "$dest/$child" ] || { cp "$DOTFILES/$rel/$child" "$dest/$child"; echo "  seeded $dest/$child from the repo (the tool owns it after)"; }
+    elif [ "$rel/$child" = "$UNLINKED_ENTRY" ]; then
+      case "$(readlink "$dest/$child" || true)" in
+        "$DOTFILES/$rel"/*)
+          rm "$dest/$child"
+          echo "  unlinked: $dest/$child"
+          ;;
+      esac
     else
       link "$DOTFILES/$rel/$child" "$dest/$child"
     fi
@@ -412,6 +440,57 @@ link_entries() {
         ;;
     esac
   done
+}
+
+# #917 removes the mix guard. Prints the names of the homes under ~/.hermes/profiles that are wired
+# from the tree the setting does not name: a symlink directly in the home, or in its skills/, cron.d/
+# or webhook.d/, points into that tree of either checkout. Installing over them would mix the two
+# trees, so the switch moves them out first (hermes/agents/build.md "The switch").
+homes_of_other_tree() {
+  local other=profiles overlay home entry names=""
+  [ "$HERMES_TREE" = profiles ] && other=agents
+  overlay="$(cd "$PRIVATE_DOTCONFIG" 2>/dev/null && pwd -P)" || overlay="$PRIVATE_DOTCONFIG"
+  for home in "$HOME/.hermes/profiles"/*/; do
+    home="${home%/}"
+    for entry in "$home"/* "$home"/.[!.]* \
+      "$home"/{skills,cron.d,webhook.d}/* "$home"/{skills,cron.d,webhook.d}/.[!.]*; do
+      [ -L "$entry" ] || continue
+      case "$(readlink "$entry")" in
+        "$DOTFILES/hermes/$other"/* | "$overlay/hermes/$other"/*)
+          names="$names ${home##*/}"
+          break
+          ;;
+      esac
+    done
+  done
+  echo "${names# }"
+}
+
+# Runs team-profile-meta.py with the overlay this run installs, when there is one.
+team_profile_meta() {
+  local script="$DOTFILES/hermes/scripts/team-profile-meta.py"
+  if [ -d "$PRIVATE_DOTCONFIG" ]; then
+    HERMES_PRIVATE_ROOT="$PRIVATE_DOTCONFIG" "$hermes_python" "$script" "$@"
+  else
+    "$hermes_python" "$script" "$@"
+  fi
+}
+
+# The profile.yaml of every team agent except `default`, which is the root home: its file is left to
+# it. The Webapp's agent editor writes profile.yaml, so it is a real file of each home, written from
+# the ownership table only where absent.
+write_team_profiles() {
+  local agents agent
+  agents="$(team_profile_meta --list)" || return 1
+  set --
+  while IFS= read -r agent; do
+    case "$agent" in
+      '' | default) ;;
+      *) set -- "$@" "$agent" ;;
+    esac
+  done <<<"$agents"
+  # With no agent named, --root would write every home, the root's included.
+  [ $# -eq 0 ] || team_profile_meta --root "$HOME/.hermes" "$@"
 }
 
 echo "[config]"
@@ -521,46 +600,63 @@ echo "[hermes]"
 # Bundled-skill seeding stays off (.no-bundled-skills): the first `hermes` run
 # would otherwise seed ~73 skills into every skill root. Bundled skills are
 # read in place via config.yaml skills.external_dirs instead.
-ENTRY_ROOTS+=(hermes/skills hermes/plugins)
-while IFS= read -r g; do
-  [ -d "$DOTFILES/hermes/plugins/$g" ] || continue
-  case "$g" in _*) continue ;; esac
-  [ -f "$DOTFILES/hermes/plugins/$g/plugin.yaml" ] || ENTRY_ROOTS+=("hermes/plugins/$g")
-done < <(git -C "$DOTFILES" ls-files -z -- hermes/plugins | tr '\0' '\n' | cut -d/ -f3 | sort -u)
-for p in "$DOTFILES"/hermes/profiles/*/; do
-  [ -d "$p/skills" ] && ENTRY_ROOTS+=("hermes/profiles/$(basename "$p")/skills")
-  [ -d "$p/cron.d" ] && ENTRY_ROOTS+=("hermes/profiles/$(basename "$p")/cron.d")
-  [ -d "$p/webhook.d" ] && ENTRY_ROOTS+=("hermes/profiles/$(basename "$p")/webhook.d")
-done
+#
+# The profiles come from hermes/$HERMES_TREE/ (hermes/installed-tree). The agent
+# team's (`agents`) differ in three places: each home links the one opt-out above
+# them, its profile.yaml is its own file (written after the overlay, below), and
+# the root home has no pipeline skill, the old Assistant's adapter.
+mixed_homes="$(homes_of_other_tree)"
+if [ -n "$mixed_homes" ]; then
+  echo "ERROR: hermes/installed-tree says $HERMES_TREE, but these homes under $HOME/.hermes/profiles are wired from the other tree: $mixed_homes" >&2
+  echo "  Nothing under $HOME/.hermes is changed: the switch moves the homes out first (hermes/agents/build.md \"The switch\")." >&2
+  status=1
+else
+  [ "$HERMES_TREE" = agents ] && UNLINKED_ENTRY=hermes/skills/pipeline
+  ENTRY_ROOTS+=(hermes/skills hermes/plugins)
+  while IFS= read -r g; do
+    [ -d "$DOTFILES/hermes/plugins/$g" ] || continue
+    case "$g" in _*) continue ;; esac
+    [ -f "$DOTFILES/hermes/plugins/$g/plugin.yaml" ] || ENTRY_ROOTS+=("hermes/plugins/$g")
+  done < <(git -C "$DOTFILES" ls-files -z -- hermes/plugins | tr '\0' '\n' | cut -d/ -f3 | sort -u)
+  for p in "$DOTFILES/hermes/$HERMES_TREE"/*/; do
+    [ -d "$p/skills" ] && ENTRY_ROOTS+=("hermes/$HERMES_TREE/$(basename "$p")/skills")
+    [ -d "$p/cron.d" ] && ENTRY_ROOTS+=("hermes/$HERMES_TREE/$(basename "$p")/cron.d")
+    [ -d "$p/webhook.d" ] && ENTRY_ROOTS+=("hermes/$HERMES_TREE/$(basename "$p")/webhook.d")
+  done
 
-seed_or_adopt "$HOME/.hermes/config.yaml" hermes/config.yaml hermes/config.example.yaml
-seed_or_adopt "$HOME/.hermes/SOUL.md"     hermes/SOUL.md     hermes/SOUL.example.md
-link "$DOTFILES/hermes/mcp.json" "$HOME/.hermes/mcp.json"
-adopt_dir "$HOME/.hermes/cron"
-link_entries hermes/skills  "$HOME/.hermes/skills"
-link_entries hermes/plugins "$HOME/.hermes/plugins"
-link "$DOTFILES/hermes/.no-bundled-skills" "$HOME/.hermes/.no-bundled-skills"
-# Named profiles: the same pieces per profile home. Plugin discovery is
-# HERMES_HOME-scoped, so each profile links the one plugin tree above.
-for p in "$DOTFILES"/hermes/profiles/*/; do
-  [ -d "$p" ] || continue
-  p="${p%/}"
-  n="$(basename "$p")"
-  h="$HOME/.hermes/profiles/$n"
-  seed_or_adopt "$h/config.yaml" "hermes/profiles/$n/config.yaml" "hermes/profiles/$n/config.example.yaml"
-  seed_or_adopt "$h/SOUL.md"     "hermes/profiles/$n/SOUL.md"     "hermes/profiles/$n/SOUL.example.md"
-  [ -f "$p/profile.yaml" ] && link "$p/profile.yaml" "$h/profile.yaml"
-  [ -f "$p/mcp.json" ]     && link "$p/mcp.json"     "$h/mcp.json"
-  adopt_dir "$h/cron"
-  [ -d "$p/scripts" ] && copy_entries "hermes/profiles/$n/scripts" "$h/scripts"
-  [ -d "$p/skills" ]  && link_entries "hermes/profiles/$n/skills" "$h/skills"
-  # A profile whose last tracked job or route was deleted still has links to
-  # prune: link_entries drops them, and the sync then retires the job.
-  { [ -d "$p/cron.d" ] || [ -d "$h/cron.d" ]; } && link_entries "hermes/profiles/$n/cron.d" "$h/cron.d"
-  { [ -d "$p/webhook.d" ] || [ -d "$h/webhook.d" ]; } && link_entries "hermes/profiles/$n/webhook.d" "$h/webhook.d"
-  [ -f "$p/.no-bundled-skills" ] && link "$p/.no-bundled-skills" "$h/.no-bundled-skills"
-  link "$HOME/.hermes/plugins" "$h/plugins"
-done
+  seed_or_adopt "$HOME/.hermes/config.yaml" hermes/config.yaml hermes/config.example.yaml
+  seed_or_adopt "$HOME/.hermes/SOUL.md"     hermes/SOUL.md     hermes/SOUL.example.md
+  link "$DOTFILES/hermes/mcp.json" "$HOME/.hermes/mcp.json"
+  adopt_dir "$HOME/.hermes/cron"
+  link_entries hermes/skills  "$HOME/.hermes/skills"
+  link_entries hermes/plugins "$HOME/.hermes/plugins"
+  link "$DOTFILES/hermes/.no-bundled-skills" "$HOME/.hermes/.no-bundled-skills"
+  # Named profiles: the same pieces per profile home. Plugin discovery is
+  # HERMES_HOME-scoped, so each profile links the one plugin tree above.
+  for p in "$DOTFILES/hermes/$HERMES_TREE"/*/; do
+    [ -d "$p" ] || continue
+    p="${p%/}"
+    n="$(basename "$p")"
+    h="$HOME/.hermes/profiles/$n"
+    seed_or_adopt "$h/config.yaml" "hermes/$HERMES_TREE/$n/config.yaml" "hermes/$HERMES_TREE/$n/config.example.yaml"
+    seed_or_adopt "$h/SOUL.md"     "hermes/$HERMES_TREE/$n/SOUL.md"     "hermes/$HERMES_TREE/$n/SOUL.example.md"
+    [ "$HERMES_TREE" = profiles ] && [ -f "$p/profile.yaml" ] && link "$p/profile.yaml" "$h/profile.yaml"
+    [ -f "$p/mcp.json" ]     && link "$p/mcp.json"     "$h/mcp.json"
+    adopt_dir "$h/cron"
+    [ -d "$p/scripts" ] && copy_entries "hermes/$HERMES_TREE/$n/scripts" "$h/scripts"
+    [ -d "$p/skills" ]  && link_entries "hermes/$HERMES_TREE/$n/skills" "$h/skills"
+    # A profile whose last tracked job or route was deleted still has links to
+    # prune: link_entries drops them, and the sync then retires the job.
+    { [ -d "$p/cron.d" ] || [ -d "$h/cron.d" ]; } && link_entries "hermes/$HERMES_TREE/$n/cron.d" "$h/cron.d"
+    { [ -d "$p/webhook.d" ] || [ -d "$h/webhook.d" ]; } && link_entries "hermes/$HERMES_TREE/$n/webhook.d" "$h/webhook.d"
+    if [ "$HERMES_TREE" = agents ]; then
+      link "$DOTFILES/hermes/.no-bundled-skills" "$h/.no-bundled-skills"
+    elif [ -f "$p/.no-bundled-skills" ]; then
+      link "$p/.no-bundled-skills" "$h/.no-bundled-skills"
+    fi
+    link "$HOME/.hermes/plugins" "$h/plugins"
+  done
+fi
 
 # ~/.gitconfig holds the person's identity, never this tree's. It must exist:
 # without it `git config --global` writes into ~/.config/git/config, the
@@ -581,7 +677,6 @@ if [ -L "$DOTFILES/private" ]; then
   rm "$DOTFILES/private"
   echo "  dropped: $DOTFILES/private (the overlay is no longer reached through this tree)"
 fi
-PRIVATE_DOTCONFIG="${PRIVATE_DOTCONFIG:-$(dirname "$DOTFILES")/private-dotconfig}"
 if [ -x "$PRIVATE_DOTCONFIG/install.sh" ]; then
   echo "[private overlay]"
   DOTCONFIG="$DOTFILES" "$PRIVATE_DOTCONFIG/install.sh" || status=1
@@ -604,9 +699,20 @@ fi
 # Hermes runtime (its own APIs do the writes); without one the links are in
 # place and the next run with Hermes installed catches up. Cron first: a
 # `job` route names a cron.d job of its profile.
-echo "[cron]"
 hermes_python="$DOTFILES/bin/hermes-python"
-if "$hermes_python" --print >/dev/null 2>&1; then
+# The team's profile.yaml files come first, once every home exists (the overlay's too).
+if [ "$HERMES_TREE" = agents ] && [ -z "$mixed_homes" ]; then
+  echo "[profile.yaml]"
+  if "$hermes_python" --print >/dev/null 2>&1; then
+    write_team_profiles || status=1
+  else
+    echo "  skipped: no Hermes runtime (hermes-python); run ./install.sh again after hermes/setup.sh"
+  fi
+fi
+echo "[cron]"
+if [ -n "$mixed_homes" ]; then
+  echo "  skipped: the homes were not installed (see [hermes])"
+elif "$hermes_python" --print >/dev/null 2>&1; then
   "$hermes_python" "$DOTFILES/hermes/scripts/cron-sync.py" || status=1
   echo "[webhook]"
   "$hermes_python" "$DOTFILES/hermes/scripts/webhook-sync.py" || status=1

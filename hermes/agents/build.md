@@ -14,10 +14,20 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   its `profile.yaml`, `skills/`, `scripts/`, `cron.d/` and `webhook.d/`. The
   overlay mirrors it in its own `hermes/agents/<agent>/` for the private
   configuration, persona, technics, jobs and the trading agent.
-- Neither installer reads `hermes/agents/`: both link only
-  `hermes/profiles/*`, and the live gateway serves an eligible home that
-  appears there (a valid name with a `config.yaml` or `profile.yaml`) within 30
-  seconds.
+- The sources stay here. Both installers build the homes under
+  `~/.hermes/profiles/` from the tree `hermes/installed-tree` names: `profiles`
+  today, so neither reads `hermes/agents/`, or `agents`. The live gateway serves
+  an eligible home that appears there (a valid name with a `config.yaml` or
+  `profile.yaml`) within 30 seconds. #917 removes the setting and the
+  `profiles` tree.
+- With `agents`, each home gets the same wiring as a live profile's, except that
+  its `profile.yaml` is written as a file once every home exists, every home
+  links the one `hermes/.no-bundled-skills`, the overlay's skills are linked
+  into the home's `skills/` beside the public ones, and the root home has no
+  pipeline skill.
+- Neither installer mixes the trees: while a home under `~/.hermes/profiles/`
+  links into the tree the setting does not name, it changes nothing under
+  `~/.hermes`, so the old homes are moved out first.
 - Each agent's `profile.yaml` becomes a file of its own home, seeded from the
   source in the tree: the Webapp's agent editor writes it, so a link would
   write into this repository. It carries `ui_meta.hermes-bots` with the agent's
@@ -28,8 +38,9 @@ and switched over in one step that can be undone. Nothing in this tree reaches
   the new tree asks for the new one: a write owner read from configuration
   defaults to today's owner.
 - The validator and the tests reach the new tree through one root setting
-  (`scripts/source_tree.py`), so the switch flips that setting instead of every
-  path.
+  (`scripts/source_tree.py`), so no path spells the directory name. The switch
+  leaves it as it is; #917 removes the validator's legacy pass over
+  `hermes/profiles/`.
 - The validator's team pass checks every agent's configurations against the
   ownership table and every agent's skills, the overlay's included:
   frontmatter, no links, no entry in both trees (the staging root links whole
@@ -167,52 +178,9 @@ in flight is not resumed.
 
 ## The switch
 
-The cutover unit turns this sequence into its runbook and rehearses it with the
-rollback first.
-
-1. **Prepare.** The owner agrees the time. No new work starts; OpenCode runs and
-   specialist conversations in flight finish or are recorded. The migration's
-   map has been reviewed: memories, user profiles and learned skills.
-2. **Keep the way back.** Back up every home, the root home included, and
-   export a readable copy of each profile's sessions; tag both repositories'
-   `main` as the pre-switch state.
-3. **Merge the switch.** The switch pull requests in both repositories move
-   `hermes/agents/<agent>/` to `hermes/profiles/<agent>/` in place of the old
-   sources and flip the validator's root setting. The live checkouts are not
-   pulled yet: the running gateway would take the new sources at once.
-4. **Stop the gateway and keep it down.** The launcher waits for running turns
-   as its planned restart does, then stops without relaunching; the cutover
-   unit adds this stop to the launcher and rehearses it. The gateway is
-   confirmed down before anything below.
-5. **Pull both live checkouts** to the merged switch.
-6. **Move the old homes out.** Every named home under `~/.hermes/profiles/`
-   moves to the recovery location outside the root, so it leaves the roster.
-   The root home stays, with its Webapp registration, push state and webhook
-   subscriptions.
-7. **Install.** Both installers create fresh homes from the new tree; cron-sync
-   and webhook-sync derive the jobs and routes, rewriting the root's webhook
-   subscriptions.
-8. **Migrate.** `scripts/team-state-migrate.py` carries the reviewed state into
-   the new homes and writes its reconcile report.
-9. **Start and check.** The launcher starts the gateway; the continuity check
-   passes; every agent answers in Hermes Mobile on the live connection.
-10. **Repoint the outside.** A webhook sender whose route moved to another agent
-    gets its new `/p/<agent>/` URL. Pairing every agent for notifications
-    follows as its own step.
-11. **Retire the staging root.** Its LaunchAgent stops, its Tailscale Serve port
-    and app connection go, and its homes are deleted once the switch holds.
-
-## The rollback
-
-1. Stop the gateway with the same stop and confirm it is down.
-2. Move the new homes aside and the old ones back from the recovery location.
-3. Restore the root home's state from the backup: its configuration, webhook
-   subscriptions and the sessions and approvals it holds.
-4. Return both live checkouts to the pre-switch tags and run both installers.
-5. Start the gateway and run the continuity check; the old homes keep their
-   pairings, Bot Chats and jobs.
-6. Point a moved webhook sender back at its old URL.
-
-Saved drafts, sent messages, published posts and Git or remote effects made
-after the switch stay where they are; the rollback restores the configuration
-and the homes, not the world outside them.
+The switch sets `hermes/installed-tree` to `agents` in both repositories and,
+with the gateway held down, moves the old homes out of `~/.hermes/profiles/`,
+has both installers build the team's homes and carries the reviewed state into
+them. It can be rolled back: the old homes, the root's state and both checkouts
+return. The runbook, with the rollback and the rehearsal:
+[`switch.md`](switch.md).

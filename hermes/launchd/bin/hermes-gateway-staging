@@ -30,6 +30,13 @@
 # when it is, or contains, ~/.hermes.
 set -e
 
+# A planned stop (gateway-launchctl.sh stop): exit 0, so that launchd leaves the job down.
+if [ -f "$HOME/.local/state/hermes/ai.hermes.staging.hold" ]; then
+  echo "hermes-gateway-staging: $(date '+%Y-%m-%d %H:%M:%S') held by a planned stop; lift it with" \
+    "GATEWAY_LABEL=ai.hermes.staging launchd/gateway-launchctl.sh start" >&2
+  exit 0
+fi
+
 STAGING_HOME="${STAGING_HOME:-$HOME/.hermes-staging}"
 
 live=$(cd "$HOME/.hermes" 2>/dev/null && pwd -P) || live="$HOME/.hermes"
