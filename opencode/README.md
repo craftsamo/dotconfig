@@ -29,8 +29,9 @@ link. Installed from the `anomalyco/tap/opencode-v2` formula (see the
 | `opencode-quota/` | quota plugin settings (`settings.jsonc`)                |
 
 A fresh clone needs `./install.sh --deps` once: OpenCode 2 does not install
-config-directory dependencies, and without `node_modules/zod` the custom-tools
-plugin fails to load. The `opencode-v2` formula conflicts with the 1.x
+config-directory dependencies, and without `node_modules` the custom-tools and
+phone notification plugins fail to load. Run it again after a pull that
+changes `package.json`. The `opencode-v2` formula conflicts with the 1.x
 `opencode` formula; uninstall that first on a machine that still has it.
 
 Custom tools live in `lib/custom-tools/<module>.ts` (or `<module>/index.ts`)
@@ -856,9 +857,13 @@ password ...`) revokes every paired browser.
 ### Phone notifications
 
 The official iOS app gets its push notifications from the
-`opencode-mobile-notifications` plugin, pinned in `opencode.jsonc`. The
-server's built-in push (`/api/experimental/push`) and its notification levels
-do not apply to that app. To set up a phone:
+`opencode-mobile-notifications` plugin. The server's built-in push
+(`/api/experimental/push`) and its notification levels do not apply to that
+app. `lib/mobile-notifications` wraps the plugin, under the same plugin ID so
+the app finds it, and adds the notifications for a waiting run. It uses the
+plugin's internal modules and stored callbacks, so the version is pinned in
+`package.json`: after a bump, run its tests and send both kinds of
+notification to a phone. To set up a phone:
 
 1. Pair the app with the Tailscale Serve URL above: scan the QR code
    `opencode pair` prints, with Tailscale connected on the phone.
@@ -870,14 +875,19 @@ What arrives:
 
 - A notification when a run ends (finished, failed or interrupted), for runs
   prompted from the phone. For a session started on the Mac, turn on Always
-  Notify in its sheet in the app. A run waiting for a permission or an answer
-  has not ended, so it sends nothing.
-- The session's own model writes the title and body, one extra model request
-  per notification. They are encrypted for the phone, so the relay and Apple
-  see only that something was sent and when.
-- "New activity" instead of a summary means the phone and the plugin have not
-  exchanged keys. The app does that only over HTTPS, so check that it is
-  paired with the Serve URL.
+  Notify in its sheet in the app. The session's own model writes the text, one
+  extra model request per notification.
+- A notification when a permission or a question, a subagent's included, has
+  waited 30 seconds (`waitSeconds`) without an answer, in a session prompted
+  from the phone in the last 30 days or with Always Notify on. It names the
+  action and its first resource, such as the command, on the lock screen. Tap
+  it to answer in the app; it stays after an answer given elsewhere.
+- The text is encrypted for the phone, so the relay and Apple see only that
+  something was sent and when.
+- "New activity" instead of the text means the plugin had no usable key for
+  the phone, most often because they never exchanged keys. The app does that
+  only over HTTPS: check that it is paired with the Serve URL, then quit and
+  reopen it so that it tries again.
 
 Delivery needs no route from the phone to the Mac; pairing, the key exchange
 and opening the session do.

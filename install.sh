@@ -104,7 +104,8 @@ install_deps() {
     echo "[deps] mise install (runtimes from mise/config.toml)"
     "$mise_bin" install --yes || rc=1
     # OpenCode 2 does not install config-directory dependencies; the
-    # custom-tools plugin imports zod from opencode/node_modules.
+    # custom-tools and mobile-notifications plugins import from
+    # opencode/node_modules.
     echo "[deps] npm install (opencode/package.json)"
     "$mise_bin" exec -- npm install --prefix "$DOTFILES/opencode" --no-audit --no-fund || rc=1
     # The web-ui-tools plugin drives a browser its engine command installs
