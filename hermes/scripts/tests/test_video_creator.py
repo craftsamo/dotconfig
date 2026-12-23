@@ -46,10 +46,10 @@ class VideoCreatorConfigTest(unittest.TestCase):
         self.assertEqual(self.image["auxiliary"], self.video["auxiliary"])
 
     def test_model_matches_creator_with_opus_lead(self) -> None:
-        self.assertEqual(self.video["model"]["default"], "claude-opus-5-5")
+        self.assertEqual(self.video["model"]["default"], "claude-opus-5-6")
         self.assertEqual(self.video["fallback_providers"][0]["model"], "claude-fable-5-2")
         self.assertEqual(self.creator["model"]["default"], "claude-fable-5-2")
-        self.assertEqual(self.creator["fallback_providers"][0]["model"], "claude-opus-5-5")
+        self.assertEqual(self.creator["fallback_providers"][0]["model"], "claude-opus-5-6")
 
         def without_model(entry: dict) -> dict:
             return {k: v for k, v in entry.items() if k not in ("default", "model")}

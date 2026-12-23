@@ -20,20 +20,20 @@ xAI subscription, "xAI" below). The ChatGPT subscription belongs to OpenCode,
 and Hermes touches it for image generation and, on every profile, as a
 last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
 
-- **Opus 5.5 leads the judgment profiles** (`default`, `assistant`, `marketer`,
+- **Opus 5.6 leads the judgment profiles** (`default`, `assistant`, `marketer`,
   `video-creator`), **Fable 5.2 leads `creator`, `researcher` and `writer`**,
-  and **Sonnet 5.5 leads** `image-creator` and `audio-creator`. An Opus-led
+  and **Sonnet 5.6 leads** `image-creator` and `audio-creator`. An Opus-led
   chain takes **Fable 5.2 as T2** (`default` is the exception, below), never
   another Opus: every Opus model draws on the same Opus weekly sub-cap, so an
   Opus T2 fails exactly when that cap is why T1 failed, while Fable draws on
-  its own 50%-of-week ceiling. A Fable-led chain takes Opus 5.5 as T2 for the
+  its own 50%-of-week ceiling. A Fable-led chain takes Opus 5.6 as T2 for the
   same reason (`writer` is the exception, below). (An Opus on the Console API
   lane is a different account, with no shared sub-cap: see "Console credit
-  lanes".) **Sonnet 5.5 is the last Claude tier** of an Opus- or Fable-led
+  lanes".) **Sonnet 5.6 is the last Claude tier** of an Opus- or Fable-led
   chain: Anthropic meters Opus separately from "all other models", so Sonnet
   stays alive when the Opus cap is the reason T1 failed. A Sonnet-led chain
-  takes Opus 5.5 as T2, then Fable 5.2 where it has one. **`writer` takes
-  Sonnet 5.5 as T2 after its Fable T1, then Opus 5.5**: its T2 is the Console
+  takes Opus 5.6 as T2, then Fable 5.2 where it has one. **`writer` takes
+  Sonnet 5.6 as T2 after its Fable T1, then Opus 5.6**: its T2 is the Console
   lane's Sonnet on the private configs ("Console credit lanes"), a different
   account from Fable's, so it covers a spent Fable ceiling and a spent
   subscription alike, and Opus stays as the subscription's last Claude
@@ -48,10 +48,10 @@ last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
 - **`default` stays off Fable deliberately** — every `--clone` inherits its
   chain, and a neutral starting point should not lead with the model that has
   the tightest sub-cap.
-- **The Creator family splits by hand.** `video-creator` leads on Opus 5.5
-  and `creator` on Fable 5.2; `image-creator` and `audio-creator` lead on Sonnet 5.5, which
-  matches Opus on image and audio leaves at about 0.6x the tokens but is clearly
-  behind on authored video (rule and reason:
+- **The Creator family splits by hand.** `video-creator` leads on Opus 5.6
+  and `creator` on Fable 5.2; `image-creator` and `audio-creator` lead on
+  Sonnet 5.6. Measured on 5.5, Sonnet matches Opus on image and audio leaves at
+  about 0.6x the tokens but is clearly behind on authored video (rule and reason:
   [decision](./decisions/creator-family-model-split.md)). All four keep
   `openrouter` / `minimax/minimax-m3` as the tail, so a hand still inherits
   `creator`'s vision fallback for eyeballing generated assets. A video job makes
@@ -59,7 +59,7 @@ last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
   concurrency limit, not the usage cap. A silent drop to the Sonnet or minimax
   tier degrades Creator and video output: watch the Opus sub-cap.
 - **Searcher leads on grok-4.7** (`xai-oauth`), then GPT-6.1 Sol, then
-  Sonnet 5.5, then the OpenRouter tail. Retrieval is the one chat workload
+  Sonnet 5.6, then the OpenRouter tail. Retrieval is the one chat workload
   that fits the xAI weekly pool (`x_search` runs on the same login), and a
   Grok lead keeps searcher off both the Claude weekly pool and the ChatGPT
   allowance until Grok fails. Its window is pinned to Grok's
@@ -169,7 +169,7 @@ These facts govern the paired Claude tiers:
    pool**, drawn from the _same_ pool as Opus, and burns it faster. A Fable ⇄
    Opus step only rescues the case where one model's sub-cap is exhausted while
    the overall weekly has room; if the shared weekly or the 5-hour session limit
-   tripped, both are dead and the chain continues to Sonnet 5.5 and then the
+   tripped, both are dead and the chain continues to Sonnet 5.6 and then the
    OpenRouter tail. **That is why the second Claude model sits at T2**: the
    sub-cap case is the _long_ failure (until the week rolls over) and in exactly
    that case the other Claude model is still alive. The same login backs
@@ -205,7 +205,7 @@ These facts govern the paired Claude tiers:
    `gateway_routing`), outranks `config.yaml` on every later turn and across
    gateway restarts, and becomes the session's primary, so fallback restores
    to it, never to T1. Undo it the same way, naming the profile's T1
-   (`/model claude-opus-5-5 --provider <subscription provider id> --session`), or start
+   (`/model claude-opus-5-6 --provider <subscription provider id> --session`), or start
    the topic over with `/new`. The override pins the provider id too, so one
    that names `anthropic` bills the Console lane. Clearing every route's
    override at once needs the gateway stopped (`uninstall`, edit, `install`):
@@ -239,10 +239,10 @@ only an API key can. OpenCode spends the same credits
 Which org each lane key belongs to, and which plan each org carries, is this
 machine's account layout and lives in the private overlay, not here.
 
-- **Tier.** assistant carries `anthropic` / Opus 5.5 right after T1, then the
+- **Tier.** assistant carries `anthropic` / Opus 5.6 right after T1, then the
   rest of its chain; a credit Opus draws on no subscription sub-cap, which is
-  why it may sit ahead of Fable. **marketer leads on the lane** (Opus 5.5) and
-  falls back to the subscription's Opus; **writer carries the lane's Sonnet 5.5**
+  why it may sit ahead of Fable. **marketer leads on the lane** (Opus 5.6) and
+  falls back to the subscription's Opus; **writer carries the lane's Sonnet 5.6**
   right after its Fable T1, then the subscription's Sonnet and Opus: credits
   expire, and a balance needs a steady consumer to be spent by its renewal,
   which two low-turn profiles supply. assistant stays

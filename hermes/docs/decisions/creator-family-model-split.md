@@ -5,8 +5,8 @@ Owner doc: docs/models-auth.md "Models and fallback chains" (bullet "The Creator
 
 ## Decision
 
-`video-creator` leads on Opus 5.5, `creator` on Fable 5.2 (Opus 5.5 as T2),
-and `image-creator` and `audio-creator` on Sonnet 5.5. The split is by hand,
+`video-creator` leads on Opus 5.6, `creator` on Fable 5.2 (Opus 5.6 as T2),
+and `image-creator` and `audio-creator` on Sonnet 5.6. The split is by hand,
 not for the family as a whole.
 
 ## Why

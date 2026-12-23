@@ -1,5 +1,5 @@
 model:
-  default: claude-opus-5-5
+  default: claude-opus-5-6
   provider: anthropic
   base_url: https://api.anthropic.com
 providers: {}
@@ -11,7 +11,7 @@ fallback_providers:
   model: gpt-6-astra
   base_url: https://chatgpt.com/backend-api/codex
 - provider: anthropic
-  model: claude-sonnet-5-5
+  model: claude-sonnet-5-6
   base_url: https://api.anthropic.com
 - provider: xai-oauth
   model: grok-4.7
@@ -436,7 +436,7 @@ auxiliary:
   background_review:
     enabled: true
     provider: anthropic
-    model: claude-sonnet-5-5
+    model: claude-sonnet-5-6
     base_url: https://api.anthropic.com
     api_key: ''
     timeout: 120
