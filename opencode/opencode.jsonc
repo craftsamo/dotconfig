@@ -108,9 +108,9 @@
     // local plugin wraps opencode-mobile-notifications (pinned in
     // package.json: it runs in the server and sees every session) and adds a
     // notification for a permission or question left unanswered for
-    // `waitSeconds`. `tool` off leaves out notify_phone, so an agent cannot
-    // message the phone on its own.
-    { "package": "./lib/mobile-notifications", "options": { "tool": false, "waitSeconds": 30 } },
+    // `waitSeconds`, worded in `language` (en or ja). `tool` off leaves out
+    // notify_phone, so an agent cannot message the phone on its own.
+    { "package": "./lib/mobile-notifications", "options": { "tool": false, "waitSeconds": 30, "language": "ja" } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
     // reports its window spent (for a provider in spendCredits, unless Quota

@@ -880,8 +880,9 @@ What arrives:
 - A notification when a permission or a question, a subagent's included, has
   waited 30 seconds (`waitSeconds`) without an answer, in a session prompted
   from the phone in the last 30 days or with Always Notify on. It names the
-  action and its first resource, such as the command, on the lock screen. Tap
-  it to answer in the app; it stays after an answer given elsewhere.
+  action and its first resource, such as the command, on the lock screen, in
+  the plugin's `language` (`ja` here, English by default). Tap it to answer in
+  the app; it stays after an answer given elsewhere.
 - The text is encrypted for the phone, so the relay and Apple see only that
   something was sent and when.
 - "New activity" instead of the text means the plugin had no usable key for
