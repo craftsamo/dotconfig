@@ -80,19 +80,26 @@ references that hold acceptance or evidence rules go with them.
   of multi-domain requests. Everything else on its shelves moves to an owner
   or is dropped (below), and its broad upstream skill mounts are narrowed to
   the secretary's own.
-- **Engineer.** Takes the engineering workflows (`build/product`,
-  `change/repository`, `create/repository`, `diagnose/failure`,
-  `explain/code`, `review/change`, `survey/report`), the technics
-  `engineering-commissioning`, `github`, `github-tracking`, `content-site`,
-  `rendered-web-ui`, `stateful-webapp` and `script-automation`, and Writer's
-  `github/issue`, `github/pull-request` and `github-markdown`. OpenCode stays
-  its execution tool; the GitHub writes stay Engineer's own. Engineer and the
-  Assistant write and send their own issues, pull requests, mail and chat;
-  either may ask Writer for the wording of a piece through `message_agent`.
-  Engineer keeps its job records in the Group's `.agent/` and asks the
-  Assistant, which owns the registry and the promotion of a draft, to record a
-  repository it created and to move an approved design into the Group's
-  `docs/`.
+- **Engineer.** The person's delegate and on-call engineer: it carries a
+  delegated job through OpenCode to open pull requests with the verification
+  it ran, and watches dependency alerts, CI, releases and infrastructure. It
+  has no kernel and no workflow index: its operating contract is its prompt,
+  and its skills are references read when the work calls for one
+  (`commissioning`, `github`, `github-tracking`, `product-build`,
+  `new-repository`, `rendered-web-ui`), drawn from the Assistant's
+  engineering workflows and technics. It asks for no approval of a plan; a
+  merge, a release, a deploy and the like ask on their card every time. On
+  the person's own repositories a run pushes its task branch and opens its
+  pull requests itself; on any other, Engineer opens them behind its card
+  with the wording agreed first. Only work that spans several pull requests
+  or sessions is planned as issues
+  ([decision](../docs/decisions/approvals-by-reversibility.md)). Engineer and
+  the Assistant write and send their own issues, mail and chat; either may
+  ask Writer for the wording of a piece through `message_agent`. Engineer
+  keeps a job's files in the Group's `.agent/` when the job has files to
+  keep, and asks the Assistant, which owns the registry and a Group's canon,
+  to record a repository it created and, when the person asks, to move a
+  file into the Group's `docs/`.
 - **Writer.** Keeps its destination workflows, scripts and writing technics,
   and folds in the Assistant's article and X workflows and the technics
   `article-commissioning` and `service-drafts`, so one leaf carries a piece

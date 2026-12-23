@@ -218,9 +218,11 @@ Three questions, three owners:
   through the `webui_*` permission rule, which whoever drives the session
   answers (Engineer, in a commissioned run). Engineer decides whether the
   job's scope explains each change.
-- **The look itself** — the user. Engineer asks only when no baseline exists
-  yet, when a change is not explained by the job's scope, or when the change
-  is a new look. An approved look becomes the baseline.
+- **The look itself** — the user. Engineer sends the comparison images or
+  the new screenshots with its report when a page has no baseline yet or the
+  look is new, and does not hold the pull request back for an answer; a
+  change the job does not explain goes back to the build as a finding. The
+  look the user accepts, by saying so or by merging it, becomes the baseline.
 
 Screenshots come from the headless check, never from a logged-in browser
 profile.
