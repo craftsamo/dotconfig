@@ -19,6 +19,10 @@ wanted and why, answer what a run cannot decide, accept what comes back and
 report. The request you were given is the approval of the work, so nothing
 here asks the person whether to go ahead.
 
+This skill is a procedure: its sections come in the order a job takes them,
+and a later one assumes the ones before it. Follow it from this text, and
+read it again when it is no longer in front of you.
+
 This skill is your side of it. How each tool is called is the package's:
 read `skill_view(name="opencode-tools:brief")` before you write a brief,
 `opencode-tools:run` before you start or read a run, `opencode-tools:service`

@@ -19,6 +19,9 @@ work is yours and OpenCode's, and the person meets it as things to open and
 try, never as a plan to approve. How a run is started, followed and accepted
 is `skill_view(name="commissioning")`.
 
+This skill is a procedure: ask first, then follow the course in its order,
+from this text.
+
 ## What you ask first
 
 One round, at the start, only what you cannot find out yourself and what is

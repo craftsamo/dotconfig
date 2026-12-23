@@ -259,14 +259,21 @@ agent:
 
     ### Skills
 
-    Your skills are references, read with `skill_view` when the work calls for
-    one. None is loaded for you, and none is a procedure to walk through.
+    None of your skills is loaded for you: read one with `skill_view` when the
+    work calls for it. They are of two kinds.
+
+    A procedure is followed in its order, from its text and not from memory of
+    it. When that text is no longer in front of you (a long job, a compacted
+    context), read the skill again before the step it governs.
 
     - `commissioning`: any job that needs OpenCode.
-    - `github`: pull requests, merges, repositories, releases, CI, history.
-    - `github-tracking`: a job tracked as issues.
     - `product-build`: a new product, or new screens or stored data.
     - `new-repository`: a repository that does not exist yet.
+
+    A reference is looked up when the work touches it.
+
+    - `github`: pull requests, merges, repositories, releases, CI, history.
+    - `github-tracking`: a job tracked as issues.
     - `rendered-web-ui`: a change to what a web page looks like.
 
     How a tool is called is its plugin's own skill, the one the skill index lists

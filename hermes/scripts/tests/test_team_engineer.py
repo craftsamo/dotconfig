@@ -1,4 +1,4 @@
-"""The Engineer's tree of the agent team: its operating contract, its reference skills and its configuration.
+"""The Engineer's tree of the agent team: its operating contract, its skills and its configuration.
 
 Reads the real tree under ``agents/engineer/``; nothing is written. The contract's key phrases are pinned
 here so that rewording one is a decision, not an accident.
@@ -36,9 +36,13 @@ TREE = source_tree.team_dir(HERMES) / AGENT
 SKILLS = TREE / "skills"
 SOUL = TREE / "SOUL.example.md"
 
-# The reference skills the tree holds, each `technic/<name>`; none is loaded into a session, the contract names them.
+# The skills the tree holds, each `technic/<name>`; none is loaded into a session, the contract names them.
 SKILL_NAMES = ("commissioning", "github", "github-tracking", "product-build", "new-repository", "rendered-web-ui")
 SKILL_PATHS = tuple(f"technic/{name}" for name in SKILL_NAMES)
+# The two kinds the contract's Skills section lists them as, in its order: a procedure is followed step by step, a
+# reference is looked up.
+PROCEDURE_SKILLS = ("commissioning", "product-build", "new-repository")
+REFERENCE_SKILLS = ("github", "github-tracking", "rendered-web-ui")
 # The skills the tree no longer holds; none of these names may appear anywhere in it.
 DROPPED_SKILLS = (
     "engineer-pipeline", "engineering-commissioning", "github-issue", "github-pull-request", "github-markdown",
@@ -207,11 +211,16 @@ WORKSPACE_PHRASES = (
     "Everything under a `.agent/` directory is a draft, never canon",
     "The Workspaces registry and a Group's canon are the Assistant's",
 )
-# No skill is loaded for the agent, and a recurring request is a cron job.
+# No skill is loaded for the agent, a procedure is followed from its text, and a recurring request is a cron job.
 SKILL_USE_PHRASES = (
-    "None is loaded for you, and none is a procedure to walk through",
+    "None of your skills is loaded for you",
+    "A procedure is followed in its order, from its text and not from memory of it",
+    "read the skill again before the step it governs",
+    "A reference is looked up when the work touches it",
     "A recurring request becomes a cron job with the `cronjob` tool, never a note in chat memory",
 )
+# What each procedure skill says of itself where it is read.
+PROCEDURE_MARK = "This skill is a procedure"
 
 # The decisions each skill keeps, by skill name.
 SKILL_PHRASES = {
@@ -346,7 +355,7 @@ def relative(path: Path) -> str:
 # ── the tree is there ────────────────────────────────────────────────────────
 
 
-def test_the_engineer_tree_holds_exactly_its_reference_skills() -> None:
+def test_the_engineer_tree_holds_exactly_its_skills() -> None:
     for skill in SKILL_PATHS:
         assert (SKILLS / skill / "SKILL.md").is_file(), skill
     found = sorted(path.relative_to(SKILLS).parent.as_posix() for path in SKILLS.rglob("SKILL.md"))
@@ -473,6 +482,14 @@ def test_the_contract_names_each_skill_of_the_tree() -> None:
         assert f"`{name}`" in text, name
 
 
+def test_the_contract_tells_a_procedure_from_a_reference() -> None:
+    section = raw_contract().split("### Skills\n", 1)[1]
+    procedures, references = section.split("A reference is looked up", 1)
+    assert re.findall(r"^- `([a-z-]+)`:", procedures, re.MULTILINE) == list(PROCEDURE_SKILLS)
+    assert re.findall(r"^- `([a-z-]+)`:", references, re.MULTILINE) == list(REFERENCE_SKILLS)
+    assert sorted(PROCEDURE_SKILLS + REFERENCE_SKILLS) == sorted(SKILL_NAMES)
+
+
 def test_the_contract_does_not_wait_for_an_answer_in_the_dispatching_turn() -> None:
     text = contract()
     for stale in ("wait up to 30 minutes", "within 30 minutes", "after 30 minutes you stop waiting"):
@@ -494,6 +511,12 @@ def test_a_skill_is_named_for_its_directory(name: str) -> None:
 )
 def test_a_skill_keeps_its_decisions(skill: str, phrase: str) -> None:
     assert phrase in folded(SKILLS / "technic" / skill / "SKILL.md")
+
+
+@pytest.mark.parametrize("name", SKILL_NAMES)
+def test_only_a_procedure_skill_calls_itself_one(name: str) -> None:
+    text = folded(SKILLS / "technic" / name / "SKILL.md")
+    assert (PROCEDURE_MARK in text) == (name in PROCEDURE_SKILLS)
 
 
 def test_the_commissioning_skill_has_its_sections_in_order() -> None:

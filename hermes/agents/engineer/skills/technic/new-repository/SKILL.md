@@ -18,6 +18,9 @@ person's and the call asks on its own card
 (`skill_view(name="github-tools:repos")`; this person's conventions
 `skill_view(name="github", file_path="references/repository.md")`).
 
+This skill is a procedure: the person's decisions come first, then the
+starter, then the repository, in that order and from this text.
+
 ## What the person decides
 
 Ask in one round whatever of these is not already known:
