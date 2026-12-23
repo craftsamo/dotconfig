@@ -41,8 +41,10 @@ review, pausing and stopping are `hyperliquid-access:manage-strategy`.
 
 ## Files
 
-One directory per strategy: `~/.hermes/profiles/assistant/hl-strategies/<name>/`
-(`<name>` is the spec's name).
+One directory per strategy: `<profile home>/hl-strategies/<name>/`, where
+`<profile home>` is the directory your system prompt names after `Active
+Hermes profile` (the session reads and writes there) and `<name>` is the
+spec's name. The gate reads only your own home's strategies.
 
 | File | Who writes it | What it holds |
 | --- | --- | --- |
@@ -216,7 +218,8 @@ holds:
 
 - `schedule`: `*/15 * * * *` (the gate acts once per completed bar; the extra
   runs catch a missed one).
-- the gate script, `hl-strategy-gate.sh`.
+- its `run.sh`, which runs the gate engine (`hl_gate.py`) on your own home's
+  `hl-strategies/`.
 - `enabled_toolsets`: `["hyperliquid_access", "skills"]` — nothing else.
 - `prompt`: `Hyperliquid strategy gate. Load
   skill_view(name="hyperliquid-access:run-strategy") and follow it on the

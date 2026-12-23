@@ -418,8 +418,8 @@ tested is what runs.
 A strategy is the Assistant's way to trade unattended
 ([decision](decisions/hyperliquid-strategies.md)): a spec the user decided, a
 mandate on its card, and a cron gate that wakes the Assistant only when the
-rules call for an action. Its files live in
-`<assistant home>/hl-strategies/<name>/`: `spec.json` and `stance.json`
+rules call for an action. Its files live in the signing profile's own home,
+`<profile home>/hl-strategies/<name>/`: `spec.json` and `stance.json`
 written by the Assistant, `state.json` by the gate alone. The strategy skills
 (`configure-strategy`, `run-strategy`, `manage-strategy`) own the procedure;
 this section owns what the code holds to.
