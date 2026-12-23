@@ -13,14 +13,12 @@ The real-profile path depends on local hermes-agent patches; run
 `scripts/check-local-patches.sh` after every `hermes update` (a missing patch
 fails silently at runtime, e.g. browser isolation).
 
-**Routing and precedence.** With `browser.backend` unset and `uvx` present,
-`browser_exec` → `uvx browser-use` → `browser_harness` attaches over CDP to the
-endpoint Hermes resolves; the built-in `browser_navigate` surface and the
-`browser.engine` / `camofox` keys describe the dormant path. A `BU_CDP_URL` /
+**Routing and precedence.** With `browser.backend` unset, `browser_exec` runs the
+pinned Browser Use harness on Hermes' own Python and attaches it over CDP to the
+endpoint Hermes resolves; it is the only browser tool. A `BU_CDP_URL` /
 `BU_CDP_WS` in the **process env** wins over everything, silently — it is copied raw from `os.environ`, so under
 multiplex one value pre-empts real-profile browsing for every profile. Never add
 either key to a keystow folder the gateway launcher passes (`global/`, `hermes/`).
-See also [marketer.md](../profiles/marketer.md) "Browser lease".
 
 **Real-profile pins.** Only profiles that need the owner's logins set
 `browser.use_real_profile: true`, `real_profile_pin:` (a Brave profile
@@ -72,9 +70,9 @@ the task starts a fresh one; the clone stays, and stopping a daemon never
 refreshes cookies.
 
 **Cookies mirror only on a cold launch.** `_mirror_profile_auth` runs only on the
-cold path of `_real_profile_cdp`; a gateway restart re-attaches to the surviving
-clone and mirrors nothing. To pick up a fresh login, **relaunch the clone, not
-the gateway**. The cookie store is merged row by row, newest `last_update_utc`
+cold path of `_real_profile_cdp`; a call that finds a running clone attaches to
+it and mirrors nothing, also one that outlived a crashed gateway. To pick up a
+fresh login, **relaunch the clone, not the gateway**. The cookie store is merged row by row, newest `last_update_utc`
 wins, so a relaunch keeps the clone's freshly rotated tokens (local patch;
 schema drift falls back to overwrite). Only a completed copy of the same source
 profile is merged into; a first copy or a switch to another pinned profile
@@ -93,18 +91,16 @@ clears it. Grant the interpreter and restart the gateway (a grant reaches only
 processes started after it). A surviving clone hides a missing grant until the
 next cold launch.
 
-**Stop the clone and its daemon together.** Upstream closes the daemon session
-only when `get cdp-url` succeeds, so a daemon that outlived a killed clone keeps
-the dead port, ignores the next launch's `--cdp`, and every call fails with
-`All CDP discovery methods failed` until the gateway restarts. The
-private-overlay skill `hermes-browser-relaunch` (`scripts/relaunch.sh`) does it
-right: SIGTERM clone → stop daemon → clear socket dir; it never launches — the
-next `browser_exec` does. Each of Assistant and Marketer relaunches only its own
-pair (Marketer while holding its browser lease). Do not use the old generic
-`bu-default` kill workaround. Debugging traps: `Browser.getVersion` reports
-`Chrome/…` on Brave, so check the process, not the product string; the daemon
-resolves the npx-cache `agent-browser` ahead of the mise shim, so the one on
-`PATH` may not be the one running.
+**To relaunch, stop the clone and nothing else.** The next `browser_exec` finds
+the process gone, launches the clone cold and hands its new endpoint to the
+harness; a harness daemon ends with the clone it was attached to, or fails its
+probe and is replaced. So never sweep the harness' pid files, sockets or
+directories. The private-overlay skill `hermes-browser-relaunch`
+(`scripts/relaunch.sh`), which the Assistant mounts, sends the one clone SIGTERM
+and launches nothing. No Hermes command does this: `hermes browser
+close-profile` quits the **everyday** Brave the profile comes from, and turning
+`use_real_profile` off deletes the copy. Debugging trap: `Browser.getVersion`
+reports `Chrome/…` on Brave, so check the process, not the product string.
 
 **UA gate pages are not a relaunch case.** Sites gating on the UA string reject
 headless `HeadlessChrome/<v>`, so the headless launch passes `--user-agent` with
