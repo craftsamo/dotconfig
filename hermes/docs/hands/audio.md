@@ -103,9 +103,9 @@ fallback chain passes no style arguments and must not start doing so.
 Language routing of the fallback chain, engine installation and voice data
 handling: [`ops/tts-engines.md`](../ops/tts-engines.md).
 
-Character tools resolve on AudioCreator only because the toolset resolver memo
-is keyed on profile scope in the hermes-agent checkout (a local patch); without
-it a warm `tts` entry in another profile hides them. Registration-only tests and
+Character tools resolve on AudioCreator only because the runtime keys the
+toolset resolver memo on profile scope; without that a warm `tts` entry in
+another profile would hide them. Registration-only tests and
 direct CLI synthesis cannot detect that gateway-specific loss;
 `test_audio_creator_routing.py` exercises the real resolver across scopes.
 
