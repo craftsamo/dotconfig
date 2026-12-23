@@ -751,7 +751,7 @@ describe("agent rules over a project's catch-all", () => {
   // The wrapper loads the package itself: listing both would notify twice.
   test("mobile notifications load once, pinned, and give agents no notify_phone tool", async () => {
     const plugins = config.plugins.filter((plugin) => (typeof plugin === "string" ? plugin : plugin.package).includes("mobile-notifications"))
-    expect(plugins).toEqual([{ package: "./lib/mobile-notifications", options: { tool: false, waitSeconds: 30 } }] as typeof plugins)
+    expect(plugins).toEqual([{ package: "./lib/mobile-notifications", options: { tool: false, waitSeconds: 30, language: "ja" } }] as typeof plugins)
     const { dependencies } = await Bun.file(join(import.meta.dir, "../../package.json")).json()
     expect(dependencies["opencode-mobile-notifications"]).toBe("0.1.2")
   })

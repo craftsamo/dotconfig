@@ -46,7 +46,7 @@ describe("answered or not", () => {
         url: MAIN,
         payload: {
           title: "Fix the build",
-          body: "承認待ち: bash — git push",
+          body: "Needs permission: bash — git push",
           sessionID: "ses_main",
           status: "succeeded",
         },
@@ -61,8 +61,8 @@ describe("answered or not", () => {
     await f.permission("ses_main", "webfetch", [])
     await f.expire()
     expect(f.posts.map((post) => post.payload.body)).toEqual([
-      "承認待ち: edit",
-      "承認待ち: webfetch",
+      "Needs permission: edit",
+      "Needs permission: webfetch",
     ])
   })
 
@@ -73,7 +73,7 @@ describe("answered or not", () => {
     expect(f.posts.map((post) => post.payload)).toEqual([
       {
         title: "OpenCode",
-        body: "質問: Which branch?",
+        body: "Question: Which branch?",
         sessionID: "ses_main",
         status: "succeeded",
       },
@@ -87,8 +87,8 @@ describe("answered or not", () => {
     await f.question("ses_main", [{}])
     await f.expire()
     expect(f.posts.map((post) => post.payload.body)).toEqual([
-      "質問: Pick a branch",
-      "質問: Questions",
+      "Question: Pick a branch",
+      "Question: Questions",
     ])
   })
 
@@ -112,7 +112,7 @@ describe("answered or not", () => {
     await f.emit(type, { sessionID: "ses_main" })
     await f.expire()
     expect(f.posts.map((post) => post.payload.body)).toEqual([
-      "質問: Which branch?",
+      "Question: Which branch?",
     ])
   })
 
@@ -160,8 +160,8 @@ describe("folding", () => {
     await f.question()
     await f.expire()
     expect(f.posts.map((post) => post.payload.body)).toEqual([
-      "承認待ち: bash — git push（ほか 1 件）",
-      "質問: Which branch?",
+      "Needs permission: bash — git push (+1 more)",
+      "Question: Which branch?",
     ])
   })
 
@@ -176,7 +176,7 @@ describe("folding", () => {
     await flush()
     expect(f.timers.size).toBe(0)
     expect(f.posts.map((post) => post.payload.body)).toEqual([
-      "承認待ち: bash — git push（ほか 1 件）",
+      "Needs permission: bash — git push (+1 more)",
     ])
   })
 
@@ -197,7 +197,7 @@ describe("folding", () => {
     expect(f.timers.size).toBe(1)
     await f.expire()
     expect(f.posts.map((post) => post.payload.body)).toEqual([
-      "質問: Which branch?",
+      "Question: Which branch?",
     ])
   })
 
@@ -209,8 +209,8 @@ describe("folding", () => {
     const [post] = f.posts
     const body = post!.payload.body
     expect(Array.from(body)).toHaveLength(300)
-    expect(body.startsWith("承認待ち: bash — x")).toBe(true)
-    expect(body.endsWith("x…（ほか 1 件）")).toBe(true)
+    expect(body.startsWith("Needs permission: bash — x")).toBe(true)
+    expect(body.endsWith("x… (+1 more)")).toBe(true)
   })
 })
 
@@ -247,7 +247,7 @@ describe("settled while the push is prepared", () => {
     lookup.open()
     await flush()
     expect(f.posts.map((post) => post.payload.body)).toEqual([
-      "質問: Which branch?",
+      "Question: Which branch?",
     ])
   })
 })
@@ -428,6 +428,32 @@ describe("stopping and failing", () => {
 })
 
 describe("options", () => {
+  test("language ja words the body in Japanese, suffix within the limit", async () => {
+    const f = watching({ options: { language: "ja" } })
+    await f.permission("ses_main", "bash", ["x".repeat(1_000)])
+    await f.question()
+    await f.expire()
+    await f.question()
+    await f.expire()
+    const [long, question] = f.posts.map((post) => post.payload.body)
+    expect(Array.from(long!)).toHaveLength(300)
+    expect(long!.startsWith("承認待ち: bash — x")).toBe(true)
+    expect(long!.endsWith("x…（ほか 1 件）")).toBe(true)
+    expect(question).toBe("質問: Which branch?")
+  })
+
+  test.each(["fr", "toString", 7])(
+    "language %p falls back to English",
+    async (language) => {
+      const f = watching({ options: { language } })
+      await f.question()
+      await f.expire()
+      expect(f.posts.map((post) => post.payload.body)).toEqual([
+        "Question: Which branch?",
+      ])
+    },
+  )
+
   test.each([
     [undefined, 30_000],
     ["5", 30_000],

@@ -6,20 +6,50 @@ export type Subject =
   | { kind: "permission"; action: string; resource?: string }
   | { kind: "question"; text: string }
 
+type Wording = Record<Subject["kind"], string> & {
+  /** Says how many other requests wait too. */
+  more: (count: number) => string
+}
+
+const WORDINGS = {
+  en: {
+    permission: "Needs permission: ",
+    question: "Question: ",
+    more: (count) => ` (+${count} more)`,
+  },
+  ja: {
+    permission: "承認待ち: ",
+    question: "質問: ",
+    more: (count) => `（ほか ${count} 件）`,
+  },
+} satisfies Record<string, Wording>
+
+export type Language = keyof typeof WORDINGS
+
+/** The `language` option; English when unset or not one of ours. */
+export const readLanguage = (value: unknown): Language =>
+  typeof value === "string" && Object.hasOwn(WORDINGS, value)
+    ? (value as Language)
+    : "en"
+
 /** The sender clips a body here, which would cut the suffix off. */
 const BODY_LIMIT = 300
 
-/** The fixed lead of a body, and the variable part that may be shortened. */
-function parts(subject: Subject): [prefix: string, detail: string] {
-  if (subject.kind === "question") return ["質問: ", subject.text]
+function detail(subject: Subject): string {
+  if (subject.kind === "question") return subject.text
   const { action, resource } = subject
   const named = resource?.trim() && resource !== "*"
-  return ["承認待ち: ", named ? `${action} — ${resource}` : action]
+  return named ? `${action} — ${resource}` : action
 }
 
-export function waitingBody(subject: Subject, more: number): string {
-  const [prefix, detail] = parts(subject)
-  const suffix = more > 0 ? `（ほか ${more} 件）` : ""
+export function waitingBody(
+  subject: Subject,
+  more: number,
+  language: Language,
+): string {
+  const wording: Wording = WORDINGS[language]
+  const prefix = wording[subject.kind]
+  const suffix = more > 0 ? wording.more(more) : ""
   const room = BODY_LIMIT - Array.from(prefix + suffix).length
-  return prefix + clip(detail, room) + suffix
+  return prefix + clip(detail(subject), room) + suffix
 }

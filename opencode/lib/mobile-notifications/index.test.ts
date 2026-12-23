@@ -134,7 +134,7 @@ describe("with the official sender", () => {
     ])
     expect(JSON.parse(plaintext.toString())).toEqual({
       title: "Fix the build",
-      body: "承認待ち: bash — git push",
+      body: "Needs permission: bash — git push",
       sessionID: "ses_main",
       status: "succeeded",
     })

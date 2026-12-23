@@ -6,7 +6,7 @@ import {
   DEFAULT_RELAY_ORIGINS,
 } from "../../node_modules/opencode-mobile-notifications/src/encryption"
 import type { Session, WaitingContext, WaitingDeps } from "./runtime"
-import { type Subject, waitingBody } from "./text"
+import { readLanguage, type Subject, waitingBody } from "./text"
 
 const DEFAULT_WAIT_SECONDS = 30
 const MAX_WAIT_SECONDS = 3_600
@@ -128,6 +128,7 @@ export function watchWaiting(
   const controller = new AbortController()
   const { signal } = controller
   const wait = waitMs(ctx.options)
+  const language = readLanguage(ctx.options.language)
   const sender = deps.createSender({
     storage: ctx.storage,
     ...relayOptions(ctx.options),
@@ -195,7 +196,11 @@ export function watchWaiting(
     for (const { cancel } of batch) cancel()
     const { sent } = await sender.post(phone.url, {
       title: phone.session.title || "OpenCode",
-      body: waitingBody((batch[0] ?? request).subject, batch.length - 1),
+      body: waitingBody(
+        (batch[0] ?? request).subject,
+        batch.length - 1,
+        language,
+      ),
       sessionID: phone.session.id,
       // The app rejects any status but succeeded, failed and interrupted; the
       // official notify_phone tool sends "succeeded" for the same reason.
