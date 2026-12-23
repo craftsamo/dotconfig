@@ -909,7 +909,7 @@ secrets:
 paste_collapse_threshold: 5
 paste_collapse_threshold_fallback: 5
 paste_collapse_char_threshold: 2000
-_config_version: 59
+_config_version: 61
 platform_toolsets:
   cli:
   - terminal
