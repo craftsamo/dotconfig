@@ -222,6 +222,17 @@ user keys.
   (the `context` field, delivered and verified before the card) and stands down
   with a warning on a runtime without it. Enabled where `clarify` is allowed:
   the Assistant and Marketer.
+- **guards/media-spend** refuses what costs money or sends the person's file
+  out (`image_generate`, `video_generate`, a fal `sfx_generate` or
+  `music_generate` job, `audio_analyze`, `video_analyze`) in a turn a group
+  chat, a Kanban run, cron, a webhook or inbound A2A started, or where no person
+  is present (`human_gate.no_human`). A turn another agent's `message_agent`
+  started goes through (`allow={BOT_AUTHOR}`): its request carries the cap the
+  person approved in the asker's chat, which the agent's prompt keeps and the
+  guard cannot read. A job's `next` follows the engine frozen in its
+  `state.json` (an unreadable one counts as a spend); free local generation
+  and `resume` go on. Enabled in the team's media agents' configs
+  (`agents/`) only, never in `profiles/`.
 - **guards/cron-manifests** replaces the built-in `cronjob_manage` (same name
   and schema; `plugins.entries."guards/cron-manifests".allow_tool_override:
 true` is required, or Hermes keeps its own tool) so a job the agent creates

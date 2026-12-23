@@ -37,7 +37,7 @@ GENERATE_SCHEMA = {
             "loop": {"type": "boolean"},
             "prompt_influence": {"type": "number", "minimum": 0, "maximum": 1},
             "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295, "description": "Local only: base seed (default 0); attempt N uses (base + N - 1) modulo 2^32. Replay a take in a new granted job with its returned seed."},
-            "paid_approved": {"type": "boolean", "description": "True only after explicit current-work client approval relayed by Creator."},
+            "paid_approved": {"type": "boolean", "description": "True only after the person's explicit current-work approval of this paid call."},
             "max_calls": {"type": "integer", "minimum": 1, "maximum": 8},
             "max_usd": {"type": "number", "description": "Approved USD estimate ceiling; actual provider billing may differ."},
         },

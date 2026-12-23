@@ -21,7 +21,7 @@ DESCRIPTION_BUDGET = 260
 ALL_READERS = {"assistant", "marketer", "searcher"}
 EXPECTED = {
     "social/youtube-access": {
-        "read": ALL_READERS,
+        "read": ALL_READERS | {"video-creator"},
         "configure-studio": {"assistant"},
     },
     "social/note-access": {

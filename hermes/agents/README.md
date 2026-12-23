@@ -28,7 +28,9 @@ the topology. How the team is built, tried and switched over:
   the turn apart; every agent's operating prompt carries the rule everywhere.
   The one exception: a write inside a mandate the person approved on its own
   card (and a reduce) runs in the scheduled job it was made for, and no other
-  automatic turn uses it.
+  automatic turn uses it. A media agent's spend is not an external write: it
+  runs within the cost the person approved in the chat where they asked, even
+  when another agent's request carries that approval.
 - **Asked for another domain's write**, an agent hands the request to the
   owner and tells the person where to approve it.
 - **Reads are shared, approvals are not.** A grant, mandate or standing rule
@@ -116,16 +118,33 @@ references that hold acceptance or evidence rules go with them.
   In a teammate's turn Researcher names the retrieval still needed instead of
   asking Searcher.
 - **Creator.** Keeps its `advise/<subject>` leaves; its kernel takes requests
-  from the person and from the media agents. It mounts the craft and the
-  media agents' form references it advises on, not their production
-  instructions.
+  from the person and from the media agents. It mounts the media agents'
+  pipelines and reads their forms and option references, never their
+  procedures. A media agent gets a self-contained answer in that turn's final
+  reply, saved as `advice.md` in the folder it names; the draft is form values
+  only, and the media agent goes on with Creator's recommendation unless the
+  person chooses another. Creator asks Researcher or Searcher only in a
+  turn the person started in its Bot Chat.
 - **Image, Video and Audio Creator.** Each kernel and every leaf that assumed
   a commissioning Assistant is rewritten: the agent fills its own form from
-  the person's brief, presents its proposal, takes approval and budget consent
-  in its own chat, produces and delivers. The Assistant's
+  the person's brief, decides what the brief leaves open with its own
+  recommendation and states its assumptions, produces, checks and delivers
+  the file there; the person asks for changes afterwards. The Assistant's
   `creative/commission/<subject>` wrappers and `creative-commissioning` fold
-  their subject questions into these leaves. Video Creator also takes the
-  Assistant's `video-inspection` technic.
+  their subject questions into one `brief.md` per subject, which the subject's
+  leaves read. Only a spend (a generation or engine that costs money) and
+  sending the person's file out are approved, once, in the chat where the
+  person asked; no proposal, storyboard, preview or pick is an approval step.
+  An agent that needs another medium asks its maker with `message_agent`,
+  naming a folder of its job; it asks the person first, in its own chat, for
+  the cost of any paid work it asks for and passes that cap, and the asked
+  agent does the work within it, so the person never goes to another agent's
+  chat. The `media-spend` guard refuses spend and uploads in a group chat, a
+  Kanban run, a job and wherever no person is present. Long work runs as a
+  background process whose exit wakes the agent in the same chat. Video
+  Creator also takes the Assistant's `video-inspection` technic; the person
+  answers an inspection's confirmation list, a file Video Creator sends, in
+  Video Creator's chat.
 - **Trading agent.** Designed in the overlay: it holds the trading skills and
   plugin skills, the strategies and the gate, and signs behind its own cards.
 - **`default`.** Stays neutral: its adapter onto the Assistant's kernel is

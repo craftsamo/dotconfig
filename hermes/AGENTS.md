@@ -435,7 +435,9 @@ Contract: [docs/hands/overview.md](docs/hands/overview.md),
   cross-media Styles (those earlier shapes decided nothing or governed
   everything). A subject must be unique across all hands, because the Assistant
   and Creator read them through one `external_dirs` list; the validator enforces
-  the shape.
+  the shape. "Never a technic" is about the pipeline leaves: in the agent team
+  Video Creator's inspection is a technic of its own (`video-inspection`),
+  because it runs several agents' checks, not one form.
 - In the live `profiles/` tree, each served subject has one Assistant
   commissioning workflow (`commission-<subject>`) and one Creator workflow
   (`advise-<subject>`); both mirror subjects, not forms, and land with their

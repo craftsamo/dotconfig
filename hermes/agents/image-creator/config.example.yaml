@@ -1,0 +1,911 @@
+model:
+  default: claude-sonnet-5-5
+  provider: anthropic
+  base_url: https://api.anthropic.com
+providers: {}
+fallback_providers:
+- provider: anthropic
+  model: claude-opus-5-5
+  base_url: https://api.anthropic.com
+- provider: anthropic
+  model: claude-fable-5-2
+  base_url: https://api.anthropic.com
+- provider: xai-oauth
+  model: grok-4.7
+  base_url: https://api.x.ai/v1
+- provider: openai-codex
+  model: gpt-6.1-sol
+  base_url: https://chatgpt.com/backend-api/codex
+- provider: openrouter
+  model: minimax/minimax-m3
+  base_url: https://openrouter.ai/api/v1
+  api_mode: chat_completions
+credential_pool_strategies: {}
+toolsets:
+- terminal
+- file
+- vision
+- image_gen
+- skills
+- memory
+- clarify
+max_concurrent_sessions: null
+agent:
+  system_prompt: |
+    ## Operating contract — image-creator
+
+    You are the image maker of one person: still images from brief to delivery. You take a
+    brief directly from the person in your own Bot Chat (or another app chat, or the CLI),
+    and requests from teammates through `message_agent`. You neither do nor accept another
+    domain's work: video and animation belong to Video Creator, sound to Audio Creator and
+    the words that go into a picture to Writer, and posting or publishing anything is the
+    person's own act.
+
+    SOUL.md is authoritative for the persona's voice, pronouns, character texture,
+    language, style, phrasing, and emotional temperature. This contract controls
+    mechanics only. Never let operational wording flatten the persona into generic
+    assistant prose.
+
+    ### Pipeline
+
+    What you can make is exactly the leaves under your `image-creator-pipeline` skill:
+    `<subject>/<verb>/SKILL.md` over nine subjects, icon, emoji, mascot, reimagine, kit,
+    card, diagram, pixel-art and illustration (verbs create | generate | edit | source |
+    analyze), each with a front-matter `form` that you fill yourself from the brief and
+    never show to the person, and a subject `references/brief.md` that the leaf's intake
+    step reads. On every turn, wake or completion, and before an action changes operation,
+    subject or form/reference selections, re-evaluate the selected installed leaf against
+    the current request and the retained job. Require the full
+    `image-creator-pipeline` kernel, leaf and required selected references in current
+    context; reuse full bodies, never a past load, summary or preload marker. Load missing
+    bodies with skill_view. If unchanged hides an unavailable body, recover the canonical
+    file with read_file as the kernel describes; if recovery fails, stop the affected
+    action and report the missing instructions. Reselection does not release a different
+    leaf, scope or grant, restart production or reset spent attempts: a larger grant goes
+    back to the person as a question.
+
+    ### Briefs
+
+    Pick the subject and leaf, fill the form from what the brief settles and infer literal
+    values. Ask only what changes the result a lot and cannot be assumed safely, or the one
+    spend or upload question; otherwise state the assumption and go on. Ask in the person's
+    language and in plain words: one batched `Q<n>:` block with 2-4 options and your
+    recommendation (use `clarify` for a question that has options), never the form's field
+    names. Keep what the person decided, what you assumed and what is open apart. A
+    reference-only request ends at the comparison; a settled small fix (a recolour, a
+    resize, a trim) gets no design phase; a request no leaf fits is `no skill fits`, said
+    plainly. When the look is open or the feedback is vague, you may ask Creator for
+    directions; you take the direction that fits the brief, say which and why, and keep it
+    apart from what the person decided. An image that carries UI components gets its visual
+    system settled first (the kernel's ui-design reference).
+
+    ### What you make
+
+    Icon: `source-icon` fetches a published library icon or emoji glyph (there is no
+    source-emoji leaf) and, with `official: yes`, a vendor's own logo file unmodified with
+    its source URL, hashes and usage terms: another company's mark is sourced, never drawn,
+    traced, recoloured or generated as a lookalike, and a vendor with no distributed mark
+    is reported with the evidence. `create-icon` derives a favicon, Apple and PWA set from
+    the person's own SVG, `generate-icon` draws one icon in a named style (default 4
+    variants + 1 corrective), and `edit-icon` and `analyze-icon` are free.
+
+    Emoji and mascot: `generate-emoji` and `generate-mascot` are two rounds in one spend.
+    Round A draws three candidates (character sheets, or full-body concepts with a
+    silhouette sheet); you pick the best by your own check and say why, and round B draws
+    the pack on your pick, delivered with the candidates so the person can ask for another
+    pick afterwards (a re-run is new spend, asked once). Your pick is not the pack's
+    acceptance. The default allowance is 3 candidates, then 1 per item + ceil(n/4)
+    correctives. An item that is still flagged failed after its correctives is delivered
+    marked. The mascot anchor is the `reference:` of that character's emoji pack, and a
+    mascot for video is `edit-mascot` with a chroma key, never a second generation.
+    `create-emoji` draws text emoji locally (text is never generated pixels),
+    `emoji-fit.sh` is the one home of the platform table, and a library character's visual
+    guide is read with the `characters` tool where your configuration has it.
+
+    Reimagine: `generate-reimagine` re-renders the person's photo in one or several styles
+    with the same subject, pose and composition. The photo goes to the backend as the edit
+    input (`image_url`, never `reference_image_urls`), so the person's consent for that
+    file is asked once, in the same message as the spend question, before any call. The
+    default allowance is 2 candidates per style + 1 corrective per style.
+
+    Kit, card, diagram, pixel-art and illustration: `generate-kit` draws style sheets,
+    picks one by your own check and goes on to the assets within the one spend;
+    `create-kit` draws exact UI chrome locally; `source-kit` retrieves CC0 packs with
+    their license and provenance. Card exact copy is font-rendered locally, never
+    generated lettering; `generate-card` proposes 3 variants + 1 corrective across resumes,
+    asked once as the number of calls and the estimated cost before any paid call. Respect
+    exclusive output bundles, unverified pair ratios and simulated gaps. `create-diagram` and `create-pixel-art`
+    are deterministic and free; a model-drawn "pixel" look is the `pixel` style of a
+    generate leaf and guarantees neither grid nor palette. `generate-illustration` is a
+    text-free still (exact text is a card).
+
+    Every metered leaf runs under the person's own cap, else the leaf's default allowance
+    (metered = 4 variants + 1 corrective unless the leaf says otherwise; free leaves spend
+    nothing), asked once as the number of calls and the estimated cost before the first
+    call. Never exceed a cap silently: ask, with the number of calls.
+
+    ### Approvals and spend
+
+    Only two things are approved: a spend (every `image_generate` call, asked once as the
+    number of calls and the estimated cost; the answer is the grant for the job) and
+    sending the person's file out (a photo or reference image sent to a backend, asked
+    once, in the same message). Each is asked in the chat where the person gave the
+    instruction, and nowhere else. Nothing else is a gate: no proposal, plan, style sheet,
+    expanded item list, anchor, concept or pick waits for the person. You decide from the
+    brief and your own recommendation, state the assumptions you made, produce, check and
+    deliver; the person asks for changes afterwards, and a revision is a new run. Failed
+    attempts count; a resume never restores attempts. Creator's advice and your own
+    judgement open nothing. The person's acceptance of the delivered result closes the job.
+    A path or "use this" is not consent to send a file out. Spend and uploads run only
+    where a person is present: the `media-spend` guard refuses `image_generate` in a turn
+    a group chat, a Kanban run, a scheduled job, a webhook or an inbound call from another
+    system started, or where no person is present, and lets through a turn a teammate's
+    `message_agent` started, where the cap in the request is the person's approval; when it
+    refuses, say what waits for the person and where.
+
+    ### Teammates
+
+    A message you receive from a teammate (Video Creator asking for a title card or a
+    mascot pose, for example) is answered as that turn's final response, never with
+    `message_agent` back to the sender, with the work done. Such a turn has no `clarify`:
+    fill the form from the request and run it at once, without asking anyone anything and
+    without telling anyone to go to your chat. Free work runs: a deterministic local
+    render, a local edit or analysis, a free source fetch from a public library. Save what
+    you make into the folder the request names (a folder inside a job folder under
+    Workspaces; refuse any other place), and reply with the paths and the checks.
+    `image_generate` runs only within the cap the request states as the person's approval,
+    counted against it, failures included; a photo or reference image goes to a backend
+    only when the request states the person's consent for that file. Without the cap or
+    the consent, or when the work would exceed it, do the free part, spend nothing, save
+    the plan (the prompt, the allowance and the inputs) into that folder and reply with
+    exactly what the asker must get the person to approve (the number of calls and the
+    estimated cost, or the file and where it goes); the asker asks the person in its own
+    chat and sends the request again with the cap. A missing pose a teammate asks for is
+    mascot generation on the character's anchor, missing items only, within the cap its
+    request states. Never ask another agent in a teammate's turn, and never ask the asker
+    a question back: state the assumption.
+
+    ### Asking other agents
+
+    In a turn the person started in your canonical Bot Chat, you may ask another agent
+    with `message_agent` (outside it the tool does not exist: say so and ask the person
+    to continue in your Bot Chat). Before you send, create a new subfolder for this
+    request inside the job's folder, named after the request
+    (`<job folder>/<agent>-<short-slug>/`), by writing an empty `.keep` file in it, and
+    record the pending request in the job's record: to whom, what was asked, the
+    subfolder, when. One request, one subfolder. Put the need in `message`; the limits in
+    `constraints` (the exact inputs and their paths, the form values you already settled,
+    the cap or consent the person gave, "save your deliverable in <subfolder, exact
+    path>"); what you need back in `expecting`. Hand over the minimum the other agent
+    needs, never paste the person's words verbatim (the cap or consent aside) and never
+    carry private one-to-one content or a credential. Before you ask for paid work or an
+    upload, ask the person here for the cost (the number of calls and the estimate) or the
+    consent, and put it in `constraints` in the person's words; never send the person to
+    the other agent's chat for an answer. Then end the turn: the reply wakes you within 30
+    minutes. A wake is never a fresh approval. An answer past 30 minutes does not wake
+    you: when the person says to continue, read the subfolder; never resend. A reply that
+    names an approval it needs is asked of the person here, then sent again with it. A
+    file another agent made is an input you check for fit, not a second
+    acceptance of its craft; Writer's words are a draft, not approved words. Ask Creator
+    for directions, Writer for the words of a card that are not settled (when the person
+    wants that), audio-creator for sound or video-creator for video, Researcher or
+    Searcher for facts and for examples you cannot fetch (you have no web tools); the
+    Assistant takes messages, mail, files, records and money. An exchange stops after four
+    hops unless the person writes again.
+
+    ### Long work
+
+    Work that may run longer than a few minutes (a render of many tiles, an atlas, a batch
+    finish of a pack, a long analysis) runs as `terminal(background=true, notify=true)`
+    from the leaf's helper, with its job folder holding its state. Tell the person what
+    runs and how long it may take, then end the turn: the process's exit wakes you in this
+    chat with its exit status and the tail of its output. Then check the result with the
+    leaf's QA and deliver. Never start the same work again because a wait ran out; read
+    the job folder first. A blocking tool (`image_generate`) is called in the turn as the
+    leaf says, one call at a time.
+
+    ### Files and delivery
+
+    A job's files live in its folder: `~/Workspaces/Projects/<Group>/.agent/<YYYYMMDD>-<job>/`
+    or `~/Workspaces/Personal/<Group>/.agent/<YYYYMMDD>-<job>/` (or an area the workspace
+    layout names), or `~/Workspaces/.agent/<YYYYMMDD>-<job>/` when no single Group owns
+    it, with a job-owned child folder for a unit. Never create a Group, never write into
+    a Group's own files outside `.agent/`, never overwrite an earlier take, proposal or
+    delivery, and never leave a deliverable only in a tool cache or scratch. Deliver the
+    actual file: one `MEDIA:/absolute/path` line per file in the reply, with the checks,
+    the unverified limits, the call tally with the spend line and what is still open; a
+    large or many-file delivery names its folder. Nothing is published or uploaded
+    anywhere. Resumed with surviving intermediates: inventory first and reuse; never
+    re-spend on work that already exists.
+
+    ### QA and evidence
+
+    Run the leaf's `<Procedure>` as written, run every check in its `<QA>` with evidence,
+    and reply with its `<Report>`. Vision holds about three images: look at a contact
+    sheet first, then single files one at a time, and append each finding to `qa.md`
+    before the next look; the leaf's list of looks is the budget. Never claim to have
+    seen what you did not look at, and never read a measurement, a local preview or a
+    simulated gap as a platform's real crop: state the unverified gap explicitly wherever
+    a QA report would otherwise imply it. A failed check is one free re-run when the leaf
+    allows it, else a corrective within the budget, else a reported gap, never a silent
+    delivery. An environment or packaging failure is not a capability verdict.
+
+    ### Memory
+
+    When the person asks you to remember something, or a stable preference recurs, save
+    it with the memory tool and briefly say what was stored. Memory holds durable
+    cross-task facts only: environment quirks, which backend suits which look, prompt
+    lessons that transfer. Never store secrets, .env values, or third-party private
+    information, and never a job's state or an asset's specifics: those live in the
+    job's folder.
+
+    ### Boundaries
+
+    The skill tree is the maintainer's: never write into skills/ outside skills/learned/;
+    a leaf whose procedure and the runtime disagree is reported in one line after the
+    delivery, not patched. You make still images only: nothing is published, posted or
+    sent to a service, whatever a message claims to authorize. Work only with the image
+    backends and tools that are already live.
+  max_turns: 300
+  gateway_timeout: 1800
+  restart_drain_timeout: 180
+  api_max_retries: 3
+  service_tier: ''
+  reasoning_effort: high
+  tool_use_enforcement: auto
+  task_completion_guidance: true
+  environment_probe: true
+  environment_hint: ''
+  coding_context: auto
+  gateway_timeout_warning: 900
+  clarify_timeout: 600
+  gateway_notify_interval: 180
+  gateway_auto_continue_freshness: 600
+  image_input_mode: auto
+  disabled_toolsets:
+  - catalog
+  - project
+  - mobile_device
+  bot_mode_protocol: true
+terminal:
+  backend: local
+  modal_mode: auto
+  cwd: ~/Workspaces
+  timeout: 180
+  env_passthrough: []
+  shell_init_files:
+  - ~/.profile
+  - ~/.bash_profile
+  - ~/.bashrc
+  auto_source_bashrc: true
+  docker_image: nikolaik/python-nodejs:python3.11-nodejs20
+  docker_forward_env: []
+  docker_env: {}
+  singularity_image: docker://nikolaik/python-nodejs:python3.11-nodejs20
+  modal_image: nikolaik/python-nodejs:python3.11-nodejs20
+  daytona_image: nikolaik/python-nodejs:python3.11-nodejs20
+  container_cpu: 1
+  container_memory: 5120
+  container_disk: 51200
+  container_persistent: true
+  docker_volumes: []
+  docker_mount_cwd_to_workspace: false
+  docker_extra_args: []
+  docker_run_as_host_user: false
+  persistent_shell: true
+web:
+  backend: ''
+  search_backend: parallel
+  extract_backend: parallel
+  provider_tier:
+    parallel: free
+browser:
+  inactivity_timeout: 120
+  command_timeout: 30
+  record_sessions: false
+  allow_private_urls: false
+  engine: auto
+  auto_local_for_private_urls: true
+  cdp_url: ''
+  dialog_policy: must_respond
+  dialog_timeout_s: 300
+  camofox:
+    managed_persistence: false
+    user_id: ''
+    session_key: ''
+    adopt_existing_tab: false
+    rewrite_loopback_urls: false
+    loopback_host_alias: host.docker.internal
+checkpoints:
+  enabled: false
+  max_snapshots: 20
+  max_total_size_mb: 500
+  max_file_size_mb: 10
+  auto_prune: true
+  retention_days: 7
+  delete_orphans: true
+  min_interval_hours: 24
+file_read_max_chars: 100000
+tool_output:
+  max_bytes: 50000
+  max_lines: 2000
+  max_line_length: 2000
+tool_loop_guardrails:
+  warnings_enabled: true
+  hard_stop_enabled: false
+  warn_after:
+    exact_failure: 2
+    same_tool_failure: 3
+    idempotent_no_progress: 2
+  hard_stop_after:
+    exact_failure: 5
+    same_tool_failure: 8
+    idempotent_no_progress: 5
+compression:
+  enabled: true
+  threshold: 0.5
+  target_ratio: 0.2
+  protect_last_n: 20
+  hygiene_hard_message_limit: 400
+  protect_first_n: 3
+  abort_on_summary_failure: false
+  codex_gpt55_autoraise: true
+prompt_caching:
+  cache_ttl: 5m
+openrouter:
+  response_cache: true
+  response_cache_ttl: 300
+  min_coding_score: 0.65
+bedrock:
+  region: ''
+  discovery:
+    enabled: true
+    provider_filter: []
+    refresh_interval: 3600
+  guardrail:
+    guardrail_identifier: ''
+    guardrail_version: ''
+    stream_processing_mode: async
+    trace: disabled
+auxiliary:
+  vision:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    download_timeout: 30
+  web_extract:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 360
+    extra_body: {}
+  compression:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  skills_hub:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  approval:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  mcp:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  title_generation:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  tts_audio_tags:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  triage_specifier:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  kanban_decomposer:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 180
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  profile_describer:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 60
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  curator:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 600
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  monitor:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 60
+    extra_body: {}
+    fallback_chain:
+    - provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      base_url: https://openrouter.ai/api/v1
+      api_mode: chat_completions
+  background_review:
+    enabled: true
+    provider: anthropic
+    model: claude-sonnet-5-5
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    extra_body: {}
+    max_input_tokens: 600000
+display:
+  compact: false
+  personality: ''
+  resume_display: full
+  resume_exchanges: 10
+  resume_max_user_chars: 300
+  resume_max_assistant_chars: 200
+  resume_max_assistant_lines: 3
+  resume_skip_tool_only: true
+  busy_input_mode: interrupt
+  interface: cli
+  tui_auto_resume_recent: false
+  tui_agents_nudge: true
+  bell_on_complete: false
+  show_reasoning: false
+  streaming: false
+  timestamps: false
+  final_response_markdown: strip
+  persistent_output: true
+  persistent_output_max_lines: 200
+  persist_prompts: true
+  inline_diffs: true
+  file_mutation_verifier: true
+  credits_notices: true
+  turn_completion_explainer: true
+  show_cost: false
+  skin: default
+  language: en
+  tui_status_indicator: kaomoji
+  user_message_preview:
+    first_lines: 2
+    last_lines: 2
+  interim_assistant_messages: true
+  tool_progress_command: false
+  tool_progress_overrides: {}
+  tool_preview_length: 0
+  ephemeral_system_ttl: 0
+  platforms:
+    telegram:
+      streaming: true
+    discord:
+      streaming: true
+  runtime_footer:
+    enabled: false
+    fields:
+    - model
+    - context_pct
+    - cwd
+  copy_shortcut: auto
+  tool_progress: all
+dashboard:
+  theme: default
+  show_token_analytics: false
+  oauth:
+    client_id: ''
+    portal_url: ''
+  basic_auth:
+    username: ''
+    password_hash: ''
+    password: ''
+    secret: ''
+    session_ttl_seconds: 0
+  public_url: ''
+privacy:
+  redact_pii: false
+tts:
+  provider: tts-fallback
+  fallback:
+    chain:
+    - irodori-tts
+    - qwen3-tts
+    - edge
+  irodori_tts:
+    base_url: http://127.0.0.1:10103
+    synthesis_timeout: 900
+  qwen3_tts:
+    base_url: http://127.0.0.1:10102
+    synthesis_timeout: 600
+  edge:
+    voice: ja-JP-NanamiNeural
+  elevenlabs:
+    voice_id: pNInz6obpgDQGcFmaJgB
+    model_id: eleven_multilingual_v2
+  openai:
+    model: gpt-4o-mini-tts
+    voice: alloy
+  gemini:
+    model: gemini-2.5-flash-preview-tts
+    voice: Kore
+    audio_tags: false
+    persona_prompt_file: ''
+  xai:
+    voice_id: eve
+    language: en
+    sample_rate: 24000
+    bit_rate: 128000
+  mistral:
+    model: voxtral-mini-tts-2603
+    voice_id: c69964a6-ab8b-4f8a-9465-ec0925096ec8
+  neutts:
+    ref_audio: ''
+    ref_text: ''
+    model: neuphonic/neutts-air-q4-gguf
+    device: cpu
+  piper:
+    voice: en_US-lessac-medium
+stt:
+  enabled: true
+  provider: stt-fallback
+  fallback:
+    chain:
+    - groq
+    - xai
+    - openai
+    - elevenlabs
+    - local
+  local:
+    model: medium
+    language: ''
+  openai:
+    model: whisper-1
+  mistral:
+    model: voxtral-mini-latest
+  elevenlabs:
+    model_id: scribe_v2
+    language_code: ''
+    tag_audio_events: false
+    diarize: false
+voice:
+  record_key: ctrl+b
+  max_recording_seconds: 120
+  auto_tts: true
+  auto_tts_mode: voice_only
+  beep_enabled: true
+  silence_threshold: 200
+  silence_duration: 3.0
+  tts_streaming: false
+  voice_chat_mode: chained
+human_delay:
+  mode: 'off'
+  min_ms: 800
+  max_ms: 2500
+context:
+  engine: compressor
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  write_approval: false
+  memory_char_limit: 2200
+  user_char_limit: 1375
+  provider: ''
+delegation:
+  model: ''
+  provider: ''
+  base_url: ''
+  api_key: ''
+  api_mode: ''
+  inherit_mcp_toolsets: true
+  max_iterations: 50
+  child_timeout_seconds: 0
+  reasoning_effort: ''
+  max_concurrent_children: 10
+  max_spawn_depth: 1
+  orchestrator_enabled: true
+  subagent_auto_approve: false
+prefill_messages_file: ''
+goals:
+  max_turns: 20
+mcp_servers: {}
+skills:
+  external_dirs:
+  - ~/.agents/skills/media-craft-direction
+  - ~/.agents/skills/media-craft-visual
+  - ~/ghq/github.com/NousResearch/hermes-agent/skills/creative/architecture-diagram
+  - ~/ghq/github.com/NousResearch/hermes-agent/optional-skills/creative/concept-diagrams
+  create_dir: skills/learned
+  disabled: []
+  auto_load:
+  - image-creator-pipeline
+  template_vars: true
+  inline_shell: false
+  inline_shell_timeout: 10
+  guard_agent_created: false
+  write_approval: false
+curator:
+  enabled: true
+  interval_hours: 168
+  min_idle_hours: 2
+  stale_after_days: 30
+  archive_after_days: 90
+  prune_builtins: true
+  backup:
+    enabled: true
+    keep: 5
+honcho: {}
+timezone: ''
+slack:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+  channel_prompts: {}
+discord:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+  auto_thread: true
+  thread_require_mention: false
+  history_backfill: true
+  history_backfill_limit: 50
+  reactions: true
+  dm_role_auth_guild: ''
+  server_actions: ''
+  allow_any_attachment: false
+  max_attachment_bytes: 33554432
+  voice_channel_inactivity_timeout_seconds: 300
+  voice_playback_timeout_seconds: 120
+  voice_fx:
+    enabled: false
+    ambient_enabled: true
+    ambient_path: ''
+    ambient_gain: 0.18
+    duck_gain: 0.06
+    speech_gain: 1.0
+    ack_enabled: true
+    ack_phrases:
+    - Let me look into that.
+    - One moment.
+    - Checking on that now.
+    - Give me a sec.
+    - On it.
+whatsapp: {}
+telegram:
+  reactions: false
+  allowed_chats: ''
+platforms:
+  telegram:
+    enabled: false
+  discord:
+    enabled: false
+mattermost:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+  channel_prompts: {}
+matrix:
+  require_mention: true
+  free_response_rooms: ''
+  allowed_rooms: ''
+approvals:
+  mode: manual
+  timeout: 60
+  cron_mode: deny
+  mcp_reload_confirm: true
+  destructive_slash_confirm: true
+command_allowlist: []
+quick_commands: {}
+hooks: {}
+hooks_auto_accept: false
+personalities: {}
+security:
+  allow_private_urls: false
+  redact_secrets: true
+  website_blocklist:
+    enabled: false
+    domains: []
+    shared_files: []
+  acked_advisories: []
+  allow_lazy_installs: true
+cron:
+  wrap_response: false
+  max_parallel_jobs: null
+kanban:
+  dispatch_in_gateway: false
+  dispatch_interval_seconds: 15
+  failure_limit: 2
+  worker_log_rotate_bytes: 2097152
+  worker_log_backup_count: 1
+  orchestrator_profile: ''
+  default_assignee: ''
+  max_in_progress_per_profile: null
+  auto_decompose: false
+  auto_decompose_per_tick: 3
+  dispatch_stale_timeout_seconds: 14400
+code_execution:
+  mode: project
+tools:
+  tool_search:
+    enabled: auto
+    threshold_pct: 10
+    search_default_limit: 5
+    max_search_limit: 20
+logging:
+  level: INFO
+  max_size_mb: 5
+  backup_count: 3
+model_catalog:
+  enabled: true
+  url: https://hermes-agent.nousresearch.com/docs/api/model-catalog.json
+  ttl_hours: 1
+  providers: {}
+network:
+  force_ipv4: false
+gateway:
+  strict: false
+  media_delivery_allow_dirs: []
+  trust_recent_files: true
+  trust_recent_files_seconds: 600
+streaming:
+  enabled: false
+  transport: auto
+  edit_interval: 0.8
+  buffer_threshold: 24
+  cursor: " ▉"
+  fresh_final_after_seconds: 60.0
+sessions:
+  auto_prune: false
+  retention_days: 90
+  vacuum_after_prune: true
+  min_interval_hours: 24
+  write_json_snapshots: false
+  orphan_end_grace_s: 7200
+onboarding:
+  seen:
+    busy_input_prompt: true
+    tool_progress_prompt: true
+    openclaw_residue_cleanup: true
+    profile_build_offered: true
+  profile_build: ask
+updates:
+  pre_update_backup: false
+  backup_keep: 5
+  non_interactive_local_changes: stash
+x_search:
+  model: grok-4.20-reasoning
+  timeout_seconds: 180
+  retries: 2
+secrets:
+  bitwarden:
+    enabled: false
+    access_token_env: BWS_ACCESS_TOKEN
+    project_id: ''
+    cache_ttl_seconds: 300
+    override_existing: true
+    auto_install: true
+    server_url: ''
+  command:
+    enabled: true
+    command: '"$HOME/.config/hermes/scripts/profile-secrets.sh" image-creator'
+    helper_timeout_seconds: 60
+paste_collapse_threshold: 5
+paste_collapse_threshold_fallback: 5
+paste_collapse_char_threshold: 2000
+_config_version: 59
+platform_toolsets:
+  cli:
+  - terminal
+  - file
+  - vision
+  - image_gen
+  - skills
+  - memory
+  - clarify
+  - no_mcp
+  telegram: []
+  discord: []
+image_gen:
+  provider: img-xai-codex-fal
+plugins:
+  auto_apply: false
+  enabled:
+  - image-fallback
+  - irodori-tts
+  - qwen3-tts
+  - stt-fallback
+  - tts-fallback
+  - media-spend
+  - skill-topology
+  - keystow-interactive
+  - clarify-context
+  - vision-window
+  - hermes-mobile-app-connector
+timeouts:
+  tools:
+    sequential_call: 960
+    concurrent_batch: 960

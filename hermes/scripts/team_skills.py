@@ -32,6 +32,15 @@ and the pinned third-party packages of ``scripts/external-plugins.json`` and the
 ``external-plugins.json``. A plugin at the same place in both trees is the overlay's, whose link replaces
 the public one; the same name at two places, or a package in both manifests, is reported.
 
+A relative ``external_dirs`` entry resolves against the agent's directory of the team tree
+(``<team>/<agent>/``), as the runtime resolves it against the agent's home (``../image-creator/skills/pipeline``
+is the sibling agent's pipeline); an entry that leaves the team directory is reported. An absolute or ``~``
+entry is as written.
+
+The skills of an ``external_dirs`` entry are listed as the runtime's scan lists them
+(``skill_files.indexed_skill_files``): symlinked directories are followed (a curated store holds links), loops
+and the runtime's excluded and support directories are pruned. The agent's own skills still hold no link.
+
 An ``external_dirs`` entry that is absent on this machine contributes no names, as in the live checks;
 a reference that resolves nowhere is then not reported, since the missing directory may hold it.
 
@@ -377,10 +386,37 @@ def _probe(plugin: str, entry: PluginEntry, agent: str, settings_json: str) -> s
 # ── what an agent can load ───────────────────────────────────────────────────
 
 
+def external_mounts(
+    agent: str, config: Path, data: dict[str, Any], sources: team.Sources, errors: list[str]
+) -> list[Path]:
+    """The directories of a configuration's ``skills.external_dirs``, as the agent's home sees them.
+
+    The runtime resolves a relative entry against the agent's home; in the team tree that is
+    ``<team>/<agent>/`` of the public tree (the staging root seeds one home per agent, so the overlay's
+    configuration resolves there too). An absolute or ``~`` entry is as written. A relative entry that
+    resolves outside the team directory is reported: the staged homes hold nothing there.
+    """
+    team_root = source_tree.team_dir(sources.hermes)
+    home = team_root / agent
+    resolved_team_root = team_root.resolve()
+    mounts: list[Path] = []
+    for entry in skill_files.external_dir_entries(data):
+        path = skill_files.resolve_external_dir(entry, home)
+        if not Path(entry).expanduser().is_absolute() and not path.is_relative_to(resolved_team_root):
+            errors.append(
+                f"agent {agent}: skills.external_dirs entry {entry} leaves the team tree"
+                f" (it resolves against {home}): {config}"
+            )
+        mounts.append(path)
+    return mounts
+
+
 class Reach:
     """What ``skill_view`` can load for one agent under one of its configurations."""
 
-    def __init__(self, agent: str, config: Path, data: dict[str, Any], catalog: Catalog, plugins: PluginIndex) -> None:
+    def __init__(
+        self, agent: str, config: Path, data: dict[str, Any], catalog: Catalog, plugins: PluginIndex, mounts: list[Path]
+    ) -> None:
         self.agent = agent
         self.config = config
         self.data = data
@@ -392,11 +428,11 @@ class Reach:
         self.entries: dict[str, Any] = entries if isinstance(entries, dict) else {}
         self.external = Catalog({}, {})
         self.undecided = False
-        for directory in skill_files.external_dirs(data):
+        for directory in mounts:
             if not directory.is_dir():
                 self.undecided = True
                 continue
-            for path in skill_files.visible_skill_files(directory):
+            for path in skill_files.indexed_skill_files(directory):
                 for key in _alias_keys(path, directory):
                     _add_distinct(self.external.aliases, key, path)
                 _add_distinct(self.external.declared, _declared_name(path), path)
@@ -547,7 +583,7 @@ def validate_agent_skills(
         data = skill_files.load_mapping(config)
         if data is None:
             continue  # the ownership pass reports a configuration that cannot be read
-        reach = Reach(agent, config, data, catalog, plugins)
+        reach = Reach(agent, config, data, catalog, plugins, external_mounts(agent, config, data, sources, errors))
         _check_external_names(agent, reach, errors)
         _check_references(agent, reach, staged, texts, errors)
         _check_auto_load(agent, reach, errors)
