@@ -13,6 +13,13 @@ card = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(card)
 
 
+@pytest.fixture(autouse=True)
+def no_gateway_loaded(monkeypatch):
+    """No gateway approval module unless a test loads one (``shown_by``): a suite sharing this process may
+    already have imported the runtime's, and a patched one would make every card roomy."""
+    monkeypatch.setitem(sys.modules, "gateway.platforms.base_exec_approval", None)
+
+
 def send(**kw):
     args = dict(service="Signal", action="Send message", effect=(card.CAUTION, "To Alice at once"),
                 facts=[("Account", "+819000000000"), ("Chat", "Alice (+819011111111)")], where="telegram")
