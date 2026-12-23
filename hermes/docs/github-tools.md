@@ -77,16 +77,17 @@ There are no mandates: a write never runs without a card.
 ## Runs
 
 An OpenCode run Engineer drives publishes its own work on the person's
-repositories: its rules deny the whole `github_*` action, reopen the
-`github_*_read` reads, and allow seven tools for one owner (a pull request's
-creation, edit and ready, a stack's link, an issue's edit and comment, a board
-item's edit). `never_approve` holds `github_*`, so a request for any other is
-rejected, never approved. On every other repository the run only reads, and
-Engineer writes with its own tools and cards: it opens the PRs from what the
-run reported and pushed, with the wording agreed first. A merge, a release
-and a workflow run are Engineer's on any repository, on the person's request
-and the card of that call ([opencode-tools.md](opencode-tools.md)
-"Publication", [decision](decisions/approvals-by-reversibility.md)).
+repositories, once Engineer has accepted it: its rules deny the whole
+`github_*` action, reopen the `github_*_read` reads, and allow seven tools
+for one owner (a pull request's creation, edit and ready, a stack's link, an
+issue's edit and comment, a board item's edit). `never_approve` holds
+`github_*`, so a request for any other is rejected, never approved. On every
+other repository the run only reads, and Engineer writes with its own tools
+and cards: it opens the PRs from what the run reported and pushed, with the
+wording agreed first. A merge, a release and a workflow run are Engineer's on
+any repository, on the person's request and the card of that call
+([opencode-tools.md](opencode-tools.md) "Publication",
+[decision](decisions/approvals-by-reversibility.md)).
 
 ## Technics
 

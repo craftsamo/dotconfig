@@ -89,6 +89,7 @@ look arbitrary:
 [Drive upload encryption](./docs/decisions/drive-upload-encryption.md) ·
 [Approval tiers](./docs/decisions/approval-tiers.md) ·
 [Approvals by reversibility](./docs/decisions/approvals-by-reversibility.md) ·
+[Checks are not approvals](./docs/decisions/checks-are-not-approvals.md) ·
 [Telegram tools](./docs/decisions/telegram-tools-plugin.md) ·
 [Discord tools](./docs/decisions/discord-tools-plugin.md) ·
 [WhatsApp tools](./docs/decisions/whatsapp-tools-plugin.md) ·

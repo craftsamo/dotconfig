@@ -40,6 +40,9 @@ tried and switched over: [`build.md`](build.md).
   Engineer and the media agents are built on it, and the other agents keep the
   gates their kernels set
   ([decision](../docs/decisions/approvals-by-reversibility.md)).
+- **A check and a procedure are not an approval.** What an agent does without
+  asking is still checked before it leaves the machine, and still follows its
+  procedure ([decision](../docs/decisions/checks-are-not-approvals.md)).
 
 ## Roster
 
@@ -84,15 +87,18 @@ references that hold acceptance or evidence rules go with them.
   delegated job through OpenCode to open pull requests with the verification
   it ran, and watches dependency alerts, CI, releases and infrastructure. It
   has no kernel and no workflow index: its operating contract is its prompt,
-  and its skills are references read when the work calls for one
-  (`commissioning`, `github`, `github-tracking`, `product-build`,
-  `new-repository`, `rendered-web-ui`), drawn from the Assistant's
-  engineering workflows and technics. It asks for no approval of a plan; a
-  merge, a release, a deploy and the like ask on their card every time. On
-  the person's own repositories a run pushes its task branch and opens its
-  pull requests itself; on any other, Engineer opens them behind its card
-  with the wording agreed first. Only work that spans several pull requests
-  or sessions is planned as issues
+  and its skills are read when the work calls for one, three procedures it
+  follows in order (`commissioning`, `product-build`, `new-repository`) and
+  three references (`github`, `github-tracking`, `rendered-web-ui`), drawn
+  from the Assistant's engineering workflows and technics. It asks for no
+  approval of a plan; a merge, a release, a deploy and the like ask on their
+  card every time. It accepts a run's work before anything of it is
+  published: on the person's own repositories the run then pushes its task
+  branch and opens its pull requests itself; on any other, Engineer opens
+  them behind its card with the wording agreed first. A repository's scripts
+  and commands run inside a run, never in Engineer's own terminal
+  ([decision](../docs/decisions/checks-are-not-approvals.md)). Only work that
+  spans several pull requests or sessions is planned as issues
   ([decision](../docs/decisions/approvals-by-reversibility.md)). Engineer and
   the Assistant write and send their own issues, mail and chat; either may
   ask Writer for the wording of a piece through `message_agent`. Engineer
