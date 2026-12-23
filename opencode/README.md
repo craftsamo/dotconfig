@@ -375,21 +375,21 @@ are unchanged.
 
 | Role                               | Steps, in order                                                                    |
 | ---------------------------------- | ---------------------------------------------------------------------------------- |
-| explore-max                        | claude-opus-5-5 xhigh → gpt-6.2-sol xhigh                                          |
-| explore-high                       | gpt-6.2-sol high → claude-sonnet-5-5 high                                          |
-| explore-medium                     | gpt-6.2-sol medium → claude-sonnet-5-5 medium                                      |
-| reviewer                           | gpt-6.2-sol medium → claude-sonnet-5-5 medium                                      |
-| worker, refactorer                 | claude-sonnet-5-5 medium → gpt-6.2-sol medium                                      |
-| worker-deep                        | claude-sonnet-5-5 high → gpt-6.2-sol high                                          |
+| explore-max                        | claude-opus-5-6 xhigh → gpt-6.2-sol xhigh                                          |
+| explore-high                       | gpt-6.2-sol high → claude-sonnet-5-6 high                                          |
+| explore-medium                     | gpt-6.2-sol medium → claude-sonnet-5-6 medium                                      |
+| reviewer                           | gpt-6.2-sol medium → claude-sonnet-5-6 medium                                      |
+| worker, refactorer                 | claude-sonnet-5-6 medium → gpt-6.2-sol medium                                      |
+| worker-deep                        | claude-sonnet-5-6 high → gpt-6.2-sol high                                          |
 | explore-spark                      | claude-haiku-5-5 low → gpt-6-luna-fast low                                         |
 | explore-small, verifier            | claude-haiku-5-5 low → gpt-6-luna low                                              |
-| debugger, reviewer-deep            | gpt-6.3-astra high → claude-opus-5-5 high                                          |
-| searcher-deep                      | grok-4.7 medium → claude-sonnet-5-5 medium                                         |
+| debugger, reviewer-deep            | gpt-6.3-astra high → claude-opus-5-6 high                                          |
+| searcher-deep                      | grok-4.7 medium → claude-sonnet-5-6 medium                                         |
 | searcher                           | grok-4.7 low → claude-haiku-5-5 low                                                |
-| build, plan, debug, design, review | claude-opus-5-5 (active login) → the lanes; no variant, so a session keeps its own |
+| build, plan, debug, design, review | claude-opus-5-6 (active login) → the lanes; no variant, so a session keeps its own |
 
 Native model IDs are explicit: `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6-luna`,
-`gpt-6-luna-fast`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`
+`gpt-6-luna-fast`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`
 and `grok-4.7`. The paid lanes (Team, Main) close every route in the table as
 the very last stops, on the route's Claude model; the searchers have no lane.
 
@@ -645,7 +645,7 @@ service into a restart loop.
 
 Anthropic's cache lives five minutes from its last use, per workspace, and a
 miss rewrites the whole prefix at 1.25 times the input price (about $1 per
-rewrite at 380k tokens on Sonnet 5.5; a read costs a tenth). In one long
+rewrite at 380k tokens on Sonnet 5.6; a read costs a tenth). In one long
 session 81% of the written tokens were rewrites, on the subscription and on the
 credit lanes alike, from two causes:
 
@@ -803,13 +803,13 @@ session picked onto it is off its route.
   someone else's schedule goes first in `creditLanes`, so it is spent while it
   lasts. Never name a key `ANTHROPIC_API_KEY`: it would take precedence over
   the Claude Code login. A lane stays inactive while its variable is unset,
-  and its models list Opus, Sonnet and Haiku 5.5 explicitly (`canonical`
-  inherits prices, not the model list). An org with no payment method or
-  auto-reload fails the request on an empty balance instead of billing;
-  whether another owner's org bills past its grant is their setting, so keep
-  such a key only while the grant lasts. The service reads the environment at
-  start: a new or rotated key needs `opencode service restart`, and
-  `opencode reload` is enough for config only.
+  and its models list Fable 5.2, Opus and Sonnet 5.6 and Haiku 5.5 explicitly
+  (`canonical` inherits prices, not the model list). An org with no payment
+  method or auto-reload fails the request on an empty balance instead of
+  billing; whether another owner's org bills past its grant is their setting,
+  so keep such a key only while the grant lasts. The service reads the
+  environment at start: a new or rotated key needs `opencode service restart`,
+  and `opencode reload` is enough for config only.
 - **OpenAI**: built-in ChatGPT login,
   `opencode auth login openai --method chatgpt-browser`.
 - **xAI** (the searchers and `x_search`): built-in device login for the xAI
