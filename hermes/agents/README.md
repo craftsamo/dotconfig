@@ -196,6 +196,11 @@ references that hold acceptance or evidence rules go with them.
   `writer-commissioning` and `creative-commissioning` technics, once their
   subject questions and acceptance rules are folded into the owners' leaves.
 - The trading-advisor routing technic: the advisor becomes the owner.
+- Writes through a signed-in browser for Writer's and Marketer's domains: the
+  X and Zenn draft technics (`x-draft-post`, `x-draft-article`, `zenn-dev`) and
+  YouTube Studio's (`youtube-access:configure-studio`, turned off in Marketer's
+  configuration while the live Assistant has it). Each needs a login the person
+  keeps alive, and X prohibits scripting its website.
 - Grants, approvals and mandates in force: what they cover is approved again on
   the new owner's cards.
 
@@ -219,7 +224,7 @@ nothing under `--to` (it refreshes `reconcile.json`).
 | wallet records (send ledger, order log, new wallets, nonce)             | Assistant                         | the trading agent, so its caps and unresolved sends carry on                         |
 | wallet quotes and mandates (`web3-wallet/`)                             | Assistant                         | not moved: made again on the trading agent's cards                                   |
 | tracked cron jobs and webhook routes                                    | Assistant's `cron.d`, `webhook.d` | their owners' directories; a route's sender gets its new `/p/<agent>/` URL           |
-| browser identities                                                      | Assistant, Marketer               | kept where they are; Writer gets a new one                                           |
+| browser identities                                                      | Assistant, Marketer               | the Assistant's is made again from its Brave profile; no other agent has one         |
 | the agent's own work files (`workspace/`, `plans/`, `assets/`, `pets/`) | every profile                     | the same agent, unchanged                                                            |
 | caches, runtime state and the subprocess home (`home/`)                 | every profile                     | not moved: rebuilt in the new homes; a file needed from `home/` is recovered by hand |
 | sessions, Bot Chats, cron run history                                   | every profile                     | not moved: they stay in the old homes at the recovery location                       |

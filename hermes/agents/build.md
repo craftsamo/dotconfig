@@ -70,7 +70,7 @@ root's homes, listeners or routines.
 | Sign-in       | a Nous login in the staging root's own `auth.json`, and `hermes webapp register` with the staging HTTPS URL, which writes that root's registration and `webapp.public_url`; nothing copied from the live root |
 | Notifications | none: the sessions-only gateway runs no push platform; push is checked after the switch                                                                                                                       |
 | Routines      | no schedule and no event: no `cron.d` or `webhook.d` is linked and the sessions-only gateway ticks no cron; a job's script or prompt is tried by running it by hand                                           |
-| Browser       | no identity of a live agent; Writer's new identity is made here and carried to the live Writer at the switch                                                                                                  |
+| Browser       | no identity of a live agent: the Assistant, the one agent that has one, gets it in its configuration at the switch                                                                                            |
 | Models        | the providers its own root can reach (the Claude CLI login and the keys keystow passes); a tier that needs an OAuth login of the live root is absent there                                                    |
 
 The account tools keep their state on the machine (`~/.local/state/<package>`,
@@ -81,9 +81,9 @@ installs a sync service, which would replace the live one. A write from staging
 is real: it is tried deliberately, behind its card, as part of an agreed check.
 
 Staging cannot try what needs a live identity or an event: a job on its
-schedule, a webhook arriving at its route, a push notification, and a write
-through a live agent's browser identity (Marketer's YouTube Studio). Those are
-checked after the switch, in the real-use acceptance.
+schedule, a webhook arriving at its route, a push notification, and a page read
+through the Assistant's signed-in browser. Those are checked after the switch,
+in the real-use acceptance.
 
 ### Using it
 
