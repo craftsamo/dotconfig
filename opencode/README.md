@@ -853,6 +853,37 @@ Ignore the hint to `opencode service set hostname 0.0.0.0`: that exposes the
 service to the whole LAN. Rotating the password (`opencode service set
 password ...`) revokes every paired browser.
 
+### Phone notifications
+
+The official iOS app gets its push notifications from the
+`opencode-mobile-notifications` plugin, pinned in `opencode.jsonc`. The
+server's built-in push (`/api/experimental/push`) and its notification levels
+do not apply to that app. To set up a phone:
+
+1. Pair the app with the Tailscale Serve URL above: scan the QR code
+   `opencode pair` prints, with Tailscale connected on the phone.
+2. In the app, open Settings → Notifications, turn notifications on and check
+   that the notify plugin reads Installed.
+3. Send a prompt from the phone and lock it.
+
+What arrives:
+
+- A notification when a run ends (finished, failed or interrupted), for runs
+  prompted from the phone. For a session started on the Mac, turn on Always
+  Notify in its sheet in the app. A run waiting for a permission or an answer
+  has not ended, so it sends nothing.
+- The session's own model writes the title and body, one extra model request
+  per notification. They are encrypted for the phone, so the relay and Apple
+  see only that something was sent and when.
+- "New activity" instead of a summary means the phone and the plugin have not
+  exchanged keys. The app does that only over HTTPS, so check that it is
+  paired with the Serve URL.
+
+Delivery needs no route from the phone to the Mac; pairing, the key exchange
+and opening the session do.
+
+### Reloading
+
 `opencode reload` (tmux `prefix O`) rebuilds configuration for every loaded
 project; configuration and plugin files are also watched and reloaded on
 change. After changing Keychain secrets, run `opencode service restart`: the
