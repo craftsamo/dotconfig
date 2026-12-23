@@ -89,7 +89,7 @@
     // conventions still override them. The morphology engine lives in its
     // default state directory, shared with Hermes, which pins the same release
     // (hermes/scripts/external-plugins.json).
-    { "package": "@craftsamo/writing-tools@0.2.0", "options": { "toolsets": ["text"], "read_only": true, "language": "ja", "latin_spacing": "spaced", "unit_spacing": "spaced" } },
+    { "package": "@craftsamo/writing-tools@0.3.0", "options": { "toolsets": ["text"], "read_only": true, "language": "ja", "latin_spacing": "spaced", "unit_spacing": "spaced" } },
     // Rendered web UI (craft-agent/web-ui-tools): webui_page_read checks what
     // a running local or private page renders, webui_image_read measures an
     // image file, and the two webui_screenshot_* tools save or compare
