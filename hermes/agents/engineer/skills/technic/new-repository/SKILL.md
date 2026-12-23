@@ -37,10 +37,10 @@ Talking about a deploy target decides no deployment and no paid service.
 
 ## Choosing a starter
 
-A read-only `plan` session of its own does it; it need not be the session
-that later builds. Candidates are discovered, never recalled from memory,
-and an unsuitable starter is worse than none. From the cheapest evidence to
-the dearest:
+A read-only `plan` session of its own does the search and the desk check; it
+need not be the session that later builds. Candidates are discovered, never
+recalled from memory, and an unsuitable starter is worse than none. From the
+cheapest evidence to the dearest:
 
 1. **Requirements.** Sort them into must, nice and unwanted; every later
    step is judged against the list.
@@ -52,10 +52,15 @@ the dearest:
    licence, CI and tests, deprecated dependencies. Each dropped candidate
    gets one line saying why; no scores, which would claim more than the
    evidence holds.
-4. **Try the leader** in a scratch directory under the job directory: clone,
-   install, build, test. A community starter is installed with its lifecycle
-   scripts off (`--ignore-scripts`), and the trial stops there if the build
-   needs them: say so instead of running unknown scripts.
+4. **Try the leader** where a run may write, never in your own terminal:
+   clone the starter through `ghq` and start a build on that clone as a
+   change is started (`skill_view(name="commissioning")`). It installs,
+   builds and tests in its worktree, and its brief says that nothing is
+   committed or published and that the worktree is left as it was found. A
+   community starter is installed with its lifecycle scripts off
+   (`--ignore-scripts`), and the trial stops there if the build needs them:
+   say so instead of running unknown scripts. Leave the worktree once the
+   trial is read.
 5. **Decide.** Start from scratch when a must is unmet or most of the
    starter would be deleted. What the person named outranks what the run
    recommends.

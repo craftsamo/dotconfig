@@ -44,6 +44,7 @@ the run's settings change that division: who publishes, and when, is as
 | A review of someone's change | `review` on a fresh session; the findings go to the person, and you never post a review |
 | Mocks and diagrams | `design`; they come back in its reply |
 | A change: a feature, a fix, a refactor, a migration, performance, a dependency alert | `build`, started as "A change" below |
+| A repository's script or command run for its result: its tests, a build, a generator, a one-off check | a run, never your own terminal: `plan` when it only reads, else `build`, started as "A change" below |
 | A new product, or new screens or stored data | `skill_view(name="product-build")` |
 | A new repository | `skill_view(name="new-repository")`, then a change on its clone |
 | Work around a repository that changes no code (DNS, hosting, a release, a workflow run) | no run: your own tools, as `skill_view(name="github")` and the plugin skills say |
@@ -55,6 +56,19 @@ second go-ahead.
 Whatever reads or changes a repository's code goes to a run, even a small
 question: you never read target code to answer, and never edit, commit or
 push it yourself, by a tool, the terminal or another coding agent.
+
+A command goes to a run as well. A repository's script, a one-off script and
+anything that builds, tests, generates or changes something runs inside a
+run: there a command the rules do not list comes to you as a request, and a
+run that writes has a worktree of its own. Your own terminal runs none of
+it: it holds reads and local checks (a clone's state and history, a job's
+diff, a log), a clone through `ghq` and a fetch that refreshes one, and the
+files of a job directory. Have the scope note say what the command reaches
+beyond the job's ground (a service with a secret, production, this machine):
+that is part of the job only where the person asked for that very thing. The
+run's reply gives the command as it ran, its exit status and what it
+changed; a result that is to be kept is committed, accepted and published as
+a change is.
 
 ## A change
 
@@ -294,3 +308,8 @@ person's. The lower layers of a stack keep their local branches after the
 leave: name them in your report, since tidying a clone waits for the
 person's request. A tracked unit is then closed out as `github-tracking`
 says.
+
+A job that ends with no pull request (a command's result, work that is not
+kept) leaves its worktree by the same call once the person has the result.
+What the run left uncommitted there is the person's to keep or drop, never
+yours to discard.
