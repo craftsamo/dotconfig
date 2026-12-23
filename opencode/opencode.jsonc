@@ -154,46 +154,46 @@
         // searchers have none.
         "routes": {
           "explore-max": [
-            "claude-agent/claude-opus-5-5#xhigh",
+            "claude-agent/claude-opus-5-6#xhigh",
             "openai/gpt-6.2-sol#xhigh",
-            "anthropic-credit-team/claude-opus-5-5#xhigh",
-            "anthropic-credit-main/claude-opus-5-5#xhigh"
+            "anthropic-credit-team/claude-opus-5-6#xhigh",
+            "anthropic-credit-main/claude-opus-5-6#xhigh"
           ],
           "explore-high": [
             "openai/gpt-6.2-sol#high",
-            "claude-agent/claude-sonnet-5-5#high",
-            "anthropic-credit-team/claude-sonnet-5-5#high",
-            "anthropic-credit-main/claude-sonnet-5-5#high"
+            "claude-agent/claude-sonnet-5-6#high",
+            "anthropic-credit-team/claude-sonnet-5-6#high",
+            "anthropic-credit-main/claude-sonnet-5-6#high"
           ],
           "explore-medium": [
             "openai/gpt-6.2-sol#medium",
-            "claude-agent/claude-sonnet-5-5#medium",
-            "anthropic-credit-team/claude-sonnet-5-5#medium",
-            "anthropic-credit-main/claude-sonnet-5-5#medium"
+            "claude-agent/claude-sonnet-5-6#medium",
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
           ],
           "reviewer": [
             "openai/gpt-6.2-sol#medium",
-            "claude-agent/claude-sonnet-5-5#medium",
-            "anthropic-credit-team/claude-sonnet-5-5#medium",
-            "anthropic-credit-main/claude-sonnet-5-5#medium"
+            "claude-agent/claude-sonnet-5-6#medium",
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
           ],
           "worker": [
-            "claude-agent/claude-sonnet-5-5#medium",
+            "claude-agent/claude-sonnet-5-6#medium",
             "openai/gpt-6.2-sol#medium",
-            "anthropic-credit-team/claude-sonnet-5-5#medium",
-            "anthropic-credit-main/claude-sonnet-5-5#medium"
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
           ],
           "refactorer": [
-            "claude-agent/claude-sonnet-5-5#medium",
+            "claude-agent/claude-sonnet-5-6#medium",
             "openai/gpt-6.2-sol#medium",
-            "anthropic-credit-team/claude-sonnet-5-5#medium",
-            "anthropic-credit-main/claude-sonnet-5-5#medium"
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
           ],
           "worker-deep": [
-            "claude-agent/claude-sonnet-5-5#high",
+            "claude-agent/claude-sonnet-5-6#high",
             "openai/gpt-6.2-sol#high",
-            "anthropic-credit-team/claude-sonnet-5-5#high",
-            "anthropic-credit-main/claude-sonnet-5-5#high"
+            "anthropic-credit-team/claude-sonnet-5-6#high",
+            "anthropic-credit-main/claude-sonnet-5-6#high"
           ],
           "explore-spark": [
             "claude-agent/claude-haiku-5-5#low",
@@ -215,19 +215,19 @@
           ],
           "debugger": [
             "openai/gpt-6.3-astra#high",
-            "claude-agent/claude-opus-5-5#high",
-            "anthropic-credit-team/claude-opus-5-5#high",
-            "anthropic-credit-main/claude-opus-5-5#high"
+            "claude-agent/claude-opus-5-6#high",
+            "anthropic-credit-team/claude-opus-5-6#high",
+            "anthropic-credit-main/claude-opus-5-6#high"
           ],
           "reviewer-deep": [
             "openai/gpt-6.3-astra#high",
-            "claude-agent/claude-opus-5-5#high",
-            "anthropic-credit-team/claude-opus-5-5#high",
-            "anthropic-credit-main/claude-opus-5-5#high"
+            "claude-agent/claude-opus-5-6#high",
+            "anthropic-credit-team/claude-opus-5-6#high",
+            "anthropic-credit-main/claude-opus-5-6#high"
           ],
           "searcher-deep": [
             "xai/grok-4.7#medium",
-            "claude-agent/claude-sonnet-5-5#medium"
+            "claude-agent/claude-sonnet-5-6#medium"
           ],
           "searcher": [
             "xai/grok-4.7#low",
@@ -238,29 +238,29 @@
           // A session switched to another model (/models) is off its route and
           // left to OpenCode; nothing moves one back.
           "build": [
-            "claude-agent/claude-opus-5-5",
-            "anthropic-credit-team/claude-opus-5-5",
-            "anthropic-credit-main/claude-opus-5-5"
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
           ],
           "plan": [
-            "claude-agent/claude-opus-5-5",
-            "anthropic-credit-team/claude-opus-5-5",
-            "anthropic-credit-main/claude-opus-5-5"
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
           ],
           "debug": [
-            "claude-agent/claude-opus-5-5",
-            "anthropic-credit-team/claude-opus-5-5",
-            "anthropic-credit-main/claude-opus-5-5"
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
           ],
           "design": [
-            "claude-agent/claude-opus-5-5",
-            "anthropic-credit-team/claude-opus-5-5",
-            "anthropic-credit-main/claude-opus-5-5"
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
           ],
           "review": [
-            "claude-agent/claude-opus-5-5",
-            "anthropic-credit-team/claude-opus-5-5",
-            "anthropic-credit-main/claude-opus-5-5"
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
           ]
         }
       }
@@ -269,7 +269,7 @@
   // No "instructions" array, by choice (V2 loads one since 2.0.30). All global
   // rules live in AGENTS.md, which both V1 and V2 read.
   // Anthropic's prompt cache lives five minutes, and a miss rewrites the whole
-  // conversation (about $1 per rewrite at 380k tokens on Sonnet 5.5). A
+  // conversation (about $1 per rewrite at 380k tokens on Sonnet 5.6). A
   // keep-alive every four minutes holds it through pauses of up to twenty
   // minutes; the longest pause measured in one long session was sixteen. It is
   // a real request on every provider, the subscription included: each one costs
@@ -333,7 +333,7 @@
   "agents": {
     "plan": {
       "color": "#f5f5f5",
-      "model": "claude-agent/claude-opus-5-5#xhigh",
+      "model": "claude-agent/claude-opus-5-6#xhigh",
       // Global edit: ask overrides the built-in deny. Restore Plan's boundary
       // here, and allow only read-only specialists. Verifier can apply a
       // formatter and worker, worker-deep, refactorer and general can edit,
@@ -618,7 +618,7 @@
     },
     "build": {
       "color": "#ff6f00",
-      "model": "claude-agent/claude-opus-5-5#high",
+      "model": "claude-agent/claude-opus-5-6#high",
       // A project's top-level `skill *` / `shell *` catch-all comes after the
       // global top-level rules and would re-ask what is allowed there; an
       // agent's own rules come after every top-level rule. So the personal
@@ -946,8 +946,8 @@
     // which OpenCode uses to pick the title model.
     "claude-agent": {
       "models": {
-        "claude-opus-5-5": {
-          "name": "Opus 5.5",
+        "claude-opus-5-6": {
+          "name": "Opus 5.6",
           "limit": { "context": 1000000, "output": 0 },
           "capabilities": {
             "tools": true,
@@ -962,8 +962,8 @@
             { "id": "max", "settings": { "effort": "max" } },
           ],
         },
-        "claude-sonnet-5-5": {
-          "name": "Sonnet 5.5",
+        "claude-sonnet-5-6": {
+          "name": "Sonnet 5.6",
           "limit": { "context": 1000000, "output": 0 },
           "capabilities": {
             "tools": true,
@@ -1031,8 +1031,8 @@
       ],
       "models": {
         "claude-fable-5-2": {},
-        "claude-opus-5-5": {},
-        "claude-sonnet-5-5": {},
+        "claude-opus-5-6": {},
+        "claude-sonnet-5-6": {},
         "claude-haiku-5-5": {},
       },
     },
@@ -1045,8 +1045,8 @@
       ],
       "models": {
         "claude-fable-5-2": {},
-        "claude-opus-5-5": {},
-        "claude-sonnet-5-5": {},
+        "claude-opus-5-6": {},
+        "claude-sonnet-5-6": {},
         "claude-haiku-5-5": {},
       },
     },
