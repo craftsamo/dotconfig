@@ -34,10 +34,13 @@ when a unit's work starts.
   issue.
 - A companion to any scenario playbook (new-feature, rebuild-migration, …)
   once the work is worth persisting.
-- A run Hermes commissions → not this skill's loop: Hermes plans the work on
-  GitHub and places the session, and the operating note decides what is
-  yours there (`AGENTS.md` `<SessionLocation>`); open PRs with the
-  `Closes`/`Refs` it names.
+- A run Hermes commissions → Hermes plans the work on GitHub and places the
+  session on the unit's first layer branch, so `<Steps>` 1 and the worktree
+  are never yours (`AGENTS.md` `<SessionLocation>`). Where its operating note
+  lets the run publish, the unit's kickoff, its layers and their outline
+  ticks are yours; landing and what follows it stay with Hermes and the
+  person. Where the note holds publication back, report each PR's text with
+  the `Closes`/`Refs` it takes instead of opening it.
 
 </WhenToUse>
 
@@ -99,7 +102,8 @@ by `git_rebase_*`, PRs joined by `github_stack_link`, as `pullrequest`
   layer branch named after the unit (`<number>-<slug>/l1`, `/l2`, …).
   Start with `git_worktree_add { branch: "<number>-<slug>/l1" }`; a lone
   branch is already a stack of one layer, so it is the stack's bottom once it
-  has its first commit.
+  has its first commit. In a run Hermes commissions the session already sits
+  on that branch: grow the stack from it.
 - **Grow the stack, do not pre-build it.** Add a layer only when about to
   implement it (`git_rebase_split` `add`, to the top). Inserting or
   reordering is `gh stack modify`, TUI-only; unwritten layers stay outline
