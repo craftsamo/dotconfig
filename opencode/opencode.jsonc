@@ -101,6 +101,13 @@
     // only root the old tool read baselines from. install.sh --deps installs
     // its browser engine.
     { "package": "@craftsamo/web-ui-tools@0.1.1", "options": { "image_dirs": ["~/Workspaces"] } },
+    // Push notifications for the official iOS app: when a run started from the
+    // phone, or in a session with Always Notify on, ends, the session's model
+    // writes a short summary that is encrypted for the phone. The app looks
+    // for this plugin; the server's built-in push does not reach it. Pinned:
+    // it runs in the server and sees every session. `tool` off leaves out
+    // notify_phone, so an agent cannot message the phone on its own.
+    { "package": "opencode-mobile-notifications@0.1.2", "options": { "tool": false } },
     // Judges the model fallback's steps for this setup (lib/fallback-steps):
     // a step is unusable while its login has no approved OAuth login, Quota
     // reports its window spent (for a provider in spendCredits, unless Quota
