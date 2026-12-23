@@ -10,9 +10,9 @@ branch). How it gets there, which commands and in what order, is the run's.
 Read the result back yourself with `github_pr_read` `view` and a fetch of the
 clone before reporting it done.
 
-Two limits shape every brief. A build pushes only the task branch its
-worktree is on (with a lease) and a native stack's layers (each push a
-request you approve against its preview), never main or any other branch. So commission a
+Two limits shape every brief. A build pushes only from its own worktree: the
+task branch it is on (with a lease) and a native stack's layers, never main
+or any other branch. So commission a
 branch's repair from the session that built it, a chain's after it is linked
 into a native stack (below); main, or a branch no build session holds, ends
 with a verified result the user pushes, never a push of the run's. And every
