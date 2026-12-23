@@ -3,11 +3,11 @@
 Hermes design docs — index: [`../PROFILES.md`](../PROFILES.md). Why:
 [`../docs/decisions/agent-team.md`](../docs/decisions/agent-team.md).
 
-This tree holds the team the rebuild builds. Until the switch, the live
-profiles run as [`../docs/topology.md`](../docs/topology.md) describes, and
-nothing here is linked into `~/.hermes`. At the switch this document becomes
-the topology. How the team is built, tried and switched over:
-[`build.md`](build.md).
+This tree is what the installers build the Hermes homes from, and this document
+is the topology of the running team. Where it says "today", it means the
+profiles from before the switch, which
+[`../docs/topology.md`](../docs/topology.md) describes. How the team is built,
+tried and switched over: [`build.md`](build.md).
 
 ## Principles
 

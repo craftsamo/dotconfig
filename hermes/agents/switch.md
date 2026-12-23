@@ -125,16 +125,32 @@ the seconds of each step and keep them in `~/.hermes-switch/journal.jsonl`, and
    ~/.config/hermes/launchd/gateway-launchctl.sh start
    ```
 
-9. Check:
-   - [the continuity check](#the-continuity-check);
-   - every agent answers in Hermes Mobile on the live connection;
-   - in one agent's Bot Chat, it gets an answer from another with
-     `message_agent`;
-   - `hermes -p <agent> cron list` shows each owner's jobs;
-   - each webhook sender whose route moved points at
-     `/p/<agent>/webhooks/<name>`, and a test delivery arrives.
+9. Pair the agents for notifications (#915). A fresh home has no pairing: until
+   then its `push` routes answer 502 and its jobs' failure alerts reach nobody.
+   One setup in Hermes Mobile pairs them all: Settings → Notifications →
+   Instances → this server → Set up notifications
+   ([`mobile.md`](../docs/ops/mobile.md) "Push notifications"). The app may still
+   show the server as paired, since the root home keeps its pairing, so check
+   that every agent says `connected`:
 
-Pairing every agent for notifications follows as its own step.
+   ```sh
+   for home in ~/.hermes/profiles/*(/); do
+     print -r -- ${home:t} $(jq -r --arg key ${home:t}:push \
+       '.platforms[$key].state // "not paired"' ~/.hermes/gateway_state.json)
+   done
+   ```
+
+10. Check:
+    - [the continuity check](#the-continuity-check);
+    - every agent answers in Hermes Mobile on the live connection;
+    - in one agent's Bot Chat, it gets an answer from another with
+      `message_agent`;
+    - `hermes -p <agent> cron list` shows each owner's jobs;
+    - each webhook sender whose route moved points at
+      `/p/<agent>/webhooks/<name>`, and a test delivery arrives;
+    - the Assistant opens a page that needs its sign-in. Its new home copies the
+      pinned Brave profile again, so where it is signed out, the owner signs in
+      once in that profile and the Assistant relaunches its browser.
 
 ## The rollback
 

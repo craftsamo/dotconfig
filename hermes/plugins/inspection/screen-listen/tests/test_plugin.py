@@ -160,7 +160,7 @@ def test_skill_is_registered_for_the_assistant_only(monkeypatch):
     text = skill.read_text(encoding="utf-8")
     # The tool's procedure, app-agnostic: no Discord mechanics in it.
     for needle in ("screen_listen", "computer_use", "screen-listen:attend-discord", "references/computer-use.md",
-                   "record_start", "record_stop", "transcribe", "specialist_call", "MEDIA:", "not labelled",
+                   "record_start", "record_stop", "transcribe", "Writer's chat", "MEDIA:", "not labelled",
                    "mute it", "Never deafen", "already in the channel on this Mac", "never stop a running"):
         assert needle in text
     assert "discord://" not in text and "ミュート" not in text

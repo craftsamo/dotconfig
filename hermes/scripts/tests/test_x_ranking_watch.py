@@ -504,7 +504,7 @@ def test_baseline_marketer_reference_consistency():
     with open(baseline_path, encoding="utf-8") as f:
         baseline = json.load(f)
 
-    ref_path = HERMES_ROOT / "profiles/marketer/skills/technic/x-ranking/SKILL.md"
+    ref_path = HERMES_ROOT / "agents/marketer/skills/technic/x-ranking/SKILL.md"
     assert ref_path.is_file()
     assert ref_path.relative_to(HERMES_ROOT).as_posix() in rw.report(baseline, baseline, [])
     ref_text = ref_path.read_text(encoding="utf-8")

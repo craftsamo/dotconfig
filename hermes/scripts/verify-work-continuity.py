@@ -55,6 +55,19 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_team_skills.py",
     "hermes/scripts/tests/test_team_state.py",
     "hermes/scripts/tests/test_team_state_apply.py",
+    # The installed team's kernels, skills and configurations.
+    "hermes/scripts/tests/test_team_profile_meta.py",
+    "hermes/scripts/tests/test_team_hands.py",
+    "hermes/scripts/tests/test_team_assistant.py",
+    "hermes/scripts/tests/test_team_engineer.py",
+    "hermes/scripts/tests/test_team_writer.py",
+    "hermes/scripts/tests/test_team_marketer.py",
+    "hermes/scripts/tests/test_team_researcher.py",
+    "hermes/scripts/tests/test_team_searcher.py",
+    "hermes/scripts/tests/test_team_creator.py",
+    "hermes/scripts/tests/test_team_image_creator.py",
+    "hermes/scripts/tests/test_team_video_creator.py",
+    "hermes/scripts/tests/test_team_audio_creator.py",
     "hermes/scripts/tests/test_work_continuity.py",
     # The cron-sync marker must survive the runtime's own update path (an upstream that dropped
     # unknown job fields would silently orphan every tracked job), and every tracked manifest
@@ -135,15 +148,17 @@ def check_runtime(runtime: Path) -> Path:
 
 
 def check_candidate_pairing(private: Path) -> None:
-    """The assistant-pipeline must be this checkout's own tracked directory,
-    never a leftover link into an overlay, AND the live overlay checkout
+    """Each assistant-pipeline (the installed team's, and the old tree's, whose
+    tests still run) must be this checkout's own tracked directory, never a
+    leftover link into an overlay, AND the live overlay checkout
     (Path.home()/LIVE_PRIVATE_ROOT) must resolve to the passed --private root,
     which still owns the Assistant's config and private technics -- never
     soften the validator's own checks, just refuse an unpaired candidate."""
     private = private.resolve()
-    pipeline = HERMES_ROOT / "profiles/assistant/skills/pipeline"
-    require(not pipeline.is_symlink(), f"{pipeline} must be a tracked directory, not a link")
-    require(pipeline.is_dir(), f"missing assistant pipeline directory: {pipeline}")
+    for tree in ("profiles", "agents"):
+        pipeline = HERMES_ROOT / tree / "assistant/skills/pipeline"
+        require(not pipeline.is_symlink(), f"{pipeline} must be a tracked directory, not a link")
+        require(pipeline.is_dir(), f"missing assistant pipeline directory: {pipeline}")
     require(private.is_dir(), f"missing --private checkout: {private}")
     home_private = (Path.home() / LIVE_PRIVATE_ROOT).resolve()
     require(

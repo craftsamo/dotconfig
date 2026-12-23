@@ -71,6 +71,12 @@ class CommandPlanTest(unittest.TestCase):
         self.assertEqual(str(self.private), assistant_stage["env"]["HERMES_PRIVATE_ROOT"])
         self.assertNotIn("test_assistant*.py", assistant_stage["argv"])
 
+    def test_public_stage_runs_the_installed_teams_tests(self) -> None:
+        argv = V.build_plan(self.runtime, self.private, self.python)[3]["argv"]
+        for name in ("profile_meta", "hands", "assistant", "engineer", "writer", "marketer", "researcher",
+                     "searcher", "creator", "image_creator", "video_creator", "audio_creator"):
+            self.assertIn(f"hermes/scripts/tests/test_team_{name}.py", argv)
+
     def test_checkout_names_are_not_a_command_policy(self) -> None:
         plan = V.build_plan(Path("/tmp/download-cache/runtime"), Path("/tmp/restart-review/private"), self.python)
         self.assertEqual(6, len(plan))
@@ -99,6 +105,8 @@ class PreflightFailureTest(unittest.TestCase):
         hermes = root / "public/hermes"
         self.pipeline = hermes / "profiles/assistant/skills/pipeline"
         self.pipeline.mkdir(parents=True)
+        self.team_pipeline = hermes / "agents/assistant/skills/pipeline"
+        self.team_pipeline.mkdir(parents=True)
         self.home = root / "home"
         live_private = self.home / V.LIVE_PRIVATE_ROOT
         live_private.parent.mkdir(parents=True)
@@ -132,6 +140,19 @@ class PreflightFailureTest(unittest.TestCase):
     def test_missing_pipeline_is_rejected(self) -> None:
         self.pipeline.rmdir()
         with self.assertRaisesRegex(V.ContinuityError, "missing assistant pipeline"):
+            V.check_candidate_pairing(self.private)
+
+    def test_linked_team_pipeline_is_rejected(self) -> None:
+        target = self.private / "hermes/agents/assistant/skills/pipeline"
+        target.mkdir(parents=True)
+        self.team_pipeline.rmdir()
+        self.team_pipeline.symlink_to(target)
+        with self.assertRaisesRegex(V.ContinuityError, "agents/assistant.*must be a tracked directory"):
+            V.check_candidate_pairing(self.private)
+
+    def test_missing_team_pipeline_is_rejected(self) -> None:
+        self.team_pipeline.rmdir()
+        with self.assertRaisesRegex(V.ContinuityError, "missing assistant pipeline.*agents/assistant"):
             V.check_candidate_pairing(self.private)
 
     def test_candidate_pair_wrong_private_root_fails_descriptively(self) -> None:

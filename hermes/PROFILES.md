@@ -1,5 +1,11 @@
 # Profiles and design docs — index
 
+> **The gateway runs the agent team**: its design is
+> [`agents/README.md`](./agents/README.md). Below, the docs that describe the
+> profiles themselves (the topology, the specialist calls, one per profile, the
+> commissioning) still describe the setup from before the switch, until #917
+> rewrites them. The docs of the tools, models and mechanics hold for both.
+
 How this machine runs several Hermes agents that cooperate: one messaging
 **front door** a human talks to (the Assistant in the Hermes app), plus named
 **worker** profiles it delegates to in the background (Creator, Marketer,
@@ -93,5 +99,5 @@ look arbitrary:
 [OpenCode tools](./docs/decisions/opencode-tools-plugin.md) ·
 [Mobile access](./docs/decisions/mobile-access.md) ·
 [Assistant workflows and technics](./docs/decisions/assistant-workflows-and-technics.md) ·
-[Agent team](./docs/decisions/agent-team.md), whose design under construction
-is [`agents/README.md`](./agents/README.md).
+[Agent team](./docs/decisions/agent-team.md), whose design is
+[`agents/README.md`](./agents/README.md).

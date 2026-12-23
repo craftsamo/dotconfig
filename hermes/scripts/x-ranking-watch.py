@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The wake gate of the Assistant's weekly X-ranking watch.
+"""The wake gate of Marketer's weekly X-ranking watch.
 
 Compares the published defaults of github.com/xai-org/x-algorithm with the baseline
 recorded beside it, x-ranking-baseline.json, which is refreshed in the same change
-that updates Marketer's profiles/marketer/skills/technic/x-ranking/SKILL.md.
+that updates Marketer's agents/marketer/skills/technic/x-ranking/SKILL.md.
 Contract: docs/x-tools.md "Ranking watch".
 """
 
@@ -213,7 +213,7 @@ def compare(base_values: dict, cur_values: dict) -> list[str]:
 
 
 def report(base: dict, cur: dict, lines: list[str]) -> str:
-    """Format markdown report for the Assistant."""
+    """Format markdown report for Marketer."""
     base_sha = base.get("commit", "")
     cur_sha = cur.get("commit", "")
     base_short = base_sha[:7]
@@ -228,7 +228,7 @@ def report(base: dict, cur: dict, lines: list[str]) -> str:
         f"{bullets}\n\n"
         f"The baseline is hermes/scripts/x-ranking-baseline.json; "
         f'refresh it with "x-ranking-watch.py refresh" in the same change that updates '
-        f"profiles/marketer/skills/technic/x-ranking/SKILL.md."
+        f"agents/marketer/skills/technic/x-ranking/SKILL.md."
     )
 
 
