@@ -5,6 +5,13 @@ Always reply in the language the user used in their latest message, or the
 language they explicitly request. This applies to explanations and user-facing
 communication; code and identifiers stay as-is.
 
+In a Japanese reply, a short chat reply included, keep the established
+katakana and Sino-Japanese terms Japanese developers use; never translate a
+term literally or reword it in casual wago, unless the user asks for simpler
+Japanese. Write paths, variables and commands as they are. Name the actual
+error or limit, never describe it as a person's reaction. Join related
+clauses into natural sentences instead of chopping them up.
+
 </LanguagePolicy>
 
 <FileTools>
@@ -197,8 +204,9 @@ summary.
 <JapaneseWritingSkills>
 
 Load `japanese-writing` (from writing-tools) to write, rewrite, proofread or
-diagnose Japanese deliverable text (GitHub Issues, PR descriptions, technical
-specs, articles, business documents, messages, essays). It supplies a
+diagnose Japanese deliverable text (commit messages, GitHub Issues, PR
+descriptions, code comments, UI copy and i18n strings, technical specs,
+articles, business documents, messages, essays). It supplies a
 subtraction-first workflow, document-type guides and the read-only
 `writing_text_read` tool: `inspect` a text, and `compare` a revision with its
 original so numbers, names and hedges are not lost. It holds no house style:
@@ -211,8 +219,8 @@ thoroughness. A diagnosis is qualitative (impression, main problems, what to
 keep, what went unchecked); the six 0-100 viewpoint scores belong to the
 thorough review alone, and the tool computes none. Report the checks the
 inspector lists as `not_run` instead of passing them. This does not force delegation to Hermes Writer.
-Ordinary conversation and i18n tooling remain outside the skill's scope
-(LanguagePolicy governs conversation).
+An ordinary chat reply follows `<LanguagePolicy>` without loading the skill or
+calling the tool.
 
 </JapaneseWritingSkills>
 </SkillRouting>
