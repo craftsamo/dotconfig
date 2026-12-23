@@ -895,9 +895,11 @@ and opening the session do.
 ### Reloading
 
 `opencode reload` (tmux `prefix O`) rebuilds configuration for every loaded
-project; configuration and plugin files are also watched and reloaded on
-change. After changing Keychain secrets, run `opencode service restart`: the
-service keeps the environment of the client that started it.
+project. Run it after a pull that changes `opencode.jsonc`: the service
+watches `~/.config/opencode`, where that file is a link, and does not notice a
+change to its target. After changing Keychain secrets, run
+`opencode service restart`: the service keeps the environment of the client
+that started it.
 
 [`bin/command-shim`](../bin/command-shim) refuses to start `opencode serve`
 (a private foreground server) unless `OPENCODE_PASSWORD` or
