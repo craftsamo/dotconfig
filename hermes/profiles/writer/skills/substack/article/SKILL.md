@@ -140,10 +140,10 @@ These add to the kernel's common inputs; "(required)" marks a required one.
   are part of the body: keep them exactly as read and where they are, never
   write, decode, edit or move one, never invent one, and drop one only where
   the brief says the person approved removing that whole block.
-- `substack-tools 0.2.0` has no table rule: a pipe table is read as paragraph
+- `substack-tools 0.2.1` has no table rule: a pipe table is read as paragraph
   text, not as a table.
 
-Sources: `substack-tools 0.2.0`, skill `substack-publishing` ("Arguments of
+Sources: `substack-tools 0.2.1`, skill `substack-publishing` ("Arguments of
 `substack_draft_create`", "Arguments of `substack_draft_update`", "Writing the
 Markdown", "Changing a draft", "Local images"), skill `substack-drafts`
 ("Reading a draft"), `docs/conventions.md` "Drafts and Markdown", and for
