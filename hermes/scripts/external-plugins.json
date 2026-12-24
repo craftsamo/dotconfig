@@ -1,8 +1,8 @@
 {
   "git-tools": {
     "repo": "craft-agent/git-tools",
-    "version": "0.6.0",
-    "commit": "9d44049463b90642d6903621a68e88024c075287",
+    "version": "0.6.1",
+    "commit": "d6cdbed270f4cf37822935f637efa76b34cfa70e",
     "npm": "@craftsamo/git-tools",
     "skills": ["repo", "commit", "rebase", "worktree", "push"],
     "requires": ["git-tools-guard"],
@@ -10,8 +10,8 @@
   },
   "github-tools": {
     "repo": "craft-agent/github-tools",
-    "version": "0.17.1",
-    "commit": "520274689add54aa5764436855d1446715400890",
+    "version": "0.17.2",
+    "commit": "176d0c2298c8e6c3b0949659e3cc74e710e310fe",
     "npm": "@craftsamo/github-tools",
     "skills": ["issues", "pull-requests", "projects", "repos", "releases", "actions", "planning"],
     "requires": ["github-tools-guard"],
@@ -19,8 +19,8 @@
   },
   "signal-tools": {
     "repo": "craft-agent/signal-tools",
-    "version": "0.8.0",
-    "commit": "04868dd0ae42f80f46ca7522238d10b97f4f5ff8",
+    "version": "0.8.1",
+    "commit": "93e7348f945495125278c8a028323dde65fd0fb8",
     "npm": "@craftsamo/signal-tools",
     "skills": ["account", "chats", "contacts", "sends", "files", "actions"],
     "requires": ["signal-tools-guard"],
@@ -28,8 +28,8 @@
   },
   "telegram-tools": {
     "repo": "craft-agent/telegram-tools",
-    "version": "0.9.0",
-    "commit": "e60fd4b4961f7d3caf5411e1cf8ae5fb0c80563a",
+    "version": "0.9.1",
+    "commit": "c46c16899bdec384484deb61aa138500eba42d7f",
     "npm": "@craftsamo/telegram-tools",
     "skills": ["account", "chats", "sync", "sends", "files", "actions"],
     "requires": ["telegram-tools-guard"],
@@ -37,8 +37,8 @@
   },
   "discord-tools": {
     "repo": "craft-agent/discord-tools",
-    "version": "1.4.0",
-    "commit": "69e6423f222b758dc47ae235b1461390b143ccc0",
+    "version": "1.4.1",
+    "commit": "a635618735cc70d2321f79190d35bbde56307950",
     "npm": "@craftsamo/discord-tools",
     "skills": ["account", "sync", "chats", "search", "inbox", "people", "sends", "history", "files", "actions", "threads", "roles"],
     "requires": ["discord-tools-guard"],
@@ -46,8 +46,8 @@
   },
   "whatsapp-tools": {
     "repo": "craft-agent/whatsapp-tools",
-    "version": "0.5.0",
-    "commit": "02ca09716ccc81996328c4c19c216b002b383afa",
+    "version": "0.5.1",
+    "commit": "e0275ea218f32f72f5cc38babbb6d289412b9c7a",
     "npm": "@craftsamo/whatsapp-tools",
     "skills": ["account", "chats", "contacts", "count-activity", "files", "sends", "actions"],
     "requires": ["whatsapp-tools-guard"],
@@ -55,8 +55,8 @@
   },
   "cloudflare-tools": {
     "repo": "craft-agent/cloudflare-tools",
-    "version": "0.14.0",
-    "commit": "996dc5740cbf9ff2e22d048d2fec8d26b8e712ab",
+    "version": "0.14.1",
+    "commit": "957292ddb3cf6ef3b76854605e32477f25248dcb",
     "npm": "@craftsamo/cloudflare-tools",
     "skills": ["account", "zones", "dns", "rules", "analytics", "workers", "pages", "storage", "tunnels", "email", "queues", "hyperdrive", "vectorize", "turnstile", "access", "registrar"],
     "requires": ["cloudflare-tools-guard"],
@@ -64,8 +64,8 @@
   },
   "x-tools": {
     "repo": "craft-agent/x-tools",
-    "version": "0.3.1",
-    "commit": "e5ecdea88b17e5eb36459898aa9c777a132809bd",
+    "version": "0.3.2",
+    "commit": "f3c7def1798596baa616b969bad43b1b493ee0e0",
     "npm": "@craftsamo/x-tools",
     "skills": ["account", "posts", "users", "lists", "communities", "trends", "media"],
     "requires": ["x-tools-guard"],
@@ -73,8 +73,8 @@
   },
   "google-tools": {
     "repo": "craft-agent/google-tools",
-    "version": "0.2.0",
-    "commit": "acf90f32b36b1c7ee3dad5d888cf571d44c9515c",
+    "version": "0.2.1",
+    "commit": "52a4467ad55e3f4c7d3841187c70666dcb43b605",
     "npm": "@craftsamo/google-tools",
     "skills": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"],
     "requires": ["google-tools-guard"],
@@ -82,8 +82,8 @@
   },
   "substack-tools": {
     "repo": "craft-agent/substack-tools",
-    "version": "0.2.0",
-    "commit": "40eee7d70a03ef3b9785aed53a36a4907c6446b6",
+    "version": "0.2.1",
+    "commit": "d010eac6d574a15a091336fc053f23ac59b22c0e",
     "npm": "@craftsamo/substack-tools",
     "skills": ["account", "posts", "inbox", "publication", "drafts", "publishing", "notes"],
     "requires": ["substack-tools-guard"],
@@ -91,8 +91,8 @@
   },
   "writing-tools": {
     "repo": "craft-agent/writing-tools",
-    "version": "0.3.0",
-    "commit": "5d8de4d5d619b60a0b616536ea4b055f426436d0",
+    "version": "0.3.1",
+    "commit": "c3bb6baf5e8169d3ee7fb30688896ba2b0a289b8",
     "npm": "@craftsamo/writing-tools",
     "skills": ["japanese-writing"],
     "requires": ["writing-tools-guard"],
@@ -100,8 +100,8 @@
   },
   "opencode-tools": {
     "repo": "craft-agent/opencode-tools",
-    "version": "0.2.1",
-    "commit": "237b427e887976c6573f5aefc7bfda491358651c",
+    "version": "0.3.0",
+    "commit": "cdd0ba28fe34bbb7e232745205b0fa62a06bc6b5",
     "skills": ["service", "brief", "run", "request", "instruction", "worktree", "history"],
     "requires": ["opencode-tools-guard"],
     "requires_setting": "require_plugins"
