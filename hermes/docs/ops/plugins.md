@@ -200,7 +200,8 @@ user keys.
   A2A and bypass refusals and terminal git policy:
   [`../git-tools.md`](../git-tools.md).
 - **guards/opencode-tools-guard** holds the third-party OpenCode package's
-  refusals where no person can answer and its progress lines:
+  refusals where no person can answer or started the turn, and its progress
+  lines:
   [`../opencode-tools.md`](../opencode-tools.md).
 - **guards/keystow-interactive** keeps the terminal tool from opening
   [keystow's writable interface](../access-common.md#bypass-guard-ways-around-the-tool)

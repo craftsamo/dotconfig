@@ -123,4 +123,5 @@ OpenCode runs Engineer drives load git-tools through OpenCode's own config
 too. The run ruleset, `opencode_worktree_enter` / `opencode_worktree_leave`
 and the run's publication (once Engineer has accepted its work, a write run
 pushes its task branch itself with `git_push_send`, from a worktree under the
-worktree root) are owned by [opencode-tools.md](opencode-tools.md).
+worktree root, and the push waits for Engineer's answer) are owned by
+[opencode-tools.md](opencode-tools.md).

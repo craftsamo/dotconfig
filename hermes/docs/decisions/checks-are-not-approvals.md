@@ -25,10 +25,14 @@ the first needs the person:
   item are the plan's record, not the work, and do not wait. What a run
   reports and how it publishes is [opencode-tools.md](../opencode-tools.md)
   "Publication".
-- **The note and the skill hold that order.** A rule sees a tool and its
-  target, never whether Engineer accepted, so the build role's operating note
-  and the `commissioning` skill are what hold it. It adds no card and changes
-  no package.
+- **The note and the skill hold that order, and a rule backs the push.** A
+  rule sees a tool and its target, never whether Engineer accepted, so the
+  build role's operating note and the `commissioning` skill are what hold the
+  order. The rule for the push asks, so no push leaves before Engineer has
+  approved that very call (or the person has, with an `Allow always` in
+  OpenCode), and one that comes before the acceptance is rejected. Engineer's
+  answer raises no card, so this costs the person
+  nothing.
 - **A procedure is followed.** Engineer has no kernel, and its skills are of
   two kinds, which its contract tells apart. A procedure (`commissioning`,
   `product-build`, `new-repository`) is followed in its order and from its
@@ -70,9 +74,12 @@ the first needs the person:
 
 - Move a check behind what it guards because the approval that stood beside it
   is gone.
-- Read the order as enforced: no rule holds a push back until Engineer has
-  accepted. A push that asks Engineer would cost the person a card for every
-  job for as long as each of Engineer's replies raises one.
+- Read the order as enforced. The rule holds a push until Engineer approves,
+  not until it has accepted, and its request shows the working tree and
+  nothing of the push; a pull request's writes ask nobody.
+- Make that approval the acceptance. A rejection's reason has less room for
+  findings than a message to the run, and what is accepted is more than the
+  push: the commits, the evidence and each pull request's words.
 - Call a skill a reference because nobody approves its steps, or bring back a
   kernel, a workflow index or modes to make a procedure binding.
 - Run a repository's script in an agent's own terminal because the request was

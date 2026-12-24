@@ -13,6 +13,11 @@ separate so that a plugin update never touches the policy, and it adds what that
   (``human_gate``: another agent's delivery, a group chat, Kanban, cron, a webhook) and to an inbound A2A
   request, forwarded ones included; the reads stay open to all of them. The reads are named one by one, and any other ``opencode_*``
   tool counts as a write, so a tool the plugin adds later fails closed.
+- a write is refused in a turn Hermes started by itself in the agent's own chat (``wakes.py``: a delivered
+  cron report, ``/loop``, ``/goal``, a heartbeat, a Kanban event, a background process's notification and with
+  it a teammate's reply, a delegation's result), and in one a hidden prompt or a spoken request started.
+  ``human_gate`` names no such turn, since a card raised there can still be answered; an approval kept for these
+  tools in ``command_allowlist`` raises none. Only a turn the person typed and one a run's own notice started write.
 - a write in a resident reconcile-only turn is refused, except ``opencode_run_interrupt``: the turn may read
   its runs and stop any that still run, never start, steer, fork, answer or change one. The turn kind is
   ``RESIDENT_TURN_KIND``, which ``specialist-call`` sets for a reconcile turn and this guard reads through
@@ -24,8 +29,9 @@ separate so that a plugin update never touches the policy, and it adds what that
 This guard does not guard the terminal. The terminal can still reach the OpenCode service (``opencode``
 itself) as it always could, so a terminal rule on the package's CLI alone would protect nothing; the run's
 own permission rules and the cards are the control. Hermes collects every plugin's ``pre_tool_call`` result
-and a valid ``block`` from any of them wins over any ``approve``, with no card shown, so this guard needs no
-card of its own. The hook never raises: where it cannot check an ``opencode-tools`` write, it blocks.
+and a valid ``block`` from any of them wins over any ``approve``, with no card shown and before any kept
+approval is looked up, so this guard needs no card of its own. The hook never raises: where it cannot check an
+``opencode-tools`` write, it blocks.
 """
 
 from __future__ import annotations
@@ -96,6 +102,7 @@ def _load(name: str, path: Path):
 human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.py")
 turn_env = _load("hermes_turn_env", PLUGINS / "_shared" / "turn_env.py")
+wakes = _load("hermes_opencode_tools_wakes", Path(__file__).resolve().parent / "wakes.py")
 
 
 def _inbound_peer() -> bool:
@@ -121,6 +128,13 @@ def _check(tool: str):
         return _block(f"{tool} is not available to inbound A2A requests")
     if turn_env.value(TURN_KIND_ENV) == RECONCILE_KIND and tool not in RECONCILE_ALLOWED:
         return _block(f"{tool}: {RECONCILE_MESSAGE}")
+    reason = human_gate.automatic_turn()
+    if reason:
+        return _block(human_gate.refusal(tool, reason))
+    # Before the presence check, which refuses some of these turns too, but only as "nobody is present".
+    reason = wakes.started_by_hermes()
+    if reason:
+        return _block(wakes.refusal(tool, reason))
     reason = human_gate.no_human()
     if reason:
         return _block(human_gate.refusal(tool, reason))
@@ -129,8 +143,9 @@ def _check(tool: str):
 
 def gate(tool_name="", args=None, **kwargs):
     """pre_tool_call: a block for an opencode-tools write nobody can answer, for a write of an inbound A2A
-    request and for a write other than an interrupt in a reconcile-only turn. Where the check itself fails,
-    a write is blocked and every other call goes on."""
+    request, for a write other than an interrupt in a reconcile-only turn and for a write in a turn neither the
+    person typed nor a run's notice started. Where the check itself fails, a write is blocked and every other call
+    goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool)

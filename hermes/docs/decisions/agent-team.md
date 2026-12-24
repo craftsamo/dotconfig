@@ -48,13 +48,18 @@ Owner doc: agents/README.md
   run, inbound A2A). Known gap: a door the runtime adds later is not
   recognized and passes as a person's turn; the re-pin checklist
   ([AGENTS.md](../../AGENTS.md) "After `hermes update`") covers it, and every
-  agent's operating prompt carries the rule. The runtime's own wakes of a
-  chat (`kanban_wake`, `process_notification`, `delegation_result`) are
-  treated as the person's own conversation: they continue in the agent's chat,
-  where the person answers the card. The one exception to the rule: a write
-  inside a mandate the person approved on its own card runs in the scheduled
-  job it was made for (a scheduled reduce too), and no other automatic turn
-  uses it.
+  agent's operating prompt carries the rule. The turns Hermes starts by itself
+  in the agent's own chat are no door that check names. In the three the
+  runtime marks (`kanban_wake`, `process_notification`, `delegation_result`)
+  it finds nobody present, and a guarded write is refused; in the others (a
+  delivered cron report, `/loop`, `/goal`, a heartbeat) a write still raises
+  its card, which the person answers in that chat. The OpenCode writes go
+  without that card, so their guard refuses all of these turns and lets
+  through only the person's input and a run's own notice
+  ([opencode-tools.md](../opencode-tools.md) "Guard"). The one exception to
+  the rule: a write inside a mandate the person approved on its own card runs
+  in the scheduled job it was made for (a scheduled reduce too), and no other
+  automatic turn uses it.
 - `message_agent` waits 30 minutes for the answer; after that the sender stops
   waiting and the reply stays in the recipient's chat. A production that runs
   longer is a conversation with its owner, whose reply reaches the phone from
