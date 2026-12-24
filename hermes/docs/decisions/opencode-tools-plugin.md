@@ -43,12 +43,13 @@ configuration, a small guard and the Assistant's skills.
 - **Builds only in a worktree.** `protected_dirs` holds `~/ghq`, so a write run
   never starts in a source checkout, the live dotconfig checkout included;
   `opencode_worktree_enter` gives the session a worktree under `~/Worktrees`.
-- **A run publishes its own work for one owner.** The `write` rules allow
-  `git_push_send` from a task worktree and seven GitHub tools for the owner
+- **A run publishes its own work for one owner.** The `write` rules ask for
+  `git_push_send` in a task worktree, allow seven GitHub tools for the owner
   they name, and the build role's note overrides the package's own "do not
   push". A rule sees a tool and its target only, so the note also names what
   a call must not carry, and holds the push and the pull requests back until
-  the run's caller has accepted the work
+  the run's caller has accepted the work; the ask then holds a push until
+  that caller approves it
   ([opencode-tools.md](../opencode-tools.md) "Publication",
   [checks-are-not-approvals.md](checks-are-not-approvals.md)). An allowed call
   raises no request, so the package's limit, which makes a request over 2000
@@ -101,8 +102,9 @@ What the retired plugin did and the package does not, and what replaces it:
 - What a push names (its branches, its remote, a forced update) and what a
   GitHub write carries beyond its target (a file, a board, a new label, an
   assignee) cannot be held by a rule until the packages name them in a
-  request. Until then they rest on the run's note and on its caller reading
-  each pull request before it reports.
+  request. Until then they rest on the run's note and on its caller, who
+  answers a push on what the run said and on the commits it reads itself, and
+  reads each pull request before it reports.
 
 ## Do not
 
@@ -118,3 +120,6 @@ What the retired plugin did and the package does not, and what replaces it:
   `read_roots`.
 - Let a run write GitHub for a second owner, merge, release or deploy, or push
   from the shell, or take `github_*` out of `never_approve`.
+- Put `git_push_send` into `never_approve`, which would leave its request only
+  to be rejected, or deny `git_commit_verify` because its request shows as
+  little: a run can run any code through the tests it writes.

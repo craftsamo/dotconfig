@@ -75,7 +75,7 @@ uses).
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `roles`                | plan, review, debug, design (read-only) and build (write), each the person's own agent, `caller_model: allow`; the build role's `note` is a run's publication contract                                                                                         |
 | `note`                 | Hermes as the client; plain commands; the issue the brief names as the spec                                                                                                                                                                                    |
-| `rules`                | per policy, after the package's own: the account tools and the whole `github_*` action denied, the reads reopened; for a write run also the task-branch push and seven GitHub writes for one owner, the shell forms of those writes denied, and a few git asks |
+| `rules`                | per policy, after the package's own: the account tools and the whole `github_*` action denied, the reads reopened; for a write run also its push, as an ask, and seven GitHub writes for one owner, the shell forms of those writes denied, and a few git asks |
 | `never_approve`        | `github_*`, the worktree tools and the account tools: a request for one can only be rejected                                                                                                                                                                   |
 | `protected_dirs`       | `~/ghq`: no write run in a source checkout, the live dotconfig one included                                                                                                                                                                                    |
 | `read_roots`           | the source checkouts and worktrees, the skill directories, OpenCode's config and reference clones; read-only runs only                                                                                                                                         |
@@ -99,7 +99,7 @@ without it an app shows the notice among the person's messages.
 **Rules.** A session's rules come after the agent's own and reach its
 subagents, and the last match wins. So `rules` holds denies, the reads that
 reopen a denied action, what a write run publishes by itself (below), and the
-few asks a write run needs (git writes the package does not ask for,
+few asks a write run needs (its push, git writes the package does not ask for,
 `gh stack`), each limited to 100 per policy. An `ask` Engineer could only
 reject would stall the run, so what `never_approve` holds is denied or
 allowed, never asked. An `allow` or `ask` that
@@ -114,8 +114,9 @@ fall through to the agent's own rules), since that interface can change items.
 **Publication.** A write run publishes its own work on the person's
 repositories, once Engineer has accepted it
 ([decision](./decisions/approvals-by-reversibility.md)). The `write` rules
-deny `git_push_send` and allow it again for a working tree
-whose path holds `/Worktrees/`, the worktree root's name, and they allow
+deny `git_push_send` and ask for it in a working tree
+whose path holds `/Worktrees/`, the worktree root's name, so a push waits for
+Engineer's answer and everywhere else it is denied, and they allow
 `github_pr_create`, `github_pr_edit`, `github_pr_ready`,
 `github_stack_link`, `github_issue_edit`, `github_issue_comment` and
 `github_project_item_edit` for one owner. A GitHub tool names the repository
@@ -136,8 +137,9 @@ the checks it ran with their output, `git_push_read`'s preview and each PR's
 head, base, title and body. It pushes nothing and writes no PR or stack: an
 edit, a ready mark and a link wait as an opening does. On the person's own
 repositories Engineer's word then releases it: the note overrides the
-package's own "do not push" and has the run send the push it previewed and
-open each PR as its `pullrequest` skill says. What is accepted is what
+package's own "do not push" and has the run send the push it previewed, which
+waits for one more answer (below), and open each PR as its `pullrequest`
+skill says. What is accepted is what
 leaves, and what leaves is commits: Engineer reads each commit and each
 layer's diff against the one below, the run brings in the base's latest
 state before it reports and previews again before it sends, and a branch or
@@ -161,11 +163,35 @@ note makes the session's branch the top of the job's stack
 cuts each lower layer below it with `git_rebase_split` `at`, which checks
 nothing out, never with `add`.
 
-No rule holds that order. A rule sees a tool and its target, never whether
-Engineer accepted, and a push names only its worktree, so no rule tells one
-owner's repository from another's either. The note and Engineer's
-`commissioning` skill hold both
+**A push is a request Engineer answers.** The rule holds it back until
+Engineer approves, so a run that skips the order cannot push unseen, and
+Engineer rejects a push that comes before its acceptance, with the reason. The rule
+does not know whether Engineer accepted, and a push names only its worktree,
+so no rule tells one owner's repository from another's either. For a pull
+request's writes no rule holds the order at all. The note and Engineer's
+`commissioning` skill hold these
 ([decision](./decisions/checks-are-not-approvals.md)).
+
+What Engineer can see when it answers is the working tree. git-tools asks with
+that as its only resource, so the request shows no remote, no branch, no
+commit and not whether the push replaces commits. So the run says first what
+it is about to send, and Engineer approves only for the work it accepted, once
+it has read in the worktree that each of those branches is at the commit it
+accepted; git-tools refuses a branch that is not at the commit the call names.
+Which branches the call names, and whether it replaces commits, rest on the
+run's word until a request shows what its call carries
+([craft-agent/opencode-tools#77](https://github.com/craft-agent/opencode-tools/issues/77)).
+A push that waits is still stricter than one that is allowed.
+`git_commit_verify` has the same limit: it runs a command at each commit and
+its request shows the working tree alone, so the run says which command, and
+Engineer answers on that. It is asked for by the person's own OpenCode
+configuration and not denied here, since a run can run any code through the
+tests it writes, and a deny would only take away the check of each commit.
+
+An `Allow always` the person saves in OpenCode for a push in a working tree
+settles later pushes there without Engineer. It is theirs to give, only they
+can save one (an answer from Engineer is `once` or a rejection), and their
+OpenCode configuration is not changed to prevent it.
 
 A rule sees a tool and its target, never what the call carries. Which
 branches and which remote a push names, whether it replaces commits on the

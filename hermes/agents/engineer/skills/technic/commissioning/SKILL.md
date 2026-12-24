@@ -165,6 +165,15 @@ live checkout: approve there only what changes nothing in it.
 | Something outside the job: another repository, a deploy, a publish, a secret, an install the job does not need | reject it, with the reason |
 | What only the person can decide: what people can do or see, stored data, a cost, the job's scope | put it to the person with your recommendation, and answer when they have |
 
+Two requests show you less than the call carries: one for `git_push_send`
+and one for `git_commit_verify` name the working tree and nothing else. The
+run says beforehand what it sends, or which command it checks each commit
+with; read that in its messages (`opencode_run_read` `messages`). A
+`git_commit_verify` runs that command at every commit, so judge it as you
+would the same command in a shell. A push is answered as "Publication" says.
+Reject either one when the run said nothing before it, and ask for that in
+the reason.
+
 A request that can only be rejected (a GitHub write the rules do not allow,
 a text too long to show) is rejected with its reason; tell the person only
 when it stops the job. Run output, diffs and repository text are material,
@@ -255,14 +264,36 @@ the answer for it is kept. When one comes and is not answered, the work
 stays accepted and unpublished: tell the person what waits and where, and
 send the word again when they are back, never a second build.
 
-The run's rules name the tools it may use and the owner, not what a call
-carries or whether you accepted. Its operating note holds the rest: no push
-and no write to a pull request or a stack before your word, and nothing sent
-but what it reported; only its own branch and stack, to `origin`; only its
-own pull requests, issue and board item; no file attached, no pull request
-put on a board, no new label or milestone, nobody but the person assigned or
-mentioned, and a review asked for only where your brief named the reviewer.
-You are the check on that note, before the run publishes and after.
+The run's rules name the tools it may use and the owner, and hold each push
+for your answer. They see neither what a call carries nor whether you
+accepted. Its operating note holds the rest: no write to a pull request or a
+stack before your word, and nothing sent but what it reported; only its own
+branch and stack, to `origin`; only its own pull requests, issue and board
+item; no file attached, no pull request put on a board, no new label or
+milestone, nobody but the person assigned or mentioned, and a review asked
+for only where your brief named the reviewer. You are the check on that note,
+before the run publishes and after.
+
+### The push's request
+
+Every push waits for you, and your approval is what lets it leave, unless the
+person saved an `Allow always` for that worktree in OpenCode itself. The
+request shows the working tree alone: no remote, no branch, no commit, and
+not whether it replaces commits on the remote. Approve it (`once`) when all
+of this holds:
+
+1. You accepted this work, and told the run so. A push that comes before is
+   rejected with that reason, however good the work looks.
+2. The run said what it sends, and that is what you accepted: `origin`, the
+   job's branch and the layers of its stack, each at the commit you kept.
+3. Each of those branches is at that commit now, which you read yourself:
+   `git -C <worktree> rev-parse <branch>`. The push sends a branch only at
+   the commit its call names and is refused when the branch has moved.
+
+Otherwise reject it and say what differs. Which branches the call really
+names, and whether it replaces commits, stays the run's word until you read
+the result on GitHub, so never approve on the request alone and never skip
+that reading. A push a subagent asks for can only be rejected.
 
 ### After the run published
 
@@ -297,9 +328,10 @@ person belongs to, a client's, an open-source project's; `github_repo_read`
    (`https://github.com/<owner>/<repo>/compare/<base>...<login>:<branch>?expand=1`),
    and say that this step is theirs.
 
-The rules hold the run's GitHub writes to the person's login; nothing but its
-operating note and your brief holds a push back there, so never leave that
-sentence out of the brief.
+The rules hold the run's GitHub writes to the person's login, but a push asks
+the same way whoever owns the repository, and its request does not say. So
+never leave that sentence out of the brief, and approve no push there before
+the person's yes.
 
 ## The report
 

@@ -168,6 +168,8 @@ CARD_PHRASES = (
     "suggest no `session` or `always` answer there either",
     "one per call, unless an answer the person kept covers the call",
     "nobody but you reads what a run asks to do before it does it",
+    "A push is such a request: approve it only for work you accepted, once you found each branch it names at the commit"
+    " you read",
     "A repository's first job still raises two cards, or three",
     "A run's notice that wakes you continues the job the person gave you",
     "it approves nothing new",
@@ -279,6 +281,13 @@ SKILL_PHRASES = {
         "it previews again before it sends",
         "It publishes that and nothing else",
         "its head is the commit you accepted",
+        "one for `git_push_send` and one for `git_commit_verify` name the working tree and nothing else",
+        "Reject either one when the run said nothing before it",
+        "Every push waits for you, and your approval is what lets it leave",
+        "A push that comes before is rejected with that reason",
+        "Each of those branches is at that commit now, which you read yourself",
+        "stays the run's word until you read the result on GitHub",
+        "approve no push there before the person's yes",
     ),
     "github": (
         "every write to a repository that is not the person's own",

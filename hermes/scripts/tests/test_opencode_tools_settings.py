@@ -68,6 +68,10 @@ BRANCH_BINDING = (
     "Stay on this session's branch throughout, or the session cannot be continued",
     "cut lower layers below it with git_rebase_split `at`, never `add`",
 )
+# What a request for these two tools does not show, which the run says before it calls them.
+PUSH_ANNOUNCEMENT = ("Say first which remote, branches and commits it sends: its request waits for Hermes and shows only"
+                     " the worktree")
+VERIFY_ANNOUNCEMENT = "say which command it checks each commit with before you call it"
 # What a published text must not carry, in the note every role reads.
 TEXT_HYGIENE = "none names a Phase, a decision number, the tools or agents that did the work, a local path"
 # A run's request for these can only be rejected: what the rules do not allow outright is denied, never asked.
@@ -223,8 +227,9 @@ WRITE_DECISIONS = [
     ("shell", "gh stack submit --draft", "deny"),
     ("shell", "git merge main", "ask"),
     ("shell", "git merge-base a b", None),
-    # A run publishes from its task worktree, on the owner's repositories and boards, through the tools.
-    ("git_push_send", "/Users/someone/Worktrees/app/task-fix", "allow"),
+    # A run publishes from its task worktree, on the owner's repositories and boards, through the tools. Its push
+    # waits for the run's caller.
+    ("git_push_send", "/Users/someone/Worktrees/app/task-fix", "ask"),
     # Elsewhere a push is denied, never left to the agent's own ask, which the run's caller could approve.
     ("git_push_send", "/Users/someone/ghq/github.com/owner/app", "deny"),
     ("git_push_send", "*", "deny"),
@@ -318,14 +323,29 @@ def test_only_the_owner_is_published_to(settings):
     assert published["read-only"] == []
 
 
-def test_a_push_is_allowed_from_a_task_worktree_only(settings):
+def test_a_push_is_asked_for_in_a_task_worktree_only(settings):
     rules = settings["rules"]
     assert [rule for rule in rules["write"] if rule["action"] == "git_push_send"] == [
         {"action": "git_push_send", "resource": "*", "effect": "deny"},
-        {"action": "git_push_send", "resource": "*/Worktrees/*", "effect": "allow"},
+        {"action": "git_push_send", "resource": "*/Worktrees/*", "effect": "ask"},
     ]
-    assert not [rule for rule in rules["read-only"] if rule["action"] == "git_push_send" and rule["effect"] == "allow"]
+    assert not [rule for rule in rules["read-only"] if rule["action"] == "git_push_send" and rule["effect"] != "deny"]
     assert _decide(rules["read-only"], "git_push_send", "/Users/someone/Worktrees/app/task-fix") == "deny"
+
+
+def test_the_callers_answer_can_let_a_push_and_a_commit_check_through(settings):
+    """Neither is reject-only, or a run could never publish, nor check its commits."""
+    for tool in ("git_push_send", "git_commit_verify"):
+        assert not any(_matches(pattern, tool) for pattern in settings["never_approve"]), tool
+    assert _decide(settings["rules"]["write"], "git_commit_verify", "/Users/someone/Worktrees/app/task-fix") is None
+
+
+def test_the_notes_have_a_run_say_what_its_request_does_not_show(settings):
+    """A request for either tool shows its caller the working tree alone."""
+    build_note = settings["roles"]["build"]["note"]
+    assert PUSH_ANNOUNCEMENT in build_note
+    assert build_note.index("send it with git_push_send") < build_note.index(PUSH_ANNOUNCEMENT)
+    assert VERIFY_ANNOUNCEMENT in settings["note"]
 
 
 def test_never_approve_covers_the_writes_a_caller_must_not_approve(settings):

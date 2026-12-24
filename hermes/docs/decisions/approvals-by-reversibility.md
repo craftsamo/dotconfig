@@ -38,8 +38,8 @@ Owner doc: agents/README.md "Principles"; Engineer's operating contract
 - **A run publishes its own work on the person's repositories.** A write run
   pushes its task branch, opens and updates its pull requests and links a
   stack once Engineer has accepted the work, and keeps the unit's issue and
-  board item current. The run's rules allow those tools for one owner and
-  deny the shell forms of the same writes
+  board item current. The run's rules ask Engineer for the push, allow the
+  GitHub tools for one owner and deny the shell forms of the same writes
   ([opencode-tools.md](../opencode-tools.md) "Publication"). On any other
   repository, an organization's included, the run reports its pull request
   texts, and Engineer opens them behind its card with the wording agreed

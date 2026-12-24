@@ -535,17 +535,21 @@ settings, `guards/opencode-tools-guard` and Engineer's skills. Keep these
   `worktree_root`. A read root never holds the home directory, where
   credentials live.
 - **A push leaves the machine only through `git_push_send`**: the `write`
-  rules deny it and reopen it for a working tree whose path holds
-  `/Worktrees/`, the worktree root's name; keep the deny before the allow, or
-  a push elsewhere falls back to an ask Engineer can approve. The package
+  rules deny it and ask for it in a working tree whose path holds
+  `/Worktrees/`, the worktree root's name; keep the deny before the ask, or
+  a push elsewhere falls back to an ask Engineer can approve, and never put
+  the tool into `never_approve`, or no run can publish. The package
   denies every shell push, and `rules` deny `gh stack push|submit|sync`. A
   push names only its worktree, so no rule tells one owner's repository, one
   branch or remote, or a forced push from another: the build role's note is
   what overrides the package's own "do not push" and what holds those back.
-  Keep the note and the rule together. The note also holds every push and
-  pull request back until Engineer says it accepted the work, and no rule
-  sees an acceptance: drop that sentence and a run publishes before anyone
-  has read it, with every test of the rules still passing
+  Keep the note and the rule together. Engineer answers each push, but its
+  request shows the working tree and nothing of the push, so the note has the
+  run say first what it sends: without that sentence the answer rests on
+  nothing. The note also holds every push and pull request back until
+  Engineer says it accepted the work, and no rule sees an acceptance: drop
+  that sentence and a run opens pull requests before anyone has read them,
+  with every test of the rules still passing
   ([decision](docs/decisions/checks-are-not-approvals.md)). It keeps the run
   on its session's branch too: the package refuses to continue a session
   that ended a turn on another branch, so a run that checked out a new stack
