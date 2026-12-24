@@ -76,9 +76,12 @@ Report the choice with its reasons and a line for each candidate dropped.
    lineage matters.
 3. Ask the Assistant with `message_agent` to record the repository and link
    it to its Group, giving the Group, the repository with its owner and the
-   link you need back. The reply wakes you; check the result with `/repos`.
+   link you need back. The reply wakes you: check the result with `/repos` and
+   report it.
 4. The skeleton, the project's own instructions and the code are a change on
-   the clone, as `skill_view(name="commissioning")` says.
+   the clone, as `skill_view(name="commissioning")` says. Start it before you
+   ask the Assistant, or on the person's word after the reply: the turn a
+   teammate's reply starts changes no run.
 
 An empty default branch cannot take a pull request. That is a blocker to
 settle with the person, never a reason to push the default branch. No

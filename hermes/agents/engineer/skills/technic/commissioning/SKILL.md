@@ -72,8 +72,8 @@ a change is.
 
 ## A change
 
-Three calls start it, each on the package's own card. Make them close
-together, while the person is still there:
+Three calls start it. On a repository's first job the first two raise a card,
+so make them close together, while the person is still there:
 
 1. **Scope.** `opencode_service_read` `ready` for the clone under `~/ghq`
    and the role, then `opencode_run_start` (`role` plan) on that clone. Ask
@@ -95,14 +95,18 @@ note's assumptions, and put to the person only a point that changes what is
 built and is costly to redo (what a product is for, what is stored, a cost).
 A finding of `ready` stops the step and goes to the person as it reads.
 
-The cards are the package's, one per call. A read-only start and entering a
-worktree name the repository's checkout, so a `session` answer on them
-covers later jobs on that repository in this conversation: say so once, in a
-sentence. A write start, a reply and leaving a worktree name the job's
-worktree, which is new for every job: a `session` answer on the write start
-covers that job's later turns (a correction, your word to publish) and
-nothing after the job, so say that in the same sentence. Never ask the
-person to pick `always`.
+The cards are the package's, one per call, unless an answer the person kept
+covers the call: an answer is kept for one tool on one target. A write in a
+job's worktree names the root all worktrees share, and the answers for it are
+kept, so the build's start, its later turns, your replies to its requests and
+leaving the worktree raise none. A repository's checkout is a target of its
+own. The first job there raises two cards, for the scope turn and for the
+worktree, and a third when the scope turn stops on a request. Say once, in a
+sentence, what `always` does on these: the same call raises no card in any
+later job on that repository, and the answer is saved as a change to your
+configuration that the person still has to record. `opencode_run_fork` asks
+every time. A card in a job's worktree means that its answer is not kept
+here: tell the person, and go on with the card.
 
 A unit built on an unmerged one is entered from a session on that unit's
 branch, with `base` `head`. Independent jobs get separate worktrees; one job
@@ -141,10 +145,18 @@ again once a later turn is purely technical.
 The work is the run's. End your turn after a start; its notice brings you
 back. Act on a notice that brings a new state: a run that stopped with its
 work built is accepted ("Acceptance" below), and a blocked run is told to
-the person at once.
+the person at once. Only a message the person typed and a run's notice let
+you start, steer or answer a run. When a teammate's reply wakes you instead,
+read it, report what it brings and what you would do next, and wait for the
+person's word; a `/loop`, a `/goal`, a `/bg` task, a spoken request or a
+prompt an app sends without showing it carries no job for the same reason.
 
-A run that waits is answered by you. Read the request whole
-(`opencode_request_read`), then reply (`opencode_request_reply`, `once`):
+A run that waits is answered by you. In a job's worktree, and in a checkout
+whose answer is kept, your reply raises no card: nobody else sees the command
+before it runs. Read the request whole
+(`opencode_request_read`), then reply (`opencode_request_reply`, `once`). A
+scope turn on the Hermes configuration repository or its overlay runs in the
+live checkout: approve there only what changes nothing in it.
 
 | It asks | You |
 | --- | --- |
@@ -238,8 +250,8 @@ item do not wait for you: the run keeps them current from its kickoff.
 Neither of you merges, releases or deploys without the person's request for
 it (`skill_view(name="github")`).
 
-Your word is a write start, so it has a card unless the person's answer on
-the build's start covers the job. When that card is not answered, the work
+Your word is a write start in the job's worktree, so it raises no card where
+the answer for it is kept. When one comes and is not answered, the work
 stays accepted and unpublished: tell the person what waits and where, and
 send the word again when they are back, never a second build.
 

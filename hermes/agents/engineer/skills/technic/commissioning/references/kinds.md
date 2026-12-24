@@ -12,7 +12,9 @@ earlier screenshot or another worktree's server.
   reason to hold the job.
 - **Never slipped in:** a CMS, a backend, a hosting purchase or a
   deployment. Missing copy comes from the person, or from Writer when you ask
-  it; media from the media agents. A placeholder is never presented as final,
+  it; media from the media agents. What a teammate sends goes to the run on the
+  person's word: their reply starts a turn that changes no run, so report what
+  came and wait. A placeholder is never presented as final,
   and a claim is never invented to fill a gap.
 - **Done shows as** the pages, copy, links and interactions working at the
   named screen sizes, with the build's `webui_page_read` report for the
