@@ -71,19 +71,20 @@ uses).
 
 ## Settings
 
-| Setting             | Value and why                                                                                                                                                                                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `roles`             | plan, review, debug, design (read-only) and build (write), each the person's own agent, `caller_model: allow`; the build role's `note` is a run's publication contract                                                                                         |
-| `note`              | Hermes as the client; plain commands; the issue the brief names as the spec                                                                                                                                                                                    |
-| `rules`             | per policy, after the package's own: the account tools and the whole `github_*` action denied, the reads reopened; for a write run also the task-branch push and seven GitHub writes for one owner, the shell forms of those writes denied, and a few git asks |
-| `never_approve`     | `github_*`, the worktree tools and the account tools: a request for one can only be rejected                                                                                                                                                                   |
-| `protected_dirs`    | `~/ghq`: no write run in a source checkout, the live dotconfig one included                                                                                                                                                                                    |
-| `read_roots`        | the source checkouts and worktrees, the skill directories, OpenCode's config and reference clones; read-only runs only                                                                                                                                         |
-| `worktree_root`     | `~/Worktrees`, git-tools' layout                                                                                                                                                                                                                               |
-| `wait_seconds`      | 900: the package ends a call 30 s later, inside Engineer's tool limit                                                                                                                                                                                          |
-| `notify`            | on, with the entry's `allow_gateway_injection`: a run's next stop starts a turn in its chat or Hermes app conversation                                                                                                                                         |
-| `allowed_providers` | anthropic, openai                                                                                                                                                                                                                                              |
-| `require_plugins`   | `[opencode-tools-guard]`                                                                                                                                                                                                                                       |
+| Setting                | Value and why                                                                                                                                                                                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roles`                | plan, review, debug, design (read-only) and build (write), each the person's own agent, `caller_model: allow`; the build role's `note` is a run's publication contract                                                                                         |
+| `note`                 | Hermes as the client; plain commands; the issue the brief names as the spec                                                                                                                                                                                    |
+| `rules`                | per policy, after the package's own: the account tools and the whole `github_*` action denied, the reads reopened; for a write run also the task-branch push and seven GitHub writes for one owner, the shell forms of those writes denied, and a few git asks |
+| `never_approve`        | `github_*`, the worktree tools and the account tools: a request for one can only be rejected                                                                                                                                                                   |
+| `protected_dirs`       | `~/ghq`: no write run in a source checkout, the live dotconfig one included                                                                                                                                                                                    |
+| `read_roots`           | the source checkouts and worktrees, the skill directories, OpenCode's config and reference clones; read-only runs only                                                                                                                                         |
+| `worktree_root`        | `~/Worktrees`, git-tools' layout                                                                                                                                                                                                                               |
+| `target_worktree_root` | `true`, a boolean (with a value that is not one the plugin registers no tool): a write in a worktree under the root names the root as its target, so one kept answer covers every job's worktree ("Cards" below)                                               |
+| `wait_seconds`         | 900: the package ends a call 30 s later, inside Engineer's tool limit                                                                                                                                                                                          |
+| `notify`               | on, with the entry's `allow_gateway_injection`: a run's next stop starts a turn in its chat or Hermes app conversation                                                                                                                                         |
+| `allowed_providers`    | anthropic, openai                                                                                                                                                                                                                                              |
+| `require_plugins`      | `[opencode-tools-guard]`                                                                                                                                                                                                                                       |
 
 The `grants` toolset stays off and `unattended` unset: a grant is read only
 where no person can answer, and `unattended` would refuse every write in a
@@ -186,18 +187,53 @@ wider rule.
 A run never merges, releases or deploys. Engineer does so only when the
 person asks, on the card of that call.
 
-**Cards.** Every write of the package shows the person its approval card: a
-start, a steer, an interrupt, a fork, a reply to a run's request, an
-instruction entry and a worktree change. The cards are the package's and
-stay; Engineer's contract adds no approval of its own on top of them. A
-remembered answer is keyed on the tool and its target. A read-only start and
-`opencode_worktree_enter` name the repository's checkout, so a `session`
-answer covers later jobs on that repository in the conversation; a write
-start, a reply and `opencode_worktree_leave` name the job's worktree, which
-is new for each job, so a `session` answer there covers the job's later turns
-(a correction, Engineer's word to publish) and nothing after the job. A job's
-cards therefore come at its start; a write start answered `once` asks again
-at each later turn of the run. `never_approve` still rejects what it lists.
+**Cards.** Every write of the package asks for its approval card: a start, a
+steer, an interrupt, a fork, a reply to a run's request, an instruction entry
+and a worktree change. The cards are the package's and stay; Engineer's
+contract adds no approval of its own on top of them. A card is shown unless
+an answer the person kept covers the call, and an answer is kept for one tool
+on one target. `target_worktree_root` is what makes that target the same for
+every job:
+
+| Call                                                                                                                        | Target                   | Its card                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| In a job's worktree: a start, a steer, an interrupt, a reply, an instruction entry, entering a further worktree, leaving it | the worktree root        | none: the overlay's configuration keeps the answers                                       |
+| In a repository's checkout: a read-only start, entering a worktree from it, a reply to a request the read-only run stops on | that checkout            | at the repository's first job, so two or three there; none once each is answered `always` |
+| `opencode_run_fork`                                                                                                         | either                   | every time: no answer is kept for it                                                      |
+| Any other target                                                                                                            | the directory it runs in | every time                                                                                |
+
+An answer names the tool, not its arguments: a start with `fork: true` works
+on a copy of a session and is covered as any other start is.
+
+A kept answer is an entry of `command_allowlist` in Engineer's configuration,
+named after the tool and its target:
+
+```yaml
+command_allowlist:
+  - 'plugin_rule:opencode-tools:opencode_run_start_write:["/path/to/Worktrees/"]'
+  - 'plugin_rule:opencode-tools:opencode_run_start:["/path/to/checkout"]'
+```
+
+The path is absolute, the worktree root with a `/` at its end and a checkout
+without one. For the worktree root the overlay keeps one entry for each write
+tool of a run but the fork (`opencode_run_start`, `opencode_run_start_write`,
+`opencode_run_steer`, `opencode_run_interrupt`, `opencode_request_reply`,
+`opencode_instruction_set`, `opencode_instruction_remove`,
+`opencode_worktree_enter`, `opencode_worktree_leave`). For the checkouts of
+this repository and of the overlay it keeps the three a job uses there
+(`opencode_run_start`, `opencode_worktree_enter`, `opencode_request_reply`).
+The example's list is empty, since an entry names this machine's paths.
+Hermes reads the list at every call, so a removed entry brings its card back
+at the next one, unless the person also answered it for the session. An
+`always` on a card adds an entry through Hermes' own write, which leaves a
+change in the overlay's checkout to record.
+
+A kept answer has no expiry, writes no log and does not know who started the
+turn: the guard is what keeps every other turn from using it ("Guard" below).
+A kept answer for `opencode_request_reply` also means that nobody but
+Engineer reads a command a run asks to run, in the two configuration checkouts
+too, where a read-only run works beside the live configuration. What holds
+whatever is kept: `never_approve`, the rules' denies and `protected_dirs`.
 
 ## Guard
 
@@ -322,3 +358,7 @@ restart the gateway (`launchd/gateway-launchctl.sh restart`).
    `write` rules and the build role's note).
 4. Restart the gateway, and check that `hermes -p engineer plugins list`
    shows both plugins loaded before a run starts.
+5. Only then add the kept answers ("Cards") to the private config. Hermes
+   reads that list at the next call but loads the guard only at a restart, so
+   an entry that lands first is used by turns the guard would refuse. The
+   same order holds whenever the guard changes together with the entries.

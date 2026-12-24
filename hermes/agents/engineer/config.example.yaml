@@ -1005,6 +1005,7 @@ plugins:
           - anthropic
           - openai
         worktree_root: ~/Worktrees
+        target_worktree_root: true
         protected_dirs:
           - ~/ghq
         read_roots:

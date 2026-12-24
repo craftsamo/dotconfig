@@ -18,7 +18,7 @@ Owner doc: agents/README.md "Principles"; Engineer's operating contract
   | Step                                                                                                                                                                                                                                                                                           | Asks                                                                                |
   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
   | A read                                                                                                                                                                                                                                                                                         | never                                                                               |
-  | Work on the job's own ground: a task worktree and its commits, a run and its requests, the job's draft files                                                                                                                                                                                   | nothing of the agent's own; the tool package's card where it raises one             |
+  | Work on the job's own ground: a task worktree and its commits, a run and its requests, the job's draft files                                                                                                                                                                                   | nothing of the agent's own; the tool package's card where no kept answer covers it  |
   | A proposal on the person's own repositories, which lands nowhere until it is merged: a task-branch push and its update after a rebase, a pull request and its updates, the job's issue and board item                                                                                          | nothing of the person; the push and the pull request wait for Engineer's acceptance |
   | What lands, reaches other people or costs money: a merge, a release, a deploy, a rewrite of history that has landed or that others hold, a repository's creation or visibility, a production change in Cloudflare or Cloud Run, a paid service, any write to a repository not the person's own | its card, every time                                                                |
 
@@ -53,7 +53,9 @@ Owner doc: agents/README.md "Principles"; Engineer's operating contract
 - **A turn no person started still writes nothing.** The rule of
   [agent-team.md](agent-team.md) is unchanged: in a turn a cron job, a webhook
   route, a teammate's message, a group chat or Kanban started, Engineer reads
-  and reports.
+  and reports. For an OpenCode run it reaches further, since its cards are
+  answered beforehand: only the person's input and a run's own notice change
+  one ([opencode-tools.md](../opencode-tools.md) "Guard").
 
 ## Why
 
@@ -91,7 +93,10 @@ Owner doc: agents/README.md "Principles"; Engineer's operating contract
   ([github-tools-plugin.md](github-tools-plugin.md),
   [opencode-tools-plugin.md](opencode-tools-plugin.md)). This decision removes
   the approvals the skills put on top of them and hands the run its own
-  publication; it changes no package.
+  publication; it changes no package. What a job does in its own worktree can
+  be taken back, so the person's answers for the OpenCode tools there are kept
+  in the configuration, and a job on a repository Engineer has worked on
+  before reaches its open pull request with no card.
 
 ## Do not
 

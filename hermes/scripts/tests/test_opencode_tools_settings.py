@@ -126,8 +126,15 @@ def test_the_entry_and_settings(entry, settings, config):
     assert settings["language"] == "ja"
     assert settings["wait_seconds"] + CALLER_MARGIN_SECONDS < config["timeouts"]["tools"]["sequential_call"]
     assert settings["worktree_root"] == "~/Worktrees"
+    # Every job's worktree is one target, so an answer kept once covers them all. The package takes a boolean only.
+    assert settings["target_worktree_root"] is True
     assert "~/ghq" in settings["protected_dirs"]
     assert settings["toolsets"] == TOOLSETS
+
+
+def test_the_example_keeps_no_answer(config):
+    """An entry names a machine's paths and lets a write run with no card: the private configuration's to hold."""
+    assert config["command_allowlist"] == []
 
 
 def test_no_read_root_holds_the_home_directory(settings):

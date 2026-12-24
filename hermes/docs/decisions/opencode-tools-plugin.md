@@ -1,6 +1,7 @@
 # The Assistant drives OpenCode through an upstream package, guarded here
 
-Status: in force
+Status: in force; in the agent team Engineer took the Assistant's place, and
+"its caller" below is Engineer
 Owner doc: docs/opencode-tools.md
 
 ## Context
@@ -20,18 +21,25 @@ plugin in this repository. What this setup needs beyond the package is
 configuration, a small guard and the Assistant's skills.
 
 - **Settings replace code.** What this setup adds to the package (roles, the
-  operating note, rules, the requests the Assistant may only reject, roots) is
-  `plugins.entries.opencode-tools.settings` in the Assistant's config, held by
+  operating note, rules, the requests the caller may only reject, roots) is
+  `plugins.entries.opencode-tools.settings` in the caller's config, held by
   `test_opencode_tools_settings.py`; the values are in the
   [owner doc](../opencode-tools.md).
-- **Every write is a card.** A start, a steer, an interrupt, a fork, a reply
-  to a run's request, an instruction entry and a worktree change each show the
-  person the package's approval card. Those cards are the only approval of a
-  job's routine steps: its caller's skills add none on top
-  ([approvals-by-reversibility.md](approvals-by-reversibility.md)). The
-  package keys a remembered answer on the tool and its target: a repository's
-  checkout for a read-only start and for entering a worktree, the job's
-  worktree for a write start and a reply.
+- **A write asks, and the answers for the worktree root are kept.** The
+  package's card is the only approval of a job's routine steps: its caller's
+  skills add none on top
+  ([approvals-by-reversibility.md](approvals-by-reversibility.md)). Asked anew
+  in every job's worktree it would decide nothing, so the person's answers for
+  the worktree root are kept in the overlay's configuration. A checkout and a
+  fork of a run still ask. Which call asks and how an answer is kept is
+  [opencode-tools.md](../opencode-tools.md) "Cards".
+- **A kept answer is used by the person's turns alone.** An answer does not
+  know who started the turn, so the guard refuses every write in a turn that
+  neither the person's typed input nor a run's own notice started. It
+  remembers nothing between turns: a memory of which turn started which
+  process would follow the runtime's internal events, and a slip in it would
+  be a way past the guard. The turns it refuses and its limits are
+  [opencode-tools.md](../opencode-tools.md) "Guard".
 - **Builds only in a worktree.** `protected_dirs` holds `~/ghq`, so a write run
   never starts in a source checkout, the live dotconfig checkout included;
   `opencode_worktree_enter` gives the session a worktree under `~/Worktrees`.
@@ -57,10 +65,12 @@ configuration, a small guard and the Assistant's skills.
   needs no entry saying so: a single change is tracked by its pull request.
 - **Grants off, `unattended` unset.** Grants are read only where no person can
   answer, and `unattended` is a profile-wide setting that would refuse every
-  write in a chat too.
-- **A small guard.** It refuses writes where no person can answer and for an
-  inbound A2A request, allows only an interrupt in a resident reconcile-only
-  turn (`RESIDENT_TURN_KIND`), and draws progress lines. It has no terminal
+  write in a chat too. A call a grant covers still asks in a conversation, so
+  grants would not remove a job's cards either.
+- **A small guard.** It refuses writes where no person can answer, in a turn
+  Hermes started by itself and for an inbound A2A request, allows only an
+  interrupt in a resident reconcile-only turn (`RESIDENT_TURN_KIND`), and
+  draws progress lines. It has no terminal
   rule: the terminal reaches the OpenCode service itself as it always could.
 
 What the retired plugin did and the package does not, and what replaces it:
@@ -81,10 +91,13 @@ What the retired plugin did and the package does not, and what replaces it:
   package is not installed into OpenCode, which a run could otherwise call.
 - Runs started by the retired plugin are not visible to the package's tools:
   they are finished before the cutover.
-- A write the person answers with a card per call costs more taps than the
-  retired plugin's own judgement within an approved scope. A job's cards come
-  at its start, where the person still is; fewer need the package to offer an
-  answer that covers a job.
+- With the answers kept, no person sees a command before Engineer approves it
+  for a run. Engineer reads each request whole; the rules' denies,
+  `never_approve` and `protected_dirs` hold whatever it approves.
+- A `/loop`, a `/goal`, a teammate's reply or a spoken request carries no
+  OpenCode job: Engineer reports and waits for a typed message. The prompts
+  that pass as typed all the same are the limits the owner doc names
+  ([opencode-tools.md](../opencode-tools.md) "Guard").
 - What a push names (its branches, its remote, a forced update) and what a
   GitHub write carries beyond its target (a file, a board, a new label, an
   assignee) cannot be held by a rule until the packages name them in a
@@ -94,6 +107,11 @@ What the retired plugin did and the package does not, and what replaces it:
 ## Do not
 
 - Enable the plugin without the guard, turn on `grants` or set `unattended`.
+- Keep an answer for these tools on a gateway that does not yet run the guard
+  that refuses Hermes' own turns, or keep one for a fork of a run.
+- Let another automatic turn write because the job it belongs to is the
+  person's: what a teammate's message may start or carry on is a decision of
+  its own.
 - Widen `rules` with an `allow` or `ask` that overlaps a person's own deny: a
   session rule comes after the agent's and would reopen it.
 - Remove `~/ghq` from `protected_dirs`, or add the home directory to

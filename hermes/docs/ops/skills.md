@@ -168,8 +168,11 @@ fails: `approvals.mode: manual` reaches EOF, denies, and the tool returns
   `find -delete`, `chmod +x … && ./…`, recursive `rm -rf`, `git reset --hard`,
   `git clean -f`, force push. Write worker playbooks around scripts and wrapper
   CLIs, never inline one-liners.
-- **`command_allowlist` stays empty on purpose.** It is the escape hatch (exact
+- **`command_allowlist` holds no command, on purpose.** It is the escape hatch (exact
   match or fnmatch glob against the whole command; skipped when the command
   contains `&&` `|` `>` `;`), and allowing e.g. `bash -c *` would reopen exactly
-  what the guard exists to catch.
+  what the guard exists to catch. It also holds the answers a person keeps for
+  a plugin's cards (`plugin_rule:…`), which match no command: Engineer's private
+  config keeps those of the OpenCode tools
+  ([`../opencode-tools.md`](../opencode-tools.md) "Cards").
 - The hardline floor (`rm -rf /`, `$HOME`, system dirs) blocks regardless.

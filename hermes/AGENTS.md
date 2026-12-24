@@ -330,8 +330,10 @@ skills.
   The agent team (`agents/`) has no such mirrors.
 - **Writing worker playbooks:** worker terminal approvals cannot prompt, so a
   flagged command just fails. Build playbooks on scripts and wrapper CLIs,
-  never inline interpreters or one-liners, and keep `command_allowlist` empty
-  (allowing `bash -c *` reopens what the guard catches). What trips the guard:
+  never inline interpreters or one-liners, and keep `command_allowlist` free of
+  commands (allowing `bash -c *` reopens what the guard catches; the answers
+  Engineer's private config keeps there are for plugin cards). What trips the
+  guard:
   [docs/ops/skills.md "Worker terminal approvals"](docs/ops/skills.md).
 - **Tool handlers take the model's JSON as one positional dict**
   (`handler(args, **kwargs)`); declaring schema fields as parameters registers
@@ -571,6 +573,18 @@ settings, `guards/opencode-tools-guard` and Engineer's skills. Keep these
 - **Grants stay off and `unattended` unset**, and the plugin is enabled only
   with its guard: the guard is what refuses a write where no person can answer
   a card.
+- **The answers for a job's worktree are kept, and the guard alone keeps them
+  the person's.** `target_worktree_root: true` (a boolean; with a value that
+  is not one no tool registers) gives every job's worktree one target, and the
+  overlay's `command_allowlist` holds the answers for it, so those writes
+  raise no card in any turn the guard lets through. `wakes.py` lets through
+  the person's typed input and the package's own notice: never add another
+  producer, a hidden prompt or a spoken request to it, take the check out as a
+  duplicate of `human_gate`, or land an entry before the gateway runs the
+  guard that refuses the rest. Before Engineer gets a messaging connector, go
+  through the guard's accepted limits again. The example's list stays empty,
+  since an entry names this machine's paths
+  ([docs/opencode-tools.md](docs/opencode-tools.md) "Cards", "Guard").
 - **Deadlines nest; keep them ordered.** `TURN_TIMEOUT` is identical in
   `profiles/assistant/scripts/resident-session.sh` and
   `plugins/orchestration/specialist-call`; every caller's tool deadline stays
@@ -695,9 +709,10 @@ Commands: [README "Commands"](README.md#commands).
   [Substack](docs/decisions/substack-tools-plugin.md),
   [Writing](docs/decisions/writing-tools-plugin.md),
   [OpenCode](docs/decisions/opencode-tools-plugin.md)).
-  The one exception to a card is a
-  write inside a mandate the user approved on a card of its own (Hyperliquid
-  orders): it
+  A write goes without a card in two cases: an answer the person keeps for a
+  tool on a target (Engineer's OpenCode tools, whose guard then holds who may
+  use it), and a write inside a mandate the user approved on a card of its own
+  (Hyperliquid orders): it
   runs with no card, so the mandate's own bounds, re-checked and counted at the write,
   are the control — never let anything but such a card widen them
   ([Hyperliquid](docs/decisions/hyperliquid-mandates.md)).
