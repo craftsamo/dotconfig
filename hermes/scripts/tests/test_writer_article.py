@@ -921,11 +921,11 @@ SUBSTACK_RULES = (
      "`<!-- substack-attrs:v1 … -->`, on the line after a block",
      "keep them exactly as read and where they are, never write, decode, edit or move one, never invent one, "
      "and drop one only where the brief says the person approved removing that whole block"),
-    ("`substack-tools 0.2.0` has no table rule: a pipe table is read as paragraph text, not as a table.",),
+    ("`substack-tools 0.2.1` has no table rule: a pipe table is read as paragraph text, not as a table.",),
 )
 # The release the rules were checked against: a re-pin, even to another commit of the same version,
 # means checking them again against that release's skills, docs and parser.
-SUBSTACK_TOOLS_PIN = ("0.2.0", "40eee7d70a03ef3b9785aed53a36a4907c6446b6")
+SUBSTACK_TOOLS_PIN = ("0.2.1", "d010eac6d574a15a091336fc053f23ac59b22c0e")
 # Writing advice and the shapes of the moved-text workflows: the Substack workflow holds format rules only.
 SUBSTACK_NO_ADVICE = (
     "example", "tone", "newsletter", "subscriber", "email", "structure", "retain", "qa evidence",
