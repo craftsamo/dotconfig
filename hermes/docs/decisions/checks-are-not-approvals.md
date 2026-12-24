@@ -20,10 +20,11 @@ the first needs the person:
 | A procedure          | nobody                       | the steps of a skill, followed in order |
 
 - **Acceptance comes before publication.** A build run pushes nothing and
-  opens no pull request until Engineer says it accepted the work, and what
-  Engineer accepted is what then leaves. A unit's issue and board item are the
-  plan's record, not the work, and do not wait. What a run reports and how it
-  publishes is [opencode-tools.md](../opencode-tools.md) "Publication".
+  writes no pull request or stack until Engineer says it accepted the work,
+  and what Engineer accepted is what then leaves. A unit's issue and board
+  item are the plan's record, not the work, and do not wait. What a run
+  reports and how it publishes is [opencode-tools.md](../opencode-tools.md)
+  "Publication".
 - **The note and the skill hold that order.** A rule sees a tool and its
   target, never whether Engineer accepted, so the build role's operating note
   and the `commissioning` skill are what hold it. It adds no card and changes
