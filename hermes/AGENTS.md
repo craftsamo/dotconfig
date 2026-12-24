@@ -636,7 +636,14 @@ alone ([README "Runtime dependency: local patches"](README.md#runtime-dependency
    door, room or worker kind) and teach `human_gate.automatic_turn` to refuse
    it: an unknown door passes as a person's turn, since only the doors it
    names are refused. `plugins/_shared/tests/test_turn_signals.py` (in the
-   continuity check) fails when a signal it reads is renamed.
+   continuity check) fails when a signal it reads is renamed. Check the turns
+   Hermes or an app starts by itself in an agent's own chat as well, and teach
+   `guards/opencode-tools-guard/wakes.py` one it does not refuse yet: with an
+   answer kept, nothing else stops its OpenCode writes. That guard's
+   `tests/test_wakes_runtime.py` (in the continuity check too) fails when a
+   turn it has the gateway run is no longer told apart as before, or when the
+   runtime looks a kept answer up before a plugin's block; the turns it lists
+   as `BUILT` it makes itself, so a re-pin can change those unseen.
 
 ## Maintenance loop
 

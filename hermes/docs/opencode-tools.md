@@ -57,7 +57,7 @@ tells the run to read it as the specification.
 | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Tools and skills                                       | the package, installed at `~/.hermes/plugins/opencode-tools`                |
 | The pinned release                                     | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py` |
-| Refusals where no person can answer, progress lines    | `plugins/guards/opencode-tools-guard`                                       |
+| Refusals by who started the turn, progress lines       | `plugins/guards/opencode-tools-guard`                                       |
 | Roles, notes, rules, roots (`settings`)                | `plugins.entries.opencode-tools` in Engineer's config                       |
 | What the settings must keep                            | `scripts/tests/test_opencode_tools_settings.py`                             |
 | When and how Engineer briefs, starts, answers, accepts | Engineer's `commissioning` skill                                            |
@@ -207,6 +207,50 @@ The guard (`opencode-tools-guard`) adds:
   a named read is refused under YOLO, `approvals.mode: off`, cron, a single
   query and the unattended platforms (`plugins/_shared/human_gate.py`), and
   for an inbound A2A request. A tool a later release adds counts as a write.
+- **Only the person's input and a run's own notice write.** Hermes also starts
+  turns in Engineer's own chat, where an answer kept in `command_allowlist`
+  would let a write through with nobody asked. `wakes.py` refuses every write
+  in them: a cron report delivered into the Bot Chat or waking a chat, a
+  `/loop`, a `/goal` continuation, a heartbeat, a Kanban event, a background
+  process's notification, which is also how a teammate's reply to
+  `message_agent` arrives, a delegation's result, another plugin's message,
+  and a turn the gateway resumes after a restart. It also refuses a turn
+  started by a prompt an app sends without showing it, and a spoken request: a
+  voice turn, or a task live voice hands over, whichever client heard it. Such
+  a request can be a transcript or the voice model's restatement, and no card
+  is left to read it on. The package's own notice goes through, hidden or not:
+  its run was started in a turn that passed this check. Engineer reads what
+  arrived, reports, and goes on at the person's next typed message.
+  - **Also refused, though the person asked for it:** a task typed as `/bg`, a
+    click in an app that sends a prompt without showing it, and the rest of a
+    typed turn the gateway resumes after a restart. The same request typed as
+    an ordinary message goes through.
+  - What the runtime put on the running turn decides, and nothing is
+    remembered: a background result is refused whatever started it, or a
+    refused turn could write one turn later through a process it started. A
+    turn nothing ties to a submission is refused.
+  - The runtime applies a block before it looks a kept answer up.
+    `tests/test_wakes_runtime.py` shows that on the real gateway: it admits a
+    turn of each kind and runs it through the runtime's own agent loop and tool
+    call, with a stand-in for the model, and no approval is looked up for a
+    refused write. The five only a messaging chat runs (a cron job's wake, a
+    goal and a loop handed to the chat's adapter, a voice channel's request, a
+    resumed turn) are built by the test. It runs with the continuity check.
+  - **Limit:** some prompts sent without the person typing them pass as typed,
+    since nothing marks them: a terminal client's own prompts; a `/loop` in a
+    messaging chat whose text is itself a command (some of them pass, a plain
+    one is refused); the first turn of a `/goal` that such a loop starts; and a
+    desktop plugin's prompts. Words spoken to a terminal client can pass the
+    same way. All of this is accepted. Look at each again when Engineer gets a
+    messaging connector, and then at a voice note too.
+  - **Limit:** a dashboard set to `dashboard.sessions: legacy` runs chats in
+    its own process and marks no turn, so typed input and an automatic start
+    pass alike there. By default it hands its chats to the gateway, and this
+    setup leaves it so.
+  - **Limit:** an automatic start the runtime adds later is refused when the
+    gateway admits it as one of its own, and passes when it looks like typed
+    input, until the guard is taught it (the re-pin checklist in
+    [`AGENTS.md`](../AGENTS.md)).
 - **Reconcile-only turns.** Where `RESIDENT_TURN_KIND` is `reconcile`
   (`specialist-call` sets it, read through `plugins/_shared/turn_env.py`),
   only `opencode_run_interrupt` among the writes goes through.

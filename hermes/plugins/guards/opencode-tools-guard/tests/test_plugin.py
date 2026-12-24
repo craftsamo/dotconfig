@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import types
@@ -56,6 +57,7 @@ class Ctx:
 def isolated(monkeypatch):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
+    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda allow=(): None)     # no automatic door
     monkeypatch.setattr(plugin.turn_env, "value", lambda name, default="": default)   # an ordinary turn
 
 
@@ -164,6 +166,152 @@ def test_a_write_in_a_turn_the_person_started_goes_on(monkeypatch, tool):
 def test_a_write_whose_turn_signals_cannot_be_read_is_blocked(monkeypatch, tool):
     a_person_can_answer(monkeypatch, plugin.human_gate.UNREADABLE_TURN)
     assert gate(tool, brief="a brief") == block_with(plugin.human_gate.refusal(tool, plugin.human_gate.UNREADABLE_TURN))
+
+
+class Turn:
+    """What ``wakes`` reads of the runtime's ``MessageEvent``; ``submitted``: it is the event of a submission."""
+
+    def __init__(self, message_id=None, internal=True, origin=None, inherit_channel_pin=False, voice_consult=False,
+                 submitted=True):
+        self.message_id, self.internal, self.inherit_channel_pin = message_id, internal, inherit_channel_pin
+        self.voice_consult, self._goal_reply = voice_consult, () if submitted else None
+        self._origin = origin
+
+    def turn_origin(self):
+        return self._origin
+
+
+def identity(*parts):
+    return json.dumps(list(parts), separators=(",", ":"))
+
+
+def run_turn(monkeypatch, event, in_gateway=True, display=None, surface=None):
+    """The running turn as the runtime binds it. ``display`` and ``surface`` are what the client committed with the
+    admission: a prompt it does not show, or a voice turn."""
+    context = types.ModuleType("gateway.session_context")
+    context._SESSION_TURN_EVENT = types.SimpleNamespace(get=lambda: event)
+    displays = types.ModuleType("gateway.session_display")
+    displays.HIDDEN = "hidden"
+    displays._display_turn = types.SimpleNamespace(get=lambda: ("admission", display, False) if display else None)
+    surfaces = types.ModuleType("gateway.session_surface")
+    surfaces._surface_turn = types.SimpleNamespace(get=lambda: surface)
+    gateway = types.ModuleType("gateway")
+    gateway.session_context, gateway.session_display, gateway.session_surface = context, displays, surfaces
+    run = types.SimpleNamespace(_gateway_runner_ref=lambda: object() if in_gateway else None)
+    for name, module in (("gateway", gateway), ("gateway.session_context", context),
+                         ("gateway.session_display", displays), ("gateway.session_surface", surfaces),
+                         ("gateway.run", run)):
+        monkeypatch.setitem(sys.modules, name, module)
+
+
+HERMES_TURNS = {
+    "a process's notification, a teammate's reply among them":
+        (Turn(identity("completion", "proc_1", 1.0), origin="process_notification"),
+         plugin.wakes.ORIGINS["process_notification"]),
+    "a delegation's result": (Turn(identity("async_delegation", "d", ""), origin="delegation_result"),
+                              plugin.wakes.ORIGINS["delegation_result"]),
+    "a Kanban event": (Turn(identity("kanban-wake", "key", "n"), origin="kanban_wake"),
+                       plugin.wakes.ORIGINS["kanban_wake"]),
+    "an origin the runtime adds": (Turn(internal=False, origin="a_new_origin"), plugin.wakes.BY_ITSELF),
+    "a delivered cron report": (Turn("bot:0123"), plugin.wakes.DELIVERED),
+    "a cron job's wake of a chat": (Turn(identity("cron", "key", "n")), plugin.wakes.PRODUCERS["cron"]),
+    "/loop": (Turn(identity("loop-tick", "key", "n")), plugin.wakes.PRODUCERS["loop-tick"]),
+    "/goal": (Turn(identity("goal-continuation", "key", "1:n")), plugin.wakes.PRODUCERS["goal-continuation"]),
+    "a heartbeat": (Turn(identity("heartbeat", "s", 1.0, 2)), plugin.wakes.PRODUCERS["heartbeat"]),
+    "another plugin": (Turn(identity("plugin", "desk", "key", "n")), plugin.wakes.PRODUCERS["plugin"]),
+    "a plugin whose name only starts alike":
+        (Turn(identity("plugin", "opencode-tools-guard", "key", "n")), plugin.wakes.PRODUCERS["plugin"]),
+    "a goal prompt an adapter queued": (Turn("42", internal=False, inherit_channel_pin=True), plugin.wakes.BY_ITSELF),
+    "a producer the runtime adds": (Turn(identity("a-new-wake", "key")), plugin.wakes.BY_ITSELF),
+    "an identity of another shape": (Turn(identity(["plugin"], "opencode-tools")), plugin.wakes.BY_ITSELF),
+    "a resumed turn with no identity": (Turn(None), plugin.wakes.BY_ITSELF),
+    "a turn nothing ties to a submission": (Turn("42", internal=False, submitted=False), plugin.wakes.UNBOUND),
+    "a turn with no event": (None, plugin.wakes.UNBOUND),
+}
+
+
+@pytest.mark.parametrize("turn", HERMES_TURNS)
+def test_every_write_is_blocked_in_a_turn_hermes_started_and_the_reads_go_on(monkeypatch, turn):
+    event, reason = HERMES_TURNS[turn]
+    run_turn(monkeypatch, event)
+    for tool in WRITES:
+        assert gate(tool, brief=PRIVATE) == block_with(plugin.wakes.refusal(tool, reason))
+    for tool in sorted(READ_TOOLS):
+        assert gate(tool, method="list") is None
+
+
+@pytest.mark.parametrize("event", [
+    Turn("42", internal=False),
+    # Typed text can carry any id a client sends; only an admitted producer's turn is read as one.
+    Turn(identity("loop-tick", "key", "n"), internal=False),
+    Turn(identity("plugin", "opencode-tools", "key", "n")),
+], ids=["typed", "typed with a producer's id", "a run's notice"])
+@pytest.mark.parametrize("tool", WRITES)
+def test_a_write_goes_on_in_a_turn_the_person_typed_or_a_runs_notice_started(monkeypatch, tool, event):
+    run_turn(monkeypatch, event)
+    assert gate(tool, brief="a brief") is None
+
+
+@pytest.mark.parametrize("event", [
+    Turn("42", internal=False), Turn(None, internal=False, submitted=False)], ids=["with an id", "without one"])
+@pytest.mark.parametrize("tool", WRITES)
+def test_a_write_is_blocked_in_a_turn_a_hidden_prompt_started(monkeypatch, tool, event):
+    run_turn(monkeypatch, event, display={"kind": "hidden"})
+    assert gate(tool, brief=PRIVATE) == block_with(plugin.wakes.refusal(tool, plugin.wakes.HIDDEN_PROMPT))
+    assert gate("opencode_run_read", method="get") is None
+
+
+@pytest.mark.parametrize("event,surface", [
+    (Turn("42", internal=False), {"surface": "voice-live", "voice_context": "what was said"}),
+    (Turn("42", internal=False), {"voice_turn": True}),
+    (Turn("42", internal=False), {"voice_aside": {"spoken": True, "mode": "live"}}),
+    (Turn("42", internal=False, voice_consult=True), None),
+], ids=["a task live voice hands over", "a voice turn", "words said to a voice chat", "a voice consult"])
+@pytest.mark.parametrize("tool", WRITES)
+def test_a_write_is_blocked_in_a_spoken_turn(monkeypatch, tool, event, surface):
+    run_turn(monkeypatch, event, surface=surface)
+    assert gate(tool, brief=PRIVATE) == block_with(plugin.wakes.refusal(tool, plugin.wakes.VOICE))
+    assert gate("opencode_run_read", method="get") is None
+
+
+@pytest.mark.parametrize("display,surface", [
+    ({"title_preview": "a long paste"}, None),
+    (None, {"surface": "hud"}),
+    (None, {"client": {"name": "desktop"}, "interrupted": True}),
+], ids=["a large paste", "the floating window", "the client's name"])
+def test_what_else_a_client_says_of_a_typed_prompt_leaves_it_typed(monkeypatch, display, surface):
+    run_turn(monkeypatch, Turn("42", internal=False), display=display, surface=surface)
+    assert gate("opencode_run_start", brief="a brief") is None
+
+
+def test_a_runs_notice_goes_on_though_the_app_hides_it(monkeypatch):
+    run_turn(monkeypatch, Turn(identity("plugin", "opencode-tools", "key", "n")), display={"kind": "hidden"})
+    assert gate("opencode_run_start_write", brief="a brief") is None
+
+
+def test_a_dashboard_that_runs_its_chats_without_the_gateway_keeps_its_typed_turns(monkeypatch):
+    run_turn(monkeypatch, None, in_gateway=False)
+    assert gate("opencode_run_start", brief="a brief") is None
+
+
+def test_a_managed_childs_turn_has_no_event_and_is_not_taken_for_the_persons(monkeypatch):
+    run_turn(monkeypatch, None, in_gateway=False)
+    main = types.SimpleNamespace(__spec__=types.SimpleNamespace(name=plugin.wakes.MANAGED_CHILD))
+    monkeypatch.setitem(sys.modules, "__main__", main)
+    assert gate("opencode_run_start") == block_with(plugin.wakes.refusal("opencode_run_start", plugin.wakes.UNBOUND))
+
+
+def test_a_teammates_request_keeps_its_own_reason_over_the_delivery_that_carried_it(monkeypatch):
+    a_person_can_answer(monkeypatch, "another agent's message_agent request started this turn")
+    run_turn(monkeypatch, Turn("bot:0123"))
+    assert gate("opencode_run_start") == block_with(plugin.human_gate.refusal(
+        "opencode_run_start", "another agent's message_agent request started this turn"))
+
+
+def test_a_turn_whose_event_cannot_be_read_blocks_a_write(monkeypatch):
+    run_turn(monkeypatch, object())
+    assert gate("opencode_run_start") == block_with(plugin.UNCHECKED_MESSAGE)
+    assert gate("opencode_run_read", method="get") is None
 
 
 @pytest.mark.parametrize("tool", RECONCILE_BLOCKED)
