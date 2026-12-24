@@ -39,10 +39,13 @@ configuration, a small guard and the Assistant's skills.
   `git_push_send` from a task worktree and seven GitHub tools for the owner
   they name, and the build role's note overrides the package's own "do not
   push". A rule sees a tool and its target only, so the note also names what
-  a call must not carry ([opencode-tools.md](../opencode-tools.md)
-  "Publication"). An allowed call raises no request, so the package's limit, which
-  makes a request over 2000 characters reject-only, never meets a pull
-  request's body. Everything else stays reject-only: `never_approve` holds
+  a call must not carry, and holds the push and the pull requests back until
+  the run's caller has accepted the work
+  ([opencode-tools.md](../opencode-tools.md) "Publication",
+  [checks-are-not-approvals.md](checks-are-not-approvals.md)). An allowed call
+  raises no request, so the package's limit, which makes a request over 2000
+  characters reject-only, never meets a pull request's body. Everything else
+  stays reject-only: `never_approve` holds
   `github_*`, and on another owner's repository the run reports its pull
   request texts for its caller to open
   ([approvals-by-reversibility.md](approvals-by-reversibility.md)). Its caller

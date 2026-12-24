@@ -540,7 +540,14 @@ settings, `guards/opencode-tools-guard` and Engineer's skills. Keep these
   push names only its worktree, so no rule tells one owner's repository, one
   branch or remote, or a forced push from another: the build role's note is
   what overrides the package's own "do not push" and what holds those back.
-  Keep the note and the rule together.
+  Keep the note and the rule together. The note also holds every push and
+  pull request back until Engineer says it accepted the work, and no rule
+  sees an acceptance: drop that sentence and a run publishes before anyone
+  has read it, with every test of the rules still passing
+  ([decision](docs/decisions/checks-are-not-approvals.md)). It keeps the run
+  on its session's branch too: the package refuses to continue a session
+  that ended a turn on another branch, so a run that checked out a new stack
+  layer could take neither Engineer's word to publish nor a correction.
 - **A run writes GitHub for one owner only.** `rules` deny the whole
   `github_*` action, reopen the named reads, and allow seven tools for the
   owner they name (a pull request's creation, edit and ready, a stack's link,

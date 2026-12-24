@@ -8,8 +8,9 @@ user expects on top of them. The method and message of a merge are
 ## Who does what
 
 - **Who opens one.** On the user's own repositories the build run opens its
-  own pull requests, links its stack and edits them: you open none there,
-  except for a branch already pushed that the user names. On any other
+  own pull requests, links its stack and edits them, once you have accepted
+  its work (`skill_view(name="commissioning")` "Acceptance"): you open none
+  there, except for a branch already pushed that the user names. On any other
   owner's repository you open it, with `github_pr_create` and the commit that
   was pushed as `head_sha`, from the head, base, title and body the run
   reported, once the user agreed the words

@@ -47,12 +47,13 @@ earlier screenshot or another worktree's server.
 
 ## Whatever the kind
 
-| The work                           | Done shows as                                                                                                                                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A new product or feature           | each unit's pull request delivers what the roadmap says people can do, observed the way the person will try it; screens match the mocks the person was sent, or the report says where they differ |
-| A change to an existing repository | the requested outcome, the regression or performance evidence, and nothing changed beside it                                                                                                      |
-| A new repository                   | owner, visibility, remotes and the registry link as the person chose them                                                                                                                         |
-| A rendered page                    | `skill_view(name="rendered-web-ui")`                                                                                                                                                              |
+| The work                               | Done shows as                                                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new product or feature               | each unit's pull request delivers what the roadmap says people can do, observed the way the person will try it; screens match the mocks the person was sent, or the report says where they differ |
+| A change to an existing repository     | the requested outcome, the regression or performance evidence, and nothing changed beside it                                                                                                      |
+| A script or command run for its result | the command as the run ran it, its exit status and what it changed, with nothing reached beyond the job's ground that the person did not ask for                                                  |
+| A new repository                       | owner, visibility, remotes and the registry link as the person chose them                                                                                                                         |
+| A rendered page                        | `skill_view(name="rendered-web-ui")`                                                                                                                                                              |
 
 Observe only safe development or test behavior, never a second send or
 payment in production. Text and media another agent made keep their owner's

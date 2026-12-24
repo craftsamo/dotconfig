@@ -131,12 +131,13 @@ into …` commit, is broken, not normal.** Its fix is a rebase onto main with
   `list` to name what blocks it (a required check that cannot run, a
   review). Bypassing it is the user's own act in GitHub's page: say plainly
   that no CI would run on the merged commit.
-- **Building layered work:** the build run commits the layers as a stack from
-  the start, and on the user's own repositories opens and links them itself;
+- **Building layered work:** the build run commits the work on its own
+  branch and cuts the lower layers of a stack below it, and on the user's own
+  repositories opens and links them itself once you have accepted the work;
   on another owner's you open and link them (`github_stack_link`). An
   existing chain is linked without touching branches
   ([history-repair](history-repair.md) "Linking a chain"). Check `stack` on
-  the newest PR after each layer is reported, not only at the end.
+  the newest PR once the layers are open.
 
 ## BEHIND is not a conflict
 

@@ -1,7 +1,7 @@
 ---
 name: commissioning
-description: "Use when a job needs OpenCode, which is whenever a repository's code is read or changed: which role a request takes, the three calls that start a change, the brief, what you answer for a run and what goes to the person, checking what comes back, the report and tidying up after the merge. Not for the tools' mechanics (the opencode-tools skills), GitHub conventions (github) or a tracked job's record (github-tracking)."
-version: 1.0.0
+description: "Use when a job needs OpenCode, which is whenever a repository's code is read or changed: which role a request takes, the three calls that start a change, the brief, what you answer for a run and what goes to the person, accepting what comes back before the run publishes it, the report and tidying up after the merge. Not for the tools' mechanics (the opencode-tools skills), GitHub conventions (github) or a tracked job's record (github-tracking)."
+version: 1.1.0
 author: CraftSamo
 license: MIT
 metadata:
@@ -13,11 +13,15 @@ metadata:
 # Commissioning OpenCode
 
 OpenCode is the developer: it investigates, designs, implements, tests and
-commits, and on the person's own repositories it publishes its work. You are
-its client on the person's behalf: you say what is wanted and why, answer
-what a run cannot decide, check what comes back and report. The request you
-were given is the approval of the work, so nothing here asks the person
-whether to go ahead.
+commits, and on the person's own repositories it publishes its work once you
+have accepted it. You are its client on the person's behalf: you say what is
+wanted and why, answer what a run cannot decide, accept what comes back and
+report. The request you were given is the approval of the work, so nothing
+here asks the person whether to go ahead.
+
+This skill is a procedure: its sections come in the order a job takes them,
+and a later one assumes the ones before it. Follow it from this text, and
+read it again when it is no longer in front of you.
 
 This skill is your side of it. How each tool is called is the package's:
 read `skill_view(name="opencode-tools:brief")` before you write a brief,
@@ -27,8 +31,8 @@ for readiness and models, `opencode-tools:worktree` for a run's worktree,
 `opencode-tools:instruction` for a standing entry, each once per
 conversation. Those skills describe the package as it ships, where a run
 does not push and you commit, push and open the pull request yourself. Here
-the run's settings change that division: who publishes is as "What the run
-publishes" below says, and it wins over the package's wording.
+the run's settings change that division: who publishes, and when, is as
+"Publication" below says, and it wins over the package's wording.
 
 ## Which role
 
@@ -40,6 +44,7 @@ publishes" below says, and it wins over the package's wording.
 | A review of someone's change | `review` on a fresh session; the findings go to the person, and you never post a review |
 | Mocks and diagrams | `design`; they come back in its reply |
 | A change: a feature, a fix, a refactor, a migration, performance, a dependency alert | `build`, started as "A change" below |
+| A repository's script or command run for its result: its tests, a build, a generator, a one-off check | a run, never your own terminal: `plan` when it only reads, else `build`, started as "A change" below |
 | A new product, or new screens or stored data | `skill_view(name="product-build")` |
 | A new repository | `skill_view(name="new-repository")`, then a change on its clone |
 | Work around a repository that changes no code (DNS, hosting, a release, a workflow run) | no run: your own tools, as `skill_view(name="github")` and the plugin skills say |
@@ -52,6 +57,19 @@ Whatever reads or changes a repository's code goes to a run, even a small
 question: you never read target code to answer, and never edit, commit or
 push it yourself, by a tool, the terminal or another coding agent.
 
+A command goes to a run as well. A repository's script, a one-off script and
+anything that builds, tests, generates or changes something runs inside a
+run: there a command the rules do not list comes to you as a request, and a
+run that writes has a worktree of its own. Your own terminal runs none of
+it: it holds reads and local checks (a clone's state and history, a job's
+diff, a log), a clone through `ghq` and a fetch that refreshes one, and the
+files of a job directory. Have the scope note say what the command reaches
+beyond the job's ground (a service with a secret, production, this machine):
+that is part of the job only where the person asked for that very thing. The
+run's reply gives the command as it ran, its exit status and what it
+changed; a result that is to be kept is committed, accepted and published as
+a change is.
+
 ## A change
 
 Three calls start it, each on the package's own card. Make them close
@@ -63,11 +81,14 @@ together, while the person is still there:
    assumptions it makes, and what only the person can decide. Work too large
    for one unit gets its units instead (`skill_view(name="github-tracking")`).
 2. **Worktree.** `opencode_worktree_enter` with that session and a new
-   `branch` from `base` `default`: `task/<slug>`, or `<issue>-<slug>/l1` for
-   a tracked unit, which the run grows into its stack. Then `ready` for the
-   worktree and the role build.
+   `branch` from `base` `default`: `task/<slug>`, or `<issue>-<slug>/top` for
+   a tracked unit. The session is bound to that branch and stays on it: it
+   is the top of the job's stack, and the run cuts any lower layer below it.
+   Then `ready` for the worktree and the role build.
 3. **Build.** `opencode_run_start_write` (`role` build) on the same session:
    build what the scope note described, with your answers to what it asked.
+   The run stops with its work committed and reports; it publishes nothing
+   before your word ("Acceptance", then "Publication").
 
 Between the scope note and the worktree, decide without the person: take the
 note's assumptions, and put to the person only a point that changes what is
@@ -78,7 +99,10 @@ The cards are the package's, one per call. A read-only start and entering a
 worktree name the repository's checkout, so a `session` answer on them
 covers later jobs on that repository in this conversation: say so once, in a
 sentence. A write start, a reply and leaving a worktree name the job's
-worktree, which is new for every job. Never ask the person to pick `always`.
+worktree, which is new for every job: a `session` answer on the write start
+covers that job's later turns (a correction, your word to publish) and
+nothing after the job, so say that in the same sentence. Never ask the
+person to pick `always`.
 
 A unit built on an unmerged one is entered from a session on that unit's
 branch, with `base` `head`. Independent jobs get separate worktrees; one job
@@ -115,8 +139,9 @@ again once a later turn is purely technical.
 ## While a run works
 
 The work is the run's. End your turn after a start; its notice brings you
-back. Act on a notice that brings a new state: a finished layer is one line
-to the person, a blocked run is told at once.
+back. Act on a notice that brings a new state: a run that stopped with its
+work built is accepted ("Acceptance" below), and a blocked run is told to
+the person at once.
 
 A run that waits is answered by you. Read the request whole
 (`opencode_request_read`), then reply (`opencode_request_reply`, `once`):
@@ -140,56 +165,36 @@ that met a limit continues on the `alternate` its read names. Stopping a run
 rolls nothing back. After a context compaction the summary is not the job:
 read the run's recent messages and the worktree before the next turn.
 
-## What the run publishes
+A session is continued only on the branch it was bound to. When a run ended
+a turn on another branch, the tools answer your next message with `stale`:
+tell the person, with the worktree and both branches, and start no second
+build to get past it.
 
-On the person's own repositories the run pushes its task branch and updates
-it after a rebase, opens each pull request, links a stack and keeps its
-unit's issue and board item current, by itself: you approve nothing and open
-nothing. Neither of you merges, releases or deploys without the person's
-request for it (`skill_view(name="github")`).
+## Acceptance
 
-The run's rules name the tools it may use and the owner, not what a call
-carries. Its operating note holds the rest: only its own task branch and
-stack, to `origin`; only its own pull requests, issue and board item; no
-file attached, no pull request put on a board, no new label or milestone,
-nobody but the person assigned or mentioned, and a review asked for only
-where your brief named the reviewer. You are the check on that note ("Before
-you report").
+What a build run brings back is a candidate, and nothing of it leaves the
+machine before you have accepted it. The run stops with its work committed
+and reports what it built, the checks it ran with their output, the push it
+would make (`git_push_read`'s preview) and each pull request's head, base,
+title and body. What you accept is exactly that: the commits the preview
+names and those words. OpenCode already runs the project's checks and its
+own review: do not repeat them. Your part is the evidence, the person's
+intent and what would leave.
 
-### Another owner's repository
-
-A repository whose owner is not the person's own login (an organization the
-person belongs to, a client's, an open-source project's; `github_repo_read`
-`view` gives the owner) takes nothing without the person's yes:
-
-1. Say in the brief that the repository is not the person's own and that
-   publication is held back. On someone else's project the clone's `origin`
-   must be the person's fork: have the scope turn name it and the upstream.
-2. The run reports `git_push_read`'s preview and each pull request's head,
-   base, title and body, and pushes nothing. Read the texts as someone with
-   only the repository would
-   (`skill_view(name="github", file_path="references/text-hygiene.md")`).
-3. Show the person the exact title and body and say who will be notified,
-   and wait for their yes. Then tell the run to push. Where the branch is in
-   that repository itself, open each pull request yourself with
-   `github_pr_create` on its card, with the head and base the run reported.
-   From a fork the tool opens none: give the person the agreed title and
-   body with the link that opens it
-   (`https://github.com/<owner>/<repo>/compare/<base>...<login>:<branch>?expand=1`),
-   and say that this step is theirs.
-
-The rules hold the run's GitHub writes to the person's login; nothing but its
-operating note and your brief holds a push back there, so never leave that
-sentence out of the brief.
-
-## Before you report
-
-What comes back is a candidate until you have checked it. OpenCode already
-runs the project's checks and its own review: do not repeat them. Your part
-is the evidence and the person's intent.
-
-1. **Scope.** Read the actual diff (`opencode_run_read` `changes`): no stray
-   files, unrelated edits or dependencies the job did not need.
+1. **Scope.** What would leave is commits, not only the last tree: what one
+   commit adds and a later one removes is published all the same. Read them
+   in your terminal, which may read a job's history. Read every commit's own
+   patch, from the lowest pull request's base as the remote has it
+   (`origin/<branch>`, never the commit the worktree was entered on) to the
+   job's branch:
+   `git -C <worktree> log --stat -p <base>..<top>`
+   Then read each branch of the preview against the one below it, `<base>`
+   below the lowest, at the commits the preview names, which is what its
+   pull request will show:
+   `git -C <worktree> diff <below>...<tip>`
+   `opencode_run_read` `changes` gives the newest turn's net change alone
+   and cuts a long result, so it is a first look and never the whole. No
+   stray files, unrelated edits or dependencies the job did not need.
 2. **Evidence.** Each thing asked for is matched to something observed: the
    changed behavior, the checks' real output with no assertion weakened to
    fit, the stated limits. A bug fix replays the symptom; a refactor keeps
@@ -200,30 +205,98 @@ is the evidence and the person's intent.
    concurrency, public API, migrations, money): a new `review` session on
    the worktree with the requirement and the diff, on a model other than the
    one that built it. A small mechanical change needs only your own read.
-4. **The pull request.** `github_pr_read` `view`: it exists on the job's
-   repository with the intended base, head and commits, and its CI is read,
-   not assumed (pending is not green). Read the title, body, commit subjects
-   and branch name as someone with only the repository would. It carries
-   nothing the run was not to add: a reviewer your brief did not name, an
-   assignee other than the person, an attached file, a board, a new label or
-   milestone. One that does is told to the person with the report, never
-   tidied quietly.
+4. **What would leave.** Check that the preview lists only the job's branch
+   and the layers of its stack, with `origin` as the destination, and
+   replaces remote commits only as the leased update of those branches. A
+   refusal or a finding in it is the run's to settle before you accept, and
+   a warning is read, not skipped. Read each title and body, the commit
+   subjects and the branch names as someone with only the repository would
+   (`skill_view(name="github", file_path="references/text-hygiene.md")`):
+   they mention nobody but the person. Keep the commit each branch would be
+   pushed at: that commit is what you accept.
 5. **Verdict.** Accept, or send the defects back to the same build session
    as findings: what you saw, what you expected, why it matters to people.
    Never an edit list, line numbers or the checks to rerun: the repair is
-   the run's, and it is checked again.
+   the run's, and it is accepted again.
 
 Cannot verify is not a pass: say what could not be checked and why. A check
 never edits what it checks.
 
+## Publication
+
+On the person's own repositories your acceptance releases the run. Tell the
+same build session that you accepted its work and that it publishes what it
+reported (`opencode_run_start_write` on that session). The run then sends
+the push it previewed, opens each pull request and links a stack, by itself:
+you open nothing. It publishes that and nothing else: it previews again
+before it sends, and when a branch or a commit differs from what it reported
+(a change of its own, a layer someone rewrote on the remote), it reports
+again and you accept again. A later change to a pushed branch or to a pull
+request's words (a fix after a red check, the person's remark, a rebase) is
+accepted in the same way before the run makes it. The unit's issue and board
+item do not wait for you: the run keeps them current from its kickoff.
+Neither of you merges, releases or deploys without the person's request for
+it (`skill_view(name="github")`).
+
+Your word is a write start, so it has a card unless the person's answer on
+the build's start covers the job. When that card is not answered, the work
+stays accepted and unpublished: tell the person what waits and where, and
+send the word again when they are back, never a second build.
+
+The run's rules name the tools it may use and the owner, not what a call
+carries or whether you accepted. Its operating note holds the rest: no push
+and no write to a pull request or a stack before your word, and nothing sent
+but what it reported; only its own branch and stack, to `origin`; only its
+own pull requests, issue and board item; no file attached, no pull request
+put on a board, no new label or milestone, nobody but the person assigned or
+mentioned, and a review asked for only where your brief named the reviewer.
+You are the check on that note, before the run publishes and after.
+
+### After the run published
+
+`github_pr_read` `view` for each pull request: it exists on the job's
+repository with the intended base and head, its head is the commit you
+accepted and its words are the ones you read, and its CI is read, not
+assumed (pending is not green). It carries nothing the run was not to add: a
+reviewer your brief did not name, an assignee other than the person, an
+attached file, a board, a new label or milestone. A difference is told to
+the person with the report, never tidied quietly. A check the code turned
+red goes back to the build session as a finding, and its fix is accepted
+before it is pushed.
+
+### Another owner's repository
+
+A repository whose owner is not the person's own login (an organization the
+person belongs to, a client's, an open-source project's; `github_repo_read`
+`view` gives the owner) takes nothing without the person's yes:
+
+1. Say in the brief that the repository is not the person's own and that
+   publication is held back. On someone else's project the clone's `origin`
+   must be the person's fork: have the scope turn name it and the upstream.
+2. Accept the work as "Acceptance" says. The run has pushed nothing and
+   opened nothing, and your acceptance releases neither there.
+3. Show the person the exact title and body and say who will be notified,
+   and wait for their yes. Then tell the run to push what it reported, and
+   nothing else. Where the branch is in that repository itself, open each
+   pull request yourself with `github_pr_create` on its card, with the head
+   and base the run reported.
+   From a fork the tool opens none: give the person the agreed title and
+   body with the link that opens it
+   (`https://github.com/<owner>/<repo>/compare/<base>...<login>:<branch>?expand=1`),
+   and say that this step is theirs.
+
+The rules hold the run's GitHub writes to the person's login; nothing but its
+operating note and your brief holds a push back there, so never leave that
+sentence out of the brief.
+
 ## The report
 
 Lead with what people can do now and how to try it. Then the pull request,
-what you verified and what stayed unverified, the assumptions you and the
-run made (a line each), and what waits for the person: a merge, an answer,
-another owner's wording. A report longer than a phone screen goes as a
-Markdown file with `MEDIA:` beside a few lines. Never paste a run's raw
-output.
+what you verified before the run published and on GitHub after, what stayed
+unverified, the assumptions you and the run made (a line each), and what
+waits for the person: a merge, an answer, another owner's wording. A report
+longer than a phone screen goes as a Markdown file with `MEDIA:` beside a
+few lines. Never paste a run's raw output.
 
 ## After the merge
 
@@ -231,4 +304,12 @@ A merge is the person's request and its card (`github`). Once the work has
 landed, `opencode_worktree_leave` on the job's session removes the worktree
 and its landed branch. Report a refusal and never force it; when a
 squash-merged branch was kept as `not_landed`, say so: deleting it is the
-person's. A tracked unit is then closed out as `github-tracking` says.
+person's. The lower layers of a stack keep their local branches after the
+leave: name them in your report, since tidying a clone waits for the
+person's request. A tracked unit is then closed out as `github-tracking`
+says.
+
+A job that ends with no pull request (a command's result, work that is not
+kept) leaves its worktree by the same call once the person has the result.
+What the run left uncommitted there is the person's to keep or drop, never
+yours to discard.

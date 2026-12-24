@@ -1,6 +1,6 @@
 ---
 name: product-build
-description: "Use for a new product, or a feature that adds screens or stored data: what to ask the person before anything is built, the mocks a design run draws, the roadmap of units and how each unit is built and shown. Applied with the commissioning skill, which holds how a run is started, followed and checked."
+description: "Use for a new product, or a feature that adds screens or stored data: what to ask the person before anything is built, the mocks a design run draws, the roadmap of units and how each unit is built and shown. Applied with the commissioning skill, which holds how a run is started, followed and accepted."
 version: 1.0.0
 author: CraftSamo
 license: MIT
@@ -16,8 +16,11 @@ A new product, or a feature of an existing one that adds screens or stored
 data. The person has to be able to say what people will do with it before
 anyone fixes how it is built, so you find that out first. After that the
 work is yours and OpenCode's, and the person meets it as things to open and
-try, never as a plan to approve. How a run is started, followed and checked
+try, never as a plan to approve. How a run is started, followed and accepted
 is `skill_view(name="commissioning")`.
+
+This skill is a procedure: ask first, then follow the course in its order,
+from this text.
 
 ## What you ask first
 

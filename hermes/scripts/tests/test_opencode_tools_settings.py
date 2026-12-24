@@ -2,8 +2,8 @@
 
 ``opencode-tools`` is the third-party plugin that replaced the in-repo ``opencode`` one. What the
 package cannot check for itself is pinned here: the guard it requires, the deadline nesting, the role
-shape, what a run may publish by itself and for whom, and the rules a run's caller never has to
-re-open.
+shape, what a run may publish by itself, for whom and after whose word, and the rules a run's caller
+never has to re-open.
 """
 
 from __future__ import annotations
@@ -47,6 +47,29 @@ PUBLICATION_LIMITS = (
     "assign or mention nobody but the repository's owner",
     "no subagent pushes or writes GitHub",
 )
+# The order no rule can hold either, since a rule never sees whether Hermes accepted: the build note keeps the run from
+# publishing until Hermes says so.
+PUBLICATION_ORDER = (
+    "Until Hermes tells you it has accepted this run's work, push nothing and write no PR or stack: no create, edit,"
+    " ready or link",
+    "report what you built, the checks you ran with their output, git_push_read's preview and each PR's head, base,"
+    " title and body",
+    "Once Hermes has accepted it, on repositories owned by",
+    "preview again, send it with git_push_send and open each PR with github_pr_create",
+    "If a branch or a commit in that preview differs from what you reported, report again instead",
+    "A later change to a pushed branch or a PR's text is reported and accepted the same way first",
+    "the run's issue does not wait",
+    "On any other owner's repository, and where the brief holds publication back, push only when Hermes says so and"
+    " write nothing on GitHub",
+)
+# The package binds a session to the branch it was started on and continues it nowhere else, which no rule can hold
+# a run to: the build note keeps the run on that branch and has it cut a stack below it.
+BRANCH_BINDING = (
+    "Stay on this session's branch throughout, or the session cannot be continued",
+    "cut lower layers below it with git_rebase_split `at`, never `add`",
+)
+# What a published text must not carry, in the note every role reads.
+TEXT_HYGIENE = "none names a Phase, a decision number, the tools or agents that did the work, a local path"
 # A run's request for these can only be rejected: what the rules do not allow outright is denied, never asked.
 NEVER_APPROVED = ["github_issue_create", "github_project_item_edit", "github_pr_create", "github_stack_link",
                   "github_pr_edit", "github_pr_merge", "git_worktree_add", "signal_message_send",
@@ -145,6 +168,22 @@ def test_only_the_build_note_carries_the_publication_contract(settings):
     for name, role in settings["roles"].items():
         if role["policy"] == "read-only":
             assert "git_push_send" not in role.get("note", ""), name
+
+
+def test_the_build_note_holds_publication_until_hermes_accepts(settings):
+    build_note = settings["roles"]["build"]["note"]
+    for phrase in PUBLICATION_ORDER:
+        assert phrase in build_note, phrase
+    for phrase in BRANCH_BINDING:
+        assert phrase in build_note, phrase
+    # The sentence that holds publication back comes before the note names either tool that publishes.
+    hold = build_note.index(PUBLICATION_ORDER[0])
+    for tool in ("git_push_send", "github_pr_create"):
+        assert hold < build_note.index(tool), tool
+
+
+def test_the_general_note_keeps_published_text_clean(settings):
+    assert TEXT_HYGIENE in settings["note"]
 
 
 def test_rules_are_well_formed(settings):

@@ -35,12 +35,13 @@ when a unit's work starts.
 - A companion to any scenario playbook (new-feature, rebuild-migration, …)
   once the work is worth persisting.
 - A run Hermes commissions → Hermes plans the work on GitHub and places the
-  session on the unit's first layer branch, so `<Steps>` 1 and the worktree
-  are never yours (`AGENTS.md` `<SessionLocation>`). Where its operating note
-  lets the run publish, the unit's kickoff, its layers and their outline
-  ticks are yours; landing and what follows it stay with Hermes and the
-  person. Where the note holds publication back, report each PR's text with
-  the `Closes`/`Refs` it takes instead of opening it.
+  session on the unit's branch, so `<Steps>` 1 and the worktree are never
+  yours (`AGENTS.md` `<SessionLocation>`). The session stays on that branch
+  (`<Branches>`). Where its operating note lets the run publish, the unit's
+  kickoff, its layers and their outline ticks are yours; landing and what
+  follows it stay with Hermes and the person. While the note holds
+  publication back, report each PR's text with the `Closes`/`Refs` it takes
+  instead of opening it.
 
 </WhenToUse>
 
@@ -102,12 +103,18 @@ by `git_rebase_*`, PRs joined by `github_stack_link`, as `pullrequest`
   layer branch named after the unit (`<number>-<slug>/l1`, `/l2`, …).
   Start with `git_worktree_add { branch: "<number>-<slug>/l1" }`; a lone
   branch is already a stack of one layer, so it is the stack's bottom once it
-  has its first commit. In a run Hermes commissions the session already sits
-  on that branch: grow the stack from it.
+  has its first commit.
 - **Grow the stack, do not pre-build it.** Add a layer only when about to
   implement it (`git_rebase_split` `add`, to the top). Inserting or
   reordering is `gh stack modify`, TUI-only; unwritten layers stay outline
   text.
+- **A run Hermes commissions never leaves its branch.** Its session is bound
+  to the branch Hermes placed it on (`<number>-<slug>/top`), and one that
+  ends a turn on another branch cannot be continued. That branch is the
+  stack's top: commit the unit on it in layer order, and cut each lower
+  layer below it with `git_rebase_split` `at` once its commits exist
+  (`<number>-<slug>/l1`, `/l2`, …). Never `add`, which checks the new layer
+  out.
 - **A multi-layer unit takes NO linked development branch.**
   `github_issue_develop` puts the branch among the issue's closing references
   without a keyword, so the first layer to merge would close the unit while

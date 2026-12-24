@@ -15,15 +15,20 @@ commits and publishes with its own agents and skills (`opencode/AGENTS.md`),
 and owns every technical choice: methods, checks, commit and PR splitting.
 Engineer is the person's delegate: it takes a job, briefs OpenCode in plain
 prose on what is wanted and why, answers what a run pauses on within the
-job's scope, checks what comes back against the request, and reports the pull
-requests with their evidence. It asks the person to approve no plan; what
-still asks is a short list
-([decision](./decisions/approvals-by-reversibility.md)). People read the
+job's scope, accepts what a run built before the run publishes it, and
+reports the pull requests with their evidence. It asks the person to approve
+no plan; what still asks is a short list
+([decision](./decisions/approvals-by-reversibility.md)), and its own checks
+and procedures are not on it
+([decision](./decisions/checks-are-not-approvals.md)). People read the
 briefs in OpenCode too, and a relay of quoted remarks and step-by-step orders
 reads as a subcontract and narrows the run, so a brief is written as
 `opencode-tools:brief` says, in Engineer's own voice as the client. It never
 edits target code itself, and it sends every code question or change to
-OpenCode, however small. Engineer's `commissioning` skill carries those
+OpenCode, however small. A repository's script and any command that builds,
+tests, generates or changes something run inside a run as well: Engineer's
+own terminal holds reads and local checks, a clone and the files of a job
+directory. Engineer's `commissioning` skill carries those
 decisions; the package's skills carry the tool mechanics. A design worked out
 in conversation is not relayed through Engineer: the person does that in
 OpenCode itself, at the terminal or from the phone. The CLI `default` profile
@@ -32,7 +37,7 @@ has no OpenCode tools.
 | Relationship                 | Owner of decisions                                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
 | The person with Engineer     | The job and its scope; what a new product is for, what is stored and cost; a merge, a release, a deploy |
-| Engineer with OpenCode       | The brief (what and why), answers within the job's scope, acceptance evidence                           |
+| Engineer with OpenCode       | The brief (what and why), answers within the job's scope, the acceptance a run publishes on             |
 | OpenCode with its own agents | Technical design, methods, exploration, testing, review, commit and PR splitting, a pull request's text |
 
 Work is planned in execution units: one goal that lands in one merge (one PR
@@ -106,8 +111,9 @@ deny the exact shell command `keystow` with no argument (`ls` and `--help`
 fall through to the agent's own rules), since that interface can change items.
 
 **Publication.** A write run publishes its own work on the person's
-repositories ([decision](./decisions/approvals-by-reversibility.md)). The
-`write` rules deny `git_push_send` and allow it again for a working tree
+repositories, once Engineer has accepted it
+([decision](./decisions/approvals-by-reversibility.md)). The `write` rules
+deny `git_push_send` and allow it again for a working tree
 whose path holds `/Worktrees/`, the worktree root's name, and they allow
 `github_pr_create`, `github_pr_edit`, `github_pr_ready`,
 `github_stack_link`, `github_issue_edit`, `github_issue_comment` and
@@ -123,19 +129,42 @@ tools, not every spelling of it. Every other GitHub write stays denied for
 every owner: a merge, a pull request's close or comment, an issue's creation
 or close, a release, a workflow run, a repository's settings.
 
-The build role's `note` is the other half. It overrides the package's own "do
-not push", tells the run to push each layer and open its PR as its
-`pullrequest` skill says and to keep the unit's issue current as
-`approach-github-delivery` says, and holds publication back on any other
-owner's repository and wherever the brief says so. There the run reports
-`git_push_read`'s preview and each PR's head, base, title and body, pushes
-when Engineer says the person agreed, and Engineer opens those PRs with its
-own `github_pr_create` on its card ([github-tools.md](./github-tools.md));
-from a fork, which that tool cannot open from, Engineer hands the person the
-agreed text and the link that opens it. A
-push names only its worktree, so no rule tells one owner's repository from
-another's: on another owner's repository the note and Engineer's brief hold
-the push back, not a rule.
+The build role's `note` is the other half, and it sets the order. Until
+Engineer says it accepted the work, a run commits and reports: what it built,
+the checks it ran with their output, `git_push_read`'s preview and each PR's
+head, base, title and body. It pushes nothing and writes no PR or stack: an
+edit, a ready mark and a link wait as an opening does. On the person's own
+repositories Engineer's word then releases it: the note overrides the
+package's own "do not push" and has the run send the push it previewed and
+open each PR as its `pullrequest` skill says. What is accepted is what
+leaves, and what leaves is commits: Engineer reads each commit and each
+layer's diff against the one below, the run brings in the base's latest
+state before it reports and previews again before it sends, and a branch or
+a commit that differs from what it reported is reported again instead of
+pushed. A later change to a pushed branch or to a PR's text waits the same
+way. The unit's issue is the plan's record and is not held back: the run keeps
+it current from its kickoff, as `approach-github-delivery` says. On any other
+owner's repository, and wherever the brief holds publication back (the
+person's fork of someone else's project is their own repository by its owner),
+the run pushes only when Engineer says the person agreed and writes nothing on
+GitHub. Engineer opens those PRs with its own `github_pr_create` on its card
+([github-tools.md](./github-tools.md)); from a fork, which that tool cannot
+open from, it hands the person the agreed text and the link that opens it.
+
+A run stays on its session's branch. The package binds a session to the
+branch it was started on and refuses to continue one that ended a turn on
+another, so a run that checked out a new layer could take neither Engineer's
+word to publish nor a correction, and its worktree could not be left. The
+note makes the session's branch the top of the job's stack
+(`<issue>-<slug>/top` for a tracked unit): the run commits the work there and
+cuts each lower layer below it with `git_rebase_split` `at`, which checks
+nothing out, never with `add`.
+
+No rule holds that order. A rule sees a tool and its target, never whether
+Engineer accepted, and a push names only its worktree, so no rule tells one
+owner's repository from another's either. The note and Engineer's
+`commissioning` skill hold both
+([decision](./decisions/checks-are-not-approvals.md)).
 
 A rule sees a tool and its target, never what the call carries. Which
 branches and which remote a push names, whether it replaces commits on the
@@ -149,7 +178,8 @@ label or milestone, nobody assigned or mentioned but the owner; no
 publication by a subagent. git-tools itself refuses the default branch and a
 forced push over commits it has not fetched or onto a protected branch, and
 leases every push on the commit its preview saw. Beyond that, these limits
-hold because the run follows its note, and Engineer reads each pull request
+hold because the run follows its note, and Engineer reads the preview and
+each pull request's words before they leave, then the pull request on GitHub
 before it reports: what must be enforced belongs in the packages, never in a
 wider rule.
 
@@ -164,8 +194,10 @@ remembered answer is keyed on the tool and its target. A read-only start and
 `opencode_worktree_enter` name the repository's checkout, so a `session`
 answer covers later jobs on that repository in the conversation; a write
 start, a reply and `opencode_worktree_leave` name the job's worktree, which
-is new for each job. A job's cards therefore come at its start, and
-`never_approve` still rejects what it lists.
+is new for each job, so a `session` answer there covers the job's later turns
+(a correction, Engineer's word to publish) and nothing after the job. A job's
+cards therefore come at its start; a write start answered `once` asks again
+at each later turn of the run. `never_approve` still rejects what it lists.
 
 ## Guard
 
