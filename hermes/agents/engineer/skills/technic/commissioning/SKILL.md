@@ -162,6 +162,7 @@ live checkout: approve there only what changes nothing in it.
 | --- | --- |
 | A technical choice: a method, a library, how to split | return it as the run's own call |
 | Permission for a command or an edit the job needs | approve it, after reading the whole command |
+| A copy of the Hermes runtime's source, or of a pinned package's, into the run's temporary directory | approve it for a job on this configuration: a write run asks for every read outside its worktree, and reads the copy instead. A copy of the overlay, or of any other checkout, is judged as a read of it is |
 | Something outside the job: another repository, a deploy, a publish, a secret, an install the job does not need | reject it, with the reason |
 | What only the person can decide: what people can do or see, stored data, a cost, the job's scope | put it to the person with your recommendation, and answer when they have |
 
