@@ -81,8 +81,13 @@ def with_row(key: str, row: dict | None, base: dict = TABLE) -> dict:
     return data
 
 
-def config(enabled=(), toolsets=None, platform_toolsets=None, entries=None, agent=None) -> dict:
+APPROVED_SKILLS = {"write_approval": True}
+
+
+def config(enabled=(), toolsets=None, platform_toolsets=None, entries=None, agent=None, skills=APPROVED_SKILLS) -> dict:
     data: dict = {"plugins": {"enabled": list(enabled)}}
+    if skills is not None:
+        data["skills"] = dict(skills)
     if entries is not None:
         data["plugins"]["entries"] = entries
     if toolsets is not None:
@@ -437,6 +442,39 @@ def test_bot_mode_protocol_stays_on(tmp_path: Path) -> None:
     assert check(tmp_path / "a", agents={"example": config(agent={"bot_mode_protocol": True})}) == []
     assert check(tmp_path / "b", agents={"example": config(agent={})}) == []
     assert check(tmp_path / "c", agents={"example": config()}) == []
+
+
+@pytest.mark.parametrize("skills", [{"write_approval": False}, {}, None, {"write_approval": "true"}])
+def test_an_agent_holds_skill_writes_for_approval(tmp_path: Path, skills) -> None:
+    errors = check(tmp_path, agents={"example": config(skills=skills)})
+    assert mentions(errors, "skills.write_approval must be true", "what example writes"), errors
+
+
+def test_the_overlay_agent_configs_hold_skill_writes_too(tmp_path: Path) -> None:
+    errors = check(tmp_path, overlay_table=OVERLAY_TABLE, overlay_agents={"extra": config(skills=None)})
+    assert mentions(errors, "what extra writes", "config.yaml"), errors
+
+
+@pytest.mark.parametrize("skills", [{"write_approval": False}, None])
+def test_the_root_configs_hold_skill_writes_for_approval(tmp_path: Path, skills) -> None:
+    sources = tree(tmp_path, overlay_agents={})
+    assert sources.overlay is not None
+    roots = (sources.hermes / "config.example.yaml", sources.overlay / "config.yaml")
+    for path in roots:
+        write(path, config(skills=skills))
+    errors: list[str] = []
+    team.validate_team(errors, sources)
+    for path in roots:
+        assert mentions(errors, "what the root profile writes", str(path)), errors
+    for path in roots:
+        write(path, config())
+    errors = []
+    team.validate_team(errors, sources)
+    assert errors == []
+
+
+def test_an_absent_root_config_is_no_error(tmp_path: Path) -> None:
+    assert check(tmp_path, overlay_agents={}) == []
 
 
 def test_an_unreadable_config_is_an_error(tmp_path: Path) -> None:

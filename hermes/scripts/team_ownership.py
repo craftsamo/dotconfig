@@ -7,6 +7,8 @@ checks every agent configuration it finds in the team tree
 (``source_tree.team_dir``) against the result: the tracked
 ``config.example.yaml`` of each ``<agent>/`` directory, and the overlay's
 ``config.yaml`` of the same layout. A tree with no agent directory passes.
+Each of those configurations, and the root home's beside each ``hermes/`` root, must also hold
+``skills.write_approval`` on, so a skill an agent writes waits for the person's answer.
 
 The Assistant-specific rules of the live ``hermes/profiles/`` tree (its workflow
 registry, its kernel as the only auto-loaded pipeline, the hands and Marketer
@@ -307,6 +309,24 @@ def enabled_names(config: dict[str, Any]) -> list[str]:
     return [name for name in listed if isinstance(name, str)] if isinstance(listed, list) else []
 
 
+def _check_skill_approval(config: dict[str, Any], writer: str, path: Path, errors: list[str]) -> None:
+    if _mapping(config.get("skills")).get("write_approval") is not True:
+        errors.append(
+            f"skills.write_approval must be true, or what {writer} writes as a skill is used"
+            f" before the person has seen it: {path}"
+        )
+
+
+def _validate_root_configs(sources: Sources, errors: list[str]) -> None:
+    """The root home's configuration: the tracked example, and the overlay's real file."""
+    for root, filename in ((sources.hermes, "config.example.yaml"), (sources.overlay, "config.yaml")):
+        if root is None or not (root / filename).is_file():
+            continue
+        config = _read_yaml(root / filename, "root config", errors)
+        if config is not None:
+            _check_skill_approval(config, "the root profile", root / filename, errors)
+
+
 def validate_agent_config(agent: str, path: Path, table: Table, ids: dict[str, str], errors: list[str]) -> None:
     """One agent's configuration against the table."""
     if agent not in table.roster:
@@ -317,6 +337,7 @@ def validate_agent_config(agent: str, path: Path, table: Table, ids: dict[str, s
 
     if _mapping(config.get("agent")).get("bot_mode_protocol") is False:
         errors.append(f"agent.bot_mode_protocol must stay on ({agent}): {path}")
+    _check_skill_approval(config, agent, path, errors)
 
     plugins = _mapping(config.get("plugins"))
     enabled = enabled_names(config)
@@ -408,7 +429,7 @@ def staged_plugins(sources: Sources, agents: list[str], names: list[str], errors
 
 
 def validate_team(errors: list[str], sources: Sources | None = None) -> tuple[int, int]:
-    """The team pass: the table, then every agent configuration of the team tree.
+    """The team pass: the table, then every agent configuration of the team tree and the root home's.
 
     Returns ``(agent configurations checked, capabilities)``; a tree with no agent directory checks none.
     """
@@ -420,4 +441,5 @@ def validate_team(errors: list[str], sources: Sources | None = None) -> tuple[in
     configs = agent_configs(sources)
     for agent, path in configs:
         validate_agent_config(agent, path, table, ids, errors)
+    _validate_root_configs(sources, errors)
     return len(configs), len(table.rows)
