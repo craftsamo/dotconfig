@@ -1,4 +1,4 @@
-"""file_targets: a write call names the files the runtime's file tools will act on, resolved as they resolve them."""
+"""file_targets: a call names the files the runtime's file tools will act on, resolved as they resolve them."""
 
 import importlib
 import importlib.util
@@ -141,7 +141,7 @@ def test_path_comes_before_the_headers_of_the_body():
 
 def test_a_call_without_a_path_or_of_another_tool_names_nothing():
     for tool, args in (("write_file", {}), ("write_file", {"path": ""}), ("write_file", {"path": 3}),
-                       ("patch", {"patch": ["*** Delete File: a"]}), ("read_file", {"path": "a"}),
+                       ("patch", {"patch": ["*** Delete File: a"]}), ("skill_manage", {"path": "a"}),
                        ("terminal", {"path": "a", "patch": "*** Delete File: b\n"}), (None, {"path": "a"}),
                        ("write_file", None), ("patch", "*** Delete File: a")):
         assert ft.targets(tool, args) == [], (tool, args)
@@ -189,3 +189,31 @@ def test_without_the_runtime_a_tilde_is_still_expanded(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, RUNTIME, None)
     monkeypatch.setenv("HOME", str(tmp_path))
     assert [target.path for target in ft.targets("write_file", {"path": "~/x.md"})] == [tmp_path.resolve() / "x.md"]
+
+
+@pytest.mark.parametrize("tool", sorted(ft.READ_TOOLS))
+def test_a_read_names_its_one_path_with_links_followed(tmp_path, tool):
+    base = tmp_path.resolve()
+    (base / "link").symlink_to(base / "real")
+    link = str(base / "link")
+    assert ft.targets(tool, {"path": link, "patch": "*** Delete File: a\n"}) == [ft.Target(link, base / "real")]
+
+
+def test_a_read_file_without_a_path_names_nothing_and_a_blank_one_the_tasks_directory():
+    for args in ({}, {"path": None}, {"path": 3}):
+        assert ft.targets("read_file", args) == [], args
+    for blank in ("", "  ", "\n"):
+        assert texts("read_file", {"path": blank}) == ["."], repr(blank)
+
+
+def test_a_search_with_a_path_that_is_no_text_names_nothing():
+    assert ft.targets("search_files", {"path": 3}) == []
+
+
+@pytest.mark.parametrize("args", ({}, {"path": None}, {"path": ""}, {"path": "  "}, {"path": "sub"}))
+def test_search_files_names_the_path_the_runtimes_handler_searches(monkeypatch, args):
+    tool = runtime("tools.builtin.files.tool")
+    searched = []
+    monkeypatch.setattr(tool, "search_tool", lambda **kwargs: searched.append(kwargs["path"]) or "")
+    tool._handle_search_files({"pattern": "x", **args})
+    assert texts("search_files", args) == searched

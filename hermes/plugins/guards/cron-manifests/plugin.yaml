@@ -5,4 +5,6 @@ description: >-
   cron.d/<name>/ directory of its profile (job.yaml, run.sh) that cron-sync
   turns into the job, and a job tracked in a repository cannot be changed
   from a chat. Needs plugins.entries."guards/cron-manifests".allow_tool_override.
+  With settings.person_only, no job is made or changed in a turn another party
+  or Hermes itself started.
 kind: standalone
