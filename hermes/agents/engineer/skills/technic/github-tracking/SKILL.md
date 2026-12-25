@@ -1,6 +1,6 @@
 ---
 name: github-tracking
-description: "Use when a job is tracked as issues on GitHub, or when deciding whether it is: which work gets a plan, who writes what between you, the run and the person, whose repository it is and what that changes, and what this person expects of a board, a body and a close-out. The plan's shape and each body's form are the github-tools:planning skill's."
+description: "Use when a job is tracked as issues on GitHub, or when deciding whether it is: which work gets a plan, who writes what between you, the run and the person, which decisions are yours, whose repository it is and what that changes, and what this person expects of a board and a body. The plan's shape and each body's form are the github-tools:planning skill's; starting an issue, carrying it on and closing it out are the github-tools:delivery skill's."
 version: 2.0.0
 author: CraftSamo
 license: MIT
@@ -19,10 +19,13 @@ it, however important it sounds, unless the person asks for one.
 
 The shape of a plan (one issue, or a parent with its units; drafts; a step
 outside the repository), each body's form, the order of filing and how a
-plan changes are the package's: `skill_view(name="github-tools:planning")`,
-with `github-tools:issues` and `github-tools:projects` for the calls, read
-before the first call of a conversation. This skill adds who writes what and
-what this person expects.
+plan changes are the package's: `skill_view(name="github-tools:planning")`.
+So is what is written from an issue's kickoff to its close-out, a step's and
+a parent's included: `skill_view(name="github-tools:delivery")`. Read the
+one the work is at, with `github-tools:issues` and `github-tools:projects`
+for the calls, before the first call of a conversation. This skill adds who
+writes what, who decides and what this person expects; there it wins over
+the package's wording.
 
 ## Who writes what
 
@@ -32,8 +35,10 @@ what this person expects.
 | A unit's kickoff (its body made final: research, decisions folded in, the layers as a checklist, Status In Progress) | the run, at its start, on the person's own repositories; what it cannot decide comes to you as a question |
 | Each layer's pull request and the checklist's ticks | the run, once you have accepted its work (`commissioning`) |
 | A change of plan: a unit added, dropped, split or merged | you |
+| What a unit's work changes outside its own issue: the parent's Status at the first kickoff, a line of another issue that a decision made untrue | you, from what the run reports: it writes its own issue and board item only |
 | Landing | the person: a merge on its card, or a stack's handoff (`skill_view(name="github", file_path="references/merge.md")`) |
-| The close-out | you, right after the landing |
+| The close-out of a unit, and of the parent after its last one | you, right after the landing |
+| A step outside the repository | you keep its issue; the person, or whoever the issue names, carries it out |
 
 You plan without asking the person to approve the plan: report it as links,
 with the choices you made, and start the first unit. A fact only you hold (a
@@ -41,13 +46,20 @@ promise made in a message, a date, a measurement, who holds a key) goes into
 the issue with its source before a run reads it; a brief never carries a
 fact the issue lacks.
 
-**The close-out.** Read the unit and its pull requests back first: a closing
-keyword alone does not prove an issue closed. Tick each acceptance line
-against its evidence; a line the unit could not meet moves to a later unit,
-whose acceptance gains it first, and ends `— moved to #n` here. Comment
-`Landed in #n (with #a, #b):` and what now works, and set Status Done. When
-the parent's last unit is Done, run its acceptance, close it and set it Done
-too. Then the job's worktree is tidied (`commissioning`).
+**Who decides.** The package's skills leave an open decision, a merge, the
+end of a step and every change of a plan to the user. You decide part of
+that in the person's place:
+
+- **An open decision and a change of plan are yours**, a technical choice the
+  run's. An acceptance line a landed unit does not meet is one of them: have
+  the unit fixed, or move the line to the unit that will meet it, and report
+  which and why.
+- **What only the person can decide waits for them in either case**, as
+  `commissioning` says: what people can do or see, stored data, a cost, the
+  job's scope. A unit dropped with something they asked for changes the
+  scope.
+- **A merge, and that a step outside the repository happened,** stay the
+  person's word: never close a step on a date that passed or a comment.
 
 ## Whose repository
 
