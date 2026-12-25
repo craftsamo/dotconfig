@@ -541,7 +541,7 @@ TECHNIC_PHRASES = (
     "`skill_view(name=\"youtube-access:read\")`",
     "Speech: ask Audio Creator for `analyze-speech`, at most five videos per request",
     "Thumbnail: ask Image Creator for `analyze-card`, one thumbnail per request",
-    "one Searcher request per batch, its `lookup-fact-pack` workflow",
+    "one Searcher request per batch, for the first-party facts of a list",
     "Send tier B straight to Researcher, its `verify-claim-check` workflow",
     "Researcher is asked directly: no other agent carries the request",
     "Picture: the genre reference's analyze leaf, run by you, one video at a time",

@@ -211,8 +211,8 @@ SEARCHER_ROUTE_PHRASES = (
     "The retrieval need goes in `message`; the limits in `constraints`: scope, floor counts, per-item fields,"
     " freshness, exclusions, the effort cap, and \"save your deliverable and its check in <the request's subfolder,"
     " exact path>\"",
-    "what you need back in `expecting`: the Searcher workflow when one fits (`lookup-answer`, `lookup-fact-pack`,"
-    " `sweep-list` or `hunt-source-map`) and the deliverable's shape",
+    "what you need back in `expecting`: the deliverable's shape (an answer with its sources, the facts of a settled"
+    " list, everything that fits, or the trail back to an origin)",
     "Dispatch, say in one line what you asked, and end the turn",
     "Searcher's reply wakes you as a completion notification and the job continues",
     "read the reply, and open the subfolder when you need the file",
@@ -229,7 +229,7 @@ SEARCHER_ROUTE_PHRASES = (
     " inspected",
     "A source you scored from Searcher's verbatim capture is marked as scored from a capture, not inspected",
     "do not ask Searcher: the asker receives only your first reply, so Searcher's answer would never reach it",
-    "name the retrieval still needed (the Searcher workflow, the fields, the floor, the cap) for the asker to"
+    "name the retrieval still needed (its shape, the fields, the floor, the cap) for the asker to"
     " request of Searcher",
     "`message_agent` is unavailable: do the bounded retrieval within your own reads, or tell the person to ask"
     " Searcher in Searcher's chat (or to continue in your Bot Chat); never work around it",
@@ -357,7 +357,8 @@ PROMPT_SEARCHER_PHRASES = (
     "Put the retrieval need in `message`; the limits in `constraints` (scope, floor counts, per-item fields,"
     " freshness, exclusions, the effort cap, and \"save your deliverable and its check in <the request's subfolder,"
     " exact path>\"); and what you need back in `expecting`",
-    "`lookup-answer`, `lookup-fact-pack`, `sweep-list` or `hunt-source-map`",
+    "the deliverable's shape: an answer with its sources, the facts of a settled list, everything that fits, or the"
+    " trail back to an origin",
     "Dispatch, say in one line what you asked, and end the turn",
     "A wake is never a fresh approval",
     "`reply_delivery=\"poll\"` do you follow its wait instruction first, under the same record",
@@ -373,7 +374,7 @@ PROMPT_SEARCHER_PHRASES = (
     "Never resend a pending request: the person can ask Searcher in its chat",
     "In a turn a teammate's `message_agent` started, do not ask Searcher: the asker receives only your first reply,"
     " so Searcher's answer would never reach it",
-    "name the retrieval still needed (the Searcher workflow, the fields, the floor) for the asker to request of"
+    "name the retrieval still needed (its shape, the fields, the floor) for the asker to request of"
     " Searcher",
     "Outside your canonical Bot Chat (another app chat, the CLI) `message_agent` is unavailable",
     "ask Searcher in Searcher's chat (or to continue in your Bot Chat); never work around it",

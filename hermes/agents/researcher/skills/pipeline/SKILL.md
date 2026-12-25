@@ -408,8 +408,8 @@ retrieval only, never for a conclusion, a ranking or a trust score.
   need goes in `message`; the limits in `constraints`: scope, floor counts, per-item
   fields, freshness, exclusions, the effort cap, and "save your deliverable and its
   check in <the request's subfolder, exact path>"; what you need back in `expecting`:
-  the Searcher workflow when one fits (`lookup-answer`, `lookup-fact-pack`,
-  `sweep-list` or `hunt-source-map`) and the deliverable's shape. Dispatch, say in
+  the deliverable's shape (an answer with its sources, the facts of a settled list,
+  everything that fits, or the trail back to an origin). Dispatch, say in
   one line what you asked, and end the turn. Searcher's reply wakes you as a
   completion notification and the job continues, under the scope and the approvals
   the person already gave: read the reply, and open the subfolder when you need the
@@ -430,7 +430,7 @@ retrieval only, never for a conclusion, a ranking or a trust score.
   is missing or ambiguous is reported as an evidence gap, never scored as inspected.
 - **In a turn a teammate's `message_agent` started**, do not ask Searcher: the asker
   receives only your first reply, so Searcher's answer would never reach it. Answer
-  from your own reads and name the retrieval still needed (the Searcher workflow, the
+  from your own reads and name the retrieval still needed (its shape, the
   fields, the floor, the cap) for the asker to request of Searcher.
 - **Outside your canonical Bot Chat** (another app chat, the CLI) `message_agent` is
   unavailable: do the bounded retrieval within your own reads, or tell the person to
