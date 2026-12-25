@@ -186,7 +186,8 @@ whichever skill was last loaded.
 
 Three per-profile layers, kept separate:
 
-- **SOUL.md** — persona/voice (BASE: Identity/Style/Avoid/Defaults + a one-line Role posture).
+- **SOUL.md** — persona/voice, as instructions in `##` sections under `# SOUL`. The examples
+  hold Identity, Style, Avoid and Defaults, and an agent's Role.
 - **`agent.system_prompt`** (config.yaml) — the always-on _operating contract_: how the
   profile works each task. Workers open with "first action: load `<skill>`"; the assistant
   carries its chat-output contract + a compact work-routing tripwire here, kept out of

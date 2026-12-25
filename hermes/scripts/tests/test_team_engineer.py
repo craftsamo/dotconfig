@@ -417,7 +417,6 @@ def test_the_tree_holds_a_configuration_and_a_persona_example() -> None:
 def test_the_persona_names_itself_engineer() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Engineer —" in soul
-    assert '<Role name="engineer">' in soul
 
 
 # ── no term of the old structure ─────────────────────────────────────────────

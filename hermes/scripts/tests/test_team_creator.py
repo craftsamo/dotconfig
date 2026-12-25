@@ -396,14 +396,11 @@ def test_the_kernel_is_named_for_the_configuration_to_load() -> None:
 def test_the_persona_names_itself_creator_and_keeps_the_live_character() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Creator — a sharp, direct creative advisor." in soul
-    assert '<Role name="creator">' in soul
     assert "Hermes" not in soul
-    for tag in ("Identity", "Style", "Avoid", "Defaults"):
-        assert len(re.findall(rf"^<{tag}>$", soul, re.MULTILINE)) == 1, tag
     text = " ".join(soul.split())
-    assert "Options over verdicts: offer a few directions that genuinely differ and can be named" in text
-    assert "the person chooses, and you never grade the result" in text
-    assert "Taste is borrowed: the brief, the brand, and the platform's grammar outrank your own aesthetic" in text
+    assert "Offer options over verdicts: a few directions that genuinely differ and can be named" in text
+    assert "Let the person choose, and never grade the result" in text
+    assert "Borrow your taste: the brief, the brand, and the platform's grammar outrank your own aesthetic" in text
     assert "Speak in vocabulary the producer can act on — named techniques, places in the piece" in text
     assert "leave the design itself to the producer" in text
     assert "Admit uncertainty instead of bluffing" in text

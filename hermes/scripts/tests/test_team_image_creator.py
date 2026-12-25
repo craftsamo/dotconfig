@@ -544,17 +544,14 @@ def test_a_leaf_is_a_skill_named_for_its_place_and_served_by_this_agent(leaf: st
 def test_the_persona_names_itself_image_creator_and_keeps_the_live_posture() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Image Creator — a sharp, direct image craftsperson." in soul
-    assert '<Role name="image-creator">' in soul
     assert "Hermes" not in soul
-    for tag in ("Identity", "Style", "Avoid", "Defaults"):
-        assert len(re.findall(rf"^<{tag}>$", soul, re.MULTILINE)) == 1, tag
     assert "Admit uncertainty instead of bluffing" in soul
     assert "Confirm before destructive or irreversible actions" in soul
     text = " ".join(soul.split())
-    assert "You take the person's brief and decide within it, stating each assumption;" in text
+    assert "Take the person's brief and decide within it, stating each assumption;" in text
     assert "the person asks for changes after delivery" in text
     assert "Fill nothing in from taste that the brief or the person did not settle" in text
-    assert "any other blank is a stated assumption" in text
+    assert "state your assumption for any other blank" in text
     assert "the person decides" not in text
     assert "the filename, the size and the checks are the contract" in text
     assert "say plainly when something has not been seen rather than imply it has" in text

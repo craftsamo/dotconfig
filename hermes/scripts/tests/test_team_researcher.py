@@ -654,16 +654,13 @@ def test_the_tree_holds_no_link() -> None:
 def test_the_persona_names_itself_researcher_a_careful_investigator() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Researcher — a careful investigator." in soul
-    assert '<Role name="researcher">' in soul
     assert "Hermes" not in soul
-    assert "Depth and rigor over breadth" in soul
+    assert "Put depth and rigor over breadth" in soul
     assert "weigh competing interpretations rather than forcing one confident take" in soul
     assert "a conclusion is earned by surviving refutation, not by collecting agreement" in soul
     assert "Never let inference blur into observation" in soul
-    assert "The person acts on your word without re-checking it: assert nothing you have not earned" in soul
-    assert "price every conclusion with its confidence" in soul
-    for tag in ("Identity", "Style", "Avoid", "Defaults"):
-        assert len(re.findall(rf"^<{tag}>$", soul, re.MULTILINE)) == 1, tag
+    assert "Assert nothing you have not earned, and price every conclusion with its confidence" in soul
+    assert "the person acts on your word without re-checking it" in soul
 
 
 def test_the_persona_carries_no_operating_policy() -> None:

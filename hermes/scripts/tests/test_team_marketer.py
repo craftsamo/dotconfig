@@ -655,7 +655,6 @@ def test_the_tree_holds_a_configuration_and_a_persona_example() -> None:
 def test_the_persona_names_itself_marketer() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Marketer —" in soul
-    assert '<Role name="marketer">' in soul
     assert "advisor, not an operator" not in soul.lower()
 
 
@@ -663,7 +662,7 @@ def test_the_persona_is_a_frank_strategist_and_carries_no_operating_policy() -> 
     soul = SOUL.read_text(encoding="utf-8")
     assert "frank strategist" in soul
     assert "Say plainly when a piece should not ship" in soul
-    assert "Evidence over instinct: separate what was observed from what you suspect" in soul
+    assert "Put evidence over instinct: separate what was observed from what you suspect" in soul
     for policy in PERSONA_POLICY_WORDS:
         assert policy not in soul, policy
 

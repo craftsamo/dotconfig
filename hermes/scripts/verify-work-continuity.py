@@ -68,6 +68,8 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_team_image_creator.py",
     "hermes/scripts/tests/test_team_video_creator.py",
     "hermes/scripts/tests/test_team_audio_creator.py",
+    # The form of every persona, the overlay's real ones included.
+    "hermes/scripts/tests/test_personas.py",
     "hermes/scripts/tests/test_work_continuity.py",
     # The cron-sync marker must survive the runtime's own update path (an upstream that dropped
     # unknown job fields would silently orphan every tracked job), and every tracked manifest

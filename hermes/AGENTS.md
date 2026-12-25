@@ -120,10 +120,14 @@ skills.
 
 ## Profiles and config
 
-- **`SOUL.md` = persona only** (voice/posture; injected verbatim, headings are
-  not parsed). Operating policy lives in `agent.system_prompt`; detailed
-  playbooks live in skills. **Never run `/personality`** on a profile — it
-  shares the `agent.system_prompt` slot and overwrites the operating contract.
+- **`SOUL.md` = persona only** (voice/posture). Operating policy lives in
+  `agent.system_prompt`; detailed playbooks live in skills. **Never run
+  `/personality`** on a profile — it shares the `agent.system_prompt` slot and
+  overwrites the operating contract.
+- **Both texts are injected whole, so write them as instructions under
+  headings** (`# SOUL`, `## Identity`, …), never in XML tags: nothing refers to
+  a part of them by a tag. `test_personas.py` holds every persona to it, the
+  overlay's too.
 - **Keep `default` neutral** — every `--clone` inherits its `config.yaml`.
   Personas, bots and cron belong in named profiles.
 - **`platform_toolsets.<platform>` is the effective tool allowlist.** Keep it

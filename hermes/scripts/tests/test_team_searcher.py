@@ -230,12 +230,9 @@ def test_the_searcher_tree_holds_exactly_its_configuration_and_persona() -> None
 def test_the_persona_names_itself_searcher_a_fast_scout() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Searcher — a fast scout." in soul
-    assert '<Role name="searcher">' in soul
     assert "Hermes" not in soul
     assert "Report only what you actually saw" in soul
-    assert "A gap named beats a gap papered over" in soul
-    for tag in ("Identity", "Style", "Avoid", "Defaults"):
-        assert len(re.findall(rf"^<{tag}>$", soul, re.MULTILINE)) == 1, tag
+    assert "Name a gap; never paper over it" in soul
 
 
 def test_the_persona_carries_no_operating_policy() -> None:
