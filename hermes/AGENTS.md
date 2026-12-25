@@ -127,7 +127,8 @@ skills.
 - **Both texts are injected whole, so write them as instructions under
   headings** (`# SOUL`, `## Identity`, …), never in XML tags: nothing refers to
   a part of them by a tag. `test_personas.py` holds every persona to it, the
-  overlay's too.
+  overlay's too. A contract repeats nothing a conversation is given anyway
+  ([decision](docs/decisions/core-agents.md)).
 - **Keep `default` neutral** — every `--clone` inherits its `config.yaml`.
   Personas, bots and cron belong in named profiles.
 - **`platform_toolsets.<platform>` is the effective tool allowlist.** Keep it
