@@ -304,6 +304,14 @@ SKILL_PHRASES = {
         "On any other repository every write asks, and you suggest neither",
         "the run, once you have accepted its work",
         "the run's session stays on it, and the run cuts the lower layers below it",
+        'from an issue\'s kickoff to its close-out, a step\'s and a parent\'s included:'
+        ' `skill_view(name="github-tools:delivery")`',
+        "there it wins over the package's wording",
+        "you, from what the run reports: it writes its own issue and board item only",
+        "**An open decision and a change of plan are yours**",
+        "**What only the person can decide waits for them in either case**, as `commissioning` says: what people can do"
+        " or see, stored data, a cost, the job's scope",
+        "never close a step on a date that passed or a comment",
     ),
     "product-build": (
         "never as a plan to approve",

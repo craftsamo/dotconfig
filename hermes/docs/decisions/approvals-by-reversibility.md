@@ -75,7 +75,7 @@ Owner doc: agents/README.md "Principles"; Engineer's operating contract
   conversation about a design needs no agent between the person and OpenCode.
   What is left for Engineer is what can be handed over whole.
 - The run writes its pull request's text and holds the repository's
-  conventions (its `pullrequest` and `approach-github-delivery` skills).
+  conventions (its `pullrequest` and `github-delivery` skills).
   Having Engineer open the pull request kept a second copy of that knowledge
   in Engineer's skills and added a card for each one. Engineer still reads
   the text before it leaves, as someone with only the repository would; it

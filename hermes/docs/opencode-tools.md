@@ -161,7 +161,7 @@ state before it reports and previews again before it sends, and a branch or
 a commit that differs from what it reported is reported again instead of
 pushed. A later change to a pushed branch or to a PR's text waits the same
 way. The unit's issue is the plan's record and is not held back: the run keeps
-it current from its kickoff, as `approach-github-delivery` says. On any other
+it current from its kickoff, as its `github-delivery` skill says. On any other
 owner's repository, and wherever the brief holds publication back (the
 person's fork of someone else's project is their own repository by its owner),
 the run pushes only when Engineer says the person agreed and writes nothing on

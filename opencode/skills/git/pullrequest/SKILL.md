@@ -194,8 +194,14 @@ branch name, title or body (<Audience>).
   does not open from forks yet), the remote is not github.com, or stacks are
   unavailable for the repository. A plain PR still publishes through
   <Publishing>, and can join a stack later.
-- A unit in `approach-github-delivery` follows its own `<Branches>`, which
-  already decides the stack.
+- **A unit planned on GitHub is already cut**, and that comes before "Stay
+  plain": each line of its outline's checklist is one PR, and more than one
+  line is a stack. Where the repository has no native stacks, it is the same
+  chain of PRs without the link. Where the chain cannot be opened at all (from
+  a fork, or a remote that is not github.com), ask the user before changing
+  the cut. Which PR closes the unit, and what is written on the issue as they
+  open and land, is `github-delivery`'s (from github-tools); the branches, the
+  text and the landing plan stay here.
 
 </StackDecision>
 
@@ -316,7 +322,9 @@ skill still owns the title, body and links.
   and the layer's place in the stack is its base and the linked PRs
   (`Refs #N` for the layer below or the one that uses this), never a plan
   label such as "layer 2 of Phase 3" (<Audience>). Never broaden the top
-  PR's title to serve as a whole-stack merge title.
+  PR's title to serve as a whole-stack merge title. A layer's body has no
+  `## Dependencies` and no `## Research`: the base already names the layer it
+  needs, and the research is in the issue the stack delivers.
 
 A stack is local branches read from ancestry (`git_rebase_read` `stack`) and
 GitHub PRs each based on the one below, joined by `github_stack_link`.
@@ -328,6 +336,11 @@ GitHub PRs each based on the one below, joined by `github_stack_link`.
   branch stands to its remote, and whether the stack may be rewritten; for the
   PR side, `github_pr_read` `view` or `github_stack_read` `view`. If the branch
   is in a stack, do not compute a base yourself: the layer below is the base.
+- **Naming.** The layers of a stack that delivers an issue are named after it,
+  bottom to top: `<issue>-<slug>/l1`, `/l2`, … Unless Hermes placed the
+  session on a branch (below), begin the bottom one with
+  `git_worktree_add { branch: "<issue>-<slug>/l1" }`, never a plain
+  `<issue>-<slug>`: git cannot hold that branch beside `<issue>-<slug>/l2`.
 - **Creating.** `git_rebase_split` with `at` (the last commit of each lower
   layer, bottom-up) and `names` cuts the current branch into lower layers,
   the current branch staying the top. A single branch is already a stack of one
@@ -335,6 +348,12 @@ GitHub PRs each based on the one below, joined by `github_stack_link`.
 - **Adding a layer.** `git_rebase_split` `add` starts a new empty layer on the
   top (from the top only) and checks it out, so the next commit lands there.
   Layers cannot be inserted mid-stack.
+- **A run Hermes commissions never leaves its branch.** Its session is bound to
+  the branch Hermes placed it on (`<issue>-<slug>/top` for an issue), and one
+  that ends a turn on another branch cannot be continued. That branch is the
+  stack's top: commit the work on it in layer order, and cut each lower layer
+  below it with `git_rebase_split` `at` once its commits exist
+  (`<issue>-<slug>/l1`, `/l2`, …). Never `add`, which checks the new layer out.
 - **Rebasing.** `git_rebase_start` brings the trunk's latest state into every
   layer and keeps each on the one below. When a lower layer was merged by
   squash, pass `after` (that layer) so only the layers above are replayed.
@@ -569,14 +588,19 @@ and [squash-message settings](https://docs.github.com/en/repositories/configurin
    to top, each on the layer below) with the Step 5 title, body and metadata
    and `head_sha` from the push; `github_pr_edit` for an existing PR whose
    title, body, base or metadata changes; then `github_stack_link` for a
-   stack. If the stack cannot be linked, the layer PRs already exist, each on
-   the layer below, just unlinked: report them and ask the user whether to
-   keep them so or close them for one plain PR; do not open another PR on your
-   own. On the shell fallback (a fork), write the body to a scratch file with
-   the write tool, then `gh pr create --base <base> --title "..." --body-file
-   <file>` or `gh pr edit` (never literal `\n`; a heredoc fed to
-   `--body-file -` breaks when anything follows its terminator line).
-   Preserve unspecified fields and draft state.
+   stack. If the stack cannot be linked, the layer PRs already exist, just
+   unlinked: report them and the reason. For a base that does not chain,
+   propose the one the tool names, set it with `github_pr_edit` once agreed
+   (<Metadata>) and link again; another failure (a permission, GitHub itself)
+   is reported as it is. Where the repository has no native
+   stacks, a unit planned on GitHub keeps them so (<StackDecision>); for
+   anything else ask the user whether to keep them or close them for one plain
+   PR. Do not open another PR on your own. On the shell fallback (a fork),
+   write the body to a scratch file with the write tool, then
+   `gh pr create --base <base> --title "..." --body-file <file>` or
+   `gh pr edit` (never literal `\n`; a heredoc fed to `--body-file -` breaks
+   when anything follows its terminator line). Preserve unspecified fields and
+   draft state.
 8. Re-read the published PR's base, title, body and draft state with
    `github_pr_read` `view`, and the stack order when applicable
    (`github_stack_read` `view`). Confirm the description matches the layer

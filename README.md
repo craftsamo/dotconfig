@@ -81,8 +81,7 @@ Installed outside the [Brewfile](./Brewfile):
   declared in the `GH_EXTENSIONS` array at the top of
   [`install.sh`](./install.sh) and installed after `brew bundle`. Currently
   `github/gh-stack` (native stacked PRs), which the OpenCode `git_rebase_split` /
-  `github_stack_link` tools and the `pullrequest` and
-  `approach-github-delivery` skills require
+  `github_stack_link` tools and the `pullrequest` skill require
 
 ## install.sh
 
