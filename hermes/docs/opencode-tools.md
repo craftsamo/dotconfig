@@ -187,19 +187,19 @@ request's writes no rule holds the order at all. The note and Engineer's
 `commissioning` skill hold these
 ([decision](./decisions/checks-are-not-approvals.md)).
 
-What Engineer can see when it answers is the working tree. git-tools asks with
-that as its only resource, so the request shows no remote, no branch, no
-commit and not whether the push replaces commits. So the run says first what
-it is about to send, and Engineer approves only for the work it accepted, once
-it has read in the worktree that each of those branches is at the commit it
-accepted; git-tools refuses a branch that is not at the commit the call names.
-Which branches the call names, and whether it replaces commits, rest on the
-run's word until a request shows what its call carries
-([craft-agent/opencode-tools#77](https://github.com/craft-agent/opencode-tools/issues/77)).
-A push that waits is still stricter than one that is allowed.
-`git_commit_verify` has the same limit: it runs a command at each commit and
-its request shows the working tree alone, so the run says which command, and
-Engineer answers on that. It is asked for by the person's own OpenCode
+What Engineer sees when it answers is the call. git-tools names the working
+tree as its only resource, which is all a rule sees, but puts the call's
+arguments and the prompt a person would read into the request's `metadata`,
+and the package shows both: the arguments as the request's `text` (the remote,
+each branch with the commit it sends and the remote commit it expects, the
+findings it lets through) and the prompt as its `tool_message`, which says
+whether the push is forced. An approval repeats that `text`. The run still
+says first what it is about to send, and Engineer approves only when the
+request, that word and the work it accepted agree; git-tools refuses a branch
+that is not at the commit the call names. A request whose `text` is only the
+working tree's path carries no arguments and is rejected.
+`git_commit_verify` runs a command at each commit, and its request shows that
+command the same way. It is asked for by the person's own OpenCode
 configuration and not denied here, since a run can run any code through the
 tests it writes, and a deny would only take away the check of each commit.
 

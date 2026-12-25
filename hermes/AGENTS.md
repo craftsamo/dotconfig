@@ -549,13 +549,15 @@ settings, `guards/opencode-tools-guard` and Engineer's skills. Keep these
   push names only its worktree, so no rule tells one owner's repository, one
   branch or remote, or a forced push from another: the build role's note is
   what overrides the package's own "do not push" and what holds those back.
-  Keep the note and the rule together. Engineer answers each push, but its
-  request shows the working tree and nothing of the push, so the note has the
-  run say first what it sends: without that sentence the answer rests on
-  nothing. The note also holds every push and pull request back until
-  Engineer says it accepted the work, and no rule sees an acceptance: drop
-  that sentence and a run opens pull requests before anyone has read them,
-  with every test of the rules still passing
+  Keep the note and the rule together. Engineer answers each push on what its
+  request shows, compared with what the note has the run say first: after a
+  new pin of git-tools or opencode-tools, check that a push's request still
+  shows its arguments, or Engineer can only reject it
+  ([docs/opencode-tools.md](docs/opencode-tools.md) "Publication"). The note
+  also holds every push and pull request back until Engineer says it accepted
+  the work, and no rule sees an acceptance: drop that sentence and a run opens
+  pull requests before anyone has read them, with every test of the rules
+  still passing
   ([decision](docs/decisions/checks-are-not-approvals.md)). It keeps the run
   on its session's branch too: the package refuses to continue a session
   that ended a turn on another branch, so a run that checked out a new stack
