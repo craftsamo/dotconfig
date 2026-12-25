@@ -52,7 +52,7 @@ INSTALL_PARTS = ("plugins", PLUGIN_NAME)
 # Progress lines: the declared choices of a read tool's `method`, and a fixed label for each write.
 METHODS = {
     "github_issue_read": ("view", "list"),
-    "github_pr_read": ("view", "list", "checks", "diff"),
+    "github_pr_read": ("view", "list", "checks", "diff", "commit", "branch"),
     "github_stack_read": ("view", "list"),
     "github_project_read": ("view", "list", "item_list"),
     "github_repo_read": ("view", "list"),
