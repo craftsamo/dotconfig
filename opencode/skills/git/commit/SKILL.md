@@ -210,13 +210,13 @@ Hop 1 — symptom → commit:
 
 Hops 2-3 — commit → PR → Issue: `origin` returns the commit's full message,
 so read a `(#NN)` in a squash-merge subject, a `Fixes #NN` or a trailer from
-it. It does not look up PRs or Issues: find the PR that introduced the commit
-with `github_pr_read` (`method: "list"`, `state: "all"`, the short sha or the
-`#NN` in `query`), then its `view` for the Issues it closes, and
-`github_issue_read` for the Issue itself. For merge-commit repos, confirming
-the merge that brought a commit in still helps:
-`git log --oneline --merges --ancestry-path <sha>..<branch> | tail -1` (the
-oldest listed merge is the one that brought it in).
+it. It does not look up PRs or Issues: `github_pr_read` with
+`method: "commit"` and `commit: <sha>` finds the PRs that brought the commit
+in, squash and rebase merges included, each with the Issues it closes. Read
+the PR (`view`) or the Issue (`github_issue_read`) for the reasons. An empty
+result is an answer too: the commit went straight to the default branch, or
+its PR is an open one from a fork or was closed unmerged (look for those with
+`list`, `state: "all"`).
 
 Reverse (Issue-first fan-out): `github_issue_read` for the Issue, then
 `github_pr_read` `list` with the Issue number in `query` → each PR → its

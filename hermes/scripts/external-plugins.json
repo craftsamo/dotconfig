@@ -1,8 +1,8 @@
 {
   "git-tools": {
     "repo": "craft-agent/git-tools",
-    "version": "0.6.1",
-    "commit": "d6cdbed270f4cf37822935f637efa76b34cfa70e",
+    "version": "0.7.1",
+    "commit": "7d28c0dfd922aee97783bd31b197e14cb7f9f56d",
     "npm": "@craftsamo/git-tools",
     "skills": ["repo", "commit", "rebase", "worktree", "push"],
     "requires": ["git-tools-guard"],
@@ -10,8 +10,8 @@
   },
   "github-tools": {
     "repo": "craft-agent/github-tools",
-    "version": "0.18.0",
-    "commit": "16284148e9d54477cdaaa18da0735cfed5e17e43",
+    "version": "0.19.0",
+    "commit": "fd348501538d082f5f403199729df683be7120bb",
     "npm": "@craftsamo/github-tools",
     "skills": ["issues", "pull-requests", "projects", "repos", "releases", "actions", "planning", "delivery"],
     "requires": ["github-tools-guard"],

@@ -532,6 +532,8 @@ def test_the_progress_line_names_the_operation_only(monkeypatch):
     assert line("github_issue_read", method="view", issue="acme/secret#3") == "view"
     assert line("github_pr_read", method="diff", pr="acme/secret#3") == "diff"
     assert line("github_pr_read", method="checks", pr="acme/secret#3") == "checks"
+    assert line("github_pr_read", method="commit", commit="abc1234", repo="acme/secret") == "commit"
+    assert line("github_pr_read", method="branch", head="secret-branch", query=private) == "branch"
     assert line("github_project_read", method="item_list", query=private) == "item_list"
     assert line("github_label_read", method="list", name=private) == "list"
     assert line("github_issue_read", method=private, query=private) is None
