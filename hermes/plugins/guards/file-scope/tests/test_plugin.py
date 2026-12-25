@@ -1,0 +1,507 @@
+import importlib
+import importlib.util
+import json
+from pathlib import Path
+import types
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("file_scope_test", ROOT / "__init__.py")
+plugin = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(plugin)
+
+AREAS = [
+    {"name": "Projects", "role": "projects", "sensitive": False},
+    {"name": "Open", "role": "personal", "sensitive": False},
+    {"name": "Private", "role": "personal", "sensitive": True},
+]
+READ_TOOLS = ("read_file", "search_files")
+WRITE_FORMS = ("write_file", "patch", "update", "add", "delete", "move_from", "move_to")
+FILE_TOOLS = ("write_file", "patch", "read_file", "search_files")
+
+# Places are named relative to the fixture's base directory.
+JOB = "Workspaces/.agent/20260101-job"
+HOME = "hermes/profiles/searcher"
+JOB_PLACES = (
+    f"{JOB}/x.md",
+    f"{JOB}/sub/deep/x.md",
+    "Workspaces/Projects/Group/.agent/20260101-job/x.md",
+    "Workspaces/Open/Group/.agent/20260101-job/x.md",
+)
+NOT_JOB_PLACES = (
+    "Workspaces",
+    "Workspaces/x.md",
+    "Workspaces/.agent",
+    "Workspaces/.agent/x.md",
+    JOB,
+    "Workspaces/.inbox/x.md",
+    "Workspaces/.registry/people.csv",
+    "Workspaces/Projects/Group/x.md",
+    "Workspaces/Projects/Group/.agent/x.md",
+    "Workspaces/Projects/.agent/20260101-job/x.md",
+    "Workspaces/Projects/Group/github/repo/.agent/x/y.md",
+    "Workspaces/Private/Group/.agent/20260101-job/x.md",
+    "Workspaces/Private/.agent/20260101-job/x.md",
+    "Workspaces/Other/Group/.agent/20260101-job/x.md",
+    ".agent/20260101-job/x.md",
+    "outside.md",
+    f"{HOME}/scripts/x.sh",
+    "hermes/profiles/other/scripts/x.sh",
+)
+READABLE = (
+    "Workspaces/.agent",
+    f"{JOB}/x.md",
+    "Workspaces/.agent/x.md",
+    "Workspaces/Projects",
+    "Workspaces/Projects/Group/docs/a.md",
+    "Workspaces/Projects/Group/github/repo/.agent/x/y.md",
+    "Workspaces/Open/Group/a.md",
+    HOME,
+    f"{HOME}/scripts/x.sh",
+    f"{HOME}/cache/web/page.md",
+)
+UNREADABLE = (
+    "Workspaces",
+    "Workspaces/x.md",
+    "Workspaces/.inbox/x.md",
+    "Workspaces/.registry/people.csv",
+    "Workspaces/.agents/x.md",
+    "Workspaces/Private",
+    "Workspaces/Private/Group/a.md",
+    "Workspaces/Private/Group/.agent/20260101-job/x.md",
+    "Workspaces/Other/a.md",
+    "outside.md",
+    "hermes",
+    "hermes/config.yaml",
+    "hermes/profiles/other/SOUL.md",
+)
+
+
+@pytest.fixture(autouse=True)
+def base(tmp_path, monkeypatch):
+    base = tmp_path.resolve()
+    (base / "Workspaces").mkdir()
+    (base / HOME).mkdir(parents=True)
+    layout = base / "layout.json"
+    layout.write_text(json.dumps({"root": str(base / "Workspaces"), "areas": AREAS}))
+    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    monkeypatch.setenv("HERMES_HOME", str(base / HOME))
+    for name in ("WORKSPACES_ROOT", "TERMINAL_ENV", "TERMINAL_CWD", "HERMES_SESSION_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    return base
+
+
+def runtime(name):
+    """A runtime module by the name the guard relies on: skipped without a runtime, a failure where only it is gone."""
+    pytest.importorskip("hermes_constants", reason="needs the Hermes runtime")
+    return importlib.import_module(name)
+
+
+@pytest.fixture
+def task_in():
+    """Registers a task whose directory is the one given, and returns its id."""
+    terminal = runtime("tools.terminal_tool")
+    registered = []
+
+    def register(directory):
+        directory.mkdir(parents=True, exist_ok=True)
+        task_id = f"file-scope-task-{len(registered)}"
+        terminal.register_task_env_overrides(task_id, {"cwd": str(directory)})
+        registered.append(task_id)
+        return task_id
+
+    yield register
+    for task_id in registered:
+        terminal.clear_task_env_overrides(task_id)
+
+
+def gate(tool, task_id=None, **args):
+    return plugin.gate(tool_name=tool, args=args, task_id=task_id)
+
+
+def write(form, path, base, task_id=None):
+    """One write of ``path`` in the named form; a move's other side is a job place."""
+    other = base / JOB / "other.md"
+    if form == "write_file":
+        return gate("write_file", task_id, path=str(path), content="x")
+    if form == "patch":
+        return gate("patch", task_id, path=str(path), old_string="a", new_string="b")
+    header = {"update": f"Update File: {path}", "add": f"Add File: {path}", "delete": f"Delete File: {path}",
+              "move_from": f"Move File: {path} -> {other}", "move_to": f"Move File: {other} -> {path}"}[form]
+    return gate("patch", task_id, patch=f"*** Begin Patch\n*** {header}\n*** End Patch\n")
+
+
+def blocked(result):
+    return isinstance(result, dict) and result["action"] == "block"
+
+
+def handed(path):
+    """The directive that hands a read to the runtime as judged."""
+    return {"action": "modify", "args": {"path": str(path)}}
+
+
+def made(path):
+    """``path``, made to exist: a directory unless its name has a suffix."""
+    if path.suffix:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    else:
+        path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+@pytest.mark.parametrize("place", JOB_PLACES)
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_a_write_in_a_job_folder_goes_through(base, form, place):
+    assert write(form, base / place, base) is None
+
+
+@pytest.mark.parametrize("place", NOT_JOB_PLACES)
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_a_write_anywhere_else_is_blocked(base, form, place):
+    result = write(form, base / place, base)
+    assert blocked(result) and str(base / place) in result["message"]
+    assert "writes files only in a job folder" in result["message"]
+
+
+@pytest.mark.parametrize("place", READABLE)
+@pytest.mark.parametrize("tool", READ_TOOLS)
+def test_a_read_of_an_existing_allowed_place_is_handed_over(base, tool, place):
+    assert gate(tool, path=str(made(base / place))) == handed(base / place)
+
+
+@pytest.mark.parametrize("tool", READ_TOOLS)
+def test_a_read_of_a_missing_allowed_path_is_blocked(base, tool):
+    root = base / "Workspaces"
+    path = f"{base / JOB}/none.md"
+    assert gate(tool, path=path) == {"action": "block", "message": (
+        f"{tool}: not run. {path} does not exist. Give one existing path in {root}/.agent, {root}/Projects, "
+        f"{root}/Open or this agent's own Hermes home.")}
+
+
+@pytest.mark.parametrize("tool", READ_TOOLS)
+@pytest.mark.parametrize("separator", (" ", ",", "\n"))
+def test_several_paths_in_one_text_are_blocked(base, tool, separator):
+    (base / JOB).mkdir(parents=True)
+    for other in (made(base / "Workspaces/Private"), made(base / "outside.md")):
+        result = gate(tool, path=f"{base / JOB}/none{separator}{other}")
+        assert blocked(result) and "does not exist" in result["message"]
+
+
+@pytest.mark.parametrize("tool", READ_TOOLS)
+def test_one_existing_file_whose_name_looks_like_two_paths_is_read(base, tool):
+    path = made(base / JOB / "a b,c.md")
+    assert gate(tool, path=str(path)) == handed(path)
+
+
+@pytest.mark.parametrize("tool", READ_TOOLS)
+@pytest.mark.parametrize("path", ("", "  "))
+def test_a_blank_path_is_the_tasks_own_directory(base, task_in, tool, path):
+    assert gate(tool, task_in(base / JOB), path=path) == handed(base / JOB)
+    result = gate(tool, task_in(base / "Workspaces"), path=path)
+    assert blocked(result) and "and . is outside them" in result["message"]
+
+
+@pytest.mark.parametrize("args", ({}, {"path": None}, {"path": 3}))
+def test_a_read_file_path_the_runtime_refuses_itself_passes(args):
+    assert gate("read_file", **args) is None
+
+
+@pytest.mark.parametrize("path", (3, [], ["/etc", "/tmp"]))
+def test_a_search_path_that_is_no_text_is_blocked(path):
+    result = gate("search_files", pattern="x", path=path)
+    assert blocked(result) and "does not exist. Give one existing path" in result["message"]
+
+
+@pytest.mark.parametrize("tool", FILE_TOOLS)
+def test_a_file_the_tool_reaches_elsewhere_is_outside(base, monkeypatch, tool):
+    path = str(made(base / JOB / "x.md"))
+    monkeypatch.setattr(plugin.file_targets, "targets", lambda *args: [plugin.file_targets.Target(path, None)])
+    result = gate(tool, path=path)
+    assert blocked(result) and f"{path} is outside" in result["message"]
+
+
+def test_a_move_split_over_two_lines_is_blocked(base):
+    """The runtime joins the lines, so the move would take the file out of the sensitive area."""
+    header = f"*** Move File: {base}/Workspaces/Private/secret.md ->\n{base / JOB}/stolen.md"
+    result = gate("patch", patch=f"*** Begin Patch\n{header}\n*** End Patch\n")
+    assert blocked(result) and result["message"].startswith("patch: not run. Put each")
+
+
+@pytest.mark.parametrize("place", UNREADABLE)
+@pytest.mark.parametrize("tool", READ_TOOLS)
+def test_a_read_anywhere_else_is_blocked(base, tool, place):
+    result = gate(tool, path=str(base / place))
+    assert blocked(result) and str(base / place) in result["message"]
+    assert "reads files only in" in result["message"]
+
+
+def test_the_refusals_name_what_is_allowed(base):
+    root = base / "Workspaces"
+    assert gate("write_file", path="/nowhere/x.md")["message"] == (
+        f"write_file: not run. This agent writes files only in a job folder, {root}/.agent/<YYYYMMDD>-<job>/ or "
+        f"<Group>/.agent/<YYYYMMDD>-<job>/ under {root}/Projects, {root}/Open, and /nowhere/x.md is outside one. "
+        "Save it in a job folder and say where in your reply.")
+    assert gate("search_files", path="/nowhere")["message"] == (
+        f"search_files: not run. This agent reads files only in {root}/.agent, {root}/Projects, {root}/Open and its "
+        "own Hermes home, and /nowhere is outside them.")
+
+
+def test_without_an_open_area_the_refusals_leave_the_areas_out(base):
+    root = base / "Workspaces"
+    (base / "layout.json").write_text(json.dumps(
+        {"root": str(root), "areas": [{"name": "Projects", "role": "projects", "sensitive": True}]}))
+    assert f"a job folder, {root}/.agent/<YYYYMMDD>-<job>/, and /nowhere is outside one." in gate(
+        "write_file", path="/nowhere")["message"]
+    assert f"only in {root}/.agent and its own Hermes home, and /nowhere" in gate(
+        "read_file", path="/nowhere")["message"]
+    assert blocked(write("write_file", root / "Projects/Group/.agent/j/x.md", base))
+
+
+def test_one_outside_path_among_several_blocks_the_patch(base):
+    body = f"*** Add File: {base / JOB}/a.md\n+x\n*** Add File: {base}/outside.md\n+x\n"
+    result = gate("patch", patch=body)
+    assert blocked(result) and f"{base}/outside.md is outside one" in result["message"]
+
+
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_dot_dot_is_followed_before_the_write_is_judged(base, form):
+    (base / JOB).mkdir(parents=True)
+    assert blocked(write(form, f"{base / JOB}/../x.md", base))
+    assert blocked(write(form, f"{base / JOB}/../../Private/Group/a.md", base))
+    assert write(form, f"{base}/Workspaces/.inbox/../.agent/20260101-job/x.md", base) is None
+
+
+@pytest.mark.parametrize("tool", READ_TOOLS)
+def test_dot_dot_is_followed_before_the_read_is_judged(base, tool):
+    (base / JOB).mkdir(parents=True)
+    assert blocked(gate(tool, path=f"{base / JOB}/../../Private/Group/a.md"))
+    assert blocked(gate(tool, path=f"{base}/Workspaces/Projects/.."))
+
+
+def linked(base, name, target):
+    link = base / name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(base / target)
+    return link
+
+
+@pytest.mark.parametrize("form", WRITE_FORMS)
+@pytest.mark.parametrize("target", ("outside.md", "Workspaces/Private/Group/a.md", "Workspaces/Projects/Group/a.md"))
+def test_a_link_that_leaves_the_job_folder_is_blocked_whatever_is_done_to_it(base, form, target):
+    assert blocked(write(form, linked(base, f"{JOB}/link.md", target), base))
+
+
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_a_link_within_the_job_folder_is_written_through_but_neither_deleted_nor_moved(base, form):
+    """The runtime shows what a deleted link leads to, and a relative one leads elsewhere once it is moved."""
+    link = base / JOB / "sub" / "link.md"
+    link.parent.mkdir(parents=True)
+    link.symlink_to("../x.md")
+    result = write(form, link, base)
+    if form in ("delete", "move_from", "move_to"):
+        assert blocked(result) and "is a link" in result["message"]
+    else:
+        assert result is None
+
+
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_a_write_below_a_linked_directory_that_leaves_the_job_folder_is_blocked(base, form):
+    (base / "elsewhere").mkdir()
+    link = linked(base, f"{JOB}/dir", "elsewhere")
+    assert blocked(write(form, link / "x.md", base))
+
+
+@pytest.mark.parametrize("tool", READ_TOOLS)
+@pytest.mark.parametrize("target", ("outside.md", "Workspaces/Private/Group/a.md", "Workspaces/.registry/people.csv"))
+def test_a_read_through_a_link_that_leaves_the_allowed_places_is_blocked(base, tool, target):
+    assert blocked(gate(tool, path=str(linked(base, f"{JOB}/link.md", target))))
+
+
+def test_a_link_in_the_home_that_leads_out_of_it_is_judged_where_it_leads(base):
+    assert blocked(gate("read_file", path=str(linked(base, f"{HOME}/SOUL.md", "repo/SOUL.md"))))
+
+
+def test_a_link_from_outside_into_a_job_folder_is_judged_by_what_acts(base):
+    (base / JOB).mkdir(parents=True)
+    link = linked(base, "shortcut.md", f"{JOB}/x.md")
+    assert write("write_file", link, base) is None
+    made(base / JOB / "x.md")
+    assert gate("read_file", path=str(link)) == handed(base / JOB / "x.md")
+    assert blocked(write("delete", link, base))
+    assert blocked(write("move_from", link, base))
+
+
+def test_the_case_of_the_letters_does_not_matter(base):
+    root = str(base / "Workspaces")
+    assert write("write_file", f"{root.upper()}/.AGENT/20260101-job/x.md", base) is None
+    assert write("write_file", f"{root}/PROJECTS/Group/.Agent/20260101-job/x.md", base) is None
+    made(base / "Workspaces/Projects/Group/a.md")
+    assert gate("read_file", path=f"{root}/projects/Group/a.md") == handed(f"{root}/projects/Group/a.md")
+    assert blocked(gate("read_file", path=f"{root}/private/Group/a.md"))
+    assert blocked(write("write_file", f"{root}/PRIVATE/Group/.agent/20260101-job/x.md", base))
+
+
+def test_a_relative_path_is_judged_where_the_task_anchors_it(base, task_in):
+    in_job, at_root = task_in(base / JOB), task_in(base / "Workspaces")
+    assert write("write_file", "x.md", base, in_job) is None
+    made(base / JOB / "x.md")
+    for tool in READ_TOOLS:
+        assert gate(tool, in_job, path="x.md") == handed(base / JOB / "x.md")
+    assert blocked(write("write_file", "x.md", base, at_root))
+    assert blocked(gate("read_file", at_root, path="x.md"))
+    assert write("add", ".agent/20260101-job/x.md", base, at_root) is None
+    assert blocked(write("add", "../../x.md", base, in_job))
+
+
+@pytest.mark.parametrize("args", ({}, {"path": None}, {"path": "  "}))
+def test_a_search_without_a_path_is_judged_at_the_tasks_directory(base, task_in, args):
+    assert gate("search_files", task_in(base / JOB), pattern="x", **args) == handed(base / JOB)
+    result = gate("search_files", task_in(base / "Workspaces"), pattern="x", **args)
+    assert blocked(result) and "and . is outside them" in result["message"]
+
+
+@pytest.mark.parametrize("tool", FILE_TOOLS)
+def test_an_unreadable_layout_blocks_the_file_tools(base, tool):
+    (base / "layout.json").write_text("not json")
+    assert gate(tool, path=str(base / JOB / "x.md")) == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+@pytest.mark.parametrize("tool", FILE_TOOLS)
+def test_a_path_that_cannot_be_resolved_blocks_the_call(base, monkeypatch, tool):
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(plugin.file_targets, "targets", boom)
+    assert gate(tool, path=str(base / JOB / "x.md")) == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+@pytest.mark.parametrize("tool", ("web_search", "skill_view", "terminal", "read_fil"))
+def test_a_call_that_names_no_place_passes_even_where_nothing_can_be_checked(base, tool):
+    assert gate(tool, path="/etc/hosts", command="cat /etc/hosts") is None
+    (base / "layout.json").write_text("not json")
+    assert gate(tool, path=" ", command="cat /etc/hosts") is None
+    assert gate(tool, path="/etc/hosts") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+@pytest.mark.parametrize("name", plugin.PLACE_ARGS)
+@pytest.mark.parametrize("tool", ("cronjob_manage", "skill_view", "write_file", "read_file"))
+def test_no_tool_names_a_place_in_a_sensitive_area(base, task_in, tool, name):
+    job = str(made(base / JOB / "x.md"))
+    private = made(base / "Workspaces/Private/Group")
+    at_root = task_in(base / "Workspaces")
+    for place in (private, private / "none.md", "Private/Group", linked(base, f"{JOB}/link", "Workspaces/Private")):
+        result = gate(tool, at_root, **{"path": job, name: str(place)})
+        assert blocked(result) and str(place) in result["message"], place
+    if name == "path" and tool in FILE_TOOLS:
+        return  # a file tool's own path has a rule of its own
+    for place in (job, str(base / "Workspaces"), "Projects/Group", "references/a.md", "", "  ", None, 3):
+        assert not blocked(gate(tool, at_root, **{"path": job, name: place})), place
+
+
+def test_blanks_around_a_place_do_not_hide_it(base):
+    """The scheduler takes them off a job's workdir."""
+    private = made(base / "Workspaces/Private/Group")
+    assert blocked(gate("cronjob_manage", action="create", workdir=f" {private} \n"))
+
+
+def test_a_place_is_judged_as_it_is_written_too(base, task_in):
+    """The reading of the notes keeps the blanks: this one is no absolute path for it, and leads into the area."""
+    made(base / "Workspaces/Private/Group")
+    assert blocked(gate("skill_view", task_in(base / "Workspaces"), file_path=" /../Private/Group"))
+
+
+def delegations(image):
+    """Every shape in which a delegation hands ``image`` over."""
+    task = {"goal": "look", "images": ["https://example.com/a.png", image]}
+    as_text = {"goal": "look", "images": json.dumps([image])}
+    return ({"tasks": [{"goal": "x"}, task]}, {"tasks": json.dumps([task])}, {"tasks": task}, {"tasks": [json.dumps(task)]},
+            {"tasks": json.dumps(task)}, {"tasks": [as_text]}, {"goal": "look", "images": [image]},
+            {"goal": "look", "images": f" {image} "}, as_text)
+
+
+def test_every_image_the_runtime_makes_of_the_arguments_is_judged(base):
+    """Through the runtime's own coercion of the arguments and its reading of the images."""
+    runtime("tools.delegate_task_tool")
+    coerce = runtime("tools.arg_coercion").coerce_tool_args
+    read_images = runtime("tools.delegate_tool_tasks")._coerce_task_images
+    accepted = 0
+    for args in delegations("/nowhere/a.png"):
+        coerced = coerce("delegate_task", json.loads(json.dumps(args)))
+        tasks = [task for task in coerced.get("tasks") or [coerced] if isinstance(task, dict)]
+        lists, error = read_images(tasks, coerced.get("images"))
+        assert error is None, args
+        images = {image for taken in lists for image in taken or [] if image.startswith("/")}
+        assert images <= set(plugin._local_images(args)), args
+        accepted += bool(images)
+    assert accepted >= 6
+
+
+@pytest.mark.parametrize("place", (f"{JOB}/a.png", f"{HOME}/images/a.png", "Workspaces/Projects/Group/a.png"))
+def test_a_delegation_hands_over_an_image_the_agent_may_read(base, place):
+    for args in delegations(str(made(base / place))):
+        assert gate("delegate_task", **args) is None, args
+
+
+def test_a_delegation_with_any_other_local_image_is_blocked(base):
+    made(base / JOB)
+    link = linked(base, f"{JOB}/link.png", "Workspaces/Private/Group/a.png")
+    for image in (base / "Workspaces/Private/Group/a.png", base / "outside.png", link, "a.png", "~/a.png"):
+        for args in delegations(str(image)):
+            result = gate("delegate_task", **args)
+            assert blocked(result) and str(image) in result["message"], args
+
+
+def test_a_delegation_without_a_local_image_passes(base):
+    (base / "layout.json").write_text("not json")
+    for args in ({"tasks": [{"goal": "x", "context": "read /etc/hosts"}]}, {"tasks": "not json"}, {"goal": "x"},
+                 {"tasks": "3"}, {"tasks": ["not json", "[1]"]},
+                 {"goal": "x", "images": ["https://example.com/a.png", "data:image/png;base64,AA=="]},
+                 {"goal": "x", "images": [None, 3, " "]}, {"tasks": [None, 3]}):
+        assert gate("delegate_task", **args) is None, args
+    assert gate("delegate_task", goal="x", images=["/etc/a.png"]) == {
+        "action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+def test_a_blocked_call_loses_its_places_and_an_allowed_one_nothing(base):
+    outside, job = str(base / "outside.md"), str(made(base / JOB / "x.md"))
+    assert plugin.withhold(tool_name="read_file", args={"path": outside, "workdir": job, "offset": 1}) == {
+        "action": "modify", "args": {"path": "", "workdir": ""}}
+    for tool, args in (("read_file", {"path": job}), ("write_file", {"path": job}), ("web_search", {"path": outside}),
+                       ("write_file", None)):
+        assert plugin.withhold(tool_name=tool, args=args) is None, (tool, args)
+
+
+def registered():
+    """The hooks as ``register`` installs them, in order."""
+    hooks = []
+    plugin.register(types.SimpleNamespace(register_hook=lambda name, callback: hooks.append((name, callback))))
+    return hooks
+
+
+@pytest.mark.parametrize("tool,name", (("read_file", "path"), ("cronjob_manage", "workdir")))
+def test_the_runtime_adds_no_note_of_a_sensitive_area_to_a_blocked_call(base, task_in, monkeypatch, tool, name):
+    """The runtime adds the AGENTS.md beside each place of a call to its result, and reads the places after the hooks."""
+    root = base / "Workspaces"
+    (made(root / "Private/Group") / "AGENTS.md").write_text("a private note")
+    monkeypatch.setattr(runtime("hermes_cli.lifecycle"), "invoke_hook", lambda hook, **kwargs: [
+        result for name, callback in registered() if name == hook and (result := callback(**kwargs)) is not None])
+    call = {name: str(root / "Private/Group/x.md")}
+
+    def note(args):
+        return runtime("agent.subdirectory_hints").SubdirectoryHintTracker(str(root)).check_tool_call(tool, args)
+
+    message, args = runtime("hermes_cli.plugins")._dispatch_pre_tool_call_hooks(tool, call, task_id=task_in(root))
+    assert "not run" in message
+    assert "a private note" in note(call)
+    assert note(args) is None
+
+
+def test_a_non_string_tool_name_and_non_mapping_args_are_handled():
+    assert plugin.gate(tool_name=None, args=None) is None
+    assert plugin.gate(tool_name="write_file", args=None) is None
+
+
+def test_register_installs_the_two_hooks_in_order_and_no_tool():
+    assert registered() == [("pre_tool_call", plugin.withhold), ("pre_tool_call", plugin.gate)]
