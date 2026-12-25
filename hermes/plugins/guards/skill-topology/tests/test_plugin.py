@@ -4,7 +4,7 @@ import importlib.util
 import shlex
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Any
 from unittest.mock import patch
@@ -42,12 +42,12 @@ class SkillTopologyPluginTest(unittest.TestCase):
 
         self.plugin.register(context)
 
-        self.assertIs(context.middleware["tool_request"], self.plugin._strip_redundant_learned_category)
+        self.assertIs(context.middleware["tool_request"], self.plugin._normalize_skill_manage)
         self.assertFalse(hasattr(self.plugin, "_route_skill_create"))
         self.assertIs(context.hooks["pre_tool_call"], self.plugin._guard_managed_skill_writes)
 
     def strip(self, tool_name: str = "skill_manage", **args: Any) -> Any:
-        return self.plugin._strip_redundant_learned_category(tool_name=tool_name, args=args)
+        return self.plugin._normalize_skill_manage(tool_name=tool_name, args=args)
 
     def test_flat_create_drops_a_learned_category(self) -> None:
         """create_dir already is skills/learned; keeping the category nests learned/learned/."""
@@ -68,6 +68,14 @@ class SkillTopologyPluginTest(unittest.TestCase):
             result["args"]["operations"],
         )
         self.assertEqual("learned", ops[0]["category"], "the caller's args are not mutated")
+
+    def test_a_batch_gives_its_name_to_the_operations_without_one(self) -> None:
+        """A write that waits for the person keeps the operations alone."""
+        ops = [{"action": "patch", "old_string": "x", "new_string": "y"}, {"action": "delete", "name": "b"}]
+        self.assertEqual([{**ops[0], "name": "a"}, ops[1]], self.strip(name="a", operations=ops)["args"]["operations"])
+        self.assertNotIn("name", ops[0], "the caller's args are not mutated")
+        for name in ("", None):
+            self.assertIsNone(self.strip(name=name, operations=ops))
 
     def test_other_categories_and_tools_pass_untouched(self) -> None:
         self.assertIsNone(self.strip(action="create", name="x", content="c", category="audio"))
@@ -589,6 +597,19 @@ class ManagedSkillWriteGuardTest(unittest.TestCase):
     def test_skill_manage_create_is_left_to_create_dir(self) -> None:
         self.assertIsNone(self.guard("skill_manage", action="create", name="example"))
 
+    def test_deleting_a_managed_link_that_points_outside_is_blocked(self) -> None:
+        link = self.skills / "outside-link"
+        link.symlink_to(self.fixture_root / "pointee")
+        self.addCleanup(link.unlink)
+        self.assertIn("maintainer-owned", self.guard("patch", patch=f"*** Delete File: {link}\n")["message"])
+
+    def test_a_move_into_the_managed_tree_is_blocked(self) -> None:
+        for header in (f"*** Move File: /tmp/in -> {self.managed}", f"*** Move File: {self.managed} -> /tmp/out",
+                       f"***Update File:{self.managed}"):
+            with self.subTest(header=header):
+                result = self.guard("patch", patch=f"{header}\n")
+                self.assertIn("maintainer-owned", result["message"])
+
 
 class PrivateOverlaySkillWriteGuardTest(unittest.TestCase):
     """Private-overlay profile skill trees are maintainer-owned as well."""
@@ -655,6 +676,310 @@ class PrivateOverlaySkillWriteGuardTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNone(self.guard("write_file", path=str(path), content="x"))
                 self.assertIsNone(self.guard("terminal", command=f"echo x > {path}"))
+
+
+class HomeSkillWriteGuardTest(unittest.TestCase):
+    """A Hermes home's skills are written by skill_manage alone."""
+
+    TASK = "skill-topology-home-task"
+
+    def setUp(self) -> None:
+        try:
+            import hermes_constants  # noqa: F401
+        except ImportError as exc:
+            self.skipTest(f"Hermes runtime not importable: {exc}")
+        self.plugin = load_plugin()
+        temporary = tempfile.TemporaryDirectory(prefix="skill-topology-home-")
+        self.addCleanup(temporary.cleanup)
+        self.tmp = Path(temporary.name).resolve()
+        self.plugin.MANAGED_ROOT = self.tmp / "hermes"
+        self.plugin.PRIVATE_ROOT = self.tmp / "private/hermes"
+        self.root = self.tmp / ".hermes"
+        self.home = self.root / "profiles/worker"
+        self.other = self.root / "profiles/other"
+        for home in (self.root, self.home, self.other):
+            (home / "skills/learned").mkdir(parents=True)
+            (home / "config.yaml").write_text("skills:\n  create_dir: skills/learned\n")
+        environment = patch.dict("os.environ", {"HERMES_HOME": str(self.home)})
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.skill = self.home / "skills/learned/x/SKILL.md"
+        self.script = self.home / "skills/learned/x/scripts/run.py"
+        self.outside = self.tmp / "outside"
+        self.outside.mkdir()
+
+    def guard(self, tool_name: str, task_id: str | None = None, **args: Any) -> Any:
+        return self.plugin._guard_managed_skill_writes(tool_name=tool_name, args=args, task_id=task_id)
+
+    def assertRefused(self, result: Any) -> None:
+        self.assertIsNotNone(result)
+        self.assertEqual("block", result["action"])
+        self.assertIn("is a skill of a Hermes home", result["message"])
+
+    def file_calls(self, path: Any) -> list[tuple[str, dict[str, str]]]:
+        headers = (f"*** Add File: {path}", f"*** Update File: {path}", f"*** Delete File: {path}",
+                   f"***Update File:{path}", f"*** Move File: {path} -> {self.outside}/out",
+                   f"*** Move File: {self.outside}/in -> {path}")
+        return [("write_file", {"path": str(path), "content": "x"}),
+                ("patch", {"path": str(path), "old_string": "a", "new_string": "b"}),
+                *(("patch", {"patch": f"*** Begin Patch\n{header}\n*** End Patch\n"}) for header in headers)]
+
+    def test_file_tools_are_refused_in_every_home(self) -> None:
+        for home in (self.home, self.other, self.root):
+            for tool_name, args in self.file_calls(home / "skills/learned/x/SKILL.md"):
+                with self.subTest(home=home.name, args=args):
+                    self.assertRefused(self.guard(tool_name, **args))
+        self.assertRefused(self.guard("write_file", path=str(self.root / "profiles/unmade/skills/y"), content="x"))
+
+    def test_a_relative_path_is_judged_where_the_task_anchors_it(self) -> None:
+        try:
+            from tools.terminal_tool import clear_task_env_overrides, register_task_env_overrides
+        except ImportError as exc:
+            self.skipTest(f"Hermes runtime not importable: {exc}")
+        self.addCleanup(clear_task_env_overrides, self.TASK)
+        register_task_env_overrides(self.TASK, {"cwd": str(self.home)})
+        for tool_name, args in self.file_calls("skills/learned/x/SKILL.md"):
+            with self.subTest(args=args):
+                self.assertRefused(self.guard(tool_name, task_id=self.TASK, **args))
+        register_task_env_overrides(self.TASK, {"cwd": str(self.outside)})
+        self.assertIsNone(self.guard("write_file", task_id=self.TASK, path="skills/learned/x/SKILL.md",
+                                     content="x"))
+
+    def test_a_move_split_over_two_lines_is_refused(self) -> None:
+        """The runtime joins the lines, so the move would put a skill in place that the guard never saw."""
+        for header in (f"*** Move File: {self.outside}/in ->\n{self.skill}",
+                       f"*** Move File: {self.outside}/in\n-> {self.skill}"):
+            with self.subTest(header=header):
+                result = self.guard("patch", patch=f"*** Begin Patch\n{header}\n*** End Patch\n")
+                self.assertEqual("block", result["action"])
+                self.assertIn("whole on its own line", result["message"])
+
+    def test_a_link_and_another_case_do_not_get_around(self) -> None:
+        link = self.tmp / "link"
+        link.symlink_to(self.home / "skills/learned", target_is_directory=True)
+        shouted = self.root / "Profiles/worker/SKILLS/Learned/x/SKILL.md"
+        for path in (link / "x/SKILL.md", shouted):
+            with self.subTest(path=path):
+                self.assertRefused(self.guard("write_file", path=str(path), content="x"))
+                self.assertRefused(self.guard("terminal", command=f"echo x > {path}"))
+
+    def test_a_command_on_a_link_among_the_skills_is_refused(self) -> None:
+        link = self.home / "skills/learned/x"
+        link.symlink_to(self.outside, target_is_directory=True)
+        for command in (f"rm {link}", f"mv {link} {self.outside}/x", f"(rm {link})", f"for n in a; do rm {link}; done"):
+            with self.subTest(command=command):
+                self.assertRefused(self.guard("terminal", command=command))
+        self.assertIsNone(self.guard("terminal", command=f"rm {self.outside}/x"))
+
+    def test_literal_terminal_writes_are_refused(self) -> None:
+        commands = (
+            f"echo x > {self.skill}",
+            f"echo x >> {self.other}/skills/learned/x/SKILL.md",
+            f"echo x | tee {self.skill}",
+            f"cp {self.outside}/in {self.skill}",
+            f"cp -r {self.outside}/skills {self.home}",
+            f"mv {self.skill} {self.outside}/out",
+            f"mv {self.outside}/in {self.root}/skills/learned/in",
+            f"sed -i '' 's/a/b/' {self.skill}",
+            f"chmod +x {self.script}",
+            f"rm -rf {self.home}/skills",
+            f"rm -rf {self.root}/skills",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertRefused(self.guard("terminal", command=command))
+        self.assertRefused(self.guard("terminal", command="echo x > skills/learned/x/SKILL.md",
+                                      workdir=str(self.home)))
+
+    def test_reads_scripts_and_writes_elsewhere_go_on(self) -> None:
+        commands = (
+            f"cat {self.skill}",
+            f"cp {self.skill} {self.outside}/copy",
+            f"cp -r {self.home}/skills/learned/x {self.outside}/copy",
+            f"python3 {self.script}",
+            f"python3 {self.script} > {self.outside}/log 2>&1",
+            f"for n in 1 2; do python3 {self.script} $n; done",
+            f"python3 -c 'open(\"{self.skill}\").read()'",
+            f"echo x > {self.home}/scripts/x.sh",
+            f"echo x > {self.home}/skills-notes/x.md",
+            f"rm -rf {self.home}/scripts",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIsNone(self.guard("terminal", command=command))
+        for path in (self.home / "scripts/x.sh", self.home / "skills-notes/x.md",
+                     self.root / "profiles/skills/notes.md", self.outside / "skills/learned/x/SKILL.md"):
+            with self.subTest(path=path):
+                self.assertIsNone(self.guard("write_file", path=str(path), content="x"))
+
+    def test_an_opaque_command_showing_a_write_into_a_skill_is_refused(self) -> None:
+        relative_home = self.skill.relative_to(self.tmp)
+        commands = (
+            f"cat > {self.skill} <<'EOF'\nbody\nEOF",
+            f"cat > {self.skill} <<EOF\nbody\nEOF",
+            f'cat > {self.skill} <<"EOF"\nbody\nEOF',
+            f"cat > {self.skill} <<-EOF\n\tbody\n\tEOF",
+            f"cat >> {self.skill} <<EOF\nbody\nEOF",
+            f"cat >| {self.skill} <<EOF\nbody\nEOF",
+            f"cat &>> {self.skill} <<EOF\nbody\nEOF",
+            f'cat > "{self.skill}" <<EOF\nbody\nEOF',
+            f"cat > ~/{relative_home} <<EOF\nbody\nEOF",
+            f"cat > $HOME/{relative_home} <<EOF\nbody\nEOF",
+            f'cat > "${{HOME}}/{relative_home}" <<EOF\nbody\nEOF',
+            f"tee {self.skill} <<EOF\nbody\nEOF",
+            f"cat <<EOF | tee -a {self.outside}/log {self.skill}\nbody\nEOF",
+            f"cat <<EOF \\\n> {self.skill}\nbody\nEOF",
+            f"cat <<EOF\nbody\nEOF\necho x > {self.skill}",
+            f"cat <<A <<B\nA\nB\necho x > {self.skill}",
+            f"cat <<EOF\necho x > {self.skill}",
+            f"for n in a b; do echo x > {self.home}/skills/learned/$n/SKILL.md; done",
+            f"(echo x > {self.skill})",
+            f'echo "$(date)" > {self.skill}',
+        )
+        with patch.dict("os.environ", {"HOME": str(self.tmp)}):
+            for command in commands:
+                with self.subTest(command=command):
+                    self.assertRefused(self.guard("terminal", command=command))
+        self.assertRefused(self.guard("terminal", command="cat > skills/learned/x/SKILL.md <<EOF\nbody\nEOF",
+                                      workdir=str(self.home)))
+
+    def test_what_the_shell_runs_in_a_here_document_is_judged_and_its_text_is_not(self) -> None:
+        run = f"$(echo x > {self.skill})"
+        for body in (run, f"`rm {self.skill}`", f"don't {run}", f'say "{run}"', f"a\n${{X:-{run}}}\nb"):
+            for opened, closed in (("<<EOF", "EOF"), ("<<-EOF", "\tEOF"), ("<<A <<EOF", "A\nEOF")):
+                command = f"cat {opened}\n{body}\n{closed}"
+                with self.subTest(command=command):
+                    self.assertRefused(self.guard("terminal", command=command))
+        for command in (f"cat <<'EOF'\n{run}\nEOF", f'cat <<"EOF"\n{run}\nEOF', f"cat <<\\EOF\n{run}\nEOF",
+                        f"cat <<EOF\n\\{run}\nEOF", f"cat <<EOF\necho x > {self.skill}\n$(date)\nEOF",
+                        f"cat <<EOF\n<(tee {self.skill})\nEOF"):
+            with self.subTest(command=command):
+                self.assertIsNone(self.guard("terminal", command=command))
+
+    def test_other_opaque_commands_go_on(self) -> None:
+        commands = (
+            f"cat > {self.outside}/notes.md <<'EOF'\necho x > {self.skill}\nEOF",
+            f"cat > {self.outside}/notes.md <<-EOF\n\ttee {self.skill}\n\tEOF",
+            f"python3 - <<'EOF'\nprint(open('{self.skill}').read())\nEOF",
+            f"for n in a b; do python3 {self.script} $n > {self.outside}/log; done",
+            f"for n in a b; do python3 {self.script} $n >&2; done",
+            f"$(python3 {self.script}) 2>&1",
+            f"echo 'unclosed {self.skill}",
+            f"(cat {self.skill} | tee {self.outside}/copy)",
+            f'(echo x > "$TARGET")',
+            "cat > skills/learned/x/SKILL.md <<EOF\nbody\nEOF",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIsNone(self.guard("terminal", command=command))
+
+    def test_hermes_home_is_the_running_contexts_profile(self) -> None:
+        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+        self.addCleanup(reset_hermes_home_override, set_hermes_home_override(self.other))
+        for command in ("cat > $HERMES_HOME/skills/learned/x/SKILL.md <<EOF\nbody\nEOF",
+                        "tee ${HERMES_HOME}/skills/learned/x/SKILL.md <<EOF\nbody\nEOF",
+                        'for n in a; do echo x > "$HERMES_HOME/skills/learned/$n"; done',
+                        "(cp draft ${HERMES_HOME}/skills/learned/x/SKILL.md)"):
+            with self.subTest(command=command):
+                result = self.guard("terminal", command=command)
+                self.assertRefused(result)
+                self.assertTrue(result["message"].startswith(f"{self.other}/skills/"), result["message"])
+        self.assertIsNone(self.guard("terminal", command="(cat > $HERMES_HOMES/skills/x)"))
+
+    def test_a_mutator_inside_a_construct_or_a_substitution_is_refused(self) -> None:
+        writes = (f"cp draft {self.skill}", f"mv {self.skill} {self.outside}/out",
+                  f"rm -rf {self.home}/skills", f"sed -i '' 's/a/b/' {self.skill}",
+                  f"cp $SOURCE {self.skill}", f"sed -i 's/a/b/' {self.home}/skills/learned/$n/SKILL.md")
+        constructs = ("if true; then {}; fi", "for n in a b; do {}; done", "while false; do {}; done",
+                      "({})", "{{ {}; }}", 'echo "$({})"', "echo `{}`", 'echo "$(echo "$({})")"',
+                      "case $n in a) {} ;; esac", "if false; then :; elif {}; then :; fi")
+        for write in writes:
+            for construct in constructs:
+                command = construct.format(write)
+                with self.subTest(command=command):
+                    self.assertRefused(self.guard("terminal", command=command, workdir=str(self.outside)))
+        for command in (f"cat <<<x > {self.skill}", f"(true) && cat <<EOF >> {self.skill}\nEOF",
+                        f"echo '<<EOF'\n(echo x > {self.skill})\necho EOF",
+                        f"(x $(echo ')'); echo y > {self.skill})",
+                        f"# don't\n(echo x > {self.skill})",
+                        f"echo x | tee >(wc -c >&2) {self.skill}", f"cp <(echo x) {self.skill}",
+                        f"diff <(echo x > {self.skill}) {self.outside}/x"):
+            with self.subTest(command=command):
+                self.assertRefused(self.guard("terminal", command=command))
+
+    def test_quoted_and_commented_text_in_an_opaque_command_is_data(self) -> None:
+        commands = (
+            f"printf '%s\\n' 'example > {self.skill}' \"$(date)\"",
+            f'(echo "tee {self.skill}")',
+            f"echo 'use tee {self.skill}' \"$(date)\"",
+            f"(ls) # echo x > {self.skill}",
+            f"for n in a; do ls; done # cp draft {self.skill}",
+            f"(echo '$(echo x > {self.skill})')",
+            f"(cp {self.skill} {self.outside}/copy)",
+            f"if true; then sed -n 1p {self.skill}; fi",
+            f"diff <(cat {self.skill}) <(sort {self.outside}/x)",
+            f"cat {self.skill} | tee >(wc -l) {self.outside}/copy",
+            f"echo \"<(tee {self.skill})\" \"$(date)\"",
+            f'(cp draft "$TARGET/skills/x")',
+            f"(echo x > $(mktemp)/skills/x)",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertIsNone(self.guard("terminal", command=command, workdir=str(self.home)))
+
+    def test_a_delete_or_a_move_judges_the_link_itself(self) -> None:
+        inside = self.home / "skills/learned/link"
+        inside.symlink_to(self.outside / "pointee")
+        outside = self.outside / "link"
+        outside.symlink_to(self.home / "skills/learned/pointee")
+        for header in (f"*** Delete File: {inside}", f"*** Move File: {inside} -> {self.outside}/moved",
+                       f"*** Move File: {self.outside}/in -> {inside}"):
+            with self.subTest(header=header):
+                self.assertRefused(self.guard("patch", patch=f"{header}\n"))
+        self.assertIsNone(self.guard("patch", patch=f"*** Delete File: {outside}\n"))
+        self.assertIsNone(self.guard("patch", patch=f"*** Move File: {outside} -> {self.outside}/moved\n"))
+        self.assertRefused(self.guard("write_file", path=str(outside), content="x"))
+        self.assertIsNone(self.guard("write_file", path=str(inside), content="x"))
+
+    def test_a_container_path_is_not_looked_up_on_this_host(self) -> None:
+        link = self.outside / "into-skills"
+        link.symlink_to(self.home / "skills", target_is_directory=True)
+        stand_in = ModuleType("terminal_backends.workspace_paths")
+        stand_in._resolve_path_for_task = stand_in._resolve_entry_for_task = (
+            lambda text, task_id: PurePosixPath(text))
+        with patch.dict("sys.modules", {stand_in.__name__: stand_in}):
+            for path in (f"{link}/learned/x/SKILL.md", "/workspace/skills/x/SKILL.md"):
+                with self.subTest(path=path):
+                    self.assertIsNone(self.guard("write_file", path=path, content="x"))
+                    self.assertIsNone(self.guard("patch", patch=f"*** Delete File: {path}\n"))
+
+    def test_skill_manage_still_writes_a_learned_skill(self) -> None:
+        self.plugin._resolve_skill_dir = lambda name: self.skill.parent
+        self.plugin._skill_create_dir = lambda: self.home / "skills/learned"
+        self.assertIsNone(self.guard("skill_manage", action="create", name="x", content="c"))
+        for action in ("patch", "edit", "write_file", "delete"):
+            with self.subTest(action=action):
+                self.assertIsNone(self.guard("skill_manage", action=action, name="x"))
+        self.assertIsNone(self.guard("skill_manage", operations=[
+            {"action": "create", "name": "y", "content": "c"}, {"action": "patch", "name": "x"}]))
+
+    def test_the_maintainers_message_comes_first(self) -> None:
+        self.plugin.MANAGED_ROOT = self.root
+        managed = self.root / "skills/pipeline/SKILL.md"
+        for result in (self.guard("write_file", path=str(managed), content="x"),
+                       self.guard("patch", patch=f"*** Move File: {self.skill} -> {managed}\n"),
+                       self.guard("terminal", command=f"echo x > {managed}")):
+            self.assertIn("maintainer-owned", result["message"])
+
+    def test_a_path_that_cannot_be_resolved_refuses_the_call(self) -> None:
+        with patch.object(self.plugin.file_targets, "targets", side_effect=RuntimeError("no backend")):
+            for tool_name, args in self.file_calls(self.outside / "x"):
+                with self.subTest(args=args):
+                    result = self.guard(tool_name, **args)
+                    self.assertEqual("block", result["action"])
+                    self.assertIn("Could not resolve", result["message"])
+                    self.assertIn("no backend", result["message"])
 
 
 class SkillManageNamedEditGuardTest(unittest.TestCase):

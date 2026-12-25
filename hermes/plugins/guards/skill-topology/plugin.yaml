@@ -2,5 +2,6 @@ name: skill-topology
 version: 1.0.0
 description: >-
   Topology guard keeping profile pipelines, technics, and front-door surfaces
-  maintainer-owned. Placement of runtime-authored skills is skills.create_dir.
+  maintainer-owned, and a Hermes home's skills written by skill_manage alone.
+  Placement of runtime-authored skills is skills.create_dir.
 kind: standalone
