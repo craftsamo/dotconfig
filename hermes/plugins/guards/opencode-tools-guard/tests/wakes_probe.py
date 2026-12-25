@@ -1,4 +1,6 @@
-"""Runs ``opencode_*`` writes in a turn of every producer of the real gateway; run by test_wakes_runtime.
+"""Runs ``opencode_*`` writes in a turn of each kind the guard tells apart, on the real gateway; run by
+test_wakes_runtime. The gateway admits most of them, and those it cannot be made to admit here are built as the
+runtime builds their events. A start the runtime adds later is not among them until the guard is taught it.
 
 A separate process, so the gateway it starts leaves nothing behind in the test run. The model is a stand-in, a server
 on this machine's loopback that asks for the writes and then ends the turn; all else is the runtime's own: the
@@ -325,9 +327,11 @@ async def main():
         {"id": "a" * 32, "profile": "default", "message": "cron report"}))
 
     seen["unbound"] = guard.wakes.started_by_hermes()
-    # Turns only a messaging chat runs, which this local one cannot admit: a cron job's wake (a local chat keeps it
-    # as a note), a goal and a loop handed to the chat's adapter, a voice channel's request, and one resumed after a
-    # restart. Their events are built here as the runtime builds them, and run as any turn that was admitted.
+    # Turns this local chat cannot be made to admit. Five only a messaging chat runs: a cron job's wake (a local
+    # chat keeps it as a note), a goal and a loop handed to the chat's adapter, a voice channel's request, and one
+    # resumed after a restart. The sixth is a message a turn left over: typed while a turn ran, too late to join it,
+    # and run by the gateway as the next turn. Their events are built here as the runtime builds them, and run as any
+    # turn that was admitted.
     session_ingress.executing_admission.set(True)
     for event in (
             MessageEvent(text="cron", source=live.source, internal=True,
@@ -335,7 +339,8 @@ async def main():
             runner._synthetic_prompt_event(live.source, "adapter goal"),
             runner._loop_tick_event(live.source, "adapter loop", "claim", entry.session_id, False),
             MessageEvent(text="voice consult", source=live.source, voice_consult=True),
-            MessageEvent(text="resumed", source=live.source, internal=True)):
+            MessageEvent(text="resumed", source=live.source, internal=True),
+            runner._carry_over_event(live.route, live.source, "left over")):
         await step(event.text, runner._handle_message(event))
 
 
