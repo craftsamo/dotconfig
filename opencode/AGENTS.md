@@ -138,7 +138,7 @@ before designing:
 - Resolve a performance problem → `approach-performance`
 - Persist a durable, cross-session plan on GitHub (layers on any of the
   above) → plan it with `github-planning`, then deliver each unit with
-  `approach-github-delivery`
+  `github-delivery` (both from github-tools)
 
 Refactor vs rebuild: behavior stays identical and the change is incremental →
 `approach-refactor`; the system or its data is replaced or moved wholesale →

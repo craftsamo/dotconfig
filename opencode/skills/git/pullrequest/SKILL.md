@@ -194,8 +194,14 @@ branch name, title or body (<Audience>).
   does not open from forks yet), the remote is not github.com, or stacks are
   unavailable for the repository. A plain PR still publishes through
   <Publishing>, and can join a stack later.
-- A unit in `approach-github-delivery` follows its own `<Branches>`, which
-  already decides the stack.
+- **A unit planned on GitHub is already cut**, and that comes before "Stay
+  plain": each line of its outline's checklist is one PR, and more than one
+  line is a stack. Where the repository has no native stacks, it is the same
+  chain of PRs without the link. Where the chain cannot be opened at all (from
+  a fork, or a remote that is not github.com), ask the user before changing
+  the cut. Which PR closes the unit, and what is written on the issue as they
+  open and land, is `github-delivery`'s (from github-tools); the branches, the
+  text and the landing plan stay here.
 
 </StackDecision>
 
@@ -582,14 +588,19 @@ and [squash-message settings](https://docs.github.com/en/repositories/configurin
    to top, each on the layer below) with the Step 5 title, body and metadata
    and `head_sha` from the push; `github_pr_edit` for an existing PR whose
    title, body, base or metadata changes; then `github_stack_link` for a
-   stack. If the stack cannot be linked, the layer PRs already exist, each on
-   the layer below, just unlinked: report them and ask the user whether to
-   keep them so or close them for one plain PR; do not open another PR on your
-   own. On the shell fallback (a fork), write the body to a scratch file with
-   the write tool, then `gh pr create --base <base> --title "..." --body-file
-   <file>` or `gh pr edit` (never literal `\n`; a heredoc fed to
-   `--body-file -` breaks when anything follows its terminator line).
-   Preserve unspecified fields and draft state.
+   stack. If the stack cannot be linked, the layer PRs already exist, just
+   unlinked: report them and the reason. For a base that does not chain,
+   propose the one the tool names, set it with `github_pr_edit` once agreed
+   (<Metadata>) and link again; another failure (a permission, GitHub itself)
+   is reported as it is. Where the repository has no native
+   stacks, a unit planned on GitHub keeps them so (<StackDecision>); for
+   anything else ask the user whether to keep them or close them for one plain
+   PR. Do not open another PR on your own. On the shell fallback (a fork),
+   write the body to a scratch file with the write tool, then
+   `gh pr create --base <base> --title "..." --body-file <file>` or
+   `gh pr edit` (never literal `\n`; a heredoc fed to `--body-file -` breaks
+   when anything follows its terminator line). Preserve unspecified fields and
+   draft state.
 8. Re-read the published PR's base, title, body and draft state with
    `github_pr_read` `view`, and the stack order when applicable
    (`github_stack_read` `view`). Confirm the description matches the layer

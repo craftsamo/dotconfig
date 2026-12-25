@@ -44,7 +44,7 @@
     // of the change, so the github_* rule below asks. Hermes pins the same
     // release (hermes/scripts/external-plugins.json). Every toolset but grants
     // (no unattended writes).
-    { "package": "@craftsamo/github-tools@0.17.2", "options": { "toolsets": ["issues", "pull_requests", "projects", "repos", "releases", "actions"], "language": "ja" } },
+    { "package": "@craftsamo/github-tools@0.18.0", "options": { "toolsets": ["issues", "pull_requests", "projects", "repos", "releases", "actions"], "language": "ja" } },
     // Git repositories, commits, rebases, worktrees and pushes (craft-agent/git-tools).
     // Reads never ask; every write asserts its tool ID, so the rules below decide.
     // Its git-tools.worktrees strategy replaces OpenCode's default and uses
@@ -607,7 +607,6 @@
         { "action": "skill", "resource": "refactor", "effect": "allow" },
         { "action": "skill", "resource": "rebuild-migration", "effect": "allow" },
         { "action": "skill", "resource": "performance", "effect": "allow" },
-        { "action": "skill", "resource": "github-delivery", "effect": "allow" },
         { "action": "skill", "resource": "resolve-dependabot-alerts", "effect": "allow" },
         { "action": "skill", "resource": "commit", "effect": "allow" },
         { "action": "skill", "resource": "pullrequest", "effect": "allow" },
@@ -641,7 +640,6 @@
         { "action": "skill", "resource": "refactor", "effect": "allow" },
         { "action": "skill", "resource": "rebuild-migration", "effect": "allow" },
         { "action": "skill", "resource": "performance", "effect": "allow" },
-        { "action": "skill", "resource": "github-delivery", "effect": "allow" },
         { "action": "skill", "resource": "resolve-dependabot-alerts", "effect": "allow" },
         { "action": "skill", "resource": "commit", "effect": "allow" },
         { "action": "skill", "resource": "pullrequest", "effect": "allow" },
@@ -2987,11 +2985,6 @@
     {
       "action": "skill",
       "resource": "performance",
-      "effect": "allow"
-    },
-    {
-      "action": "skill",
-      "resource": "github-delivery",
       "effect": "allow"
     },
     {
