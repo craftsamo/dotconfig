@@ -284,20 +284,28 @@ The guard (`opencode-tools-guard`) adds:
   its run was started in a turn that passed this check. Engineer reads what
   arrived, reports, and goes on at the person's next typed message.
   - **Also refused, though the person asked for it:** a task typed as `/bg`, a
-    click in an app that sends a prompt without showing it, and the rest of a
-    typed turn the gateway resumes after a restart. The same request typed as
-    an ordinary message goes through.
+    click in an app that sends a prompt without showing it, the rest of a
+    typed turn the gateway resumes after a restart, and a message that comes
+    as a turn ends. A message typed while a turn runs joins that turn; when
+    the turn ends first, the gateway runs the text as the next turn, on an
+    event it builds itself, which nothing ties to a submission. The same
+    request typed as an ordinary message, once the turn has ended, goes
+    through.
   - What the runtime put on the running turn decides, and nothing is
     remembered: a background result is refused whatever started it, or a
     refused turn could write one turn later through a process it started. A
     turn nothing ties to a submission is refused.
   - The runtime applies a block before it looks a kept answer up.
-    `tests/test_wakes_runtime.py` shows that on the real gateway: it admits a
-    turn of each kind and runs it through the runtime's own agent loop and tool
-    call, with a stand-in for the model, and no approval is looked up for a
-    refused write. The five only a messaging chat runs (a cron job's wake, a
-    goal and a loop handed to the chat's adapter, a voice channel's request, a
-    resumed turn) are built by the test. It runs with the continuity check.
+    `tests/test_wakes_runtime.py` shows that on the real gateway: it has the
+    gateway run a turn of each kind the guard tells apart, through the
+    runtime's own agent loop and tool call, with a stand-in for the model, and
+    no approval is looked up for a refused write. The gateway admits most of
+    them. Six are built by the test, as the runtime builds their events: the
+    five only a messaging chat runs (a cron job's wake, a goal and a loop
+    handed to the chat's adapter, a voice channel's request, a resumed turn)
+    and a message a turn left over. A start the runtime adds later is not
+    among them until the guard is taught it. It runs with the continuity
+    check.
   - **Limit:** some prompts sent without the person typing them pass as typed,
     since nothing marks them: a terminal client's own prompts; a `/loop` in a
     messaging chat whose text is itself a command (some of them pass, a plain

@@ -150,6 +150,9 @@ you start, steer or answer a run. When a teammate's reply wakes you instead,
 read it, report what it brings and what you would do next, and wait for the
 person's word; a `/loop`, a `/goal`, a `/bg` task, a spoken request or a
 prompt an app sends without showing it carries no job for the same reason.
+A message the person typed as your last turn was ending is refused the same
+way, though it is theirs: the gateway runs it on a turn of its own making.
+Say that it came too late to act on, and ask them to send it again.
 
 A run that waits is answered by you. In a job's worktree, and in a checkout
 whose answer is kept, your reply raises no card: nobody else sees the command

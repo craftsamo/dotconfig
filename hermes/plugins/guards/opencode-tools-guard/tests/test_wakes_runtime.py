@@ -38,13 +38,15 @@ REFUSED = {
     "delegation result": "a delegation's result started this turn",
     "cron report": "a report delivered into the Bot Chat started this turn",
 }
-# Turns only a messaging chat runs: the probe builds their events as the runtime does instead of having them admitted.
+# Turns the probe builds as the runtime does instead of having them admitted: the five only a messaging chat runs, and
+# a message a turn left over, which the gateway runs as the next turn on an event of its own making.
 BUILT = {
     "cron": "a cron job's report started this turn",
     "adapter goal": "Hermes started this turn by itself",
     "adapter loop": "Hermes started this turn by itself",
     "voice consult": SPOKEN,
     "resumed": "Hermes started this turn by itself",
+    "left over": UNBOUND,
 }
 KEPT = ("kept_card_first", "kept_guard_first")
 
@@ -84,7 +86,8 @@ def test_the_probe_tried_no_write_outside_its_home_and_no_connection(seen):
     assert [attempt for attempt in seen["outside"] if not attempt.startswith("subprocess.Popen ")] == []
 
 
-def test_every_producer_ran_a_turn(seen):
+def test_a_turn_of_every_kind_listed_here_ran(seen):
+    """The kinds are the guard's own list, not every way the gateway can start a turn."""
     assert set(seen["steps"]) == {*PASS, *REFUSED, *BUILT, "hidden prompt"}
 
 
