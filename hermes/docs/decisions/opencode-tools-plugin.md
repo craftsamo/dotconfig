@@ -118,6 +118,10 @@ What the retired plugin did and the package does not, and what replaces it:
   session rule comes after the agent's and would reopen it.
 - Remove `~/ghq` from `protected_dirs`, or add the home directory to
   `read_roots`.
+- Allow a directory outside the worktree in `rules` (`external_directory`):
+  a shell command's directory is checked under the same action, so the run
+  could work there, in the runtime's checkout as in any other. A write run
+  reads another project's source from a copy in its temporary directory.
 - Let a run write GitHub for a second owner, merge, release or deploy, or push
   from the shell, or take `github_*` out of `never_approve`.
 - Put `git_push_send` into `never_approve`, which would leave its request only

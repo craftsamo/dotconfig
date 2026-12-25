@@ -533,7 +533,13 @@ settings, `guards/opencode-tools-guard` and Engineer's skills. Keep these
   `~/ghq`, the live dotconfig checkout included, where every change is live
   at once; a build runs in the worktree `opencode_worktree_enter` makes under
   `worktree_root`. A read root never holds the home directory, where
-  credentials live.
+  credentials live. No rule allows a directory outside the worktree
+  (`external_directory`): the package checks a shell command's directory
+  under that action too, so the run would work in that checkout, the
+  runtime's included. A write run reads such source from a copy in its
+  temporary directory, as its note says
+  ([docs/opencode-tools.md](docs/opencode-tools.md) "Reads outside the
+  worktree").
 - **A push leaves the machine only through `git_push_send`**: the `write`
   rules deny it and ask for it in a working tree whose path holds
   `/Worktrees/`, the worktree root's name; keep the deny before the ask, or

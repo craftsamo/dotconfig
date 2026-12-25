@@ -111,6 +111,21 @@ discards, secret files, its own tools) is the package's. Both policies also
 deny the exact shell command `keystow` with no argument (`ls` and `--help`
 fall through to the agent's own rules), since that interface can change items.
 
+**Reads outside the worktree.** A read-only run reads `read_roots` without
+asking. A write run has none: the package checks the directory of a shell
+command under the same action as a read (`external_directory`), so a root
+would let the run work there. For the same reason `rules` allow no directory
+outside the worktree, for either policy: an allow for the Hermes runtime's
+checkout would let a run's shell work, unasked, in the code the gateway runs.
+So a write run asks for every read outside its worktree. Where it needs many,
+of the runtime's source or of a pinned package's, it copies the directories it
+needs into the temporary directory OpenCode gives every run, with one command,
+and it and its subagents read them there: the package allows that directory
+for both policies. The run's note says so, and Engineer approves the one
+request. The copy is the working tree as it is, the pin with its local
+patches; it is made for the job, never written back, and a later job makes its
+own. A read of the overlay's checkout, or of any other, still asks each time.
+
 **Publication.** A write run publishes its own work on the person's
 repositories, once Engineer has accepted it
 ([decision](./decisions/approvals-by-reversibility.md)). The `write` rules

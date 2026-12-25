@@ -72,6 +72,9 @@ BRANCH_BINDING = (
 PUSH_ANNOUNCEMENT = ("Say first which remote, branches and commits it sends: its request waits for Hermes and shows only"
                      " the worktree")
 VERIFY_ANNOUNCEMENT = "say which command it checks each commit with before you call it"
+# How a write run reads another project's source, since no rule opens a directory outside its worktree.
+SOURCE_COPY = ("copy the directories you need into the temporary directory OpenCode names for you, with one command, and"
+               " read them there")
 # What a published text must not carry, in the note every role reads.
 TEXT_HYGIENE = "none names a Phase, a decision number, the tools or agents that did the work, a local path"
 # A run's request for these can only be rejected: what the rules do not allow outright is denied, never asked.
@@ -147,6 +150,15 @@ def test_no_read_root_holds_the_home_directory(settings):
         assert root not in ("~", "~/"), "a read root never is the home directory"
         path = Path(root).expanduser().resolve()
         assert path != home and path not in home.parents, f"{root} holds the home directory, where credentials live"
+
+
+def test_no_rule_opens_a_directory_outside_the_worktree(settings):
+    """The package checks a shell command's directory under ``external_directory`` as it does a read, so an allow
+    would let a write run work in that checkout, the runtime's included. The note has it read a copy instead."""
+    for policy, rules in settings["rules"].items():
+        opened = [rule for rule in rules if rule["effect"] == "allow" and _matches(rule["action"], "external_directory")]
+        assert not opened, f"{policy}: {opened}"
+    assert SOURCE_COPY in settings["note"]
 
 
 def test_roles(settings):
