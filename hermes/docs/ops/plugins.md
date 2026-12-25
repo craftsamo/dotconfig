@@ -264,5 +264,11 @@ true` is required, or Hermes keeps its own tool) so a job the agent creates
   is a `cron.d/<name>/` directory of its profile that cron-sync turns into the
   job, an update rewrites that directory, a removal deletes it with the job,
   and a job tracked in a repository is refused. `list` and `run` are the
-  runtime's. Enabled where the `cronjob` toolset is: the Assistant. Contract:
+  runtime's. With `settings.person_only: true` it makes and changes a job only
+  in a turn the person typed or spoke: not in one another party started
+  (`human_gate.automatic_turn`), nor in one Hermes started by itself in the
+  agent's own chat, such as another job's report (`wakes.py` of the
+  `opencode-tools-guard`). A request a program sends through the CLI passes as
+  typed: what can run a command could make the job itself. Enabled where the
+  `cronjob` toolset is. Contract:
   [`cron.md`](./cron.md).

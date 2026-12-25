@@ -85,6 +85,61 @@ def test_registers_the_runtime_tool_as_an_override():
     assert "cron.d/<name>/" in schema["description"]
 
 
+def handler_with(monkeypatch, home, automatic, by_hermes=None, **settings):
+    """The registered handler under these plugin settings, in a turn ``automatic`` (another party) or ``by_hermes``
+    (Hermes itself, in the agent's own chat) started; None for both is the person's."""
+    def get_config(key, default=None):
+        value = settings.get(key, default)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    ctx = FakeContext()
+    ctx.get_config = get_config
+    plugin.register(ctx)
+    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda: automatic)
+    monkeypatch.setattr(plugin.wakes, "started_by_hermes", by_hermes if callable(by_hermes) else lambda: by_hermes)
+    return lambda args: json.loads(ctx.tools["cronjob_manage"]["handler"](args))
+
+
+JOB = {"action": "create", "name": "watch", "schedule": "0 9 * * *", "prompt": "Look.", "deliver": "local"}
+DOOR = "another agent's message_agent request started this turn"
+
+
+def test_with_person_only_a_turn_no_person_started_writes_no_job(home: Path, monkeypatch):
+    made = handler_with(monkeypatch, home, None, person_only=True)(JOB)
+    assert made["success"] is True
+    asked = handler_with(monkeypatch, home, DOOR, person_only=True)
+    for args in ({**JOB, "name": "second"}, *({"action": action, "job_id": made["job_id"], "prompt": "Other."}
+                                              for action in ("update", " Pause ", "resume", "remove"))):
+        result = asked(args)
+        assert result["success"] is False and DOOR in result["error"], args
+    assert [job["name"] for job in jobs(home)] == ["watch"]
+    assert [job["job_id"] for job in asked({"action": "list"})["jobs"]] == [made["job_id"]]
+
+
+def test_with_person_only_a_turn_hermes_started_by_itself_writes_no_job(home: Path, monkeypatch):
+    """Another job's report or a heartbeat in the agent's own chat is no request of the person's."""
+    def unreadable():
+        raise AttributeError("renamed")
+
+    for by_hermes, told in ((plugin.wakes.DELIVERED, plugin.wakes.DELIVERED), (unreadable, plugin.wakes.UNBOUND)):
+        result = handler_with(monkeypatch, home, None, by_hermes, person_only=True)(JOB)
+        assert result["success"] is False and told in result["error"], told
+    assert jobs(home) == []
+
+
+def test_with_person_only_a_spoken_request_is_the_persons(home: Path, monkeypatch):
+    assert handler_with(monkeypatch, home, None, plugin.wakes.VOICE, person_only=True)(JOB)["success"] is True
+
+
+@pytest.mark.parametrize("settings,refused", (({}, False), ({"person_only": False}, False), ({"person_only": True}, True),
+                                              ({"person_only": "false"}, True), ({"person_only": None}, True),
+                                              ({"person_only": RuntimeError("unreadable")}, True)))
+def test_person_only_is_off_by_default_and_on_for_any_doubt(home: Path, monkeypatch, settings, refused):
+    assert handler_with(monkeypatch, home, DOOR, **settings)(JOB)["success"] is not refused
+
+
 def test_the_schema_is_the_runtime_schema_plus_the_action_choices():
     """A re-pin that changes the runtime's arguments must show up here, not at the first call."""
     ours = plugin.schema()["parameters"]["properties"]

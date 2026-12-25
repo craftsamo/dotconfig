@@ -129,6 +129,12 @@ one-shot that has fired is cleared, with its directory, by
 `cron-sync prune-completed`. What the Assistant tells the user about each
 kind: its `cron-jobs` technic.
 
+A profile whose configuration sets the plugin's `person_only` makes and changes
+no job in a turn another party or Hermes itself started
+([plugins.md "Guards"](plugins.md#guards) says how the turn is told, and what
+passes). A job outlives its turn, so a teammate's request or another job's
+report must not leave one behind.
+
 ## Cutover from hand-registered jobs
 
 A job that was created with `hermes cron create` before its manifest existed
