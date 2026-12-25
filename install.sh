@@ -645,9 +645,9 @@ else
     [ -f "$p/mcp.json" ]     && link "$p/mcp.json"     "$h/mcp.json"
     adopt_dir "$h/cron"
     [ -d "$p/scripts" ] && copy_entries "hermes/$HERMES_TREE/$n/scripts" "$h/scripts"
-    [ -d "$p/skills" ]  && link_entries "hermes/$HERMES_TREE/$n/skills" "$h/skills"
-    # A profile whose last tracked job or route was deleted still has links to
-    # prune: link_entries drops them, and the sync then retires the job.
+    # A profile whose last tracked skill, job or route was deleted still has
+    # links to prune: link_entries drops them, and the sync then retires the job.
+    { [ -d "$p/skills" ] || [ -d "$h/skills" ]; } && link_entries "hermes/$HERMES_TREE/$n/skills" "$h/skills"
     { [ -d "$p/cron.d" ] || [ -d "$h/cron.d" ]; } && link_entries "hermes/$HERMES_TREE/$n/cron.d" "$h/cron.d"
     { [ -d "$p/webhook.d" ] || [ -d "$h/webhook.d" ]; } && link_entries "hermes/$HERMES_TREE/$n/webhook.d" "$h/webhook.d"
     if [ "$HERMES_TREE" = agents ]; then

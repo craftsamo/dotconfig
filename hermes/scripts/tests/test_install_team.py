@@ -286,6 +286,19 @@ def test_a_second_run_changes_nothing(machine: Machine, setting: str):
     assert machine.listing() == first
 
 
+def test_the_links_of_a_deleted_skills_directory_are_dropped(machine: Machine):
+    machine.set_tree("agents")
+    ok(machine.install())
+    skills = machine.hermes / "profiles/engineer/skills"
+    write(skills / "learned/x/SKILL.md")
+    write(skills / ".usage.json")
+    assert (skills / "pipeline").is_symlink()
+    subprocess.run(["git", "-C", str(machine.repo), "rm", "-r", "-q", "-f", "hermes/agents/engineer/skills"], check=True)
+    ok(machine.install())
+    assert not os.path.lexists(skills / "pipeline")
+    assert (skills / "learned/x/SKILL.md").is_file() and (skills / ".usage.json").is_file()
+
+
 def test_a_missing_home_fails_the_profile_metadata_step_only(machine: Machine):
     machine.set_tree("agents")
     write(machine.home / "no-overlay-home", "")
