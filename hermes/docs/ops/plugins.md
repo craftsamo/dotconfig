@@ -211,9 +211,14 @@ user keys.
   through file tools and literal terminal writes, and refuses every
   `skill_manage` edit whose skill, resolved by name with the tool's own
   lookup, is not under the profile's `skills.create_dir` — a lookup that
-  cannot run fails closed. It does not intercept the dashboard editor, the
-  `/skills approve` replay or arbitrary program writes — the validator catches
-  those after the fact ([`skills.md`](./skills.md) "Skills").
+  cannot run fails closed. A Hermes home's own `skills/`, `learned/` included,
+  is closed to the file tools and to literal terminal writes as well, since
+  only `skill_manage` asks the person's approval. A V4A patch whose header is
+  not whole on its own line is refused wherever it writes, since the runtime
+  still carries out a move split over two lines. It does not intercept the
+  dashboard editor, the `/skills approve` replay or arbitrary program writes —
+  one into a maintainer tree shows in `git status` after the fact
+  ([`skills.md`](./skills.md) "Skills").
 - **guards/clarify-context** refuses a `clarify` whose subject the user has not
   seen: nothing visible since their last message and no question `context`, or
   `MEDIA:` tags in a reply of the current turn that the question's `context`

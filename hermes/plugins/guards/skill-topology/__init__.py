@@ -18,7 +18,9 @@ It removes one instead: prompts tell a profile never to write outside
 ``skills/learned/``, and models read that as "pass ``category: learned``",
 which under ``create_dir`` nests ``learned/learned/<name>``. A
 ``tool_request`` middleware drops exactly that redundant category from
-flat and ``operations[]`` creates; any other category passes through.
+flat and ``operations[]`` creates; any other category passes through. It
+also gives a batch's own ``name`` to the operations without one: a write that
+waits for the person's answer is stored as its operations alone.
 
 The remaining policy: maintainer-owned skill files are read-only at
 runtime. ``write_file`` / ``patch`` and terminal writes that resolve into a
@@ -34,6 +36,13 @@ skill trees too — the Assistant's private ``technic/`` shelf, its shared
 outside this repo, so its ``hermes/**/skills/…`` (outside ``learned/``) is
 guarded the same way.
 
+A Hermes home's skills (``<root>/skills`` and ``<root>/profiles/<name>/skills``,
+any profile's) are written by ``skill_manage`` alone, whatever
+``skills.write_approval`` says: the file tools do not ask that approval, so
+``write_file`` / ``patch`` and terminal writes into those directories are
+blocked. Both rules judge a file tool's paths as the tool resolves them for the
+task, and refuse a call whose paths cannot be resolved.
+
 ``skill_manage`` names its target by skill name, not path, and resolves it
 across ``skills.external_dirs`` — the upstream checkout's and
 ``~/.agents/skills`` included. So every edit (anything but ``create``, flat
@@ -46,24 +55,29 @@ fails closed.
 Terminal checks cover literal redirects and known mutators, not arbitrary
 program behavior or persistent shell state. This is a topology guard, not a
 terminal sandbox. Unsupported evaluation is blocked only with a visible managed
-reference; known writes with unresolved targets fail closed.
+reference. For a home's skills it is blocked also where the lexer, reading past
+heredoc bodies and into constructs and substitutions, finds a redirect or a
+known mutator writing there. What a program run in a terminal writes is not
+seen. Known writes with unresolved targets fail closed.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import re
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
 
+PLUGINS = Path(__file__).resolve().parents[2]
 LEARNED_CATEGORY = "learned"
 MANAGED_ROOT = Path(__file__).resolve().parents[3]  # <repo>/hermes
 # Private overlay counterpart: the sibling ghq checkout the real config.yaml files
 # name in skills.external_dirs (nothing links it into this tree).
 PRIVATE_ROOT = Path.home() / "ghq" / "github.com" / "craftsamo" / "private-dotconfig" / "hermes"
-_FILE_WRITE_TOOLS = {"write_file", "patch"}
 _MUTATORS = {"cp", "mv", "rm", "chmod", "truncate", "tee", "sed"}
 _SHELL_OPERATOR = re.compile(r"(?:\d*(?:<<<|<<-|<<|>>|>\||>&|<&|<>|>|<)|&>>|&>|&&|\|\||\|&|;;|;&|[;|&\n()])")
 _ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z_0-9]*=")
@@ -72,6 +86,21 @@ _RUNTIME_COMMAND_PATH = re.compile(
     r"(?:\$(?:HERMES_SKILL_DIR|HOME)|\$\{(?:HERMES_SKILL_DIR|HOME)\}|"
     + re.escape(_GHQ_ROOT) + r")(?:/[A-Za-z0-9_.+-]+)+"
 )
+_SEPARATORS = frozenset({";", "&&", "||", "|", "|&", "&", "\n"})
+_GROUPING = frozenset({"(", ")", ";;", ";&"})
+# Here-documents and here-strings; quotes, escapes and comments are matched so that a ``<<`` in them is none.
+_HERE = re.compile(
+    r"""\\.|'[^']*'|"(?:\\.|[^"\\])*"|(?<![^\s;|&()])\#.*|(?P<string><<<)"""
+    r"""|<<(?P<dash>-?)[ \t]*(?:'(?P<single>[^'\n]*)'|"(?P<double>[^"\n]*)"|\\?(?P<bare>[^\s'"`;|&<>()\\]+))"""
+)
+_SUBSTITUTED = "${_}"  # An unexpanded variable where a command substitution stood.
+_HERE_BODY = "<<"  # The quote a here-document's body is read under: no other quote opens or closes in it.
+# Words that stand in front of a command without changing what it writes.
+_LEADING_KEYWORDS = frozenset({"if", "then", "elif", "else", "while", "until", "do", "!", "{", "}",
+                               "fi", "done", "esac"})
+# Words that open a header (``for x in …``), whose own words are no command.
+_HEADER_KEYWORDS = frozenset({"for", "case", "select", "function"})
+_LEADING_HOME = re.compile(r"^\$(\{)?(HOME|HERMES_HOME)(?(1)\})(?=/|$)")
 
 
 class _ShellToken(NamedTuple):
@@ -84,12 +113,25 @@ class _UnresolvedWrite(ValueError):
     """A known write whose target cannot safely be determined."""
 
 
-def _shell_tokens(command: str) -> list[_ShellToken]:
+def _load(name: str, path: Path):
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+file_targets = _load("hermes_file_targets", PLUGINS / "_shared" / "file_targets.py")
+
+
+def _shell_tokens(command: str, grouping: bool = False) -> list[_ShellToken]:
     """Lex literal shell words, retaining operator identity across quoting.
 
     This is not a shell evaluator. Expansions stay unresolved; only the exact
     ghq-root placeholder is recognized. Other substitutions, grouping and
-    here-documents are outside this guard's supported syntax.
+    here-documents are outside this guard's supported syntax; ``grouping``
+    returns the grouping operators as tokens instead.
     """
     tokens: list[_ShellToken] = []
     i = 0
@@ -107,7 +149,7 @@ def _shell_tokens(command: str) -> list[_ShellToken]:
         match = _SHELL_OPERATOR.match(command, i)
         if match:
             op = match.group()
-            if op in {"(", ")", ";;", ";&"} or "<<" in op:
+            if "<<" in op or (op in _GROUPING and not grouping):
                 raise ValueError("unsupported shell grouping or here-document")
             tokens.append(_ShellToken(op, operator=True))
             i = match.end()
@@ -209,8 +251,13 @@ def _unwrap_command(words: list[_ShellToken]) -> list[_ShellToken]:
     return words
 
 
-def _command_write_targets(words: list[_ShellToken], cwd: Path | None) -> tuple[list[_ShellToken], bool]:
-    """Return write operands and whether enclosing directories are at risk."""
+def _command_write_targets(words: list[_ShellToken], cwd: Path | None,
+                           dynamic_operands: bool = False) -> tuple[list[_ShellToken], bool]:
+    """Return write operands and whether enclosing directories are at risk.
+
+    A mutator with an unexpanded operand is refused unless ``dynamic_operands``,
+    which returns it among the targets as it is written.
+    """
     if not words:
         return [], False
     name = os.path.basename(words[0].text)
@@ -245,7 +292,7 @@ def _command_write_targets(words: list[_ShellToken], cwd: Path | None) -> tuple[
         ):
             raise ValueError("known mutator behind an unrecognized wrapper or subcommand")
         return [], False
-    if name != "sed" and any(arg.dynamic for arg in args):
+    if name != "sed" and not dynamic_operands and any(arg.dynamic for arg in args):
         raise _UnresolvedWrite(f"unresolved {name} write operands or options")
 
     operands: list[_ShellToken] = []
@@ -310,7 +357,7 @@ def _command_write_targets(words: list[_ShellToken], cwd: Path | None) -> tuple[
         elif name in {"cp", "mv"} and re.search(r"[tS]", text[1:]) and not text.startswith("--"):
             raise ValueError("unsupported combined copy/move option")
     if name == "sed":
-        if in_place and any(arg.dynamic for arg in args):
+        if in_place and not dynamic_operands and any(arg.dynamic for arg in args):
             raise _UnresolvedWrite("unresolved sed write operands or options")
         targets = operands if explicit_sed_script else operands[1:]
         return (targets if in_place else []), False
@@ -382,22 +429,230 @@ def _has_managed_reference(command: str, cwd: Path | None) -> bool:
     return False
 
 
+def _guard_terminal_target(token: _ShellToken, cwd: Path | None, destructive: bool = False) -> dict[str, str] | None:
+    managed = _terminal_managed_path(token, cwd, destructive)
+    if managed:
+        return _block(managed)
+    # The call above refused a target that cannot be resolved.
+    path = (cwd or Path("/")) / token.text
+    return _block_home_skill(str(path)) if _names_home_skill(path) else None
+
+
+def _redirect_writes(operator: str, target: _ShellToken) -> bool:
+    op = operator.lstrip("0123456789")
+    if op in {">&", "<&"} and (target.text.isdecimal() or target.text == "-"):
+        return False  # File descriptor duplication/closure, not a path.
+    return op != "<"
+
+
+def _heredoc_delimiter(match: re.Match) -> str | None:
+    """The delimiter of a ``_HERE`` match that is a here-document, else None."""
+    return next((match[name] for name in ("single", "double", "bare") if match[name] is not None), None)
+
+
+def _split_heredocs(command: str) -> tuple[str, list[str]]:
+    """``command`` less its here-document operators and their bodies, and the bodies the shell expands.
+
+    A body is data, but the shell runs the substitutions in it unless its delimiter is quoted. A here-string becomes
+    an input redirect. The lines after a delimiter that never closes are kept.
+    """
+    kept: list[str] = []
+    expanded: list[str] = []
+    body: list[str] = []
+    pending: list[tuple[bool, str, bool]] = []  # (leading tabs allowed, delimiter, expanded), as the bodies come
+    carry = ""
+
+    def strip_operator(match: re.Match) -> str:
+        if match["string"]:
+            return "<"
+        delimiter = _heredoc_delimiter(match)
+        if delimiter is None:
+            return match[0]
+        pending.append((bool(match["dash"]), delimiter, match["bare"] is not None and "\\" not in match[0]))
+        return " "
+
+    for line in command.split("\n"):
+        if pending:
+            tabbed, delimiter, expands = pending[0]
+            if (line.lstrip("\t") if tabbed else line) == delimiter:
+                pending.pop(0)
+                if expands:
+                    expanded.append("\n".join(body))
+                body.clear()
+            else:
+                body.append(line)
+            continue
+        line = carry + line
+        carry = ""
+        continued = (len(line) - len(line.rstrip("\\"))) % 2
+        if continued and any(_heredoc_delimiter(match) for match in _HERE.finditer(line)):
+            carry = line[:-1]  # The bodies start after the whole logical line.
+            continue
+        kept.append(_HERE.sub(strip_operator, line))
+    kept.append(carry)
+    # Never closed: these are read as commands, without their own operators.
+    kept.extend(_HERE.sub(strip_operator, line) for line in body)
+    return "\n".join(kept), expanded
+
+
+class _Frame:
+    """The command, or a substitution in it that is still being read."""
+
+    def __init__(self, closer: str, quote: str = "") -> None:
+        self.closer = closer  # "`" or ")"; "" for the command itself
+        self.chars: list[str] = []
+        self.quote = quote  # the quote that is open
+        self.depth = 0  # open parentheses, whose ")" does not close the substitution
+
+
+def _shell_texts(command: str, here_body: bool = False) -> list[str]:
+    """``command`` and each command or process substitution in it, every one a text of its own; of a ``here_body``
+    the command substitutions alone.
+
+    The lexer refuses substitutions, so ``_SUBSTITUTED`` takes each one's place in the text around it.
+    """
+    texts: list[str] = []
+    frames = [_Frame("", _HERE_BODY if here_body else "")]
+
+    def close() -> None:
+        texts.append("".join(frames.pop().chars))
+        frames[-1].chars.append(_SUBSTITUTED)
+
+    i = 0
+    while i < len(command):
+        frame = frames[-1]
+        char = command[i]
+        step = 1
+        if char == "\\" and frame.quote != "'":
+            step = 2
+        elif frame.quote == "'":
+            if char == "'":
+                frame.quote = ""
+        elif char == "`":
+            if frame.closer == "`":
+                close()
+            else:
+                frames.append(_Frame("`"))
+            i += 1
+            continue
+        elif command.startswith("$(", i) or (not frame.quote and command.startswith(("<(", ">("), i)):
+            frames.append(_Frame(")"))
+            i += 2
+            continue
+        elif char == '"' and frame.quote != _HERE_BODY:
+            frame.quote = "" if frame.quote else char
+        elif not frame.quote:
+            if char == "'":
+                frame.quote = char
+            elif char == "#" and (i == 0 or command[i - 1] in " \t\n;|&()"):
+                # A comment is taken whole, so that nothing in it opens a quote or a substitution.
+                end = command.find("\n", i)
+                step = (len(command) if end < 0 else end) - i
+            elif char == "(":
+                frame.depth += 1
+            elif char == ")":
+                if not frame.depth and frame.closer == ")":
+                    close()
+                    i += 1
+                    continue
+                frame.depth = max(frame.depth - 1, 0)
+        frame.chars.append(command[i:i + step])
+        i += step
+    while len(frames) > 1:
+        close()
+    if not here_body:
+        texts.append("".join(frames[0].chars))
+    return texts
+
+
+def _simple_command_targets(words: list[_ShellToken], workdir: Path | None) -> list[_ShellToken]:
+    """The write operands of one simple command of an opaque text, none when it cannot be read."""
+    while words and words[0].text in _LEADING_KEYWORDS:
+        words = words[1:]
+    if not words or words[0].text in _HEADER_KEYWORDS:
+        return []
+    try:
+        # Unexpanded operands are kept: the path they belong to may still show a home's skills.
+        return _command_write_targets(_unwrap_command(words), workdir, dynamic_operands=True)[0]
+    except (OSError, ValueError):
+        return []
+
+
+def _opaque_write_targets(text: str, workdir: Path | None) -> list[_ShellToken]:
+    """Redirect targets and mutator operands of every simple command the lexer finds in ``text``."""
+    found: list[_ShellToken] = []
+    words: list[_ShellToken] = []
+    redirect = None  # the redirection operator still waiting for its target
+    for token in [*_shell_tokens(text, grouping=True), _ShellToken(";", operator=True)]:
+        if token.operator:
+            if token.text in _SEPARATORS or token.text in _GROUPING:
+                found.extend(_simple_command_targets(words, workdir))
+                words, redirect = [], None
+            else:
+                redirect = token.text
+        elif redirect is None:
+            words.append(token)
+        else:
+            if _redirect_writes(redirect, token):
+                found.append(token)
+            redirect = None
+    return found
+
+
+def _expand_leading_home(match: re.Match) -> str:
+    """A ``_LEADING_HOME`` match as the running profile has it, or as written when that is unknown."""
+    # HERMES_HOME comes from the runtime: a context can override the process environment.
+    if match[2] == "HOME":
+        return os.path.expanduser("~")
+    try:
+        from hermes_constants import get_hermes_home
+    except ImportError:
+        return match[0]
+    return str(get_hermes_home())
+
+
+def _guard_opaque_home_writes(command: str, workdir: Path | None) -> dict[str, str] | None:
+    """Refuse a write into a home's skills that can be read out of an opaque command.
+
+    Whatever cannot be read or placed is passed over, not refused: general approval is terminal policy's.
+    """
+    kept, bodies = _split_heredocs(command)
+    for text in [*_shell_texts(kept), *(text for body in bodies for text in _shell_texts(body, here_body=True))]:
+        try:
+            targets = _opaque_write_targets(text, workdir)
+        except ValueError:
+            continue  # The lexer cannot read this text; the others are still judged.
+        for token in targets:
+            try:
+                target = _LEADING_HOME.sub(_expand_leading_home, token.text)
+                # Any other leading variable leaves the path's front unknown.
+                if target.startswith("$") or (workdir is None and not Path(target).is_absolute()):
+                    continue
+                path = (workdir or Path("/")) / target
+                if _names_home_skill(path):
+                    return _block_home_skill(str(path))
+            except (OSError, RuntimeError, ValueError):
+                continue
+    return None
+
+
 def _guard_terminal(command: str, args: Mapping) -> dict[str, str] | None:
     # A persistent terminal need not share the plugin process's working directory.
-    cwd = None
+    # ``cwd`` is forgotten after a ``cd``; ``workdir`` stays as the call gave it, for the opaque fallback.
+    cwd = workdir = None
     try:
         cwd_text = args.get("workdir") or args.get("cwd")
         if isinstance(cwd_text, str) and not any(char in cwd_text for char in "$`"):
             explicit_cwd = Path(cwd_text).expanduser()
             if explicit_cwd.is_absolute():
-                cwd = explicit_cwd.resolve()
+                cwd = workdir = explicit_cwd.resolve()
         words: list[_ShellToken] = []
         tokens = iter([*_shell_tokens(command), _ShellToken(";", operator=True)])
         for token in tokens:
             if not token.operator:
                 words.append(token)
                 continue
-            if token.text in {";", "&&", "||", "|", "|&", "&", "\n"}:
+            if token.text in _SEPARATORS:
                 words = _unwrap_command(words)
                 if words and words[0].text in {"cd", "pushd", "popd"}:
                     # Conditional success, pipelines and CDPATH make a single new
@@ -405,25 +660,23 @@ def _guard_terminal(command: str, args: Mapping) -> dict[str, str] | None:
                     cwd = None
                 targets, destructive = _command_write_targets(words, cwd)
                 for target in targets:
-                    managed = _terminal_managed_path(target, cwd, destructive)
-                    if managed:
-                        return _block(managed)
+                    blocked = _guard_terminal_target(target, cwd, destructive)
+                    if blocked:
+                        return blocked
                 words = []
                 continue
             target = next(tokens, None)
             if target is None or target.operator:
                 raise ValueError("missing literal redirection target")
-            op = token.text.lstrip("0123456789")
-            if op in {">&", "<&"} and (target.text.isdecimal() or target.text == "-"):
-                continue  # File descriptor duplication/closure, not a path.
-            if op != "<":
-                managed = _terminal_managed_path(target, cwd)
-                if managed:
-                    return _block(managed)
+            if _redirect_writes(token.text, target):
+                blocked = _guard_terminal_target(target, cwd)
+                if blocked:
+                    return blocked
         return None
     except (OSError, RuntimeError, ValueError) as exc:
         if not isinstance(exc, _UnresolvedWrite) and not _has_managed_reference(command, cwd):
-            return None  # General command approval belongs to terminal policy.
+            # General command approval belongs to terminal policy.
+            return _guard_opaque_home_writes(command, workdir)
         return {
             "action": "block",
             "message": f"Conservatively blocked terminal command: {exc}. "
@@ -450,6 +703,11 @@ def _is_managed(path_text: str) -> bool:
         resolved = Path(os.path.expanduser(path_text)).resolve()
     except (OSError, RuntimeError, ValueError):
         return False
+    return _is_managed_path(resolved)
+
+
+def _is_managed_path(resolved: Path) -> bool:
+    """``_is_managed`` for a path already resolved, which is looked up no further."""
     for root in _managed_roots():
         try:
             parts = resolved.relative_to(root).parts
@@ -471,6 +729,65 @@ def _block(path_text: str) -> dict[str, str]:
             "runtime-authored skills belong under learned/."
         ),
     }
+
+
+def _block_home_skill(path_text: str) -> dict[str, str]:
+    return {
+        "action": "block",
+        "message": (
+            f"{path_text} is a skill of a Hermes home, and only skill_manage writes "
+            "those: what it writes waits for the person's answer. Use skill_manage, "
+            "or describe the change in your reply."
+        ),
+    }
+
+
+def _hermes_root() -> Path:
+    """The root Hermes home of this machine, the one ``profiles/`` lies in."""
+    try:
+        from hermes_constants import get_default_hermes_root
+    except ImportError:
+        return (Path.home() / ".hermes").resolve()
+    return Path(get_default_hermes_root()).resolve()
+
+
+def _is_home_skill(path: Path) -> bool:
+    """True when the resolved path is a Hermes home's skills directory or lies below one.
+
+    Compared casefolded: macOS's file system does not tell the cases apart.
+    """
+    root = [part.casefold() for part in _hermes_root().parts]
+    parts = [part.casefold() for part in path.parts]
+    if parts[:len(root)] != root:
+        return False
+    below = parts[len(root):]
+    if below[:1] == ["profiles"]:
+        below = below[2:]
+    return below[:1] == ["skills"]
+
+
+def _names_home_skill(path: Path) -> bool:
+    """``_is_home_skill`` for the unresolved path of a shell command, which may act on a link or on what it leads to."""
+    return _is_home_skill(path.resolve()) or _is_home_skill(path.parent.resolve() / path.name)
+
+
+def _guard_file_writes(tool_name: str, args: Mapping, task_id: str | None) -> dict[str, str] | None:
+    """Judge every path a ``write_file`` / ``patch`` call names, as the tool resolves it."""
+    try:
+        targets = [target for target in file_targets.targets(tool_name, args, task_id) if target.path is not None]
+        # Two passes: a call that breaks both rules is told the maintainer's.
+        for target in targets:
+            if _is_managed_path(target.path):
+                return _block(target.text)
+        for target in targets:
+            if _is_home_skill(target.path):
+                return _block_home_skill(target.text)
+    except Exception as exc:  # noqa: BLE001 - an unknown target must not be written.
+        return {
+            "action": "block",
+            "message": f"Could not resolve where this {tool_name} writes ({exc}), so the call is refused.",
+        }
+    return None
 
 
 def _resolve_skill_dir(name: str) -> Path | None:
@@ -537,17 +854,8 @@ def _guard_managed_skill_writes(**kwargs: Any) -> dict[str, str] | None:
     if not isinstance(args, Mapping):
         return None
 
-    if tool_name in _FILE_WRITE_TOOLS:
-        path_text = args.get("path")
-        if isinstance(path_text, str) and _is_managed(path_text):
-            return _block(path_text)
-        patch_text = args.get("patch")
-        if isinstance(patch_text, str):
-            for line in patch_text.splitlines():
-                for prefix in ("*** Update File: ", "*** Add File: ", "*** Delete File: "):
-                    if line.startswith(prefix) and _is_managed(line[len(prefix):].strip()):
-                        return _block(line[len(prefix):].strip())
-        return None
+    if tool_name in file_targets.WRITE_TOOLS:
+        return _guard_file_writes(tool_name, args, kwargs.get("task_id"))
 
     if tool_name == "skill_manage":
         if args.get("action") == "create" and args.get("operations") is None:
@@ -569,6 +877,14 @@ def _is_learned_category(value: Any) -> bool:
     return isinstance(value, str) and value.strip().strip("/").lower() == LEARNED_CATEGORY
 
 
+def _name_operation(op: Any, name: Any) -> Any:
+    """``op`` with the batch's own ``name`` where it has none: a write that waits keeps the operations alone, and
+    could not be accepted without it."""
+    if not isinstance(op, Mapping) or op.get("name") or not name:
+        return op
+    return {**op, "name": name}
+
+
 def _drop_learned_category(op: Any) -> Any:
     """``op`` without a redundant ``category: learned`` on a create, else ``op`` itself."""
     if not isinstance(op, Mapping) or op.get("action") != "create":
@@ -578,8 +894,8 @@ def _drop_learned_category(op: Any) -> Any:
     return {key: value for key, value in op.items() if key != "category"}
 
 
-def _strip_redundant_learned_category(**kwargs: Any) -> dict[str, Any] | None:
-    """Keep ``create_dir`` from nesting ``learned/learned/<name>``."""
+def _normalize_skill_manage(**kwargs: Any) -> dict[str, Any] | None:
+    """Keep ``create_dir`` from nesting ``learned/learned/<name>``, and every operation of a batch named."""
     if kwargs.get("tool_name") != "skill_manage":
         return None
     args = kwargs.get("args")
@@ -588,16 +904,16 @@ def _strip_redundant_learned_category(**kwargs: Any) -> dict[str, Any] | None:
     new_args = _drop_learned_category(args)
     operations = args.get("operations")
     if isinstance(operations, list):
-        new_ops = [_drop_learned_category(op) for op in operations]
+        new_ops = [_name_operation(_drop_learned_category(op), args.get("name")) for op in operations]
         if any(new is not old for new, old in zip(new_ops, operations)):
             new_args = {**new_args, "operations": new_ops}
     if new_args is args:
         return None
     return {"args": dict(new_args), "source": "skill-topology",
-            "reason": "category 'learned' is already skills.create_dir"}
+            "reason": "an operation names its skill, and category 'learned' is already skills.create_dir"}
 
 
 def register(ctx: Any) -> None:
-    """Register the write guard and the learned-category normalizer (placement is skills.create_dir)."""
-    ctx.register_middleware("tool_request", _strip_redundant_learned_category)
+    """Register the write guard and the normalizer of ``skill_manage`` calls (placement is skills.create_dir)."""
+    ctx.register_middleware("tool_request", _normalize_skill_manage)
     ctx.register_hook("pre_tool_call", _guard_managed_skill_writes)

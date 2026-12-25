@@ -582,7 +582,7 @@ skills:
   inline_shell: false
   inline_shell_timeout: 10
   guard_agent_created: false
-  write_approval: false
+  write_approval: true
 curator:
   enabled: true
   interval_hours: 168

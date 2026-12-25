@@ -123,6 +123,25 @@ skills=` in its summary) and `skills list` does not show them;
   `~/.agents/skills` are read-only at runtime. A procedure that no longer fits
   is reported in the reply; a lesson worth keeping is promoted by a person
   ([`tracking.md`](./tracking.md) "Promoting a learned skill").
+- **What an agent writes as a skill waits for the person.** Every `config.yaml`
+  sets `skills.write_approval: true` (validator-enforced for the root home and
+  the agents), so a create, an edit or a delete by `skill_manage` — in a
+  conversation, in the review after it, from `/learn` — is stored under the
+  home's `pending/skills/` and changes no skill yet; the work that wrote it
+  goes on. The person answers in the chat of the agent that wrote it, in the
+  Hermes app too: `/skills pending` lists what waits, `/skills diff <id>` shows
+  it, `/skills approve <id>` applies it and `/skills reject <id>` drops it.
+  Hermes tells nobody what the review left waiting, so the Assistant's
+  `pending-skills` job (`scripts/pending-skills.py`) sends one alert each
+  morning that lists what waits in every profile, until it is answered, and
+  none when nothing waits. A new skill the person accepted stays until they
+  remove it: the curator archives unused skills an agent made by itself, not
+  one that was accepted. Memory is written without this step
+  ([decision](../decisions/skill-writes-wait.md)).
+- **Only `skill_manage` writes a home's own skills.** The runtime's file tools
+  do not ask that approval, so `skill-topology` refuses `write_file`, `patch`
+  and a literal shell write into the `skills/` of any Hermes home. What a
+  program run in a terminal writes there is not seen.
 - **Bundled skills stay out of the repo.** Seeding is disabled:
   `hermes skills opt-out --remove` writes a `.no-bundled-skills` marker, tracked
   here and linked by `install.sh` so the opt-out reproduces on a fresh machine.

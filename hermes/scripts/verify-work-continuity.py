@@ -87,6 +87,9 @@ PUBLIC_PYTEST_FILES = (
     # The runtime must return a plugin's block before it looks a kept approval up, and mark the turns it starts by
     # itself as the guard reads them, or an approval kept for the OpenCode tools lets a turn nobody started write.
     "hermes/plugins/guards/opencode-tools-guard/tests/test_wakes_runtime.py",
+    # The runtime must resolve a file tool's path and read a patch's headers as the guards on the file tools do, or
+    # they judge another file than the one it writes.
+    "hermes/plugins/_shared/tests/test_file_targets.py",
 )
 
 # Local patches carried on the runtime's `local` branch, plus the upstream contracts they lean on.

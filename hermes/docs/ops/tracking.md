@@ -45,8 +45,10 @@ shelf, the real `config.yaml` files (root and every profile) and the real
 Never use `skip-worktree` for managed skills: their changes must remain visible
 in `git status`.
 
-**Promoting a learned skill** is an explicit review step: review it, move the
-complete package from `learned/` into `technic/`, set
+**Promoting a learned skill** is an explicit review step: settle what waits for
+it first (`/skills pending` in that agent's chat; an accepted edit is applied to
+whatever the name resolves to then, the promoted copy included), review it, move
+the complete package from `learned/` into `technic/`, set
 `metadata.hermes.category: technic` and normalize its routing, add it to the
 pipeline's capability registry when applicable, pin an agent-created source
 against curator writes with `hermes -p <profile> curator pin <name>`, then
