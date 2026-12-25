@@ -140,20 +140,34 @@ PR's title and body yourself, as the <Audience> reader, before
 
 <RelatedScan>
 
-Find the Issues and PRs to link. There is no single scan tool; do it by
-reading, all read-only:
+Find the Issues and PRs to link, all read-only. One call gathers most of it,
+but it reads GitHub, so it sees only what is pushed. Scan twice:
+
+**Before the push** (Step 2):
 
 - **Existing PR** — `github_pr_read` `list` with `head` = this branch (state
   open, then all if none). Update the open one; do not duplicate it.
 - **Explicit references** — issue numbers (`#N`, `Closes #N`, `Refs #N`) in the
-  branch's commit messages (`git log <base>..HEAD`) and in its name. Link
-  these directly.
-- **Candidates** — search by the change's keywords: `github_issue_read`
-  `list` with `query` for Issues and `github_pr_read` `list` with `query` for
-  PRs. Propose and confirm; never auto-`Closes` a guessed issue.
+  branch's commit messages (`git log <base>..HEAD`) and in its name. A wrong
+  closing keyword is fixed now, before it is pushed: it closes the issue on
+  merge whatever the body says.
 - **Stack membership** — `git_rebase_read` `stack` shows the layers of the
   checked-out branch, and `github_pr_read` `view` or `github_stack_read`
   `view` the PR-side stack, including the PR of the layer below.
+
+**After the push, before `github_pr_create`** (Step 7): `github_pr_read` with
+`method: "branch"`, `head` = the branch and, for a stack layer, `base` = the
+layer below. How to read each list is in `github-pull-requests` "Before
+opening one"; what to do with them here:
+
+- `closes` and `mentions` are the explicit references, checked against
+  GitHub. Link them directly, except a number that comes from the branch's
+  name alone: check its title first.
+- `candidates` are search hits. Propose and confirm; never auto-`Closes` a
+  guessed issue. When they miss, search again with the change's own keywords
+  in `query`.
+- What it finds beyond the drafted body goes into the body before the PR is
+  opened.
 
 For a prior PR that a commit builds on, `commit` <Provenance> (commit → PR)
 gives a `Follow-up to #M` / `Supersedes #M` link.
@@ -530,11 +544,11 @@ and [squash-message settings](https://docs.github.com/en/repositories/configurin
    only: ahead/behind are as of `last_fetch`. Do not open a PR from the
    default branch; move the work to a task branch (`git_worktree_add`) first.
    Warn that uncommitted changes will not be in the PR.
-2. Run <RelatedScan> before comparing changes, writing descriptions or pushing.
-   Resolve the existing PR and stack membership, then determine the base: the
-   stack's immediate lower layer wins. For a non-stack PR, honor an explicit
-   base request; otherwise the existing PR's base is kept, and a new PR
-   without a selected base goes to the repository default. If adding or
+2. Run <RelatedScan>'s first part before comparing changes, writing
+   descriptions or pushing. Resolve the existing PR and stack membership, then
+   determine the base: the stack's immediate lower layer wins. For a non-stack
+   PR, honor an explicit base request; otherwise the existing PR's base is
+   kept, and a new PR without a selected base goes to the repository default. If adding or
    rebasing layers changes the topology, rescan and resolve the base again
    before continuing.
 3. Bring in the base's latest state before every push, for a new PR and for an
@@ -584,9 +598,10 @@ and [squash-message settings](https://docs.github.com/en/repositories/configurin
    `git push --force-with-lease <remote> HEAD:refs/heads/<branch>` (the full
    destination cannot be remapped by push config, and some rulesets open no
    other force spelling). Never a bare `--force`.
-7. Create or update the PR: `github_pr_create` (once per missing layer, bottom
-   to top, each on the layer below) with the Step 5 title, body and metadata
-   and `head_sha` from the push; `github_pr_edit` for an existing PR whose
+7. Create or update the PR. For a new one, first run <RelatedScan>'s second
+   part on the pushed branch. Then `github_pr_create` (once per missing layer,
+   bottom to top, each on the layer below) with the Step 5 title, body and
+   metadata and `head_sha` from the push; `github_pr_edit` for an existing PR whose
    title, body, base or metadata changes; then `github_stack_link` for a
    stack. If the stack cannot be linked, the layer PRs already exist, just
    unlinked: report them and the reason. For a base that does not chain,
