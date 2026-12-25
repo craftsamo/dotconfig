@@ -316,7 +316,9 @@ skill still owns the title, body and links.
   and the layer's place in the stack is its base and the linked PRs
   (`Refs #N` for the layer below or the one that uses this), never a plan
   label such as "layer 2 of Phase 3" (<Audience>). Never broaden the top
-  PR's title to serve as a whole-stack merge title.
+  PR's title to serve as a whole-stack merge title. A layer's body has no
+  `## Dependencies` and no `## Research`: the base already names the layer it
+  needs, and the research is in the issue the stack delivers.
 
 A stack is local branches read from ancestry (`git_rebase_read` `stack`) and
 GitHub PRs each based on the one below, joined by `github_stack_link`.
@@ -328,6 +330,11 @@ GitHub PRs each based on the one below, joined by `github_stack_link`.
   branch stands to its remote, and whether the stack may be rewritten; for the
   PR side, `github_pr_read` `view` or `github_stack_read` `view`. If the branch
   is in a stack, do not compute a base yourself: the layer below is the base.
+- **Naming.** The layers of a stack that delivers an issue are named after it,
+  bottom to top: `<issue>-<slug>/l1`, `/l2`, … Unless Hermes placed the
+  session on a branch (below), begin the bottom one with
+  `git_worktree_add { branch: "<issue>-<slug>/l1" }`, never a plain
+  `<issue>-<slug>`: git cannot hold that branch beside `<issue>-<slug>/l2`.
 - **Creating.** `git_rebase_split` with `at` (the last commit of each lower
   layer, bottom-up) and `names` cuts the current branch into lower layers,
   the current branch staying the top. A single branch is already a stack of one
@@ -335,6 +342,12 @@ GitHub PRs each based on the one below, joined by `github_stack_link`.
 - **Adding a layer.** `git_rebase_split` `add` starts a new empty layer on the
   top (from the top only) and checks it out, so the next commit lands there.
   Layers cannot be inserted mid-stack.
+- **A run Hermes commissions never leaves its branch.** Its session is bound to
+  the branch Hermes placed it on (`<issue>-<slug>/top` for an issue), and one
+  that ends a turn on another branch cannot be continued. That branch is the
+  stack's top: commit the work on it in layer order, and cut each lower layer
+  below it with `git_rebase_split` `at` once its commits exist
+  (`<issue>-<slug>/l1`, `/l2`, …). Never `add`, which checks the new layer out.
 - **Rebasing.** `git_rebase_start` brings the trunk's latest state into every
   layer and keeps each on the one below. When a lower layer was merged by
   squash, pass `after` (that layer) so only the layers above are replayed.

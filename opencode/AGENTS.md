@@ -45,6 +45,8 @@ outside its current Location, move it with `session.move` through `execute`.
 Create a task worktree with the package's `git_worktree_add`, not
 `git worktree add`: it cuts a branch from the fetched default branch at
 `~/Worktrees/<repository>/<branch>` and records it where the TUI lists it.
+When you create the worktree that starts a planned issue, name its branch
+`<issue>-<slug>/l1`, the bottom of its stack (`pullrequest` `<StackedPRs>`).
 The move applies at a safe boundary, so do the destination work in a later
 call. Do not move the session to aim a subagent at a worktree; pass that
 path to the worker instead. Rename the current session once, when its title
