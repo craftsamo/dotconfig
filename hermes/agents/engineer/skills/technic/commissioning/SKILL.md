@@ -169,14 +169,16 @@ live checkout: approve there only what changes nothing in it.
 | Something outside the job: another repository, a deploy, a publish, a secret, an install the job does not need | reject it, with the reason |
 | What only the person can decide: what people can do or see, stored data, a cost, the job's scope | put it to the person with your recommendation, and answer when they have |
 
-Two requests show you less than the call carries: one for `git_push_send`
-and one for `git_commit_verify` name the working tree and nothing else. The
-run says beforehand what it sends, or which command it checks each commit
-with; read that in its messages (`opencode_run_read` `messages`). A
-`git_commit_verify` runs that command at every commit, so judge it as you
-would the same command in a shell. A push is answered as "Publication" says.
-Reject either one when the run said nothing before it, and ask for that in
-the reason.
+A request for `git_push_send` or `git_commit_verify` shows what its call
+carries: `text` is the call's arguments, and `tool_message` what the tool
+says the call will do. The run also says beforehand what it sends, or which
+command and setup it checks the commits with: read that in its messages
+(`opencode_run_read` `messages`) and compare the two. A `git_commit_verify`
+runs its `setup` once and its `command` at every commit, so judge both as you
+would in a shell. A push is answered as "Publication" says. Reject either
+one, with the reason, when the run said nothing before it, when the request
+differs from what it said, or when `text` is only a path: the arguments
+could not be read then, whatever `tool_message` says of the call.
 
 A request that can only be rejected (a GitHub write the rules do not allow,
 a text too long to show) is rejected with its reason; tell the person only
@@ -238,7 +240,8 @@ intent and what would leave.
    subjects and the branch names as someone with only the repository would
    (`skill_view(name="github", file_path="references/text-hygiene.md")`):
    they mention nobody but the person. Keep the commit each branch would be
-   pushed at: that commit is what you accept.
+   pushed at, which is what you accept, and the commit the preview expects on
+   the remote (`expect`), which is what the push would replace or extend.
 5. **Verdict.** Accept, or send the defects back to the same build session
    as findings: what you saw, what you expected, why it matters to people.
    Never an edit list, line numbers or the checks to rerun: the repair is
@@ -282,22 +285,27 @@ before the run publishes and after.
 
 Every push waits for you, and your approval is what lets it leave, unless the
 person saved an `Allow always` for that worktree in OpenCode itself. The
-request shows the working tree alone: no remote, no branch, no commit, and
-not whether it replaces commits on the remote. Approve it (`once`) when all
-of this holds:
+request's `text` names the `remote` and, for each branch, the commit it sends
+(`sha`) and the commit it expects on the remote (`expect`, null for a new
+branch); its `tool_message` says whether the push is forced. Approve it
+(`once`) when all of this holds:
 
 1. You accepted this work, and told the run so. A push that comes before is
    rejected with that reason, however good the work looks.
-2. The run said what it sends, and that is what you accepted: `origin`, the
-   job's branch and the layers of its stack, each at the commit you kept.
-3. Each of those branches is at that commit now, which you read yourself:
-   `git -C <worktree> rev-parse <branch>`. The push sends a branch only at
-   the commit its call names and is refused when the branch has moved.
+2. The request names what you accepted and nothing else, and the run said
+   the same: `origin`, the job's branch and the layers of its stack, each
+   `sha` and `expect` the commits you kept. Another `expect` means the remote
+   moved since you accepted: the run reports again.
+3. A forced push is one you accepted as such: the leased update of those
+   branches after a rebase or a fixup.
+4. `accept_findings`, when the request has it, names only findings the run
+   reported and you judged false positives.
 
-Otherwise reject it and say what differs. Which branches the call really
-names, and whether it replaces commits, stays the run's word until you read
-the result on GitHub, so never approve on the request alone and never skip
-that reading. A push a subagent asks for can only be rejected.
+Otherwise reject it and say what differs. The push sends a branch only at
+the commit its call names, and is refused when the branch or the remote has
+moved. The request shows what would leave, not whether the work is good: it
+never stands in for your acceptance, nor for reading the result on GitHub.
+A push a subagent asks for can only be rejected.
 
 ### After the run published
 

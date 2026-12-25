@@ -68,10 +68,11 @@ BRANCH_BINDING = (
     "Stay on this session's branch throughout, or the session cannot be continued",
     "cut lower layers below it with git_rebase_split `at`, never `add`",
 )
-# What a request for these two tools does not show, which the run says before it calls them.
-PUSH_ANNOUNCEMENT = ("Say first which remote, branches and commits it sends: its request waits for Hermes and shows only"
-                     " the worktree")
-VERIFY_ANNOUNCEMENT = "say which command it checks each commit with before you call it"
+# What the run says before it calls these two tools, for its caller to compare with what the request shows.
+PUSH_ANNOUNCEMENT = ("Say first which remote, branches and commits it sends: Hermes compares that with the request before"
+                     " it answers")
+VERIFY_ANNOUNCEMENT = ("Before you call git_commit_verify, say its command and any setup: Hermes compares that with the"
+                       " request")
 # How a write run reads another project's source, since no rule opens a directory outside its worktree.
 SOURCE_COPY = ("copy the directories you need into the temporary directory OpenCode names for you, with one command, and"
                " read them there")
@@ -352,8 +353,8 @@ def test_the_callers_answer_can_let_a_push_and_a_commit_check_through(settings):
     assert _decide(settings["rules"]["write"], "git_commit_verify", "/Users/someone/Worktrees/app/task-fix") is None
 
 
-def test_the_notes_have_a_run_say_what_its_request_does_not_show(settings):
-    """A request for either tool shows its caller the working tree alone."""
+def test_the_notes_have_a_run_say_what_it_is_about_to_ask_for(settings):
+    """The caller compares the run's word with the request, so each note asks for that word before the call."""
     build_note = settings["roles"]["build"]["note"]
     assert PUSH_ANNOUNCEMENT in build_note
     assert build_note.index("send it with git_push_send") < build_note.index(PUSH_ANNOUNCEMENT)

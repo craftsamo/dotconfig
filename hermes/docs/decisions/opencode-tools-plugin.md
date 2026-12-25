@@ -101,10 +101,10 @@ What the retired plugin did and the package does not, and what replaces it:
   ([opencode-tools.md](../opencode-tools.md) "Guard").
 - What a push names (its branches, its remote, a forced update) and what a
   GitHub write carries beyond its target (a file, a board, a new label, an
-  assignee) cannot be held by a rule until the packages name them in a
-  request. Until then they rest on the run's note and on its caller, who
-  answers a push on what the run said and on the commits it reads itself, and
-  reads each pull request before it reports.
+  assignee) cannot be held by a rule, which sees a tool and its target only.
+  They rest on the run's note and on its caller, who answers a push on what
+  its request carries, compared with what the run said and what it accepted,
+  and reads each pull request before it reports.
 
 ## Do not
 
@@ -125,5 +125,6 @@ What the retired plugin did and the package does not, and what replaces it:
 - Let a run write GitHub for a second owner, merge, release or deploy, or push
   from the shell, or take `github_*` out of `never_approve`.
 - Put `git_push_send` into `never_approve`, which would leave its request only
-  to be rejected, or deny `git_commit_verify` because its request shows as
-  little: a run can run any code through the tests it writes.
+  to be rejected, or deny `git_commit_verify` because it runs a command: its
+  request shows that command, and a run can run any code through the tests it
+  writes.

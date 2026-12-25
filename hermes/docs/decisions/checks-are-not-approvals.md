@@ -75,8 +75,8 @@ the first needs the person:
 - Move a check behind what it guards because the approval that stood beside it
   is gone.
 - Read the order as enforced. The rule holds a push until Engineer approves,
-  not until it has accepted, and its request shows the working tree and
-  nothing of the push; a pull request's writes ask nobody.
+  not until it has accepted, and its request shows what would leave, not
+  whether anyone accepted it; a pull request's writes ask nobody.
 - Make that approval the acceptance. A rejection's reason has less room for
   findings than a message to the run, and what is accepted is more than the
   push: the commits, the evidence and each pull request's words.
