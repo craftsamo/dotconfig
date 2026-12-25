@@ -668,6 +668,21 @@ def test_a_dangling_link_into_the_tree_is_pruned_and_a_real_plugin_is_left(tmp_p
     assert (plugins / "elsewhere").is_symlink() and (plugins / "runtime-installed").is_dir()
 
 
+def test_the_links_of_a_deleted_skills_directory_are_pruned_and_the_homes_own_skills_stay(tmp_path: Path):
+    home = make_home(tmp_path)
+    tree = make_tree(tmp_path)
+    assert run(home, "install", tree=tree).returncode == 0
+    skills = staging_of(home) / "profiles" / "alpha" / "skills"
+    learned = write(skills / "learned" / "x" / "SKILL.md", "learned\n")
+    own = write(skills / ".usage.json", "{}\n")
+    assert (skills / "pipeline").is_symlink()
+    shutil.rmtree(tree / "agents" / "alpha" / "skills")
+    done = run(home, "install", tree=tree)
+    assert done.returncode == 0, done.stderr
+    assert not os.path.lexists(skills / "pipeline")
+    assert learned.read_text() == "learned\n" and own.read_text() == "{}\n"
+
+
 def test_the_overlay_adds_agents_plugins_skills_and_its_real_configuration(tmp_path: Path):
     home = make_home(tmp_path)
     tree = make_tree(tmp_path)

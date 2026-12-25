@@ -14,6 +14,7 @@ import re
 from typing import Any, NamedTuple
 
 WRITE_TOOLS = frozenset({"write_file", "patch"})
+READ_TOOLS = frozenset({"read_file", "search_files"})
 
 # The runtime's markers (``tools/builtin/files/v4a.py`` ``_OP_MARKERS``), with what follows the colon whole.
 _V4A_HEADER = re.compile(r"\*\*\*\s*(Update|Add|Delete|Move)\s+File:(.*)")
@@ -39,7 +40,8 @@ class Target(NamedTuple):
 
 
 def targets(tool_name: str, args: Mapping[str, Any], task_id: str | None = None) -> list[Target]:
-    """Every file a write call acts on, in order: ``path``, then the headers of a V4A body, both sides of a move.
+    """What a file tool call acts on, in order: the ``path`` of a read, or that of a write and then the headers of its
+    V4A body, both sides of a move.
 
     Raises ``UnclearHeader`` for a patch whose headers do not say it.
     """
@@ -53,10 +55,17 @@ def targets(tool_name: str, args: Mapping[str, Any], task_id: str | None = None)
 
 
 def _named(tool_name: str, args: Mapping[str, Any]) -> Iterator[tuple[str, str]]:
-    """Each path text of a write call with the operation that names it, ``""`` for the call's own ``path``."""
-    if tool_name not in WRITE_TOOLS or not isinstance(args, Mapping):
+    """Each path text of a call with the patch operation that names it, ``""`` for the call's own ``path``."""
+    if tool_name not in WRITE_TOOLS | READ_TOOLS or not isinstance(args, Mapping):
         return
     path = args.get("path")
+    if tool_name in READ_TOOLS:
+        # The runtime reads the task's own directory for a blank path, and for the missing one of a search.
+        if (path is None and tool_name == "search_files") or (isinstance(path, str) and not path.strip()):
+            path = "."
+        if isinstance(path, str):
+            yield path, ""
+        return
     if isinstance(path, str) and path:
         yield path, ""
     body = args.get("patch")

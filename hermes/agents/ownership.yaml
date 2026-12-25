@@ -41,7 +41,7 @@ agents:
   searcher:
     title: Searcher
     domain: >-
-      Search: lookups, sweeps and source maps.
+      Search: what can be found out, answered with its sources.
   creator:
     title: Creator
     domain: >-
@@ -123,7 +123,8 @@ capabilities:
   # Scheduling
   # Each agent manages its own routines; a gating job carries prune-gated-runs
   # in the same home, since the prune reads the store of the agent it runs in.
-  cronjob: { owner: null, users: [assistant, engineer, marketer, overlay] }
+  cronjob:
+    { owner: null, users: [assistant, engineer, marketer, searcher, overlay] }
 
   # Collaboration and notifications
   message_agent: { owner: null, users: [all] }
@@ -138,6 +139,7 @@ support:
   - clarify-context
   - cron-manifests
   - media-spend
+  - file-scope
   - stt-fallback
   - tts-fallback
   - irodori-tts

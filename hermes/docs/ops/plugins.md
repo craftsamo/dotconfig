@@ -239,11 +239,36 @@ user keys.
   `state.json` (an unreadable one counts as a spend); free local generation
   and `resume` go on. Enabled in the team's media agents' configs
   (`agents/`) only, never in `profiles/`.
+- **guards/file-scope** keeps the runtime's file tools inside the workspace. It
+  refuses a `write_file` or `patch` outside a job folder
+  (`<root>/.agent/<job>/`, or `<root>/<area>/<Group>/.agent/<job>/` in an area
+  that is not sensitive) and a `read_file` or `search_files` outside
+  `<root>/.agent`, those areas and the profile's own Hermes home. A write is
+  judged where a link leads, and a link itself is neither deleted nor moved; a
+  file reached in a container or on a remote host is outside. A read runs only
+  on one path that exists, which the guard hands the
+  runtime as resolved, since a missing one is read otherwise (split into several
+  paths, or opened under another spelling). The local images a `delegate_task`
+  hands its children follow the rule of a read. No tool's `path`, `file_path` or
+  `workdir` names a place in a sensitive area, and a refused call loses all
+  three: the runtime adds the `AGENTS.md` found beside such a place to the
+  call's result, a refused one's too. A call that names a file or a place and
+  cannot be checked is refused (fails closed). It takes no setting and asks nobody.
+  What another tool reaches otherwise is not judged, so it is for an agent
+  without a terminal. A file attached in the desktop app from inside the
+  workspace is read where it lies, so one outside these places is refused; from
+  anywhere else it is copied into the home first. Enabled by Searcher alone.
 - **guards/cron-manifests** replaces the built-in `cronjob_manage` (same name
   and schema; `plugins.entries."guards/cron-manifests".allow_tool_override:
 true` is required, or Hermes keeps its own tool) so a job the agent creates
   is a `cron.d/<name>/` directory of its profile that cron-sync turns into the
   job, an update rewrites that directory, a removal deletes it with the job,
   and a job tracked in a repository is refused. `list` and `run` are the
-  runtime's. Enabled where the `cronjob` toolset is: the Assistant. Contract:
+  runtime's. With `settings.person_only: true` it makes and changes a job only
+  in a turn the person typed or spoke: not in one another party started
+  (`human_gate.automatic_turn`), nor in one Hermes started by itself in the
+  agent's own chat, such as another job's report (`wakes.py` of the
+  `opencode-tools-guard`). A request a program sends through the CLI passes as
+  typed: what can run a command could make the job itself. Enabled where the
+  `cronjob` toolset is. Contract:
   [`cron.md`](./cron.md).

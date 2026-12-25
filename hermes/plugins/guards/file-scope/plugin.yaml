@@ -1,0 +1,8 @@
+name: file-scope
+version: 1.0.0
+description: >-
+  Guard that keeps the runtime's file tools inside the workspace. Refuses a
+  write outside a job folder, a read outside the workspace's job folders, its
+  areas that are not sensitive and the agent's own Hermes home, and any call
+  that names a place in a sensitive area. Takes no setting and asks nobody.
+kind: standalone

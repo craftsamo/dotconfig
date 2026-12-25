@@ -784,7 +784,7 @@ $ia_files
 EOF
   done
 
-  if [ -d "$ia_pub/skills" ] || { [ -n "$ia_ov" ] && [ -d "$ia_ov/skills" ]; }; then
+  if [ -d "$ia_pub/skills" ] || { [ -n "$ia_ov" ] && [ -d "$ia_ov/skills" ]; } || [ -d "$ia_home/skills" ]; then
     if make_dir "$ia_home/skills"; then
       link_children "$ia_home/skills" "$ia_pub/skills" "${ia_ov:+$ia_ov/skills}"
       prune_dangling "$ia_home/skills"

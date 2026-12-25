@@ -453,13 +453,19 @@ def _source(job: dict[str, Any], sync) -> Optional[str]:
     return marker.get("source") if isinstance(marker, dict) else None
 
 
-def handle(args: dict[str, Any], home: Path, sync, **kw: Any) -> str:
-    """The tool handler's body: ``args`` is the model's argument dict, ``home`` the profile."""
+def handle(args: dict[str, Any], home: Path, sync, automatic: Optional[str] = None, **kw: Any) -> str:
+    """The tool handler's body: ``args`` is the model's argument dict, ``home`` the profile. ``automatic`` says
+    what started the turn when no person did and the profile's jobs are the person's: every write is refused."""
     upstream, _job_args, _scan = _runtime()
     action = str(args.get("action") or "").strip().lower()
     try:
         if action in _DELEGATED:
             return upstream._cronjob_handler(args, **kw)
+        if automatic:
+            return _error(
+                f"{TOOL}: not done. This agent makes and changes jobs only in a turn the person started, and "
+                f"{automatic}. Say in your reply what job was asked for: the person can ask for it in their own chat "
+                "with you.")
         if action == "create":
             return create(args, home, sync)
         if action not in ("update", "pause", "resume", "remove"):
