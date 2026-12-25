@@ -50,7 +50,7 @@
     // Its git-tools.worktrees strategy replaces OpenCode's default and uses
     // ~/Worktrees. Every toolset but grants (no unattended writes). Hermes pins
     // the same release (hermes/scripts/external-plugins.json).
-    { "package": "@craftsamo/git-tools@0.6.1", "options": { "toolsets": ["repo", "commit", "rebase", "worktree", "push"], "language": "ja", "worktree_root": "~/Worktrees" } },
+    { "package": "@craftsamo/git-tools@0.7.1", "options": { "toolsets": ["repo", "commit", "rebase", "worktree", "push"], "language": "ja", "worktree_root": "~/Worktrees" } },
     // Cloudflare zones, DNS, rules, analytics, Workers, Pages, storage,
     // tunnels, Email Routing and the read-only account services
     // (craft-agent/cloudflare-tools), through the API tokens in the environment
