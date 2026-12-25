@@ -130,7 +130,11 @@ skills.
   granular (composite toolsets such as `hermes-cli` / `hermes-telegram` expand
   broadly and strip default-off tools), mirror the role in top-level
   `toolsets`, and list each allowed MCP server explicitly or use `no_mcp`, so
-  future servers are not inherited by accident. Design:
+  future servers are not inherited by accident. A platform with no list is not
+  closed: it gets the runtime's default, which holds a terminal and a browser.
+  So an agent that may run jobs sets `cron` as well, and a tool it must have on
+  no way in goes into `agent.disabled_toolsets`, which alone bounds every
+  platform and a job's own list. Design:
   [docs/topology.md "Toolsets"](docs/topology.md).
 - **`agent.*` does not inherit from the root profile** — set it per profile
   ([docs/models-auth.md](docs/models-auth.md)).

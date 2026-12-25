@@ -592,7 +592,7 @@ SKILL_VIEW_CALL = re.compile(r'skill_view\(name="([^"]*)"')
 
 # What the team README says of Researcher and Searcher together.
 README_PHRASES = (
-    "the Assistant's acceptance checks fold into their own checks",
+    "the Assistant's acceptance checks fold into its own checks",
     "Researcher asks Searcher with `message_agent`, naming a folder of its job (a new one per request), where"
     " Searcher saves its answer too",
     "an answer past the 30-minute wait is read from that folder when the person says to continue",

@@ -24,7 +24,7 @@ bridge, A2A rule, approval record and bypass guard) and the rules of
 | The strategies' cron gate                                        | `_shared/hl_gate.py`, run by `profiles/assistant/scripts/hl-strategy-gate.sh`                |
 | How a profile reads Hyperliquid; how the Assistant trades        | plugin skills `hyperliquid-access:read`, `…:trade`                                           |
 | How the Assistant sets up, runs and manages a strategy           | plugin skills `hyperliquid-access:configure-strategy`, `…:run-strategy`, `…:manage-strategy` |
-| How Researcher and Searcher weigh and record venue evidence      | Researcher's `technic/hyperliquid-evidence`; Searcher's `technic/hyperliquid-retrieval`      |
+| How Researcher weighs and records venue evidence                 | Researcher's `technic/hyperliquid-evidence`                                                  |
 | What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                 |
 
 `hl_access.py` loads `access.py` under the same module name as the evm and

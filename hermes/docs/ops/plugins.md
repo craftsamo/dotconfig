@@ -257,7 +257,7 @@ user keys.
   What another tool reaches otherwise is not judged, so it is for an agent
   without a terminal. A file attached in the desktop app from inside the
   workspace is read where it lies, so one outside these places is refused; from
-  anywhere else it is copied into the home first.
+  anywhere else it is copied into the home first. Enabled by Searcher alone.
 - **guards/cron-manifests** replaces the built-in `cronjob_manage` (same name
   and schema; `plugins.entries."guards/cron-manifests".allow_tool_override:
 true` is required, or Hermes keeps its own tool) so a job the agent creates

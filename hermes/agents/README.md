@@ -37,9 +37,13 @@ tried and switched over: [`build.md`](build.md).
   belongs to the agent whose card made it and covers that agent's writes only.
 - **Approval follows what cannot be taken back.** The request is the approval
   of the work; a card is for what lands, reaches other people or costs money.
-  Engineer and the media agents are built on it, and the other agents keep the
-  gates their kernels set
+  Engineer, Searcher and the media agents are built on it, and the other agents
+  keep the gates their kernels set
   ([decision](../docs/decisions/approvals-by-reversibility.md)).
+- **A core agent belongs to no project.** What a project needs comes with each
+  request, and the agent finishes it by itself, whichever way it came in. It
+  starts without skills and earns each one. Searcher is the first
+  ([decision](../docs/decisions/core-agents.md)).
 - **A check and a procedure are not an approval.** What an agent does without
   asking is still checked before it leaves the machine, and still follows its
   procedure ([decision](../docs/decisions/checks-are-not-approvals.md)).
@@ -53,7 +57,7 @@ tried and switched over: [`build.md`](build.md).
 | `writer`        | Articles, posts and scripts through to their services                                       | note and Substack drafts; Substack publishing, scheduling and Notes              | none                                | none                                        |
 | `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes through the API                                          | none (public pages, signed out)     | the X ranking watch                         |
 | `researcher`    | Investigation, comparison, verification, guidance                                           | none                                                                             | none                                | none                                        |
-| `searcher`      | Lookups, sweeps, source maps                                                                | none                                                                             | none                                | none                                        |
+| `searcher`      | What can be found out, answered with its sources                                            | none                                                                             | none                                | the watches the person asks for             |
 | `creator`       | Creative advice to the person and the media agents                                          | none                                                                             | none                                | none                                        |
 | `image-creator` | Still images                                                                                | image generation spend                                                           | none                                | none                                        |
 | `video-creator` | Video, and inspection of existing videos                                                    | video generation spend                                                           | none                                | none                                        |
@@ -126,9 +130,16 @@ references that hold acceptance or evidence rules go with them.
   browser reads public pages signed out, and numbers behind a login come from a
   tool or the person. The X ranking watch reports to its Inbox with a request
   for Engineer.
-- **Researcher and Searcher.** Keep their workflows and technics; their
-  kernels and leaves are rewritten for a person's or a teammate's request, and
-  the Assistant's acceptance checks fold into their own checks. In a turn the
+- **Searcher.** Has a contract and no skill of its own: no kernel, no workflow
+  and no technic. It answers in the turn that asked, settles which source is
+  right, and leaves comparison, judgment and advice to Researcher. The old
+  workflow names in its teammates' texts are read as the shape wanted. Its file
+  tools keep to a job folder (`guards/file-scope`), a turn another party or
+  Hermes itself started makes no job, and no way in gives it a terminal or a
+  browser.
+- **Researcher.** Keeps its workflows and technics; its
+  kernel and leaves are rewritten for a person's or a teammate's request, and
+  the Assistant's acceptance checks fold into its own checks. In a turn the
   person started in its Bot Chat, Researcher asks Searcher with `message_agent`,
   naming a folder of its job (a new one per request), where Searcher
   saves its answer too: an answer past the 30-minute wait is read from that
