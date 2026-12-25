@@ -1,6 +1,6 @@
-"""The tracked cron manifests: every profiles/<p>/cron.d/<name>/ in this repository must load
-through cron-sync exactly as the installed link will, and its run.sh must be executable in Git
-(the wrapper execs it by path, so a lost mode bit fails only at the first tick).
+"""The tracked cron manifests: every profiles/<p>/cron.d/<name>/ and agents/<p>/cron.d/<name>/ in
+this repository must load through cron-sync exactly as the installed link will, and its run.sh must
+be executable in Git (the wrapper execs it by path, so a lost mode bit fails only at the first tick).
 """
 
 from __future__ import annotations
@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 HERMES_ROOT = Path(__file__).resolve().parents[2]
-PROFILES = HERMES_ROOT / "profiles"
+TREE_NAMES = ("profiles", "agents")
+TREES = tuple(HERMES_ROOT / name for name in TREE_NAMES)
 SCRIPT = HERMES_ROOT / "scripts" / "cron-sync.py"
 SPEC = importlib.util.spec_from_file_location("cron_sync_manifests", SCRIPT)
 assert SPEC and SPEC.loader
@@ -21,20 +22,20 @@ SPEC.loader.exec_module(S)
 
 
 def manifest_dirs() -> list[Path]:
-    return sorted(d for d in PROFILES.glob(f"*/{S.MANIFEST_DIR}/*") if d.is_dir())
+    return sorted(d for tree in TREES for d in tree.glob(f"*/{S.MANIFEST_DIR}/*") if d.is_dir())
 
 
 def test_every_tracked_manifest_loads():
     errors = []
-    for profile in sorted(p for p in PROFILES.iterdir() if (p / S.MANIFEST_DIR).is_dir()):
+    for profile in sorted(p for tree in TREES for p in tree.iterdir() if (p / S.MANIFEST_DIR).is_dir()):
         _manifests, found = S.load_manifests(profile)
-        errors.extend(f"{profile.name}/{e}" for e in found)
+        errors.extend(f"{profile.relative_to(HERMES_ROOT)}/{e}" for e in found)
     assert errors == []
 
 
 def test_run_scripts_are_executable_in_git():
     out = subprocess.run(
-        ["git", "ls-files", "-s", "--", f"profiles/*/{S.MANIFEST_DIR}/*/{S.RUN_SCRIPT}"],
+        ["git", "ls-files", "-s", "--", *(f"{name}/*/{S.MANIFEST_DIR}/*/{S.RUN_SCRIPT}" for name in TREE_NAMES)],
         cwd=HERMES_ROOT, capture_output=True, text=True, check=True).stdout
     modes = {line.split()[3]: line.split()[0] for line in out.splitlines()}
     tracked = {str(d.relative_to(HERMES_ROOT) / S.RUN_SCRIPT) for d in manifest_dirs()
@@ -77,7 +78,7 @@ def test_a_manifest_in_the_tracked_shape_loads(tmp_path: Path):
 def test_no_tracked_script_registers_its_own_job():
     """A job's definition lives in cron.d/<name>/job.yaml, never in a `hermes cron create`
     command quoted in a script header (that is what cron-sync replaced)."""
-    for script in sorted(PROFILES.glob("*/scripts/**/*")):
+    for script in sorted(path for tree in TREES for path in tree.glob("*/scripts/**/*")):
         if script.is_file():
             text = script.read_text(encoding="utf-8", errors="replace")
             assert "cron create" not in text, script
