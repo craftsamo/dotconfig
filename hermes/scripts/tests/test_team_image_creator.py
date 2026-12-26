@@ -1,10 +1,10 @@
 """Image Creator's tree of the agent team: the kernel, its twenty-five leaves and nine subject briefs, its references and
-helper scripts, its configuration and its operating prompt.
+helper scripts and its configuration.
 
 Reads the real tree under ``agents/image-creator/`` and the live hands under ``profiles/image-creator/``; nothing is
 written. The leaves, the option references and the helper scripts are the live ones, changed only where they assumed
-a caller; the key phrases of the kernel, the briefs and the prompt are pinned here so that rewording them is a
-decision, not an accident.
+a caller; the key phrases of the kernel and the briefs are pinned here so that rewording them is a decision, not an
+accident.
 """
 
 from __future__ import annotations
@@ -126,10 +126,6 @@ FOREIGN_PLUGINS = (
 DISABLED_TOOLSETS = ("catalog", "project", "mobile_device")
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
-CONFIG_PROMPT_SECTIONS = (
-    "Pipeline", "Briefs", "What you make", "Approvals and spend", "Teammates", "Asking other agents", "Long work",
-    "Files and delivery", "QA and evidence", "Memory", "Boundaries",
-)
 KERNEL_SECTIONS = (
     "InstructionContext", "Intake", "Subjects", "Approvals", "Teammates", "AskingAnother", "LongWork", "Files",
     "Delivery", "Run", "Shared scripts",
@@ -152,9 +148,7 @@ OLD_STRUCTURE_TERMS = (
     "specialist", "resident", "the assistant relays", "caller", "the commission", "a filled form", "reply window",
     "work conversation", "relay ",
 )
-# The only sentence of the tree that names the Assistant: the owner of messages, mail, files, records and money
-# (the kernel's capitalized, the prompt's after a semicolon).
-ASSISTANT_LINE = "the Assistant takes messages, mail, files, records and money"
+# The only sentence of the tree that names the Assistant: the owner of messages, mail, files, records and money.
 ASSISTANT_SENTENCE = "The Assistant takes messages, mail, files, records and money"
 # The leaf that renders Japanese text by design: its prose names the characters it draws.
 JAPANESE_BY_DESIGN = ("emoji/create",)
@@ -179,6 +173,8 @@ KERNEL_CONTEXT_PHRASES = (
     "`${HERMES_SKILL_DIR}/../references/brief.md` from a leaf",
     "Loading instructions never restarts production, restores spent attempts or changes approval, style, anchor,"
     " inputs or budget",
+    "a new selection is not permission to expand the granted work",
+    "Load missing bodies with skill_view",
 )
 KERNEL_INTAKE_PHRASES = (
     "You take a brief from the person in your own chat (your Bot Chat, another app chat or the CLI), or a request"
@@ -199,6 +195,7 @@ KERNEL_INTAKE_PHRASES = (
     "record it apart from what the person decided",
     "[ui-design](references/ui-design.md)",
     "**`no skill fits`** is said plainly to the person",
+    "never improvise a leaf, fall back to an archived method or bend a form field to carry an unsupported requirement",
     "**Not yours:** video and animation (Video Creator's), sound (Audio Creator's)",
 )
 KERNEL_APPROVAL_PHRASES = (
@@ -310,7 +307,11 @@ KERNEL_RUN_PHRASES = (
     " never a silent delivery",
     "Never exceed a cap silently: ask the person, with the number of calls (in a teammate's turn, stop at the cap)",
     "Exact copy is font-rendered locally, never generated lettering",
+    "Respect exclusive output bundles, unverified pair ratios and simulated gaps",
+    "Metered leaves default to their own allowance (4 variants + 1 corrective unless the leaf says otherwise); free"
+    " leaves spend nothing",
     "never write into skills/ outside skills/learned/",
+    "Work only with the image backends and tools that are already live",
 )
 # What each subject's brief says that is the image's own.
 BRIEF_PHRASES = {
@@ -329,6 +330,8 @@ BRIEF_PHRASES = {
         "Round B continues at once as `intent: revise <that dir>` with your pick as `anchor:`",
         "so the person can ask for another pick afterwards",
         "Your pick of an anchor is not the acceptance of the pack",
+        "3 anchor candidates, then 1 per item + ceil(items/4) correctives for the pack, every call counted, failures"
+        " included",
         "It is delivered marked; a corrective for those items only",
         "ask for consent for that file once, in the same message as the spend question",
         "read its visual guide with the `characters` tool where your configuration has it",
@@ -340,6 +343,7 @@ BRIEF_PHRASES = {
         "round A (no `anchor`) draws three full-body concepts plus a silhouette sheet; you pick the best by your own"
         " check",
         "A person who only wanted the character stops after round A: the concept IS the deliverable",
+        "3 concepts, then 1 per item + ceil(items/4) correctives for the pack, every call counted, failures included",
         "A character lives once: the anchor is the `reference:` for its emoji pack",
         "read its visual guide with the `characters` tool where your configuration has it",
         "fill a round B form on that anchor with `pack: custom` and only the missing items",
@@ -355,84 +359,6 @@ BRIEF_PHRASES = {
         " consent for that file",
     ),
 }
-# What the config prompt says of the agent's own work.
-PROMPT_DOMAIN_PHRASES = (
-    "You are the image maker of one person: still images from brief to delivery",
-    "You take a brief directly from the person in your own Bot Chat",
-    "requests from teammates through `message_agent`",
-    "You neither do nor accept another domain's work",
-    "SOUL.md is authoritative for the persona's voice",
-    "What you can make is exactly the leaves under your `image-creator-pipeline` skill",
-    "front-matter `form` that you fill yourself from the brief and never show to the person",
-    "Reselection does not release a different leaf, scope or grant, restart production or reset spent attempts",
-    "Ask only what changes the result a lot and cannot be assumed safely, or the one spend or upload question",
-    "one batched `Q<n>:` block with 2-4 options and your recommendation",
-    "A reference-only request ends at the comparison",
-    "you may ask Creator for directions; you take the direction that fits the brief",
-)
-PROMPT_IMAGE_PHRASES = (
-    "another company's mark is sourced, never drawn, traced, recoloured or generated as a lookalike",
-    "Round A draws three candidates (character sheets, or full-body concepts with a silhouette sheet); you pick the"
-    " best by your own check and say why",
-    "round B draws the pack on your pick, delivered with the candidates so the person can ask for another pick"
-    " afterwards",
-    "Your pick is not the pack's acceptance",
-    "The default allowance is 3 candidates, then 1 per item + ceil(n/4) correctives",
-    "The photo goes to the backend as the edit input (`image_url`, never `reference_image_urls`)",
-    "The default allowance is 2 candidates per style + 1 corrective per style",
-    "Card exact copy is font-rendered locally, never generated lettering",
-    "asked once as the number of calls and the estimated cost before any paid call",
-    "picks one by your own check and goes on to the assets within the one spend",
-    "Respect exclusive output bundles, unverified pair ratios and simulated gaps",
-    "metered = 4 variants + 1 corrective unless the leaf says otherwise",
-    "Never exceed a cap silently: ask, with the number of calls",
-)
-PROMPT_GATE_PHRASES = (
-    "Only two things are approved: a spend (every `image_generate` call, asked once as the number of calls and the"
-    " estimated cost; the answer is the grant for the job) and sending the person's file out",
-    "Each is asked in the chat where the person gave the instruction, and nowhere else",
-    "Nothing else is a gate: no proposal, plan, style sheet, expanded item list, anchor, concept or pick waits for the"
-    " person",
-    "the `media-spend` guard refuses `image_generate`",
-    "a turn a group chat, a Kanban run, a scheduled job, a webhook or an inbound call from another system started, or"
-    " where no person is present",
-    "lets through a turn a teammate's `message_agent` started, where the cap in the request is the person's approval",
-    "say what waits for the person and where",
-)
-PROMPT_TEAMMATE_PHRASES = (
-    "A message you receive from a teammate",
-    "is answered as that turn's final response, never with `message_agent` back to the sender",
-    "run it at once, without asking anyone anything and without telling anyone to go to your chat",
-    "refuse any other place",
-    "`image_generate` runs only within the cap the request states as the person's approval",
-    "a photo or reference image goes to a backend only when the request states the person's consent for that file",
-    "reply with exactly what the asker must get the person to approve",
-    "Never ask another agent in a teammate's turn, and never ask the asker a question back: state the assumption",
-)
-PROMPT_ASKING_PHRASES = (
-    "In a turn the person started in your canonical Bot Chat, you may ask another agent with `message_agent`",
-    "(`<job folder>/<agent>-<short-slug>/`), by writing an empty `.keep` file in it",
-    "One request, one subfolder",
-    "Before you ask for paid work or an upload, ask the person here for the cost (the number of calls and the"
-    " estimate) or the consent, and put it in `constraints` in the person's words",
-    "never send the person to the other agent's chat for an answer",
-    "A reply that names an approval it needs is asked of the person here, then sent again with it",
-    "A wake is never a fresh approval",
-    "when the person says to continue, read the subfolder; never resend",
-    "Writer's words are a draft, not approved words",
-    "An exchange stops after four hops unless the person writes again",
-)
-PROMPT_DELIVERY_PHRASES = (
-    "`terminal(background=true, notify=true)`",
-    "the process's exit wakes you in this chat",
-    "one `MEDIA:/absolute/path` line per file in the reply",
-    "Nothing is published or uploaded anywhere",
-    "never leave a deliverable only in a tool cache or scratch",
-    "Never claim to have seen what you did not look at",
-    "never read a measurement, a local preview or a simulated gap as a platform's real crop",
-    "never write into skills/ outside skills/learned/",
-)
-
 # The start of an X handle: an ``@`` that opens a name, not one inside a word, a path or an address, and not a
 # pixel-density suffix such as ``@2x``.
 HANDLE = re.compile(r"(?<![\w@./])@[A-Za-z_][A-Za-z0-9_]{1,14}\b")
@@ -593,7 +519,7 @@ def test_the_assistant_is_named_only_as_the_owner_of_messages_mail_files_records
         relative(path)
         for path in files_of(TREE)
         if "Assistant"
-        in " ".join(path.read_text(encoding="utf-8").split()).replace(ASSISTANT_SENTENCE, "").replace(ASSISTANT_LINE, "")
+        in " ".join(path.read_text(encoding="utf-8").split()).replace(ASSISTANT_SENTENCE, "")
     ]
     assert found == []
     assert ASSISTANT_SENTENCE in folded(KERNEL)
@@ -907,7 +833,7 @@ def test_a_subject_brief_holds_what_that_subject_adds(subject: str) -> None:
     path = PIPELINE / subject / "references" / "brief.md"
     text = folded(path)
     assert text.startswith(f"# {BRIEF_TITLES[subject]} brief")
-    assert "Never show the form to the person" in text or subject not in GUIDED_SUBJECTS
+    assert "Never show the form to the person" in text
     headings = GUIDED_BRIEF_HEADINGS if subject in GUIDED_SUBJECTS else BRIEF_HEADINGS
     for heading in headings:
         assert heading in path.read_text(encoding="utf-8"), heading
@@ -989,7 +915,6 @@ def test_the_domain_line_is_the_ownership_tables() -> None:
     agents = read_config(source_tree.team_table(HERMES))["agents"]
     domain = " ".join(agents[AGENT]["domain"].split())
     assert domain == "Still images from brief to delivery."
-    assert "the image maker of one person: still images from brief to delivery" in prompt_of(read_config(CONFIG))
 
 
 def test_the_model_chain_and_reasoning_are_the_live_image_creators() -> None:
@@ -1134,50 +1059,6 @@ def test_the_configuration_follows_the_marketers_for_what_every_agent_shares() -
 # ── the operating prompt ─────────────────────────────────────────────────────
 
 
-def test_the_prompt_has_the_sections_of_the_operating_contract_in_order() -> None:
-    prompt = read_config(CONFIG)["agent"]["system_prompt"]
-    assert prompt.startswith("## Operating contract — image-creator\n")
-    headings = re.findall(r"^### (.+)$", prompt, re.MULTILINE)
-    assert headings == list(CONFIG_PROMPT_SECTIONS)
-
-
-def test_the_prompt_names_the_domain_and_loads_the_kernel_for_every_brief() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_DOMAIN_PHRASES:
-        assert phrase in prompt, phrase
-    assert "Load missing bodies with skill_view" in prompt
-
-
-def test_the_prompt_keeps_the_image_rules_of_the_live_prompt() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_IMAGE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_approves_only_a_spend_and_an_upload_and_names_the_spend_guard() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_GATE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_answers_a_teammates_request_as_the_final_response_and_generates_only_within_its_cap() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_TEAMMATE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_asks_another_agent_only_in_the_bot_chat_through_a_folder_of_the_job() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_ASKING_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_runs_long_work_in_the_background_and_delivers_the_file_with_its_limits() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_DELIVERY_PHRASES:
-        assert phrase in prompt, phrase
-
-
 def test_the_prompt_names_nothing_of_the_old_structure() -> None:
     prompt = prompt_of(read_config(CONFIG))
     lowered = prompt.lower()
@@ -1186,4 +1067,4 @@ def test_the_prompt_names_nothing_of_the_old_structure() -> None:
     for term in OLD_STRUCTURE_TERMS:
         assert term not in lowered, term
     assert "the client" not in lowered and "a client" not in lowered
-    assert "Assistant" not in prompt.replace(ASSISTANT_LINE, "")
+    assert "Assistant" not in prompt

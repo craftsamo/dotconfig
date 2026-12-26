@@ -125,10 +125,13 @@ skills.
   `/personality`** on a profile — it shares the `agent.system_prompt` slot and
   overwrites the operating contract.
 - **Both texts are injected whole, so write them as instructions under
-  headings** (`# SOUL`, `## Identity`, …), never in XML tags: nothing refers to
-  a part of them by a tag. `test_personas.py` holds every persona to it, the
-  overlay's too. A contract repeats nothing a conversation is given anyway
-  ([decision](docs/decisions/core-agents.md)).
+  headings** (`# SOUL`, `# Operating contract`, `## …`), never in XML tags:
+  nothing refers to a part of them by a tag. A contract repeats nothing a
+  conversation is given anyway, the agent's kernel included: a rule the kernel
+  states in part is completed in the kernel. The overlay's contract is the
+  example's, word for word
+  ([decision](docs/decisions/contracts-say-once.md)). `test_personas.py` and
+  `test_contracts.py` hold every text to it, the overlay's too.
 - **Keep `default` neutral** — every `--clone` inherits its `config.yaml`.
   Personas, bots and cron belong in named profiles.
 - **`platform_toolsets.<platform>` is the effective tool allowlist.** Keep it

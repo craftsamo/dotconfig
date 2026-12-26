@@ -25,7 +25,8 @@ tried and switched over: [`build.md`](build.md).
   Kanban run make no external write, even where the runtime could show a
   card: the agent says what it would do and asks the person to approve it in
   its own chat. The guards refuse such a turn's writes where the runtime tells
-  the turn apart; every agent's operating prompt carries the rule everywhere.
+  the turn apart; every agent's kernel, or its operating contract where it has
+  no kernel, carries the rule everywhere.
   The one exception: a write inside a mandate the person approved on its own
   card (and a reduce) runs in the scheduled job it was made for, and no other
   automatic turn uses it. A media agent's spend is not an external write: it

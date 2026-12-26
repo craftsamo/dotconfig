@@ -20,12 +20,12 @@ Recording creates a fresh context: only the exact old owned tab may be closed;
 reacquire a snapshot and compare visible text before acting.
 
 These are WRAPPER guarantees, not a terminal or website sandbox. Existing
-terminal tools can bypass the wrapper; operating contracts forbid doing so.
-Agent-browser's domain filter plus before/after exact-origin and one-tab checks
-are defense in depth, not proof arbitrary websites are safe. Redirects/popups
-may start loading before the post-action check; allowed-origin GET requests and
-page scripts can have side effects. Choose controlled demo environments with
-known behavior, never describe reconnaissance as inherently side-effect-free.
+terminal tools can bypass the wrapper: never use them for that. Agent-browser's
+domain filter plus before/after exact-origin and one-tab checks are defense in
+depth, not proof arbitrary websites are safe. Redirects/popups may start loading
+before the post-action check; allowed-origin GET requests and page scripts can
+have side effects. Choose controlled demo environments with known behavior,
+never describe reconnaissance as inherently side-effect-free.
 There is no cross-agent desktop action lock because native capture remains
 disabled; another agent's computer_use is not silently covered by this lease.
 
