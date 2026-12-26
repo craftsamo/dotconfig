@@ -19,6 +19,7 @@ def _load(name, path):
 plugin = _load("youtube_access_plugin_test", ROOT / "__init__.py")
 ya = plugin.ya
 VID = "dQw4w9WgXcQ"
+TRANSCRIPT_READERS = ("searcher", "researcher")
 
 
 @pytest.fixture(autouse=True)
@@ -64,6 +65,7 @@ def test_the_progress_line_shows_the_action_only(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
     registered("searcher")
+    registered("researcher")
     registered("marketer")
     line = lambda **args: display.build_tool_preview("youtube", args, max_len=0)
     assert line(action="transcript", video="a private video", query="someone's name") == "transcript"
@@ -90,8 +92,9 @@ def test_downloading_profiles_get_the_whole_tool(profile):
     assert 'youtube-access:read"' in tool["description"] and "google_youtube_" in tool["description"]
 
 
-def test_searcher_gets_transcripts_only():
-    ctx = registered("searcher")
+@pytest.mark.parametrize("profile", TRANSCRIPT_READERS)
+def test_a_transcript_reader_gets_transcripts_only(profile):
+    ctx = registered(profile)
     tool = ctx.tools["youtube"]
     params = tool["schema"]["parameters"]["properties"]
     assert tool["toolset"] == "youtube_access" and [name for name, _ in ctx.hooks] == ["pre_tool_call"]
@@ -102,11 +105,12 @@ def test_searcher_gets_transcripts_only():
 
 
 @pytest.mark.parametrize("action", ["download", "search", "videos", "my_videos", "analytics", "update", "upload"])
-def test_searcher_cannot_reach_downloads_or_the_api_actions(action):
+@pytest.mark.parametrize("profile", TRANSCRIPT_READERS)
+def test_a_transcript_reader_cannot_reach_downloads_or_the_api_actions(profile, action):
     args = {"action": action, "video": VID}
-    decision = plugin.gate("searcher", tool_name="youtube", args=args)
+    decision = plugin.gate(profile, tool_name="youtube", args=args)
     assert decision["action"] == "block" and "action must be one of status, transcript" in decision["message"]
-    out = json.loads(plugin.handle("searcher", args))
+    out = json.loads(plugin.handle(profile, args))
     assert out["ok"] is False and out["error"] == "action must be one of status, transcript"
 
 
@@ -118,7 +122,7 @@ def test_api_actions_are_gone_for_every_profile(profile):
         assert out["ok"] is False and "action must be one of status, transcript, download" in out["error"]
 
 
-@pytest.mark.parametrize("profile", ["assistant", "marketer", "searcher", "video-creator"])
+@pytest.mark.parametrize("profile", ["assistant", "marketer", "searcher", "researcher", "video-creator"])
 def test_the_gate_passes_its_own_actions_without_a_card(profile):
     for action in ya.actions_for(profile):
         assert plugin.gate(profile, tool_name="youtube", args={"action": action, "video": VID}) is None
@@ -126,7 +130,7 @@ def test_the_gate_passes_its_own_actions_without_a_card(profile):
 
 
 def test_the_handler_runs_status():
-    for profile in ("assistant", "marketer", "searcher", "video-creator"):
+    for profile in ("assistant", "marketer", "searcher", "researcher", "video-creator"):
         out = json.loads(plugin.handle(profile, {"action": "status"}))
         assert out["ok"] is True and out["actions"] == list(ya.actions_for(profile))
     assert json.loads(plugin.handle("assistant", None))["ok"] is False
@@ -134,7 +138,7 @@ def test_the_handler_runs_status():
 
 def test_inbound_a2a_serves_only_marketer_in_its_own_home(monkeypatch, tmp_path):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
-    for profile in ("assistant", "searcher", "video-creator"):
+    for profile in ("assistant", "searcher", "researcher", "video-creator"):
         home = tmp_path / profile
         home.mkdir(exist_ok=True)
         monkeypatch.setattr(plugin, "_home", lambda home=home: home)
@@ -155,7 +159,7 @@ def test_inbound_a2a_serves_only_marketer_in_its_own_home(monkeypatch, tmp_path)
 
 
 def test_gate_blocks_ways_around():
-    for profile in ("assistant", "marketer", "searcher", "video-creator"):
+    for profile in ("assistant", "marketer", "searcher", "researcher", "video-creator"):
         decision = plugin.gate(profile, tool_name="terminal", args={"command": "yt-dlp -x https://youtu.be/x"})
         assert decision == {"action": "block", "message": ya.BYPASS_MESSAGE}
         assert plugin.gate(profile, tool_name="read_file", args={"path": "~/.youtube-access/state.json"}) == decision
@@ -170,7 +174,7 @@ def test_oversized_results_are_refused(monkeypatch):
 
 def test_skills_reach_only_the_profiles_that_can_use_them():
     expected = {"assistant": {"read", "configure-studio"}, "marketer": {"read"},
-                "searcher": {"read"}, "video-creator": {"read"}, "creator": set()}
+                "searcher": {"read"}, "researcher": {"read"}, "video-creator": {"read"}, "creator": set()}
     for profile, names in expected.items():
         ctx = Ctx(profile)
         plugin.register(ctx)
@@ -181,7 +185,7 @@ def test_skills_reach_only_the_profiles_that_can_use_them():
 
 
 def test_the_read_skill_is_for_transcripts_and_downloads_only():
-    for profile in ("marketer", "searcher", "video-creator"):
+    for profile in ("marketer", "searcher", "researcher", "video-creator"):
         ctx = registered(profile)
         body = ctx.skills["read"].read_text().lower()
         assert not any(word in body for word in ("youtube-access:manage", "approval", "studio", "channel_update",
@@ -215,8 +219,9 @@ def test_the_owner_gets_the_whole_tool_and_the_studio_skill_even_without_a_row()
     assert gate(tool_name="youtube", args={"action": "search"})["action"] == "block"
 
 
-def test_an_owner_who_could_only_read_transcripts_gets_every_action():
-    ctx = registered("searcher", owner="searcher")
+@pytest.mark.parametrize("profile", TRANSCRIPT_READERS)
+def test_an_owner_who_could_only_read_transcripts_gets_every_action(profile):
+    ctx = registered(profile, owner=profile)
     assert ctx.tools["youtube"]["schema"]["parameters"]["properties"]["action"]["enum"] == \
         ["status", "transcript", "download"]
     assert set(ctx.skills) == {"read", "configure-studio"}
@@ -239,10 +244,11 @@ def test_video_creator_reads_and_downloads_but_never_holds_the_studio_skill():
 @pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
 def test_an_invalid_owner_leaves_nobody_the_studio_skill_and_adds_no_profile(value):
     assert registered("writer", owner=value).tools == {} and registered("writer", owner=value).skills == {}
-    for profile in ("assistant", "marketer", "searcher", "video-creator"):
+    for profile in ("assistant", "marketer", "searcher", "researcher", "video-creator"):
         assert set(registered(profile, owner=value).skills) == {"read"}
-    assert registered("searcher", owner=value).tools["youtube"]["schema"]["parameters"]["properties"]["action"][
-        "enum"] == ["status", "transcript"]
+    for profile in TRANSCRIPT_READERS:
+        assert registered(profile, owner=value).tools["youtube"]["schema"]["parameters"]["properties"]["action"][
+            "enum"] == ["status", "transcript"]
 
 
 def test_an_owner_outside_the_a2a_readers_never_serves_a_peer(monkeypatch, tmp_path):
@@ -260,9 +266,11 @@ def test_profiles_with_different_owners_keep_their_own_policy():
     reaches another, and the module's own tables stay today's."""
     before = dict(ya.PROFILE_ACTIONS)
     writer = registered("writer", owner="writer")
-    searcher = registered("searcher")
+    readers = [registered(profile) for profile in TRANSCRIPT_READERS]
     assistant = registered("assistant")
     assert set(writer.skills) == {"read", "configure-studio"} and set(assistant.skills) == {"read", "configure-studio"}
-    assert searcher.tools["youtube"]["schema"]["parameters"]["properties"]["action"]["enum"] == ["status", "transcript"]
-    assert searcher.hooks[0][1](tool_name="youtube", args={"action": "download", "video": VID})["action"] == "block"
+    for reader in readers:
+        assert reader.tools["youtube"]["schema"]["parameters"]["properties"]["action"]["enum"] == \
+            ["status", "transcript"]
+        assert reader.hooks[0][1](tool_name="youtube", args={"action": "download", "video": VID})["action"] == "block"
     assert registered("writer").tools == {} and ya.PROFILE_ACTIONS == before
