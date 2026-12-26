@@ -135,10 +135,6 @@ REAL_PROFILE_KEYS = ("use_real_profile", "real_profile_pin", "real_profile_binar
 # The layers of web search that cost nothing, and the vendors the keyless ring walk may start at.
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
 RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
-CONFIG_PROMPT_SECTIONS = (
-    "Answer shape", "Reply delivery", "Sources", "Memory", "Pipeline", "Workspaces", "Coordination", "Marketing",
-    "External writes",
-)
 
 KERNEL_SECTIONS = (
     "Goal", "Scope", "UserInteraction", "Pipeline", "Plan", "Campaign", "Review", "Analyze", "Operate", "WatchRun",
@@ -185,29 +181,13 @@ WRITE_RULE_PHRASES = (
     "never open, attach to or ask for another agent's browser or tab",
     "X, note, Substack and Zenn are read, and their drafts and posts are Writer's",
     "Stripe and Cloudflare are read",
-)
-# What the operating prompt says about a write.
-PROMPT_WRITE_PHRASES = (
-    "The YouTube channel is the one service you write to",
-    "goes through the google-tools YouTube tools, behind the package's card",
-    "A setting only Studio changes is the person's to make: propose the value and say where in Studio it is set",
-    "Every write happens only in a turn the person started in a conversation with you (your own Bot Chat, another"
-    " app chat or the CLI)",
-    "Never write in a turn another agent's `message_agent` started, a group-chat turn, a Kanban run or a cron run",
-    "the person approves it in your own chat",
-    "No other service is written: X, note, Substack and Zenn are read, and their drafts and posts are Writer's;"
-    " Stripe and Cloudflare are read",
-    "Asked for another domain's write, hand the request to its owner and tell the person where to approve it",
-    "The browser is signed out and reads public pages only; numbers behind a login come from a tool or the person",
+    "goes through the google-tools YouTube tools",
 )
 LOCAL_WRITE_PHRASES = (
     "The files of a job in a Group's `.agent/` directory (<StateLifecycle>) are not external writes",
     "They follow their own lifecycle and approval rules",
 )
-# What a teammate asking gets back, in the prompt and in the kernel: findings, never a write.
-TEAMMATE_REQUEST_PHRASES = (
-    "A message you receive from a teammate is answered as that turn's final response, with no write in that turn",
-)
+# What a teammate asking gets back: findings, never a write.
 KERNEL_TEAMMATE_PHRASES = (
     "A message from a teammate is answered as this turn's final response, never with `message_agent`",
     "answer with the findings or the proposed scope",
@@ -308,6 +288,21 @@ QUALITY_PHRASES = (
     "is checked only for fit with the campaign or the question",
     "you neither repeat that nor accept it a second time",
     "Passing your check authorizes neither a save nor a change on the channel",
+    "No fabricated persona, experience, reader voice, result or demand",
+)
+# What the kernel says of where it applies, the domain it serves, what the person decides and what it reads.
+SCOPE_PHRASES = (
+    "`skills.auto_load` puts this skill in every Marketer session",
+    "apply <Pipeline> to every request",
+    "discovery, positioning, offer, channels, campaigns, reviews, outcome analysis and the operation of their"
+    " YouTube channel",
+    "The person owns commitments: offers, prices, spend and what ships",
+    "An approval chooses a proposal: it is not proof that it will work, a validation of demand, an approval of spend"
+    " or an authorization to upload",
+    "Reuse full instructions already in the current context; a past load, a preload label or a summary alone is"
+    " insufficient",
+    "stop the affected action and report the missing instructions",
+    "It follows its job's prompt and this section",
 )
 # The Browser section: signed out, public pages, the Marketer's own browser, a sign-in wall, an incident.
 BROWSER_KERNEL_PHRASES = (
@@ -320,27 +315,6 @@ BROWSER_KERNEL_PHRASES = (
     "An unexpected state change on a service is an incident",
     "never hand them browser, terminal or service work",
 )
-# What the operating prompt says of the other domains' owners and of how a message to them is composed.
-PROMPT_OWNER_PHRASES = (
-    "Writer for the wording of every piece (articles, posts, scripts)",
-    "the media agents for images, video and audio",
-    "Researcher or Searcher for evidence",
-    "Engineer for repositories and GitHub (an update of your own X ranking technic included)",
-    "the Assistant for messages, mail, files, records, money",
-    "`message_agent` to the owner. It is fire-and-forget",
-    "Compose every message to a teammate yourself",
-    "never carry private one-to-one content",
-)
-# What the operating prompt says of the Marketer's own work.
-PROMPT_MARKETING_PHRASES = (
-    "Separate evidence, hypothesis and unknown, and never fabricate demand, evidence or metrics",
-    "The person decides commitments: offers, prices, spend and what ships",
-    "An approval chooses a proposal; it does not validate demand, approve spend or authorize an upload",
-    "what comes back is checked against the campaign only (claims, terms, audience, destination)",
-    "with no second acceptance",
-    "Saving a draft is Writer's, in the person's turn with Writer",
-    "you tell the person where to approve it",
-)
 # Where the kernel keeps a job's files, and the Assistant's part of them.
 WORKSPACE_PHRASES = (
     "`<Group>/.agent/<YYYYMMDD>-<job>/`",
@@ -349,6 +323,7 @@ WORKSPACE_PHRASES = (
     "list the Group's `.agent/` for a record of the same work and reuse it in place",
     "Never overwrite source material",
     "Promotion into canon is the Assistant's",
+    "ask the Assistant with `message_agent` to promote it",
 )
 # Where the kernel sends a request of another domain, and what it declines.
 UNSUPPORTED_PHRASES = (
@@ -356,6 +331,10 @@ UNSUPPORTED_PHRASES = (
     "images, video and audio belong to the media agents",
     "repositories and GitHub are Engineer's",
     "messages, mail, files, records and money are the Assistant's",
+    "evidence beyond a quick look is Researcher's and Searcher's",
+    "**Engineer**: a repository or GitHub change, including an update of your own `x-ranking` technic and its"
+    " baseline",
+    "You do not do it and do not accept it on the person's behalf",
 )
 # The package's own skill the kernel reads for a channel change.
 PLUGIN_SKILL_CALL = 'skill_view(name="google-tools:youtube")'
@@ -708,6 +687,12 @@ def test_the_kernel_has_no_section_of_the_old_structure() -> None:
     text = KERNEL.read_text(encoding="utf-8")
     for section in OLD_KERNEL_SECTIONS:
         assert not re.search(rf"^<{section}>$", text, re.MULTILINE), section
+
+
+def test_the_kernel_applies_to_every_request_of_the_marketers_domain() -> None:
+    text = folded(KERNEL)
+    for phrase in SCOPE_PHRASES:
+        assert phrase in text, phrase
 
 
 def test_the_kernel_names_message_agent_and_its_limits() -> None:
@@ -1415,57 +1400,8 @@ def test_no_path_of_the_configuration_names_a_live_home() -> None:
 # ── the operating prompt ─────────────────────────────────────────────────────
 
 
-def test_the_prompt_has_the_sections_of_the_operating_contract_in_order() -> None:
-    prompt = read_config(CONFIG)["agent"]["system_prompt"]
-    assert "## Operating contract — marketer" in prompt
-    headings = re.findall(r"^### (.+)$", prompt, re.MULTILINE)
-    assert headings == list(CONFIG_PROMPT_SECTIONS)
-
-
-def test_the_prompt_loads_the_kernel_and_names_its_domain() -> None:
+def test_the_prompt_carries_no_numeric_rubric() -> None:
     prompt = prompt_of(read_config(CONFIG))
-    assert f"The `{KERNEL_NAME}` kernel is loaded into every session and governs every request" in prompt
-    assert "choose the mode (Plan, Review, Analyze or Operate)" in prompt
-    assert (
-        "discovery, positioning, offer, channels, campaigns, reviews and outcome analysis, and the operation of the"
-        " YouTube channel" in prompt
-    )
-    assert "You neither do nor accept another domain's work" in prompt
-    assert "reload it with skill_view" in prompt
-    assert "a cron run follows its job's prompt" in prompt
-
-
-def test_the_prompt_lets_a_write_run_only_in_a_turn_the_person_started() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_WRITE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_answers_a_teammates_request_with_no_write() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in TEAMMATE_REQUEST_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_keeps_the_job_files_in_the_groups_drafts() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    assert "`.agent/<YYYYMMDD>-<job>/`" in prompt
-    assert "`~/Workspaces/.agent/`" in prompt
-    assert "everything under a `.agent/` directory is a draft, never canon" in prompt
-    assert "continue it in place, never a second; never overwrite source material" in prompt
-    assert "The promotion of a draft into canon is the Assistant's: ask it with `message_agent`" in prompt
-
-
-def test_the_prompt_sends_each_domain_to_its_owner_and_composes_its_messages() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_OWNER_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_has_the_marketers_own_rules_with_no_score() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_MARKETING_PHRASES:
-        assert phrase in prompt, phrase
     for word in RUBRIC_WORDS:
         assert word not in prompt.lower(), word
 

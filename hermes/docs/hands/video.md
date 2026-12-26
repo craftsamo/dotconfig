@@ -215,7 +215,7 @@ separate final gate.
   `notify: true`: a long scope exceeds the foreground timeout, so never retry a
   killed foreground recording or launch a duplicate.
 - This is a wrapper boundary, NOT a terminal/website sandbox: existing terminal
-  access can bypass it and operating contracts forbid bypass. Origin/tab checks
+  access can bypass it, and the kernel and the leaf forbid that. Origin/tab checks
   do not make arbitrary sites safe (page scripts can mutate state; redirects can
   load before detection). Only approved controlled sanitized demos qualify; no
   authenticated/private-region capture and no privacy redaction is claimed —

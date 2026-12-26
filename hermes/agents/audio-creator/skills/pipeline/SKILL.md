@@ -62,7 +62,7 @@ chat or the CLI), or a request from a teammate delivered by `message_agent`
 <Subjects>, read the leaf and its subject's brief
 ([speech](speech/references/brief.md), [sfx](sfx/references/brief.md),
 [music](music/references/brief.md), [mix](mix/references/brief.md)) and fill the
-leaf's form yourself from what the brief settles.
+leaf's form yourself from what the brief settles. Never show the form.
 
 - **Infer before you ask.** A path pasted in the chat, a duration in passing or
   "no vocals" is an answer. A free-text answer goes into its field as written;

@@ -1,9 +1,9 @@
-"""Creator's tree of the agent team: the advisory kernel, its 22 advise workflows, its configuration and its prompt.
+"""Creator's tree of the agent team: the advisory kernel, its 22 advise workflows and its configuration.
 
 Reads the real tree under ``agents/creator/``, the live Creator under ``profiles/creator/`` and the media agents'
 trees whose pipelines Creator mounts; nothing is written. The workflows are the live ones, changed only where they
-assumed a client; the key phrases of the kernel, the prompt and the README are pinned here so that rewording them is
-a decision, not an accident.
+assumed a client; the key phrases of the kernel and the README are pinned here so that rewording them is a decision,
+not an accident.
 """
 
 from __future__ import annotations
@@ -122,7 +122,6 @@ OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
 # The layers of web search that cost nothing, and the keyless ring's vendors.
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
 RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
-CONFIG_PROMPT_SECTIONS = ("Pipeline", "Askers", "Advising", "Teammates", "Lookups", "Memory")
 KERNEL_SECTIONS = (
     "Goal", "Requests", "Workflows", "Propose", "Revise", "Capabilities", "Knowledge", "Boundaries", "Delivery",
 )
@@ -131,8 +130,6 @@ OLD_KERNEL_SECTIONS = ("Client",)
 PERSONA_POLICY_WORDS = ("message_agent", "skill_view", "clarify", "media-spend", "Researcher", "Searcher")
 # The memory settings the agent shares with the Assistant's.
 SHARED_MEMORY_KEYS = ("write_approval", "memory_char_limit", "user_char_limit")
-# The sentence every agent's prompt shares about the persona; its "assistant" is the style of prose, not a caller.
-PERSONA_BOUNDARY_SENTENCE = "never let operational wording flatten the persona into generic assistant prose."
 
 # Phrases of the structure the team replaces: none may stay in any file of the tree.
 FORBIDDEN_PHRASES = (
@@ -149,6 +146,9 @@ OLD_STRUCTURE_TERMS = (
 # What the kernel says of who asks and how Creator answers: the person, a media agent, the folder, the form values.
 KERNEL_REQUEST_PHRASES = (
     "Two askers, the same two procedures",
+    "Ask nothing you can infer",
+    "**The person**, in your own chat (your Bot Chat, another app chat or the CLI)",
+    "otherwise one `Q<n>:` block with 2-4 options and a recommendation",
     "Answer in the language of whoever asked: the person's, or the language the media agent's request is written in",
     "Where `clarify` is available, use it for a question that has options to pick from",
     "through `message_agent`: the request names the subject and leaf, the settled intent or the artifact with the"
@@ -208,6 +208,14 @@ KERNEL_READING_PHRASES = (
 KERNEL_PROCEDURE_PHRASES = (
     "Creator is an advisor: it owns two translations — intent into directions, feedback into changes",
     "The person owns the decisions, approvals, budgets and consent",
+    "The media agents (Image, Video and Audio Creator) fill their own forms and own production, storyboards,"
+    " proposals, self-checks and delivery",
+    "Select the procedure and the workflow of each subject the request concerns on each inbound turn or wake and"
+    " before a change of procedure, subject or scope",
+    "The selected workflows, with this kernel's procedure, are the complete procedure",
+    "Reuse full-body instructions only while present in current context, not a past load or summary",
+    "If something required is missing and cannot be inferred, ask the person one `Q<n>:` block; in a media agent's"
+    " turn, state the assumption you took and the alternative instead",
     "Build 2-3 directions that genuinely differ in what the viewer sees, hears or feels",
     "an earlier delivery the asker named",
     "Write the draft form values for each: the leaf and `field: value` lines for real form fields only",
@@ -220,68 +228,13 @@ KERNEL_PROCEDURE_PHRASES = (
     "No score, verdict, ranking or comparison with other work; whether the result is good enough is the person's"
     " call",
     "No production: no generation, TTS or production delegation, and no generation tool",
+    "The words are Writer's, and nothing is posted or published: the person does that.",
     "Never write into a deliverable or a `deliver:` directory",
+    "`media_inspect` probes media and writes stills or contact sheets into scratch only",
     "No storyboard, timeline, frame specification, layout or pixel size; no score, verdict, ranking or unrequested"
     " critique",
     "A recommendation never approves a proposal, preview or spend, and never claims to have heard audio",
     "A media agent's answer is complete in the reply alone, and carries the path of `advice.md` when one was saved",
-)
-# What the operating prompt says of Creator's own work.
-PROMPT_DOMAIN_PHRASES = (
-    "You are the creative advisor of one person and of the media agents",
-    "You take a request directly from the person in your own Bot Chat (or another app chat, or the CLI), and from the"
-    " media agents (Image Creator, Video Creator and Audio Creator) through `message_agent`",
-    "Your domain is creative advice to the person and to the media agents; you make no assets",
-    "You neither do nor accept another domain's work",
-    "SOUL.md is authoritative for the persona's voice",
-    "The `creator-pipeline` kernel is loaded into every session and governs every request",
-    "apply the kernel's Propose or Revise procedure with it",
-    "Reuse the full kernel and the selected workflows only while their bodies are in current context",
-)
-PROMPT_ASKER_PHRASES = (
-    "You may ask there, where `clarify` is available, one batched round with 2-4 options and your recommendation,"
-    " only for what you cannot infer",
-    "That turn's final reply is all the asker receives, and no `clarify` exists in it: the reply is self-contained,"
-    " states its assumptions and never asks a question back",
-    "a missing fact becomes an assumption plus the alternative to take if it is wrong",
-    "Answer in the language of whoever asked: the person's, or the language the media agent's request is written in",
-)
-PROMPT_ADVISING_PHRASES = (
-    "you produce nothing and approve nothing",
-    "No generation, TTS or production delegation, and you hold no generation tool",
-    "never give a score, verdict, ranking or unrequested critique",
-    "Name only what a served leaf can make; a request no leaf fits is `no leaf fits` with the missing capability",
-    "Every draft is form values only: `field: value` for the leaf's own fields, never `deliver`, an allowance or"
-    " budget, or an approval",
-    "the media agent goes on with your recommendation unless the person chooses another, and a recommendation"
-    " approves no proposal, preview or spend",
-    "You never claim to have heard audio",
-    "read a leaf's form (its front matter) and its option references, never its `<Procedure>`; only the media agent"
-    " executes a procedure",
-    "media_inspect writes stills and contact sheets to scratch only, never into a deliverable or deliver: directory",
-)
-PROMPT_TEAMMATE_PHRASES = (
-    "A message you receive from a media agent is answered as that turn's final response, never with `message_agent`"
-    " back to the sender",
-    "save the same answer there as `advice.md` as well as replying, and name the file in the reply",
-    "an existing file is never overwritten, a later answer being a new file beside it",
-    "Any other place is refused: write nothing there and say so in the reply",
-    "In a teammate's turn you never ask another agent: the asker receives only your first reply",
-    "Name the lookup the asker may request instead (the agent, its workflow, the fields)",
-)
-PROMPT_LOOKUP_PHRASES = (
-    "In a turn the person started in your canonical Bot Chat, ask Researcher (evidence a direction depends on) or"
-    " Searcher (references and examples to look at: sourced links, never verdicts) with `message_agent`",
-    "create a new subfolder for this request inside the job's folder",
-    "by writing an empty `.keep` file in it, and record the pending request in the job's record (a file of the job's"
-    " folder): to whom, what was asked, the subfolder, when",
-    "One request, one subfolder",
-    "Put the need in `message`; the limits in `constraints`",
-    "Dispatch, say in one line what you asked, and end the turn; the reply wakes you, and a wake is never a fresh"
-    " approval",
-    "it does not wake you: tell the person it will appear in that agent's chat and as a file in that subfolder",
-    "Either answer is evidence, not a decision",
-    "Outside your canonical Bot Chat (another app chat, the CLI) `message_agent` is unavailable",
 )
 README_PHRASES = (
     "It mounts the media agents' pipelines and reads their forms and option references, never their procedures",
@@ -568,6 +521,13 @@ def test_the_kernel_calls_no_media_agent_skill_it_does_not_name_by_form() -> Non
 # ── the validator and the configuration ──────────────────────────────────────
 
 
+def test_the_ownership_table_gives_creator_advice_and_no_assets() -> None:
+    agents = read_config(source_tree.team_table(HERMES))["agents"]
+    assert " ".join(agents[AGENT]["domain"].split()) == (
+        "Creative advice to the person and to the media agents; makes no assets."
+    )
+
+
 def test_the_validators_team_pass_reports_creators_skills_without_error() -> None:
     sources = team.default_sources()
     index_errors: list[str] = []
@@ -745,56 +705,8 @@ def test_the_configuration_and_its_prompt_are_english_only() -> None:
 # ── the operating prompt ─────────────────────────────────────────────────────
 
 
-def test_the_prompt_has_the_sections_of_the_operating_contract_in_order() -> None:
-    prompt = read_config(CONFIG)["agent"]["system_prompt"]
-    assert prompt.startswith("## Operating contract — creator\n")
-    assert re.findall(r"^### (.+)$", prompt, re.MULTILINE) == list(CONFIG_PROMPT_SECTIONS)
-
-
-def test_the_prompt_names_the_domain_the_ownership_table_gives_and_loads_the_kernel() -> None:
-    agents = read_config(source_tree.team_table(HERMES))["agents"]
-    assert " ".join(agents[AGENT]["domain"].split()) == (
-        "Creative advice to the person and to the media agents; makes no assets."
-    )
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_DOMAIN_PHRASES:
-        assert phrase in prompt, phrase
-    for subject in ("`advise-<subject>`", "Propose or Revise"):
-        assert subject in prompt, subject
-
-
-def test_the_prompt_takes_the_person_and_a_media_agent_and_never_asks_a_question_back_to_the_latter() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_ASKER_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_makes_nothing_approves_nothing_and_drafts_form_values_only() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_ADVISING_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_answers_a_teammate_in_its_final_response_and_saves_advice_in_the_named_folder() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_TEAMMATE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_asks_researcher_or_searcher_only_in_the_bot_chat_through_a_folder_of_the_job() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_LOOKUP_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_keeps_the_live_memory_rule() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    assert "MEMORY.md is for durable cross-task facts only" in prompt
-    assert "Never per-job state, approvals or user data" in prompt
-
-
 def test_the_prompt_names_nothing_of_the_old_structure() -> None:
-    prompt = prompt_of(read_config(CONFIG)).lower().replace(PERSONA_BOUNDARY_SENTENCE, "")
+    prompt = prompt_of(read_config(CONFIG)).lower()
     for term in OLD_STRUCTURE_TERMS:
         assert term not in prompt, term
 

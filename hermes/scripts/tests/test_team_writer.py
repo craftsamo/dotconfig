@@ -112,10 +112,6 @@ REAL_PROFILE_KEYS = ("use_real_profile", "real_profile_pin", "real_profile_binar
 # The layers of web search that cost nothing, and the vendors the keyless ring walk may start at.
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
 RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
-CONFIG_PROMPT_SECTIONS = (
-    "Answer shape", "Reply delivery", "Sources", "Memory", "Pipeline", "Workspaces", "Coordination", "Writing",
-    "External writes",
-)
 
 KERNEL_SECTIONS = (
     "Goal", "Scope", "UserInteraction", "Pipeline", "Operations", "Units", "Voice", "StateLifecycle", "Accounts",
@@ -153,23 +149,11 @@ WRITE_RULE_PHRASES = (
     "X and Zenn pieces are pasted and published by the person",
     "X and Zenn have no write tool and you have no browser, so their pieces are handed over as files",
 )
-# What the operating prompt says about a write.
-PROMPT_WRITE_PHRASES = (
-    "An external write is a write to an outside service",
-    "It happens only in a turn the person started in a conversation with you",
-    "your own Bot Chat, another app chat or the CLI",
-    "and only behind its card",
-    "You have no browser and no write tool for X or Zenn: hand their pieces over as files",
-    "Never write externally in a turn another agent's `message_agent` started, a group-chat turn, a Kanban run or a"
-    " cron run",
-    "the person approves it in your own chat",
-    "Asked for another domain's write, hand the request to its owner and tell the person where to approve it",
-)
 LOCAL_WRITE_PHRASES = (
     "The files of a job in a Group's `.agent/` directory (<StateLifecycle>) are not external writes",
     "They follow their own lifecycle and approval rules",
 )
-# What a teammate asking for the wording of a piece gets back, in the prompt and in the kernel.
+# What a teammate asking for the wording of a piece gets back.
 TEAMMATE_REQUEST_PHRASES = (
     "may ask you for the wording of a piece",
     "with the text and the path of its file, and never save or publish in that turn",
@@ -225,28 +209,17 @@ WRITING_PHRASES = (
     "Keep factual sources apart from examples of expression or structure",
     "wait for the person's approval before drafting the pieces that depend on it",
     "Passing your check authorizes neither a save nor a release",
+    "Your piece is a candidate until you have checked it yourself: never show unseen text",
+    "Humanizer runs only on an explicit request",
 )
-# What the operating prompt says of the other domains' owners and of how a message to them is composed.
-PROMPT_OWNER_PHRASES = (
-    "the Assistant for messages, mail, files, records, money",
-    "Engineer for repositories and GitHub",
-    "Marketer for strategy and the channels",
-    "Researcher or Searcher for research",
-    "the media agents for images, video and audio",
-    "`message_agent` to the owner. It is fire-and-forget",
-    "Compose every message to a teammate yourself",
-    "never carry private one-to-one content",
-)
-# What the operating prompt says of the Writer's own check.
-PROMPT_WRITING_PHRASES = (
-    "Settle the brief yourself with the person",
-    "Check each piece yourself before you show it",
-    "its purpose, and its fidelity to the sources and to the meaning that must be kept, must pass",
-    "Name a defect at its place, with the passage",
-    "what was checked and what could not be",
-    "There is no numeric score and no second acceptance: the person decides on the card",
-    "the person publishes note drafts and X and Zenn pieces",
-    "Humanizer is used only on an explicit request",
+# What the kernel says of where it applies, the domain it serves and the instructions it reads.
+SCOPE_PHRASES = (
+    "`skills.auto_load` puts this skill in every Writer session",
+    "apply <Pipeline> to every request",
+    "articles, posts and scripts (note and Substack drafts; X and Zenn pieces handed over as files; Substack"
+    " publishing, scheduling and Notes)",
+    "Reuse full instructions already in the current context; a past load or summary alone is insufficient",
+    "stop the affected action and report the missing instructions",
 )
 # Where the kernel keeps a piece's files, and the Assistant's part of them.
 WORKSPACE_PHRASES = (
@@ -256,12 +229,19 @@ WORKSPACE_PHRASES = (
     "list the Group's `.agent/` for an existing directory of the same work and continue it",
     "Never overwrite source material",
     "Promotion into canon is the Assistant's",
+    "ask the Assistant with `message_agent` to promote it",
 )
 # Where the kernel sends a request of another domain, and what it declines.
 UNSUPPORTED_PHRASES = (
     "chat messages and mail are written and sent by the Assistant",
     "the text of an issue or a pull request is Engineer's",
     "say plainly that Writer has no workflow for it",
+    "strategy and the channels are Marketer's",
+    "research and lookups with a coverage claim are Researcher's and Searcher's",
+    "images, video and audio belong to the media agents",
+    "You do not do it and do not accept it on the person's behalf",
+    "**The Assistant**: messages and mail (it writes and sends its own), the person's files and records",
+    "**Engineer**: the text of an issue or a pull request, and a repository",
 )
 # The package's own skills the kernel reads for a Substack release, a schedule and a Note.
 PLUGIN_SKILL_CALLS = (
@@ -477,6 +457,12 @@ def test_the_kernel_has_no_section_of_the_old_structure() -> None:
     text = KERNEL.read_text(encoding="utf-8")
     for section in ("Client", "Selection", "Tiers"):
         assert not re.search(rf"^<{section}>$", text, re.MULTILINE), section
+
+
+def test_the_kernel_applies_to_every_request_of_the_writers_domain() -> None:
+    text = folded(KERNEL)
+    for phrase in SCOPE_PHRASES:
+        assert phrase in text, phrase
 
 
 def test_the_kernel_names_message_agent_and_its_limits() -> None:
@@ -1043,51 +1029,7 @@ def test_no_path_of_the_configuration_names_a_live_home() -> None:
 # ── the operating prompt ─────────────────────────────────────────────────────
 
 
-def test_the_prompt_has_the_sections_of_the_operating_contract_in_order() -> None:
-    prompt = read_config(CONFIG)["agent"]["system_prompt"]
-    assert "## Operating contract — writer" in prompt
-    headings = re.findall(r"^### (.+)$", prompt, re.MULTILINE)
-    assert headings == list(CONFIG_PROMPT_SECTIONS)
-
-
-def test_the_prompt_loads_the_kernel_and_names_its_domain() -> None:
+def test_the_prompt_carries_no_numeric_rubric() -> None:
     prompt = prompt_of(read_config(CONFIG))
-    assert f"The `{KERNEL_NAME}` kernel is loaded into every session and governs every request" in prompt
-    assert "Substack publishing, scheduling and Notes" in prompt
-    assert "articles, posts and scripts; note and Substack drafts; X and Zenn pieces handed over as files" in prompt
-    assert "reload it with skill_view" in prompt
-
-
-def test_the_prompt_lets_a_write_run_only_in_a_turn_the_person_started() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_WRITE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_answers_a_teammates_request_with_text_and_file_and_never_a_write() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in TEAMMATE_REQUEST_PHRASES:
-        assert phrase in prompt, phrase
-    assert "A message you receive from a teammate is answered as that turn's final response" in prompt
-
-
-def test_the_prompt_keeps_the_pieces_files_in_the_groups_drafts() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    assert "`.agent/<YYYYMMDD>-<job>/`" in prompt
-    assert "`~/Workspaces/.agent/`" in prompt
-    assert "everything under a `.agent/` directory is a draft, never canon" in prompt
-    assert "The promotion of a draft into canon is the Assistant's: ask it with `message_agent`" in prompt
-
-
-def test_the_prompt_sends_each_domain_to_its_owner_and_composes_its_messages() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_OWNER_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_has_the_writers_own_check_with_no_score() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_WRITING_PHRASES:
-        assert phrase in prompt, phrase
     for word in RUBRIC_WORDS:
         assert word not in prompt.lower(), word

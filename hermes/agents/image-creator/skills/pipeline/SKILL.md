@@ -460,7 +460,8 @@ spend.
 
 The skill tree is the maintainer's: never write into skills/ outside
 skills/learned/; a leaf whose procedure and the runtime disagree is reported in
-one line after the delivery, not patched.
+one line after the delivery, not patched. Work only with the image backends and
+tools that are already live.
 
 </Run>
 

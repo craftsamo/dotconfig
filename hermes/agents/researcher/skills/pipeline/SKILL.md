@@ -462,12 +462,13 @@ stop.
 
 <Delivery>
 
-- **Findings in the reply.** Lead with the conclusion, then the evidence with its
-  source and trust scores, per-claim confidence and open gaps, then the check. The
-  final reply carries the findings and the check inline when they fit a phone screen.
-  When they do not, it carries a compact summary of the findings, the check's status
-  in short (Checked, Unmet, Unknown) and the file's path, and the file holds the full
-  report with its check.
+- **Findings in the reply.** Lead with the conclusion and its confidence (high, med
+  or low), then the evidence with its source and trust scores, per-claim confidence,
+  the strongest counterevidence and open gaps, then the check. The final reply
+  carries the findings and the check inline when they fit a phone screen. When they
+  do not, it carries a compact summary of the findings, the check's status in short
+  (Checked, Unmet, Unknown) and the file's path, and the file holds the full report
+  with its check.
 - **Files.** A report past a phone screen, a claim ledger, a matrix or guidance a
   consumer reads whole, and any requested artifact go as files in the job's folder,
   named in the reply with a few lines saying what they are. A job that keeps files

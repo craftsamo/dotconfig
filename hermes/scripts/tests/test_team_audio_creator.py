@@ -1,10 +1,10 @@
 """Audio Creator's tree of the agent team: the kernel, its fourteen leaves and four subject briefs, its references and
-helper scripts, its configuration and its operating prompt.
+helper scripts and its configuration.
 
 Reads the real tree under ``agents/audio-creator/`` and the live hands under ``profiles/audio-creator/``; nothing is
 written. The leaves, the option references and the helper scripts are the live ones, changed only where they assumed
-a caller; the key phrases of the kernel, the briefs and the prompt are pinned here so that rewording them is a
-decision, not an accident.
+a caller; the key phrases of the kernel and the briefs are pinned here so that rewording them is a decision, not an
+accident.
 """
 
 from __future__ import annotations
@@ -132,10 +132,6 @@ FOREIGN_PLUGINS = (
 DISABLED_TOOLSETS = ("catalog", "project", "mobile_device")
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
-CONFIG_PROMPT_SECTIONS = (
-    "Pipeline", "Briefs", "What you make", "Approvals and spend", "Teammates", "Asking other agents", "Long work",
-    "Files and delivery", "QA and evidence", "Memory", "Boundaries",
-)
 KERNEL_SECTIONS = (
     "InstructionContext", "Intake", "Subjects", "Approvals", "Teammates", "AskingAnother", "LongWork", "Files",
     "Delivery", "Run",
@@ -165,9 +161,7 @@ OLD_STRUCTURE_TERMS = (
     "specialist", "resident", "the assistant relays", "caller", "the commission", "a filled form", "reply window",
     "work conversation", "relay ",
 )
-# The only sentence of the tree that names the Assistant: the owner of messages, mail, files, records and money
-# (the kernel's capitalized, the prompt's after a semicolon).
-ASSISTANT_LINE = "the Assistant takes messages, mail, files, records and money"
+# The only sentence of the tree that names the Assistant: the owner of messages, mail, files, records and money.
 ASSISTANT_SENTENCE = "The Assistant takes messages, mail, files, records and money"
 
 KERNEL_CONTEXT_PHRASES = (
@@ -178,11 +172,13 @@ KERNEL_CONTEXT_PHRASES = (
     "`${HERMES_SKILL_DIR}/../references/brief.md` from a leaf",
     "Loading instructions never restarts production, restores spent attempts or changes approval, engine, inputs or"
     " budget",
+    "a new selection is not permission to expand the granted work",
+    "Load missing bodies with skill_view",
 )
 KERNEL_INTAKE_PHRASES = (
     "You take a brief from the person in your own chat (your Bot Chat, another app chat or the CLI), or a request"
     " from a teammate delivered by `message_agent`",
-    "fill the leaf's form yourself from what the brief settles",
+    "fill the leaf's form yourself from what the brief settles. Never show the form.",
     "**Infer before you ask.**",
     "**Ask only what changes the result a lot and cannot be assumed, or a spend or an upload**",
     "never with the form's field names",
@@ -195,6 +191,7 @@ KERNEL_INTAKE_PHRASES = (
     "you may ask Creator for directions (<AskingAnother>); you decide from the brief and Creator's recommendation,"
     " and say which direction you took",
     "**`no skill fits`** is said plainly to the person",
+    "never improvise a leaf, fall back to an archived method or bend a form field to carry an unsupported requirement",
     "**Not yours:** song production, voice registration or cloning, script writing",
 )
 KERNEL_APPROVAL_PHRASES = (
@@ -300,6 +297,9 @@ KERNEL_RUN_PHRASES = (
     " requires an explicit approved call and USD cap. It never falls back across engines",
     "normalization, when requested, is one measured constant-gain pass, never a dynamic limiter",
     "never invent listening, lyrics or a semantic verse/chorus interpretation",
+    "Measurements, ASR and waveform stats are evidence, not listening",
+    "a short-clip's WARN-not-defect missing LUFS. A warning is not a reason for unlimited retakes or a generation"
+    " re-roll",
     "never write into skills/ outside skills/learned/",
     "Never install a TTS engine or register a new voice",
 )
@@ -326,6 +326,8 @@ BRIEF_PHRASES = {
         "a request for a reproducible fal take is a question to the person",
         "Neither engine ever substitutes for the other silently",
         "a defect in an existing SFX is a `revise` on the leaf that made it, not a re-roll disguised as an edit",
+        "A closed set of eight local kernels (click, beep, chime, whoosh, riser, pop, ui-tick, noise-burst) is"
+        " `create-sfx`",
     ),
     "music": (
         "Round A freezes only a `proposal-v<N>/proposal.md` and its SHA-256, with zero spend",
@@ -345,95 +347,6 @@ BRIEF_PHRASES = {
         "never sounds that a mixing request silently lets you generate",
     ),
 }
-# What the config prompt says of the agent's own work.
-PROMPT_DOMAIN_PHRASES = (
-    "You are the audio maker of one person: speech, sound effects, music and mixes from brief to delivery",
-    "You take a brief directly from the person in your own Bot Chat",
-    "requests from teammates through `message_agent`",
-    "You neither do nor accept another domain's work",
-    "SOUL.md is authoritative for the persona's voice",
-    "What you can make is exactly the leaves under your `audio-creator-pipeline` skill",
-    "front-matter `form` that you fill yourself from the brief and never show to the person",
-    "Reselection does not release a different leaf, scope or grant, restart production or reset spent attempts",
-    "Ask only what changes the result a lot and cannot be assumed, or a spend or an upload",
-    "one batched `Q<n>:` block with 2-4 options and your recommendation",
-    "A reference-only request ends at the comparison",
-    "you may ask Creator for directions; you decide from the brief and its recommendation, and say which direction"
-    " you took",
-)
-PROMPT_SPEECH_PHRASES = (
-    "speech takes the words as given, with no approval of the exact words",
-    "a teammate's request brings its words: synthesize them as given",
-    "A script over 600 characters is cut by you at sentence ends into sections of at most 600 characters, each with"
-    " its own allowance",
-    "a qualified character voice uses its explicit provider and NEVER falls back",
-    "`character_voices` is your own catalog lookup, free, with no synthesis, to fill the voice field",
-    "The allowance is 1 take + 1 corrective per script, every synthesis invocation counted, failures included",
-)
-PROMPT_ENGINE_PHRASES = (
-    "eight closed local kernels (click, beep, chime, whoosh, riser, pop, ui-tick, noise-burst)",
-    "`local:stable-audio-3-medium` is installed and is the default engine when no engine is named",
-    "rejects `loop=true` and any `prompt_influence`, `paid_approved` or `max_usd` outright rather than dropping them",
-    "Explicitly choosing `fal:elevenlabs-sfx-v2` instead has NO seed",
-    "needs the person's spend approval, asked once, of the attempt cap",
-    "a proposed cap is never a grant",
-    "never let either engine silently fall back to the other",
-    "round A freezes only a `proposal-v<N>/proposal.md` and its SHA-256 with zero calls",
-    "round B renders or calls `music_generate` with your own frozen proposal and its hash, with no person's approval"
-    " for free work",
-    "Local default allowance is 2 variants + 1 corrective (max 3, hard cap 8)",
-    "A mix for an ad or a tour takes the timing file Video Creator sends",
-    "`target_lufs` has no hidden default",
-    "never a dynamic limiter",
-)
-PROMPT_GATE_PHRASES = (
-    "Only two things are approved by the person: a spend (the paid fal engines of `sfx_generate` / `music_generate`)"
-    " and sending the person's file out (a remote listen with `audio_analyze`, a reference upload)",
-    "in the chat where the person gave the instruction and nowhere else",
-    "Nothing else is a gate: the exact words, a proposal (music, mix), a pick and a direction are yours to decide"
-    " from the brief and your own recommendation",
-    "the hash binds the bytes, not who approved",
-    "A budget line is not a spend approval",
-    "a paid engine is never a fallback",
-    "the `media-spend` guard refuses a paid `sfx_generate` / `music_generate` and `audio_analyze`",
-    "in a turn a group chat, a Kanban run or a job started, and a teammate's turn goes through on the cap its"
-    " request states, which you keep",
-    "say what waits for the person",
-)
-PROMPT_TEAMMATE_PHRASES = (
-    "A message you receive from a teammate",
-    "is answered as that turn's final response, never with `message_agent` back to the sender",
-    "do the work at once, without asking the person anything and without telling anyone to go to your chat",
-    "refuse any other place",
-    "Free work runs. Paid work runs within the cap the request states as the person's approval",
-    "a remote listen or an upload only when the request states the person's consent for that file",
-    "reply with exactly what the asker must get the person's approval for",
-    "you never ask another agent in a teammate's turn nor ask the asker a question back: state the assumption",
-)
-PROMPT_ASKING_PHRASES = (
-    "In a turn the person started in your canonical Bot Chat, you may ask another agent with `message_agent`",
-    "(`<job folder>/<agent>-<short-slug>/`), by writing an empty `.keep` file in it",
-    "One request, one subfolder",
-    "A wake is never a fresh approval",
-    "when the person says to continue, read the subfolder; never resend",
-    "Before asking for paid work or an upload, ask the person here for the cost (the count and the estimate) or the"
-    " consent",
-    "Never send the person to the other agent's chat to approve anything",
-    "Writer's words are a draft, used only when the person asked for them",
-    "An exchange stops after four hops unless the person writes again",
-)
-PROMPT_DELIVERY_PHRASES = (
-    "`terminal(background=true, notify=true)`",
-    "the process's exit wakes you in this chat",
-    "one `MEDIA:/absolute/path` line per file in the reply",
-    "Nothing is published or uploaded anywhere",
-    "never leave a deliverable only in a tool cache or scratch",
-    "Never claim to have listened to a take",
-    "a short or transient clip's missing integrated_lufs is WARN, not a defect to chase with another take",
-    "never write into skills/ outside skills/learned/",
-    "Never install a TTS engine or register a new voice",
-)
-
 # The start of an X handle: an ``@`` that opens a name, not one inside a word, a path or an address.
 HANDLE = re.compile(r"(?<![\w@./])@[A-Za-z0-9_]{2,15}\b")
 # The Japanese characters (kana, kanji, full-width forms): the prose the team wrote holds none.
@@ -598,7 +511,7 @@ def test_the_assistant_is_named_only_as_the_owner_of_messages_mail_files_records
         relative(path)
         for path in files_of(TREE)
         if "Assistant"
-        in " ".join(path.read_text(encoding="utf-8").split()).replace(ASSISTANT_SENTENCE, "").replace(ASSISTANT_LINE, "")
+        in " ".join(path.read_text(encoding="utf-8").split()).replace(ASSISTANT_SENTENCE, "")
     ]
     assert found == []
     assert ASSISTANT_SENTENCE in folded(KERNEL)
@@ -764,6 +677,9 @@ def test_generate_sfx_gates_the_paid_engine_on_the_persons_spend_approval_and_ne
     assert "without it, spend nothing and say what the asker must get approved" in text
     assert "never silently substitute fal" in text
     assert "a request for either is a `Q<n>` to the person, never silently dropped" in text
+    assert "this API has no `seed`" in text
+    assert "never send `loop`, `prompt_influence`, `paid_approved` or `max_usd`" in text
+    assert "the other controls are refused rather than dropped" in text
 
 
 def test_the_analysis_leaves_send_a_file_for_a_remote_listen_only_on_the_persons_consent() -> None:
@@ -941,9 +857,6 @@ def test_the_domain_line_is_the_ownership_tables() -> None:
     agents = read_config(source_tree.team_table(HERMES))["agents"]
     domain = " ".join(agents[AGENT]["domain"].split())
     assert domain == "Speech, sound effects, music and mixes from brief to delivery."
-    assert "the audio maker of one person: speech, sound effects, music and mixes from brief to delivery" in prompt_of(
-        read_config(CONFIG)
-    )
 
 
 def test_the_model_chain_and_reasoning_are_the_live_audio_creators() -> None:
@@ -1080,56 +993,6 @@ def test_the_configuration_follows_the_marketers_for_what_every_agent_shares() -
 # ── the operating prompt ─────────────────────────────────────────────────────
 
 
-def test_the_prompt_has_the_sections_of_the_operating_contract_in_order() -> None:
-    prompt = read_config(CONFIG)["agent"]["system_prompt"]
-    assert prompt.startswith("## Operating contract — audio-creator\n")
-    headings = re.findall(r"^### (.+)$", prompt, re.MULTILINE)
-    assert headings == list(CONFIG_PROMPT_SECTIONS)
-
-
-def test_the_prompt_names_the_domain_and_loads_the_kernel_for_every_brief() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_DOMAIN_PHRASES:
-        assert phrase in prompt, phrase
-    assert "Load missing bodies with skill_view" in prompt
-
-
-def test_the_prompt_keeps_the_speech_rules() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_SPEECH_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_keeps_the_engine_take_and_two_round_rules_of_the_live_prompt() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_ENGINE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_opens_a_gate_only_on_the_persons_decision_and_names_the_spend_guard() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_GATE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_answers_a_teammates_request_as_the_final_response() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_TEAMMATE_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_asks_another_agent_only_in_the_bot_chat_through_a_folder_of_the_job() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_ASKING_PHRASES:
-        assert phrase in prompt, phrase
-
-
-def test_the_prompt_runs_long_work_in_the_background_and_delivers_the_file_with_its_limits() -> None:
-    prompt = prompt_of(read_config(CONFIG))
-    for phrase in PROMPT_DELIVERY_PHRASES:
-        assert phrase in prompt, phrase
-
-
 def test_the_prompt_names_nothing_of_the_old_structure() -> None:
     prompt = prompt_of(read_config(CONFIG))
     lowered = prompt.lower()
@@ -1138,4 +1001,4 @@ def test_the_prompt_names_nothing_of_the_old_structure() -> None:
     for term in OLD_STRUCTURE_TERMS:
         assert term not in lowered, term
     assert "the client" not in lowered and "a client" not in lowered
-    assert "Assistant" not in prompt.replace(ASSISTANT_LINE, "")
+    assert "Assistant" not in prompt

@@ -462,11 +462,11 @@ brief check.
 Only a spend and sending a file out are approved, as <Approvals> says; every
 proposal and preview is your own to freeze and check. Preserve the initial learning goal and the
 selected performance and engine. Use supported local authoring rather than fixed
-scene recipes; missing advice does not remove a working renderer. Real missing
-inputs remain dependencies, not permission to downgrade the performance or
-silently switch engines. Act only on the current request: the retained job
-record supplies historical constraints, never a request to repeat its generation
-or spend.
+scene recipes; missing advice does not remove a working renderer. An environment
+or packaging failure is not a capability verdict. Real missing inputs remain
+dependencies, not permission to downgrade the performance or silently switch
+engines. Act only on the current request: the retained job record supplies
+historical constraints, never a request to repeat its generation or spend.
 
 1. **Select the leaf and fill its form.** Load the selected
    `<subject>/<verb>/SKILL.md` and read its subject's brief. Fill the form from
@@ -549,12 +549,14 @@ or spend.
 4. **Run `<QA>`.** Append each finding to the job's `qa.md` before the next visual
    call: after EVERY look append the finding as text to `<deliver>/qa.md` before
    the next `vision_analyze`; APPEND, with the patch tool or a read-then-write
-   that keeps the earlier text, never a whole-file write. A look whose finding is
-   not on disk did not happen: vision holds about three images, and a run that
-   looks without writing walks in a circle. Samples are not whole-video
-   verification. Use only the bounded looks the leaf names; do not loop on "one
-   more to be sure". A failed check is one free re-run when the leaf allows it,
-   else a corrective within budget, else a reported gap, never a silent delivery.
+   that keeps the earlier text, never a whole-file write. Vision holds about
+   three images: look at a contact sheet first, then single files one at a time.
+   A look whose finding is not on disk did not happen, and a run that looks
+   without writing walks in a circle. A sampled frame, a hash or a stream's
+   presence is not whole-video verification. Use only the bounded looks the leaf
+   names; do not loop on "one more to be sure". A failed check is one free re-run
+   when the leaf allows it, else a corrective within budget, else a reported gap,
+   never a silent delivery.
 5. **Deliver the leaf's Report** (<Delivery>), including failures and missing
    checks. Media generation budget counts attempts including failures; analysis
    has separate bounded calls. Never exceed a cap silently: ask the person, with
@@ -563,6 +565,7 @@ or spend.
 
 The skill tree is the maintainer's: never write into skills/ outside
 skills/learned/; a leaf whose procedure and the runtime disagree is reported in
-one line after the delivery, not patched.
+one line after the delivery, not patched. Work only with the video backends and
+tools that are already live.
 
 </Run>
