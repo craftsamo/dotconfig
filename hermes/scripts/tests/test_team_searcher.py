@@ -137,8 +137,9 @@ CONTRACT_SECTIONS = {
     ),
     "Answer": (
         "never that you checked",
-        "Keep a chat reply to one phone screen",
+        "Keep a reply to the person to one phone screen",
         "Answer a group chat in one short message: the answer, its source and any gap",
+        "Give a teammate in the reply what the request asks back, whole and with its dates, and name the file you saved",
         "the sender waits 30 minutes at most",
         "with no verdict and no ranking",
         "Never overwrite a file that was there before the job",
