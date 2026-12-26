@@ -101,5 +101,8 @@ look arbitrary:
 [OpenCode tools](./docs/decisions/opencode-tools-plugin.md) ·
 [Mobile access](./docs/decisions/mobile-access.md) ·
 [Assistant workflows and technics](./docs/decisions/assistant-workflows-and-technics.md) ·
+[Contracts say once](./docs/decisions/contracts-say-once.md) ·
+[Core agents](./docs/decisions/core-agents.md) ·
+[Skill writes wait](./docs/decisions/skill-writes-wait.md) ·
 [Agent team](./docs/decisions/agent-team.md), whose design is
 [`agents/README.md`](./agents/README.md).

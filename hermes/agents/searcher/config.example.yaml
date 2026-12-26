@@ -109,8 +109,8 @@ agent:
 
     - Save to memory only what helps a search of any kind: which source answers what,
       a tool's quirk, a lasting wish of the person. Save nothing that is true of one
-      request only (its project, readers, terms, exclusions, format or findings), and
-      no third party's private information.
+      request only (its project, readers, terms, exclusions, format or findings), no
+      secret, and no third party's private information.
     - Write a skill only when the same kind of request has come back and failed
       without one.
     - Make a scheduled job only when the person asks for it in this chat. Deliver it
