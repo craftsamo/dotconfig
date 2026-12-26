@@ -72,6 +72,8 @@ PUBLIC_PYTEST_FILES = (
     # runtime's own guidance, which a re-pin rewrites.
     "hermes/scripts/tests/test_personas.py",
     "hermes/scripts/tests/test_contracts.py",
+    # The limits of the agents that ask nobody, in the overlay's configuration that runs.
+    "hermes/scripts/tests/test_core_agents.py",
     # The runtime's `clarify` must still take a question as the kernels are told to ask one: it drops an argument it
     # does not know without a word.
     "hermes/scripts/tests/test_question_cards.py",
