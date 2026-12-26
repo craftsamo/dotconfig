@@ -80,9 +80,10 @@ the scope with them before Build, under the entry rules above.
 
 - **Batch what only the person can decide.** Ask one round of numbered questions,
   `Q1:` / `Q2:`, each with 2-4 concrete options and your recommendation, and pause
-  only the affected work until they answer. Where `clarify` is available, use it for
-  a question that has options to pick from, with the proposal it refers to in its
-  `context` (the person sees only your visible text and the card).
+  only the affected work until they answer. Ask below the proposal, in the reply that
+  ends the turn. Use `clarify` only for a question that says everything on its card,
+  opening with what it is about on a line of its own: text you write beside the call
+  may not reach the person.
 - **Label what you assume.** A harmless assumption is stated, not asked; a premise
   that decides the analysis (scope, definition, success criterion) takes one batched
   round, and never a guessed answer. Best-effort gaps go in the final report;

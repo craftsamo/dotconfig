@@ -185,7 +185,8 @@ KERNEL_INTAKE_PHRASES = (
     "or the spend or upload question of <Approvals>; otherwise state the assumption and go on",
     "never with the form's field names",
     "One batched `Q<n>:` block with 2-4 options and your recommendation",
-    "where `clarify` is available, use it for a question that has options to pick from",
+    "below what it refers to in the reply that ends the turn, files attached",
+    "Use `clarify` only for a question that says everything on its card",
     "A blank required field that changes the result a lot and cannot be assumed is a question, never a guess from"
     " taste; any other blank is filled with an assumption you state",
     "**Keep three things apart:** what the person decided, what you assumed or suggest, and what is still open",

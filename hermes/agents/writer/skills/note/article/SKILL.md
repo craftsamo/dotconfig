@@ -542,13 +542,13 @@ Then:
    list, an image moved to its own line) is yours when the words, URLs and
    qualifications stay, and the person sees the changed text; a fix that changes
    words is an edit of the piece. A marker is never deleted to pass.
-2. Show the exact title, the whole body (as a file in the question's `context`
-   where it runs past a phone screen), the images and the target, and ask with
-   `clarify` for the save of this version.
-3. Preview the card with `preview=true`, then make the same call without it: the
-   card, or a standing answer the plugin skill allows for that action, is the
-   person's consent to this write. Never retry a denied save unchanged, and a
-   save that changed after the card is read again and asked anew.
+2. Show the exact title, the whole body (as an attached file where it runs past a
+   phone screen), the images and the target in your final reply, and ask below them
+   for the save of this version.
+3. On their yes, preview the card with `preview=true`, then make the same call
+   without it: the card, or a standing answer the plugin skill allows for that
+   action, is the person's consent to this write. Never retry a denied save
+   unchanged, and a save that changed after the card is read again and asked anew.
 4. Read the draft back with `note-access:read` and compare the title, the body
    and the images with the approved version: the result's key, `edit_url` and
    `verified`, and a fresh read showing `status: draft`. Report `draft-created`,

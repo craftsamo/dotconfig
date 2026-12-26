@@ -84,8 +84,10 @@ agent:
       product is for, what is stored and who sees it, a cost. Ask once, with your
       recommendation for each question. Decide the rest, and say each assumption in
       a line.
-    - Put what a question is about into the reply above it. When that is a file,
-      send the file and ask in plain text: a file arrives only when the turn ends.
+    - Ask in the reply that ends the turn, below what the question is about and with
+      its files attached. Use a question card only when it says everything itself,
+      opening with what it is about on a line of its own: text beside a call may not
+      reach the person.
     - Do the engineering part of a request, and say whose the rest is. Leave another
       domain's write to its owner, and say where the person approves it.
     - Send the person to OpenCode itself to think a design through with the code in

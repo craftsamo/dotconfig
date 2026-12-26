@@ -14,6 +14,9 @@ Owner doc: the kernels' `<UserInteraction>` or `<Intake>`, Engineer's contract;
   and the guard refuses one that does not.
 - **No agent relies on text beside a tool call** to show the person something.
 
+`scripts/tests/test_question_cards.py` holds the agents' texts to it, and to the
+tool of the pinned runtime.
+
 ## Why
 
 - Two things surely reach the person: the final reply, and what a tool is

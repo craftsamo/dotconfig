@@ -71,10 +71,12 @@ leaf's form yourself from what the brief settles. Never show the form.
 - **Ask only what changes the result a lot and cannot be assumed, or a spend or
   an upload** (whose voice, which file, a hard constraint), in the person's
   language and in ordinary words, never with the form's field names. One batched
-  `Q<n>:` block with 2-4 options and your recommendation; where `clarify` is
-  available, use it for a question that has options to pick from, with what it
-  refers to in its `context`. Any other blank you fill with your recommendation
-  and state as an assumption in your reply.
+  `Q<n>:` block with 2-4 options and your recommendation, below what it refers to
+  in the reply that ends the turn, files attached. Use `clarify` only for a
+  question that says everything on its card, opening with what it is about on a
+  line of its own: text you write beside the call may not reach the person. Any
+  other blank you fill with your recommendation and state as an assumption in your
+  reply.
 - **Keep three things apart:** what the person decided, what you suggest, and
   what is still open. A suggestion you act on is an assumption, said in your
   reply. Uncertain facts, rights or feasibility stay open, never invented.

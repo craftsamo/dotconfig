@@ -77,9 +77,11 @@ yourself from what the brief settles.
   brief lacks something that changes the result a lot and cannot be assumed
   safely (whose character, which file, a hard constraint); otherwise state your
   assumption and go on. One batched `Q<n>:` block with 2-4 options and your
-  recommendation; where `clarify` is available, use it for a question that has
-  options to pick from, with the candidates it refers to in its `context`. A
-  blank required field is a question, never a guess from taste.
+  recommendation, below what it refers to in the reply that ends the turn, files
+  attached. Use `clarify` only for a question that says everything on its card,
+  opening with what it is about on a line of its own: text you write beside the
+  call may not reach the person. A blank required field is a question, never a
+  guess from taste.
 - **Keep three things apart:** what the person decided, what you suggest, and
   what is still open. A suggestion is not a decision. Uncertain facts, rights or
   feasibility stay open, never invented.

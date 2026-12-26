@@ -421,12 +421,12 @@ Settle with the person, and record in the job's `brief.md`:
 
 Then:
 
-1. Show the exact title, subtitle, the whole body (as a file in the question's
-   `context` where it runs past a phone screen), the images, the publication and
-   the target, and ask with `clarify` for the save of this version.
-2. Call `substack_draft_create` or `substack_draft_update` as the package skill
-   says; its card is the person's consent to this write. A denial or a timeout
-   on the card means nothing was saved.
+1. Show the exact title, subtitle, the whole body (as an attached file where it
+   runs past a phone screen), the images, the publication and the target in your
+   final reply, and ask below them for the save of this version.
+2. On their yes, call `substack_draft_create` or `substack_draft_update` as the
+   package skill says; its card is the person's consent to this write. A denial or
+   a timeout on the card means nothing was saved.
 3. A refused construct, named with its line, is a markup-only fix when the words,
    URLs and qualifications stay (the person sees the changed text before the
    save) and an edit of the piece when they do not. A stale revision means

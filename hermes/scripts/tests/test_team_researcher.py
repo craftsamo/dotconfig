@@ -194,7 +194,8 @@ KERNEL_ENTRY_PHRASES = (
 # What the kernel says of a request from the person: agree the scope first, batched questions, clarify.
 KERNEL_PERSON_PHRASES = (
     "Ask one round of numbered questions, `Q1:` / `Q2:`, each with 2-4 concrete options and your recommendation",
-    "Where `clarify` is available, use it for a question that has options to pick from",
+    "Ask below the proposal, in the reply that ends the turn",
+    "Use `clarify` only for a question that says everything on its card",
     "A spend or scope beyond what the person allowed goes to the person",
     "When the person asks to review an interim result (the evidence before the conclusion, a draft verdict), present"
     " it and wait",
