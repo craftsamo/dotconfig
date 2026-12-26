@@ -6,8 +6,8 @@ inbox of subscribed publications, and the user's own publication: published
 posts with their numbers, drafts and Substack's pre-publish checks. The
 Assistant also writes: drafts (with local images), releases (publish, schedule,
 cancel) and Notes, each held for the user's answer on an approval card.
-Marketer reads and Searcher reads other publications' posts. It runs on the
-third-party package
+Marketer reads, and Searcher and Researcher read other publications' posts. It
+runs on the third-party package
 [craft-agent/substack-tools](https://github.com/craft-agent/substack-tools),
 the same release the person's OpenCode loads, and a dotconfig guard adds what
 this setup requires of every access plugin. Why the package:
@@ -24,18 +24,18 @@ accepted that risk for low-volume use of their own account
 
 ## Shape
 
-| Piece                                                            | Home                                                                                                               | Reader                        |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| Tools, approval card, skills                                     | the package, installed at `~/.hermes/plugins/substack-tools`                                                       | Assistant, Marketer, Searcher |
-| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                        |
-| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/substack-tools-guard`                                                                              | Assistant, Marketer, Searcher |
-| Settings (toolsets, read-only, image folders, guard)             | `plugins.entries.substack-tools.settings` in each profile's config                                                 | each profile                  |
-| How the tools are used                                           | the package's skills, `substack-tools:<toolset>`                                                                   | each profile                  |
-| What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                     |
-| When Marketer reads with it                                      | Marketer's `technic/substack-channel`                                                                              | Marketer                      |
-| A post from the brief to the save                                | the Assistant's `substack-article` workflow (`profiles/assistant/skills/writing/substack/article/`)                | Assistant                     |
-| How Writer writes a post's Markdown source                       | the `substack-article` workflow (`profiles/writer/skills/substack/article/`)                                       | Writer                        |
-| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                      |
+| Piece                                                            | Home                                                                                                               | Reader                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Tools, approval card, skills                                     | the package, installed at `~/.hermes/plugins/substack-tools`                                                       | Assistant, Marketer, Searcher, Researcher |
+| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                                    |
+| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/substack-tools-guard`                                                                              | Assistant, Marketer, Searcher, Researcher |
+| Settings (toolsets, read-only, image folders, guard)             | `plugins.entries.substack-tools.settings` in each profile's config                                                 | each profile                              |
+| How the tools are used                                           | the package's skills, `substack-tools:<toolset>`                                                                   | each profile                              |
+| What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                                 |
+| When Marketer reads with it                                      | Marketer's `technic/substack-channel`                                                                              | Marketer                                  |
+| A post from the brief to the save                                | the Assistant's `substack-article` workflow (`profiles/assistant/skills/writing/substack/article/`)                | Assistant                                 |
+| How Writer writes a post's Markdown source                       | the `substack-article` workflow (`profiles/writer/skills/substack/article/`)                                       | Writer                                    |
+| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                                  |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, and the OpenCode plugin uses the same state.
@@ -88,7 +88,7 @@ the CLI away from every profile.
 Every call is paced: one at a time across every process that shares the
 state, 3 s apart, at most 60 reads an hour and 300 a day, and 20 writes a day
 (the package's defaults, left as they are). Both counts are shared by every
-profile and OpenCode, so Searcher has no count of its own. A read past a cap,
+profile and OpenCode, so no reader has a count of its own. A read past a cap,
 or during a rate limit, fails as `rate_limited` with the time it frees up,
 without contacting Substack. A paged read takes `limit` and `cursor`, and each
 page counts as one read.
@@ -100,20 +100,20 @@ are not read, and no subscriber's address is.
 
 ## Profiles and toolsets
 
-| Profile   | Toolsets                                                                    | Writes                | Platforms          | Inbound A2A   |
-| --------- | --------------------------------------------------------------------------- | --------------------- | ------------------ | ------------- |
-| Assistant | `account`, `posts`, `inbox`, `publication`, `drafts`, `publishing`, `notes` | on the package's card | `cli`, never `a2a` | refused       |
-| Marketer  | `account`, `posts`, `inbox`, `publication`, `drafts`, `read_only: true`     | none                  | `cli`, `a2a`       | reads allowed |
-| Searcher  | `account`, `posts`, `read_only: true`                                       | none                  | `cli`              | refused       |
+| Profile    | Toolsets                                                                    | Writes                | Platforms          | Inbound A2A   |
+| ---------- | --------------------------------------------------------------------------- | --------------------- | ------------------ | ------------- |
+| Assistant  | `account`, `posts`, `inbox`, `publication`, `drafts`, `publishing`, `notes` | on the package's card | `cli`, never `a2a` | refused       |
+| Marketer   | `account`, `posts`, `inbox`, `publication`, `drafts`, `read_only: true`     | none                  | `cli`, `a2a`       | reads allowed |
+| Searcher   | `account`, `posts`, `read_only: true`                                       | none                  | `cli`, `cron`      | refused       |
+| Researcher | `account`, `posts`, `read_only: true`                                       | none                  | `cli`, `cron`      | refused       |
 
 A toolset is `substack-tools-<toolset>` in Hermes. `grants` stays off and
 `unattended` unset: no job writes to Substack unattended.
 
-Searcher reads through the user's own session, so a paid post of a
-publication the user subscribes to comes back in full; its platform reference
-tells it to use such a post to check a claim, quote only what the brief needs
-and mark the source as paywalled. It has neither the inbox, the user's own
-posts, the statistics nor the drafts: those toolsets are not selected.
+Searcher and Researcher read through the user's own session, so a paid post of
+a publication the user subscribes to comes back in full. They have neither the
+inbox, the user's own posts, the statistics nor the drafts: those toolsets are
+not selected.
 
 Keep every `SUBSTACK_TOOLS_*` environment variable unset. The Hermes adapter
 emits no flag for a `false` or empty setting, so a variable would override the

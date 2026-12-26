@@ -38,12 +38,12 @@ tried and switched over: [`build.md`](build.md).
   belongs to the agent whose card made it and covers that agent's writes only.
 - **Approval follows what cannot be taken back.** The request is the approval
   of the work; a card is for what lands, reaches other people or costs money.
-  Engineer, Searcher and the media agents are built on it, and the other agents
-  keep the gates their kernels set
+  Engineer, Searcher, Researcher and the media agents are built on it, and the
+  other agents keep the gates their kernels set
   ([decision](../docs/decisions/approvals-by-reversibility.md)).
 - **A core agent belongs to no project.** What a project needs comes with each
   request, and the agent finishes it by itself, whichever way it came in. It
-  starts without skills and earns each one. Searcher is the first
+  starts without skills and earns each one. Searcher and Researcher are built so
   ([decision](../docs/decisions/core-agents.md)).
 - **A check and a procedure are not an approval.** What an agent does without
   asking is still checked before it leaves the machine, and still follows its
@@ -57,7 +57,7 @@ tried and switched over: [`build.md`](build.md).
 | `engineer`      | Repositories, OpenCode work, GitHub, infrastructure, dependency alerts                      | OpenCode requests, GitHub, worktrees, Cloudflare, Cloud Run                      | none                                | dependency-alert route and job              |
 | `writer`        | Articles, posts and scripts through to their services                                       | note and Substack drafts; Substack publishing, scheduling and Notes              | none                                | none                                        |
 | `marketer`      | Strategy, analysis and channel operations                                                   | YouTube channel changes through the API                                          | none (public pages, signed out)     | the X ranking watch                         |
-| `researcher`    | Investigation, comparison, verification, guidance                                           | none                                                                             | none                                | none                                        |
+| `researcher`    | Investigation, comparison, verification, guidance                                           | none                                                                             | none                                | the watches the person asks for             |
 | `searcher`      | What can be found out, answered with its sources                                            | none                                                                             | none                                | the watches the person asks for             |
 | `creator`       | Creative advice to the person and the media agents                                          | none                                                                             | none                                | none                                        |
 | `image-creator` | Still images                                                                                | image generation spend                                                           | none                                | none                                        |
@@ -137,15 +137,15 @@ references that hold acceptance or evidence rules go with them.
   tools keep to a job folder (`guards/file-scope`), a turn another party or
   Hermes itself started makes no job, and no way in gives it a terminal or a
   browser.
-- **Researcher.** Keeps its workflows and technics; its
-  kernel and leaves are rewritten for a person's or a teammate's request, and
-  the Assistant's acceptance checks fold into its own checks. In a turn the
-  person started in its Bot Chat, Researcher asks Searcher with `message_agent`,
-  naming a folder of its job (a new one per request), where Searcher
-  saves its answer too: an answer past the 30-minute wait is read from that
-  folder when the person says to continue.
-  In a teammate's turn Researcher names the retrieval still needed instead of
-  asking Searcher.
+- **Researcher.** Built as Searcher is, on a contract and with no skill of its
+  own. It takes a question whole and ends the turn on a conclusion: one side,
+  how sure it is, and the strongest case against it. It reads X, YouTube, note
+  and Substack itself, through the same read-only access as Searcher, so it
+  finishes without another agent's answer. It reads with the model that judges,
+  and uses children only for a list of dozens. It may look at an image, under
+  the same guard as a file. Other agents' texts still name workflows it no
+  longer has (`verify-claim-check` and the like): it reads such a name as the
+  shape wanted.
 - **Creator.** Keeps its `advise/<subject>` leaves; its kernel takes requests
   from the person and from the media agents. It mounts the media agents'
   pipelines and reads their forms and option references, never their

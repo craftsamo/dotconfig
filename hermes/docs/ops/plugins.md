@@ -146,7 +146,7 @@ user keys.
   A higher cap does not buy a longer answer once the 180 s request timeout is
   the limit.
 - **inspection/audio-analyze** (`standalone`): the `audio_analyze` tool for the
-  Assistant, researcher and audio-creator. One recording (a local file or an
+  Assistant and audio-creator. One recording (a local file or an
   http(s) URL; wav, mp3, m4a, aac, ogg, opus, flac or aiff, up to 14 MiB)
   goes whole, as `input_audio`, to `audio_analyze.backends` through the same
   `media_backends` rules as `video_analyze` (default: OpenRouter's
@@ -256,7 +256,8 @@ user keys.
   What another tool reaches otherwise is not judged, so it is for an agent
   without a terminal. A file attached in the desktop app from inside the
   workspace is read where it lies, so one outside these places is refused; from
-  anywhere else it is copied into the home first. Enabled by Searcher alone.
+  anywhere else it is copied into the home first. Enabled by Searcher and
+  Researcher.
 - **guards/cron-manifests** replaces the built-in `cronjob_manage` (same name
   and schema; `plugins.entries."guards/cron-manifests".allow_tool_override:
 true` is required, or Hermes keeps its own tool) so a job the agent creates

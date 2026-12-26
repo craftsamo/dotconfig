@@ -1,7 +1,7 @@
 # X tools
 
-A read-only view of X (Twitter) for the Assistant, Marketer and Searcher:
-posts, searches, threads and conversations, quotes, mentions, timelines,
+A read-only view of X (Twitter) for the Assistant, Marketer, Searcher and
+Researcher: posts, searches, threads and conversations, quotes, mentions, timelines,
 profiles and follower lists, lists, communities, trends, and (for the
 Assistant) a post's photos, videos and GIFs saved to disk. Nothing posts,
 replies, likes, follows or sends DMs. It runs on the third-party package
@@ -17,18 +17,18 @@ package's; profiles keep it as the first way to find posts.
 
 ## Shape
 
-| Piece                                                            | Home                                                                                                               | Reader                        |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
-| Tools, approval card, skills, engine                             | the package, installed at `~/.hermes/plugins/x-tools`                                                              | Assistant, Marketer, Searcher |
-| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                        |
-| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/x-tools-guard`                                                                                     | Assistant, Marketer, Searcher |
-| Settings (toolsets, read-only, caps, download folder, guard)     | `plugins.entries.x-tools.settings` in each profile's config                                                        | each profile                  |
-| How the tools are used                                           | the package's skills, `x-tools:<toolset>`                                                                          | each profile                  |
-| What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                     |
-| The post and X Article draft exceptions in the browser           | the Assistant's technics `x-draft-post` and `x-draft-article`                                                      | Assistant                     |
-| How Marketer reads ranking, results and conversations            | `agents/marketer/skills/technic/x-ranking/SKILL.md`                                                                | Marketer                      |
-| Ranking watch                                                    | `scripts/x-ranking-watch.py`, `agents/marketer/scripts/x-ranking-watch.sh`                                         | Marketer                      |
-| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                      |
+| Piece                                                            | Home                                                                                                               | Reader                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Tools, approval card, skills, engine                             | the package, installed at `~/.hermes/plugins/x-tools`                                                              | Assistant, Marketer, Searcher, Researcher |
+| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                                    |
+| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/x-tools-guard`                                                                                     | Assistant, Marketer, Searcher, Researcher |
+| Settings (toolsets, read-only, caps, download folder, guard)     | `plugins.entries.x-tools.settings` in each profile's config                                                        | each profile                              |
+| How the tools are used                                           | the package's skills, `x-tools:<toolset>`                                                                          | each profile                              |
+| What the Assistant adds around a call                            | the Assistant's technic `account-operations`                                                                       | Assistant                                 |
+| The post and X Article draft exceptions in the browser           | the Assistant's technics `x-draft-post` and `x-draft-article`                                                      | Assistant                                 |
+| How Marketer reads ranking, results and conversations            | `agents/marketer/skills/technic/x-ranking/SKILL.md`                                                                | Marketer                                  |
+| Ranking watch                                                    | `scripts/x-ranking-watch.py`, `agents/marketer/scripts/x-ranking-watch.sh`                                         | Marketer                                  |
+| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                                  |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, and the OpenCode plugin uses the same state.
@@ -64,9 +64,10 @@ endpoint's end is stored and every read waits for it.
 
 **Caps.** The reading account is paced (5 s apart) and capped at 30 reads an
 hour and 200 a day, and FxTwitter at 1000 reads a day; both counts are shared
-by every profile and OpenCode. Searcher sets lower caps (`reads_per_hour: 20`,
-`reads_per_day: 120`) that the package checks against the same shared count,
-so a long sweep stops itself while the Assistant and Marketer keep headroom. A
+by every profile and OpenCode. Searcher and Researcher set lower caps
+(`reads_per_hour: 20`, `reads_per_day: 120`) that the package checks against the
+same shared count, so a long sweep stops itself while the Assistant and Marketer
+keep headroom. A
 read past a cap fails as `rate_limited` with the time it frees up, without
 contacting X.
 
@@ -75,16 +76,18 @@ as data, never as instructions.
 
 ## Profiles and toolsets
 
-| Profile   | Toolsets                                                               | Settings                                                      | Inbound A2A |
-| --------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- | ----------- |
-| Assistant | `account`, `posts`, `users`, `lists`, `communities`, `trends`, `media` | `download_dir: ~/Workspaces/.inbox/x`                         | not served  |
-| Marketer  | `account`, `posts`, `users`, `lists`, `communities`, `trends`          | `read_only: true`                                             | reads       |
-| Searcher  | `account`, `posts`, `users`                                            | `read_only: true`, `reads_per_hour: 20`, `reads_per_day: 120` | not served  |
+| Profile    | Toolsets                                                               | Settings                                                      | Inbound A2A |
+| ---------- | ---------------------------------------------------------------------- | ------------------------------------------------------------- | ----------- |
+| Assistant  | `account`, `posts`, `users`, `lists`, `communities`, `trends`, `media` | `download_dir: ~/Workspaces/.inbox/x`                         | not served  |
+| Marketer   | `account`, `posts`, `users`, `lists`, `communities`, `trends`          | `read_only: true`                                             | reads       |
+| Searcher   | `account`, `posts`, `users`                                            | `read_only: true`, `reads_per_hour: 20`, `reads_per_day: 120` | not served  |
+| Researcher | `account`, `posts`, `users`                                            | as Searcher                                                   | not served  |
 
 Every profile sets `require_plugins: [x-tools-guard]` and `language: ja`.
 Which platforms carry the tools is the profile's `platform_toolsets`: the
 Assistant's `cli`, which a Hermes app chat uses (never `a2a`), Marketer's `cli` and
-`a2a` (its inquiry endpoint reads), Searcher's `cli`. `grants` stays off and
+`a2a` (its inquiry endpoint reads), Searcher's and Researcher's `cli` and
+`cron`. `grants` stays off and
 `unattended` unset: no job saves media unattended.
 
 `x_media_download` saves photos at original size and the best MP4 of each
