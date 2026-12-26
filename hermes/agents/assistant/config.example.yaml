@@ -77,7 +77,7 @@ agent:
   task_completion_guidance: true
   environment_probe: true
   environment_hint: ''
-  coding_context: auto
+  coding_context: 'off'
   gateway_timeout_warning: 900
   clarify_timeout: 600
   gateway_notify_interval: 180

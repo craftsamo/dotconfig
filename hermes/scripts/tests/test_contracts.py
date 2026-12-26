@@ -183,3 +183,21 @@ def test_the_overlays_contract_is_the_examples(config: Path) -> None:
     if not example.is_file():
         pytest.skip("an agent of the overlay alone")
     assert contract(config) == contract(example)
+
+
+@pytest.mark.parametrize("config", AGENT_CONFIGS, ids=label)
+def test_no_agent_is_given_the_brief_of_a_coding_agent(config: Path) -> None:
+    """Every agent starts in ``~/Workspaces``, whose ``AGENTS.md`` makes it a code workspace to Hermes."""
+    assert read(config)["agent"]["coding_context"] == "off"
+
+
+def test_the_runtime_spares_an_app_chat_that_brief(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    coding_context = pytest.importorskip("agent.coding_context", reason="needs the Hermes runtime")
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / ".hermes"))
+    workspaces = tmp_path / "Workspaces"
+    workspaces.mkdir()
+    (workspaces / "AGENTS.md").write_text("# Workspaces\n", encoding="utf-8")
+    for setting, coding in (("off", False), ("auto", True)):
+        config = {"agent": {"coding_context": setting}}
+        mode = coding_context.resolve_runtime_mode(platform="desktop", cwd=workspaces, config=config)
+        assert mode.is_coding is coding, setting

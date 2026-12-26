@@ -554,19 +554,6 @@ def test_the_runtime_lets_no_job_widen_its_toolsets_past_the_denylist(profile_ho
     assert "cronjob_manage" not in kept
 
 
-def test_the_runtime_gives_an_app_chat_no_brief_for_a_coding_agent(profile_home: Path, tmp_path: Path) -> None:
-    """``~/Workspaces`` holds an ``AGENTS.md``, which makes it a code workspace to Hermes."""
-    coding_context = pytest.importorskip("agent.coding_context", reason="needs the Hermes runtime")
-    workspaces = tmp_path / "Workspaces"
-    workspaces.mkdir()
-    (workspaces / "AGENTS.md").write_text("# Workspaces\n", encoding="utf-8")
-    config = read_config(profile_home / "config.yaml")
-    app_chat = {"platform": "desktop", "cwd": workspaces, "config": config}
-    assert not coding_context.resolve_runtime_mode(**app_chat).is_coding
-    config["agent"]["coding_context"] = "auto"
-    assert coding_context.resolve_runtime_mode(**app_chat).is_coding
-
-
 def test_the_runtime_reads_the_delegation_settings(profile_home: Path) -> None:
     subagents = pytest.importorskip("agent.subagents.config", reason="needs the Hermes runtime")
     cli_config = pytest.importorskip("hermes_cli.config", reason="needs the Hermes runtime")

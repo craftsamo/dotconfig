@@ -24,6 +24,10 @@ Owner doc: AGENTS.md "Profiles and config"; the contracts themselves
 - **It is instructions under `##` headings.** A sentence that asks for nothing
   is out: which text is authoritative, who owns the formatting, what a script's
   output bypasses.
+- **No agent is given a coding agent's brief.** `~/Workspaces` holds an
+  `AGENTS.md`, so Hermes takes it for a code workspace and tells an app or CLI
+  chat there to edit files and run tests as a coding agent. Every agent sets
+  `agent.coding_context` to `'off'`, Engineer too: OpenCode edits its code.
 - **The overlay's contract is the example's, word for word.** What an agent must
   know about a private account, business or person is a private skill.
 

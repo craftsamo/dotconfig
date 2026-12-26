@@ -18,10 +18,6 @@ Owner doc: agents/README.md "Principles"; Searcher's operating contract
   request is routed through a workflow. Hermes gives it to a conversation only:
   a delegated child and a scheduled run do not see it, so the agent writes what
   they must know into their context or prompt.
-- **It is given no other agent's brief.** `~/Workspaces` holds an `AGENTS.md`,
-  so Hermes takes it for a code workspace and tells an app or CLI chat there to
-  work as a coding agent. A core agent that writes no code sets
-  `agent.coding_context` to `'off'`.
 - **It finishes by itself, whichever way the request comes in**: an app chat,
   another agent's `message_agent`, a group chat or a scheduled job. The request
   is the approval
