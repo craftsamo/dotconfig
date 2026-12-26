@@ -73,7 +73,7 @@ and which items you therefore could not name.
 | The picture: on-screen text, caption-versus-picture, overlaps, phone-size text, drawing defects, the claim list | you, with the genre reference's analyze leaf | one video at a time, long work per kernel `<LongWork>` |
 | Speech: un-captioned speech, misread names, numbers and foreign-language terms, prosody jumps (candidates only) | Audio Creator `analyze-speech` | `message_agent`, at most five videos per request, a folder per request |
 | Thumbnail legibility at use size | Image Creator `analyze-card` | `message_agent`, one thumbnail per request, a fresh folder each (`<NN>/thumb/`) |
-| Factual claims, tier A | Searcher `lookup-fact-pack` | `message_agent`, a folder per request; you judge each claim against the returned first-party facts |
+| Factual claims, tier A | Searcher, the facts of the items | `message_agent`, a folder per request; you judge each claim against the returned first-party facts |
 | Factual claims, tier B | Researcher `verify-claim-check` | `message_agent` to Researcher directly, a folder per request; verdicts and safe wording come back from Researcher |
 | The confirmation list (a Markdown file, one per round) | you make it with `inspection.py sheet` and deliver it in your chat | step 7 |
 | Written report for the requester | you | written from the ledger in your own turn, checked with `inspection.py check` |
@@ -229,8 +229,8 @@ turn the person did not start.
      whether the thumbnail alone tells which topic it is at the reduced size.
      The thumbnail file is copied into that folder first.
 5. **Check the claims.** From each video's `claims.md`, send tier A
-   first: one Searcher request per batch, its `lookup-fact-pack` workflow,
-   the claims with figures, dates and ranks as the item list, a folder per
+   first: one Searcher request per batch, for the first-party facts of a list,
+   the claims with figures, dates and ranks as its items, a folder per
    request. Put in the request: open the first-party page directly where its
    address is known rather than searching for it, append each item's result
    to the output file as soon as it is in hand, and stop with what was

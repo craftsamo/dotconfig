@@ -434,7 +434,6 @@ def test_the_tree_holds_a_configuration_and_a_persona_example() -> None:
 def test_the_persona_names_itself_writer() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Writer —" in soul
-    assert '<Role name="writer">' in soul
 
 
 def test_the_kernel_is_named_for_the_configuration_to_load() -> None:

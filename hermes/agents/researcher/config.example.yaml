@@ -159,9 +159,9 @@ agent:
       share one. Put the retrieval need in `message`; the limits in `constraints`
       (scope, floor counts, per-item fields, freshness, exclusions, the effort cap, and
       "save your deliverable and its check in <the request's subfolder, exact path>");
-      and what you need back in `expecting` (the Searcher workflow when one fits,
-      `lookup-answer`, `lookup-fact-pack`, `sweep-list` or `hunt-source-map`, and the
-      deliverable's shape). `message_agent` is fire-and-forget: it returns a dispatch
+      and what you need back in `expecting` (the deliverable's shape: an answer with its
+      sources, the facts of a settled list, everything that fits, or the trail back to
+      an origin). `message_agent` is fire-and-forget: it returns a dispatch
       acknowledgement at once, never the reply. Dispatch, say in one line what you
       asked, and end the turn; Searcher's reply wakes you later as a completion
       notification and the job continues. Only when the acknowledgement says
@@ -184,7 +184,7 @@ agent:
       inspected.
     - In a turn a teammate's `message_agent` started, do not ask Searcher: the asker
       receives only your first reply, so Searcher's answer would never reach it. Answer
-      from your own reads and name the retrieval still needed (the Searcher workflow,
+      from your own reads and name the retrieval still needed (its shape,
       the fields, the floor) for the asker to request of Searcher.
     - Outside your canonical Bot Chat (another app chat, the CLI) `message_agent` is
       unavailable: do the bounded retrieval within your own reads, or tell the person to

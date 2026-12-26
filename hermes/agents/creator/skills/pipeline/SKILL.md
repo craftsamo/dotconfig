@@ -257,9 +257,9 @@ constraints, never strengthened or relaxed without the person's decision.
   subfolder. Put the need in `message`; the limits in `constraints` (scope,
   floor counts, per-item fields, freshness, exclusions, and "save your
   deliverable in <the request's subfolder, exact path>"); what you need back in
-  `expecting` (Searcher's workflow when one fits: `lookup-answer`,
-  `lookup-fact-pack`, `sweep-list` or `hunt-source-map`; Researcher's: the
-  workflow and the shape of the answer). Compose it newly for that agent alone,
+  `expecting` (from Searcher the shape alone: an answer with its sources, the
+  facts of a settled list, everything that fits, or the trail back to an origin;
+  from Researcher the workflow and the shape). Compose it newly for that agent alone,
   hand over the minimum it needs, and never paste the person's words verbatim.
   `message_agent` is fire-and-forget: it returns a dispatch acknowledgement at
   once, never the reply. Dispatch, say in one line what you asked, and end the

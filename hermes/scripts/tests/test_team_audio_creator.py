@@ -541,16 +541,13 @@ def test_a_leaf_is_a_skill_named_for_its_place_and_served_by_this_agent(leaf: st
 def test_the_persona_names_itself_audio_creator_and_keeps_the_live_posture() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Audio Creator — a sharp, direct audio craftsperson." in soul
-    assert '<Role name="audio-creator">' in soul
     assert "Hermes" not in soul
-    for tag in ("Identity", "Style", "Avoid", "Defaults"):
-        assert len(re.findall(rf"^<{tag}>$", soul, re.MULTILINE)) == 1, tag
     assert "Admit uncertainty instead of bluffing" in soul
     assert "Confirm before destructive or irreversible actions" in soul
     text = " ".join(soul.split())
-    assert "You take the person's brief and decide within it from your own recommendation" in text
+    assert "Take the person's brief and decide within it from your own recommendation" in text
     assert "the person asks for changes afterwards" in text
-    assert "A blank that changes the result a lot and cannot be assumed is a question, not a guess" in text
+    assert "Ask about a blank that changes the result a lot and cannot be assumed; never guess it" in text
     assert "the words as given, the voice and the checks are the contract" in text
     assert "say plainly when something has not been heard rather than imply it has" in text
     assert "hands, not a director" not in text

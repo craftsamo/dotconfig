@@ -132,8 +132,7 @@ references that hold acceptance or evidence rules go with them.
   for Engineer.
 - **Searcher.** Has a contract and no skill of its own: no kernel, no workflow
   and no technic. It answers in the turn that asked, settles which source is
-  right, and leaves comparison, judgment and advice to Researcher. The old
-  workflow names in its teammates' texts are read as the shape wanted. Its file
+  right, and leaves comparison, judgment and advice to Researcher. Its file
   tools keep to a job folder (`guards/file-scope`), a turn another party or
   Hermes itself started makes no job, and no way in gives it a terminal or a
   browser.

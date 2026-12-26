@@ -16,6 +16,16 @@ Owner doc: agents/README.md "Principles"; Searcher's operating contract
   No kernel is loaded and no request is routed through a workflow. Hermes gives
   it to a conversation only: a delegated child and a scheduled run do not see
   it, so the agent writes what they must know into their context or prompt.
+- **It holds only what nothing else says, as instructions.** Beside it a
+  conversation is given the persona, Hermes' own guidance, the workspace's
+  `AGENTS.md`, the platform hint, the tools' descriptions, the skills index and,
+  in a Bot Chat, the roster and how to write to a teammate. What one of those
+  says stays out of the contract, and so does a sentence that asks for nothing:
+  which text is authoritative, who owns the formatting.
+- **It is given no other agent's brief.** `~/Workspaces` holds an `AGENTS.md`,
+  so Hermes takes it for a code workspace and tells an app or CLI chat there to
+  work as a coding agent. A core agent that writes no code sets
+  `agent.coding_context` to `'off'`.
 - **It finishes by itself, whichever way the request comes in**: an app chat,
   another agent's `message_agent`, a group chat or a scheduled job. The request
   is the approval
@@ -52,6 +62,8 @@ Owner doc: agents/README.md "Principles"; Searcher's operating contract
   or a skill, a project's terms and exclusions reach the next project's answer.
 - A tool's package ships the skill that says how the tool is called, and keeps
   it in step with the tool. A second description of it here only grows old.
+- A rule said twice costs its length in every turn, and its two copies drift
+  apart: the one nobody looks at goes on asking for what has changed since.
 
 ## Do not
 

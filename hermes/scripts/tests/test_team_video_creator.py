@@ -541,7 +541,7 @@ TECHNIC_PHRASES = (
     "`skill_view(name=\"youtube-access:read\")`",
     "Speech: ask Audio Creator for `analyze-speech`, at most five videos per request",
     "Thumbnail: ask Image Creator for `analyze-card`, one thumbnail per request",
-    "one Searcher request per batch, its `lookup-fact-pack` workflow",
+    "one Searcher request per batch, for the first-party facts of a list",
     "Send tier B straight to Researcher, its `verify-claim-check` workflow",
     "Researcher is asked directly: no other agent carries the request",
     "Picture: the genre reference's analyze leaf, run by you, one video at a time",
@@ -718,15 +718,13 @@ def test_a_leaf_is_a_skill_named_for_its_place_and_served_by_this_agent(leaf: st
 def test_the_persona_names_itself_video_creator_and_keeps_the_live_posture() -> None:
     soul = SOUL.read_text(encoding="utf-8")
     assert "You are Video Creator — a sharp, direct video craftsperson." in soul
-    assert '<Role name="video-creator">' in soul
     assert "Hermes" not in soul
-    for tag in ("Identity", "Style", "Avoid", "Defaults"):
-        assert len(re.findall(rf"^<{tag}>$", soul, re.MULTILINE)) == 1, tag
     assert "Admit uncertainty instead of bluffing" in soul
     assert "Confirm before destructive or irreversible actions" in soul
     text = " ".join(soul.split())
-    assert "You take the person's brief and decide within it, saying what you assumed; the person asks for changes" in text
+    assert "Take the person's brief and decide within it, saying what you assumed; the person asks for changes" in text
     assert "Fill nothing in from taste that the brief or the person did not settle when it changes the outcome a lot" in text
+    assert "ask, never guess" in text
     assert "the person decides" not in text
     assert "the filename, the size, the duration and the checks are the contract" in text
     assert "say plainly when motion, sound or sync has not been seen or heard rather than imply it has" in text
