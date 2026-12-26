@@ -63,12 +63,13 @@ run: there a command the rules do not list comes to you as a request, and a
 run that writes has a worktree of its own. Your own terminal runs none of
 it: it holds reads and local checks (a clone's state and history, a job's
 diff, a log), a clone through `ghq` and a fetch that refreshes one, and the
-files of a job directory. Have the scope note say what the command reaches
-beyond the job's ground (a service with a secret, production, this machine):
-that is part of the job only where the person asked for that very thing. The
-run's reply gives the command as it ran, its exit status and what it
-changed; a result that is to be kept is committed, accepted and published as
-a change is.
+files of a job directory, `.agent/<YYYYMMDD>-<job>/` in the Workspaces Group
+that owns the work (in `~/Workspaces` when none does). Have the scope note say
+what the command reaches beyond the job's ground (a service with a secret,
+production, this machine): that is part of the job only where the person asked
+for that very thing. The run's reply gives the command as it ran, its exit
+status and what it changed; a result that is to be kept is committed, accepted
+and published as a change is.
 
 ## A change
 

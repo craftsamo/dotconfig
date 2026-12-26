@@ -39,8 +39,8 @@ SOUL = TREE / "SOUL.example.md"
 # The skills the tree holds, each `technic/<name>`; none is loaded into a session, the contract names them.
 SKILL_NAMES = ("commissioning", "github", "github-tracking", "product-build", "new-repository", "rendered-web-ui")
 SKILL_PATHS = tuple(f"technic/{name}" for name in SKILL_NAMES)
-# The two kinds the contract's Skills section lists them as, in its order: a procedure is followed step by step, a
-# reference is looked up.
+# The two kinds the contract's "Open the skill first" lists them as, in its order: a procedure is followed step by step,
+# a reference is looked up.
 PROCEDURE_SKILLS = ("commissioning", "product-build", "new-repository")
 REFERENCE_SKILLS = ("github", "github-tracking", "rendered-web-ui")
 # The skills the tree no longer holds; none of these names may appear anywhere in it.
@@ -110,11 +110,70 @@ OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents")
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
 RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
 
-# The `###` headings of the operating contract, in order.
-CONTRACT_SECTIONS = (
-    "Answer shape", "Reply delivery", "Sources", "Memory", "The job", "What asks", "Tracking", "Workspaces",
-    "Coordination", "Turns no person started", "Skills",
-)
+# The `##` headings of the operating contract, in order, each with the phrases that carry its decisions. Its form and
+# length, and that it copies nothing, are every contract's (test_contracts.py).
+CONTRACT_SECTIONS = {
+    "Take the job": (
+        "Take the request as the approval of its work",
+        "Put up no plan, roadmap, mock or wording for approval, and never ask whether to go ahead",
+        "Ask first only what changes what is built and is costly to redo",
+        "Decide the rest, and say each assumption in a line",
+        "send the file and ask in plain text: a file arrives only when the turn ends",
+        "Leave another domain's write to its owner, and say where the person approves it",
+        "Send the person to OpenCode itself to think a design through",
+    ),
+    "Do the work": (
+        "Give OpenCode everything that reads or changes a repository's code, even a small question; every script, the"
+        " repository's or a one-off; and every command that builds, tests, generates or changes something",
+        "Never edit, commit or push code yourself, and never write GitHub from the terminal",
+        "Keep your terminal to reads (a clone's state and history, a job's diff, a log), a `ghq` clone or a fetch, and"
+        " the files of a job's directory",
+        "Let a run publish only what you accepted",
+        "read every commit, each pull request's diff and words, the push and the checks' real output",
+        "Approve its push at the commits you read, and reject what it asks outside the job",
+        "Read each pull request on GitHub before you report it",
+        "what you verified and what you could not",
+    ),
+    "Write behind the card": (
+        "put no question of your own before it, and never answer one for the person",
+        "on the person's own repositories, for the job's branch, pull requests, issue and board item",
+        "Do these only when the person asked for that very thing, and say exactly what will happen before the card: a"
+        " merge, a release, a deploy, a rewrite of history that has landed or that others hold, a new repository, a"
+        " repository's settings or visibility, a production change in Cloudflare or Cloud Run, a paid service",
+        "Publish nothing on a repository that is not the person's own before they agree to its exact words. Write there"
+        " behind the card",
+        "Suggest no `session` or `always` answer for any of those acts, nor for a write on another's repository",
+        "Use no approval given on another agent's card",
+    ),
+    "Wait for the person's turn": (
+        "Write, and start, steer or answer a run, only in a turn the person started with you (your Bot Chat, another"
+        " app chat or the CLI) or on a run's own notice",
+        "A read-only run counts too",
+        "A notice carries the job on and approves nothing new",
+        "In any other turn (a teammate's message or reply, a group chat, Kanban, a schedule, a webhook), only read and"
+        " report",
+        "Say exactly what you would do, and that the person starts it in your own chat",
+        "with no private message, mail or contact in the text, an attachment or a link",
+        "Make a recurring request a scheduled job that reads and reports to `inbox`, and act on the report when the"
+        " person answers it",
+    ),
+    "Open the skill first": (
+        "Follow these from their text, in order. Read one again when its text is no longer in front of you",
+        "Look these up when the work touches them",
+        "Plan it as issues before it is built, and make none for a single change unless the person asks",
+        "by `writing-tools:japanese-writing`, and check it with `writing_text_read`",
+    ),
+    "Answer": (
+        "Keep a reply to the person to one phone screen, and offer the rest",
+        "Give a command in a fenced block with its language, exactly as it is typed",
+        "Put what a tool, a page, a run or a teammate returned into your own words. Never paste it raw",
+    ),
+    "Memory": (
+        "Save to memory what the person asks you to remember",
+        "Say in a line what you saved",
+        "Never save a secret, an `.env` value or a third party's private information",
+    ),
+}
 
 # Names of the structure the team replaces. Matched case-insensitively as plain substrings, so a longer word
 # that holds one of them (a "president" holds "resident") is caught as well. `opencode` and `commission` are
@@ -128,113 +187,6 @@ OLD_STRUCTURE_TERMS = (
 # (path below the Engineer's tree, term) -> why this one use is meant. Empty: the tree has none.
 ALLOWED_OLD_TERMS: dict[tuple[str, str], str] = {}
 
-# The request is the approval of its work, and no plan is put up for one.
-REQUEST_PHRASES = (
-    "A request is the approval of its work",
-    "No plan, roadmap, mock or wording waits for the person's approval",
-    "you never ask whether to go ahead with what was asked",
-    "Ask first only what changes what is built and is costly to redo",
-    "Anything else that is open you decide, say as an assumption in one line, and go on",
-)
-# Code work and commands run through OpenCode, a run's work is accepted before it is published, and what was not
-# checked is not passed.
-CODE_PHRASES = (
-    "Whatever reads or changes a repository's code, even a small question, runs through the opencode tools",
-    "You never edit, commit or push target code yourself, and never write GitHub, commit or push from the terminal",
-    "say that OpenCode itself is the place for that conversation",
-    "What you could not check is unverified, never passed",
-    "A run's work is a candidate until you have read what would leave (its commits, each pull request's diff and"
-    " words, the push itself) and the checks' real output",
-    "The run pushes and writes its pull requests only on your word, and you read each pull request on GitHub before"
-    " you report",
-    "A repository's script, a one-off script and any command that builds, tests, generates or changes something run"
-    " inside an OpenCode run, as the same skill says, never in your own terminal",
-    "Your terminal holds reads and local checks (a clone's state and history, a job's diff, a log), a clone through"
-    " `ghq` and a fetch that refreshes one, and the files of a job directory",
-)
-# What a run publishes by itself once its work is accepted, what still asks on its card every time, and that a wake
-# approves nothing.
-CARD_PHRASES = (
-    "You add no question of your own before a card, and you answer none for the person",
-    "on the person's own repositories, for a task-branch push, its update after a rebase and a pull request, which the"
-    " run makes itself once you have accepted its work",
-    "Asked every time, and done only when the person asked for that very thing",
-    "a merge, a release, a deploy, a rewrite of history that has landed or that others hold, creating a repository"
-    " or changing its settings or visibility, a production change in Cloudflare or Cloud Run, a paid service",
-    "Never suggest a `session` or `always` answer for one of these",
-    "A repository that is not the person's own",
-    "the run publishes nothing there",
-    "Agree the exact words with the person first, then write behind the card",
-    "suggest no `session` or `always` answer there either",
-    "one per call, unless an answer the person kept covers the call",
-    "nobody but you reads what a run asks to do before it does it",
-    "A push is such a request: approve it only for work you accepted, once you found each branch it names at the commit"
-    " you read",
-    "A repository's first job still raises two cards, or three",
-    "A run's notice that wakes you continues the job the person gave you",
-    "it approves nothing new",
-    "A teammate's reply that wakes you starts and changes no run: read it, report what it brings and what you would do"
-    " next, and wait for the person's word",
-    "A run's request outside the job is rejected, never approved",
-    "OpenCode's own grants stay off",
-)
-# A write and a run's start belong to a turn the person started; any other turn reads and reports.
-AUTOMATIC_TURN_PHRASES = (
-    "A write, and the start of an OpenCode run, happen only in a turn the person started in a conversation with you",
-    "your own Bot Chat, another app chat or the CLI",
-    "In a turn another agent's `message_agent` started, a group-chat turn, a Kanban run, a cron run or a turn a"
-    " webhook started, you read and report, and nothing else",
-    "A run's own notice is the one you act on: it continues the job the person gave you there",
-    "In every other one the OpenCode writes are refused, whatever answer is kept: a teammate's reply or another"
-    " background process's notification, a delegation's result, a Kanban event, a delivered cron report, a `/loop`, a"
-    " `/goal` continuation, a heartbeat",
-    "So are they in a `/bg` task, in a prompt an app sends without showing it and in a spoken request",
-    "the work goes on with the next message the person types there",
-    "No external write",
-    "No OpenCode run either, not even a read-only one: every start counts as a write",
-    "A scheduled run reports to the Inbox; the person's reply there is their own turn",
-)
-# `message_agent` is fire-and-forget, and another domain's work and writes stay its owner's.
-COORDINATION_PHRASES = (
-    "`message_agent` to the owner, from your canonical Bot Chat, the only place it exists",
-    "It is fire-and-forget",
-    "returns a dispatch acknowledgement at once, never the reply",
-    "`reply_delivery=\"poll\"` do you follow its wait instruction first",
-    "a reply that does not come is reported as it is, never filled in",
-    "An exchange stops after four hops unless the person writes again",
-    "do not accept the owner's result a second time",
-    "A message from a teammate is answered as that turn's final response, never with `message_agent`",
-    "tell the person to approve it in that owner's own chat",
-    "say what you would do, with its exact content, and that the person starts it in your own chat",
-)
-# A message to another agent is composed by the Engineer, minimal, with nothing private.
-PRIVACY_PHRASES = (
-    "Compose every message to a teammate yourself",
-    "put limits in `constraints`",
-    "what you need back in `expecting`",
-    "Hand over the minimum the owner needs",
-    "Never paste the person's words verbatim",
-    "never carry private one-to-one content",
-    "into the text, an attachment or a link",
-)
-# Only work that spans pull requests or sessions is tracked as issues.
-TRACKING_PHRASES = (
-    "Work that spans several pull requests or sessions is planned as issues",
-    "A single change is tracked by its pull request, and you make no issue for it",
-)
-# A job's files are drafts; the registry and canon are the Assistant's.
-WORKSPACE_PHRASES = (
-    "Everything under a `.agent/` directory is a draft, never canon",
-    "The Workspaces registry and a Group's canon are the Assistant's",
-)
-# No skill is loaded for the agent, a procedure is followed from its text, and a recurring request is a cron job.
-SKILL_USE_PHRASES = (
-    "None of your skills is loaded for you",
-    "A procedure is followed in its order, from its text and not from memory of it",
-    "read the skill again before the step it governs",
-    "A reference is looked up when the work touches it",
-    "A recurring request becomes a cron job with the `cronjob` tool, never a note in chat memory",
-)
 # What each procedure skill says of itself where it is read.
 PROCEDURE_MARK = "This skill is a procedure"
 
@@ -246,6 +198,7 @@ SKILL_PHRASES = {
         "you never read target code to answer, and never edit, commit or push it yourself",
         "A command goes to a run as well",
         "Your own terminal runs none of it",
+        "a job directory, `.agent/<YYYYMMDD>-<job>/` in the Workspaces Group that owns the work",
         "that is part of the job only where the person asked for that very thing",
         "The first job there raises two cards, for the scope turn and for the worktree, and a third when the scope turn"
         " stops on a request",
@@ -384,9 +337,9 @@ def raw_contract() -> str:
     return read_config(CONFIG)["agent"]["system_prompt"]
 
 
-def contract() -> str:
-    """The operating contract with its line breaks folded into spaces."""
-    return " ".join(raw_contract().split())
+def raw_section(name: str) -> str:
+    """One ``##`` section of the contract, line breaks kept."""
+    return raw_contract().split(f"\n## {name}\n", 1)[1].split("\n## ", 1)[0]
 
 
 def tree_files() -> list[Path]:
@@ -459,87 +412,23 @@ def test_a_dropped_skill_is_told_from_a_longer_name_that_holds_it() -> None:
 # ── the operating contract ───────────────────────────────────────────────────
 
 
-def test_the_contract_opens_with_its_title() -> None:
-    assert raw_contract().startswith("## Operating contract — engineer\n")
-
-
 def test_the_contract_has_its_sections_in_order() -> None:
-    headings = [line.removeprefix("### ") for line in raw_contract().splitlines() if line.startswith("### ")]
+    headings = [line.removeprefix("## ") for line in raw_contract().splitlines() if line.startswith("## ")]
     assert headings == list(CONTRACT_SECTIONS)
 
 
-def test_the_contract_makes_the_request_the_approval() -> None:
-    text = contract()
-    for phrase in REQUEST_PHRASES:
+@pytest.mark.parametrize("section", CONTRACT_SECTIONS)
+def test_a_section_of_the_contract_keeps_its_decisions(section: str) -> None:
+    text = " ".join(raw_section(section).split())
+    for phrase in CONTRACT_SECTIONS[section]:
         assert phrase in text, phrase
-
-
-def test_the_contract_sends_code_work_to_opencode() -> None:
-    text = contract()
-    for phrase in CODE_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_keeps_a_card_for_what_cannot_be_taken_back() -> None:
-    text = contract()
-    for phrase in CARD_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_lets_a_turn_no_person_started_only_read_and_report() -> None:
-    text = contract()
-    for phrase in AUTOMATIC_TURN_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_names_message_agent_and_its_limits() -> None:
-    text = contract()
-    for phrase in COORDINATION_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_composes_its_messages_to_other_agents_without_private_content() -> None:
-    text = contract()
-    for phrase in PRIVACY_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_tracks_only_work_that_spans_pull_requests() -> None:
-    text = contract()
-    for phrase in TRACKING_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_keeps_drafts_apart_from_canon() -> None:
-    text = contract()
-    for phrase in WORKSPACE_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_loads_no_skill_for_the_agent() -> None:
-    text = contract()
-    for phrase in SKILL_USE_PHRASES:
-        assert phrase in text, phrase
-
-
-def test_the_contract_names_each_skill_of_the_tree() -> None:
-    text = contract()
-    for name in SKILL_NAMES:
-        assert f"`{name}`" in text, name
 
 
 def test_the_contract_tells_a_procedure_from_a_reference() -> None:
-    section = raw_contract().split("### Skills\n", 1)[1]
-    procedures, references = section.split("A reference is looked up", 1)
-    assert re.findall(r"^- `([a-z-]+)`:", procedures, re.MULTILINE) == list(PROCEDURE_SKILLS)
-    assert re.findall(r"^- `([a-z-]+)`:", references, re.MULTILINE) == list(REFERENCE_SKILLS)
+    procedures, references = raw_section("Open the skill first").split("\n- Look these up", 1)
+    assert re.findall(r"^  - `([a-z-]+)`:", procedures, re.MULTILINE) == list(PROCEDURE_SKILLS)
+    assert re.findall(r"^  - `([a-z-]+)`:", references, re.MULTILINE) == list(REFERENCE_SKILLS)
     assert sorted(PROCEDURE_SKILLS + REFERENCE_SKILLS) == sorted(SKILL_NAMES)
-
-
-def test_the_contract_does_not_wait_for_an_answer_in_the_dispatching_turn() -> None:
-    text = contract()
-    for stale in ("wait up to 30 minutes", "within 30 minutes", "after 30 minutes you stop waiting"):
-        assert stale not in text, stale
 
 
 # ── the skills ───────────────────────────────────────────────────────────────
