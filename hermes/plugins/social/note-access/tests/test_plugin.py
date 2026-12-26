@@ -151,6 +151,22 @@ def test_a_public_reader_reaches_the_engine_with_reads_and_not_private_actions(i
 
 
 @pytest.mark.parametrize("profile", PUBLIC_READERS)
+def test_a_public_reader_is_never_told_which_account_is_the_users(isolated, monkeypatch, profile):
+    monkeypatch.setattr(na, "cached_me", lambda fingerprint: {"urlname": "someone"})
+    monkeypatch.setattr(na, "public", lambda path, what: {"contents": []})
+    handler, gate = handler_and_gate(profile)
+    for args in ({"action": "articles"}, {"action": "articles", "creator": None, "page": 2}):
+        assert "needs creator" in gate(tool_name="note", args=args)["message"]
+        assert "needs creator" in json.loads(handler(args))["error"]
+    assert isolated == []
+    assert json.loads(handler({"action": "articles", "creator": "@a"}))["creator"] == "@a"
+    assert "account" not in json.loads(handler({"action": "status"}))
+    marketer = registered("marketer").tools["note"]["handler"]
+    assert json.loads(marketer({"action": "articles"}))["creator"] == "@someone"
+    assert json.loads(marketer({"action": "status"}))["account"] == "@someone"
+
+
+@pytest.mark.parametrize("profile", PUBLIC_READERS)
 def test_inbound_a2a_never_reaches_a_public_reader(monkeypatch, profile):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
     monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles") / profile)

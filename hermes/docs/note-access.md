@@ -5,10 +5,10 @@ saves the user's unpublished drafts, each save behind an approval gate. The tool
 reads public articles, creators, comments and hashtags, plus the user's own
 drafts and stats. Drafts are written in Markdown, and images are uploaded from
 local files. An offline `check` tells whether a body would save; Writer gets
-that action alone, and Searcher and Researcher get the public reads alone (never
-the user's drafts or stats). Nothing publishes, deletes, likes, follows or
-comments: the user publishes in the browser. Read it when changing the plugin,
-the Markdown conversion or the save path. Common rules:
+that action alone, and Searcher and Researcher read as a visitor would (never the
+user's drafts or stats, nor which account is the user's). Nothing publishes,
+deletes, likes, follows or comments: the user publishes in the browser. Read it
+when changing the plugin, the Markdown conversion or the save path. Common rules:
 [access-common.md](access-common.md). Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
