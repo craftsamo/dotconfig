@@ -219,15 +219,11 @@ user keys.
   dashboard editor, the `/skills approve` replay or arbitrary program writes —
   one into a maintainer tree shows in `git status` after the fact
   ([`skills.md`](./skills.md) "Skills").
-- **guards/clarify-context** refuses a `clarify` whose subject the user has not
-  seen: nothing visible since their last message and no question `context`, or
-  `MEDIA:` tags in a reply of the current turn that the question's `context`
-  does not carry (reply attachments arrive after the turn, so after the card;
-  `context` attachments arrive before it). Gateway
-  notifications do not count as the user speaking. It needs the hermes-agent `feat/clarify-context` patch
-  (the `context` field, delivered and verified before the card) and stands down
-  with a warning on a runtime without it. Enabled where `clarify` is allowed:
-  the Assistant and Marketer.
+- **guards/clarify-context** refuses a `clarify` that does not stand alone: its
+  first question opens with what it is about, on a line of its own, since the
+  person sees the card and not what the model thought or wrote beside the call
+  ([decision](../decisions/questions-stand-alone.md)). It looks for the line and
+  judges no wording. Enabled in every agent.
 - **guards/media-spend** refuses what costs money or sends the person's file
   out (`image_generate`, `video_generate`, a fal `sfx_generate` or
   `music_generate` job, `audio_analyze`, `video_analyze`) in a turn a group
