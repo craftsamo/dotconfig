@@ -14,7 +14,9 @@ in a container or on a remote host is outside.
   the running profile's own Hermes home (the runtime itself blocks the credential stores there). Each runs only on
   one path that exists, handed to the runtime as resolved: for a missing one a search splits the text into several
   paths and a read opens a differently spelled name, and a search anchors a relative path in another directory.
-- The local ``images`` of a ``delegate_task`` call, which the runtime reads for the child, follow the rule of a read.
+- The local ``images`` of a ``delegate_task`` call, which the runtime reads for the child, follow the rule of a read,
+  and so does the local file a ``vision_analyze`` call names in ``image_url``. That one is taken only as an absolute
+  name, since the runtime opens a relative one in the process's directory, and is handed over as resolved.
 - No tool's ``path``, ``file_path`` or ``workdir`` names a place in a sensitive area, and a blocked call loses all
   three. The runtime adds the ``AGENTS.md`` of the folder such an argument names, and of those above it, to the
   call's result, to a blocked one as well.
@@ -29,6 +31,7 @@ from collections.abc import Mapping
 import importlib.util
 import json
 import logging
+import os
 from pathlib import Path
 import sys
 
@@ -43,6 +46,13 @@ PLACE_ARGS = ("path", "file_path", "workdir")
 DELEGATE_TOOL = "delegate_task"
 # How an image that is no local file starts (``agent/subagents/child_run.py`` ``_is_image_url``).
 IMAGE_URLS = ("http://", "https://", "data:image/")
+
+VISION_TOOL = "vision_analyze"
+IMAGE_ARG = "image_url"
+# How its image that is no local file starts, and what the runtime takes off one that is, in any case of the letters
+# (``tools/image_source.py`` ``resolve_image_source``).
+VISION_URLS = ("http://", "https://", "data:")
+FILE_URL = "file://"
 
 UNCHECKED_MESSAGE = "The file-scope guard could not check this call, so it was not run."
 
@@ -117,10 +127,18 @@ def _missing_refusal(tool: str, path, root: Path, areas: list[Path]) -> str:
 
 
 def _hand_over(tool: str, args, targets, root: Path, areas: list[Path]):
-    """The directive for a read whose path is allowed: the one existing path, as it was resolved, or a refusal."""
-    if len(targets) == 1 and targets[0].path.exists():
-        return {"action": "modify", "args": {"path": str(targets[0].path)}}
-    if tool == "read_file" and not targets:  # a missing, null or non-text path: the runtime itself refuses it
+    """The directive for a read whose path is allowed: the one existing path, as it was resolved, or a refusal. For
+    ``vision_analyze`` that is a file: the runtime opens a sibling spelled alike where it is given anything else, or a
+    name that ends in a blank, which it takes off."""
+    argument, exists = (IMAGE_ARG, Path.is_file) if tool == VISION_TOOL else ("path", Path.exists)
+    if len(targets) == 1 and exists(targets[0].path):
+        path = str(targets[0].path)
+        if tool == VISION_TOOL and path != path.strip():
+            return _block(f"{tool}: not run. The name of {targets[0].text} ends in a blank, and {tool} would open "
+                          f"another file.")
+        return {"action": "modify", "args": {argument: path}}
+    # A missing, null or non-text path, or no local image: the runtime refuses it or opens no file.
+    if tool in ("read_file", VISION_TOOL) and not targets:
         return None
     return _block(_missing_refusal(tool, targets[0].text if targets else args.get("path"), root, areas))
 
@@ -148,16 +166,42 @@ def _entries(value) -> list:
     return [_decoded(entry) for entry in (value if isinstance(value, list) else [value])]
 
 
-def _local_images(args: Mapping) -> list[str]:
-    """The local files among the images of a delegation, its own and each task's."""
-    holders = [args, *(task for task in _entries(args.get("tasks")) if isinstance(task, Mapping))]
-    images = [image for holder in holders for image in _entries(holder.get("images"))]
+def _local_images(tool: str, args: Mapping) -> list[str]:
+    """The local files among the images a call has the runtime open: a delegation's own and each task's, or the one of
+    ``vision_analyze``."""
+    if tool == DELEGATE_TOOL:
+        holders = [args, *(task for task in _entries(args.get("tasks")) if isinstance(task, Mapping))]
+        images, urls = [image for holder in holders for image in _entries(holder.get("images"))], IMAGE_URLS
+    elif tool == VISION_TOOL:
+        images, urls = [args.get(IMAGE_ARG)], VISION_URLS
+    else:
+        return []
     return [image.strip() for image in images
-            if isinstance(image, str) and image.strip() and not image.strip().startswith(IMAGE_URLS)]
+            if isinstance(image, str) and image.strip() and not image.strip().startswith(urls)]
+
+
+def _targets(tool: str, args: Mapping, task_id) -> list:
+    """What a call reads or writes: ``file_targets``' answer, and for ``vision_analyze`` its local image, in the
+    spelling the disk has (macOS puts a space of its own into a screenshot's name, and a model types a plain one). A
+    name that is not absolute, another ``scheme://`` text included, gets no path and so counts as outside."""
+    if tool != VISION_TOOL:
+        return file_targets.targets(tool, args, task_id)
+    if not _local_images(tool, args):
+        return []
+    text = args[IMAGE_ARG]
+    image = text.strip()
+    if image.lower().startswith(FILE_URL):
+        image = image[len(FILE_URL):]
+    image = os.path.expanduser(image)
+    if not os.path.isabs(image):
+        return [file_targets.Target(text, None)]
+    from tools.image_source import local_source_spelling
+    return [file_targets.Target(text, file_targets.targets("read_file", {"path": local_source_spelling(image)},
+                                                           task_id)[0].path)]
 
 
 def _names_a_file_or_place(tool: str, args: Mapping) -> bool:
-    return bool(tool in FILE_TOOLS or _place_texts(args) or (tool == DELEGATE_TOOL and _local_images(args)))
+    return bool(tool in FILE_TOOLS or _place_texts(args) or _local_images(tool, args))
 
 
 def _check(tool: str, args: Mapping, task_id):
@@ -166,7 +210,7 @@ def _check(tool: str, args: Mapping, task_id):
     areas = [root / area.name for area in layout.areas if not area.sensitive]
     sensitive = [root / area.name for area in layout.areas if area.sensitive]
     try:
-        targets = file_targets.targets(tool, args, task_id)
+        targets = _targets(tool, args, task_id)
     except file_targets.UnclearHeader as exc:
         return _block(f"{tool}: not run. {exc}")
     for target in targets:
@@ -174,7 +218,7 @@ def _check(tool: str, args: Mapping, task_id):
             return _block(_outside_refusal(tool, target.text, root, areas))
         if target.path.is_symlink():  # a write's path is resolved: only a delete and a move keep the link
             return _block(f"{tool}: not run. {target.text} is a link, which this agent neither deletes nor moves.")
-    for image in _local_images(args) if tool == DELEGATE_TOOL else []:
+    for image in _local_images(tool, args) if tool == DELEGATE_TOOL else []:
         path = Path(image)  # opened as written: neither ``~`` nor the task's directory is put in front
         if not path.is_absolute() or not _readable(path.resolve(), root, areas):
             return _block(_outside_refusal(tool, image, root, areas))
@@ -182,7 +226,8 @@ def _check(tool: str, args: Mapping, task_id):
         for place in file_targets.targets("read_file", {"path": text}, task_id):
             if place.path is not None and any(_below(place.path, area) is not None for area in sensitive):
                 return _block(f"{tool}: not run. {text} is in a sensitive area, which this agent does not enter.")
-    return _hand_over(tool, args, targets, root, areas) if tool in file_targets.READ_TOOLS else None
+    reads = tool in file_targets.READ_TOOLS or tool == VISION_TOOL
+    return _hand_over(tool, args, targets, root, areas) if reads else None
 
 
 def gate(tool_name="", args=None, task_id=None, **kwargs):

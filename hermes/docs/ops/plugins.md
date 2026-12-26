@@ -245,11 +245,14 @@ user keys.
   on one path that exists, which the guard hands the
   runtime as resolved, since a missing one is read otherwise (split into several
   paths, or opened under another spelling). The local images a `delegate_task`
-  hands its children follow the rule of a read. No tool's `path`, `file_path` or
-  `workdir` names a place in a sensitive area, and a refused call loses all
-  three: the runtime adds the `AGENTS.md` found beside such a place to the
-  call's result, a refused one's too. A call that names a file or a place and
-  cannot be checked is refused (fails closed). It takes no setting and asks nobody.
+  hands its children follow the rule of a read, and so does the local file a
+  `vision_analyze` opens, which is named absolutely (the runtime opens a
+  relative name in the process's directory) and handed over as resolved. No
+  tool's `path`, `file_path` or `workdir` names a place in a sensitive area, and
+  a refused call loses all three: the runtime adds the `AGENTS.md` found beside
+  such a place to the call's result, a refused one's too. A call that names a
+  file or a place and cannot be checked is refused (fails closed). It takes no
+  setting and asks nobody.
   What another tool reaches otherwise is not judged, so it is for an agent
   without a terminal. A file attached in the desktop app from inside the
   workspace is read where it lies, so one outside these places is refused; from

@@ -1,3 +1,5 @@
+import asyncio
+import base64
 import importlib
 import importlib.util
 import json
@@ -76,6 +78,9 @@ UNREADABLE = (
     "hermes/config.yaml",
     "hermes/profiles/other/SOUL.md",
 )
+READABLE_FILES = tuple(place for place in READABLE if Path(place).suffix)
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 
 
 @pytest.fixture(autouse=True)
@@ -386,7 +391,7 @@ def test_a_call_that_names_no_place_passes_even_where_nothing_can_be_checked(bas
 
 
 @pytest.mark.parametrize("name", plugin.PLACE_ARGS)
-@pytest.mark.parametrize("tool", ("cronjob_manage", "skill_view", "write_file", "read_file"))
+@pytest.mark.parametrize("tool", ("cronjob_manage", "skill_view", "write_file", "read_file", "vision_analyze"))
 def test_no_tool_names_a_place_in_a_sensitive_area(base, task_in, tool, name):
     job = str(made(base / JOB / "x.md"))
     private = made(base / "Workspaces/Private/Group")
@@ -433,7 +438,7 @@ def test_every_image_the_runtime_makes_of_the_arguments_is_judged(base):
         lists, error = read_images(tasks, coerced.get("images"))
         assert error is None, args
         images = {image for taken in lists for image in taken or [] if image.startswith("/")}
-        assert images <= set(plugin._local_images(args)), args
+        assert images <= set(plugin._local_images("delegate_task", args)), args
         accepted += bool(images)
     assert accepted >= 6
 
@@ -464,6 +469,165 @@ def test_a_delegation_without_a_local_image_passes(base):
         "action": "block", "message": plugin.UNCHECKED_MESSAGE}
 
 
+def vision(image, task_id=None, **args):
+    return gate("vision_analyze", task_id, image_url=image, question="what is it", **args)
+
+
+def seen(path):
+    """The directive that hands ``vision_analyze`` the image as judged."""
+    return {"action": "modify", "args": {"image_url": str(path)}}
+
+
+@pytest.mark.parametrize("given", ("{}", "file://{}", "FILE://{}", " {} \n", "\tFile://{} "))
+@pytest.mark.parametrize("place", READABLE_FILES)
+def test_an_image_the_agent_may_read_is_handed_over(base, place, given):
+    path = made(base / place)
+    assert vision(given.format(path)) == seen(path)
+
+
+def test_an_image_named_from_home_or_through_a_link_is_handed_over_resolved(base, monkeypatch):
+    path = made(base / JOB / "a.png")
+    monkeypatch.setenv("HOME", str(base))
+    inside = linked(base, f"{JOB}/link.png", f"{JOB}/a.png")
+    for image in (f"~/{JOB}/a.png", f"file://~/{JOB}/a.png", str(inside), f"{base / JOB}/../20260101-job/a.png"):
+        assert vision(image) == seen(path), image
+
+
+@pytest.mark.parametrize("given", ("{}", "file://{}"))
+@pytest.mark.parametrize("place", UNREADABLE)
+def test_an_image_anywhere_else_is_blocked(base, place, given):
+    image = given.format(made(base / place))
+    result = vision(image)
+    assert blocked(result) and f"and {image} is outside them" in result["message"]
+
+
+@pytest.mark.parametrize("target", ("outside.md", "Workspaces/Private/Group/a.md", "Workspaces/.registry/people.csv"))
+def test_an_image_through_a_link_that_leaves_the_allowed_places_is_blocked(base, target):
+    made(base / target)
+    link = str(linked(base, f"{JOB}/link.png", target))
+    result = vision(link)
+    assert blocked(result) and f"and {link} is outside them" in result["message"]
+
+
+@pytest.mark.parametrize("image", ("a.png", "./a.png", " a.png ", "file://a.png", "file://localhost/a.png", "file://",
+                                   "~no-such-user/a.png", "ftp://host/a.png", "s3://bucket/a.png",
+                                   "HTTPS://example.com/a.png", "DATA://a.png"))
+def test_an_image_without_an_absolute_name_is_blocked_wherever_it_would_be_found(base, task_in, monkeypatch, image):
+    made(base / JOB / "a.png")
+    monkeypatch.chdir(base / JOB)
+    result = vision(image, task_in(base / JOB))
+    assert blocked(result) and f"and {image} is outside them" in result["message"]
+
+
+@pytest.mark.parametrize("place", (f"{JOB}/none.png", "Workspaces/Projects/none.png"))
+def test_a_missing_image_is_blocked(base, place):
+    root = base / "Workspaces"
+    image = f"file://{base / place}"
+    assert vision(image) == {"action": "block", "message": (
+        f"vision_analyze: not run. {image} does not exist. Give one existing path in {root}/.agent, "
+        f"{root}/Projects, {root}/Open or this agent's own Hermes home.")}
+
+
+def test_an_image_the_disk_spells_with_another_space_is_judged_and_handed_over_as_spelled(base):
+    path = made(base / JOB / "Shot at 11.07\u202fPM.png")
+    assert vision(str(base / JOB / "Shot at 11.07 PM.png")) == seen(path)
+    made(base / "outside.md")
+    linked(base, f"{JOB}/out\u202fside.png", "outside.md")
+    result = vision(str(base / JOB / "out side.png"))
+    assert blocked(result) and "is outside them" in result["message"]
+
+
+def test_an_image_whose_name_ends_in_a_blank_is_blocked(base):
+    """The runtime takes the blank off, and opens the file beside it: here a link that leads out."""
+    source = runtime("tools.image_source")
+    (base / "outside.png").write_bytes(PNG)
+    image = base / JOB / "a.png "
+    image.parent.mkdir(parents=True)
+    image.write_text("x")
+    linked(base, f"{JOB}/a.png", "outside.png")
+    assert asyncio.run(source.resolve_image_source(str(image), source.ResolveContext())).data == PNG
+    for given in (f"{image}/.", f"file://{image}/."):
+        result = vision(given)
+        assert blocked(result) and "ends in a blank" in result["message"], given
+    assert blocked(vision(str(image)))
+
+
+@pytest.mark.parametrize("place", (JOB, "Workspaces/Projects", HOME, f"{JOB}/folder.png"))
+def test_a_directory_is_no_image(base, place):
+    (base / place).mkdir(parents=True, exist_ok=True)
+    assert blocked(vision(str(base / place)))
+
+
+def test_an_image_that_is_no_local_file_passes_even_where_nothing_can_be_checked(base):
+    (base / "layout.json").write_text("not json")
+    for args in ({}, {"image_url": None}, {"image_url": 3}, {"image_url": ["/etc/a.png"]}, {"image_url": ""},
+                 {"image_url": "  "}, {"image_url": "http://example.com/a.png"},
+                 {"image_url": " https://example.com/a.png "}, {"image_url": "data:image/png;base64,AA=="},
+                 {"image_url": "data:;base64,AA=="}):
+        assert gate("vision_analyze", **args) is None, args
+    assert vision("/etc/a.png") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+def test_an_image_the_tool_reaches_elsewhere_is_outside(base, monkeypatch):
+    path = str(made(base / JOB / "a.png"))
+    monkeypatch.setattr(plugin.file_targets, "targets", lambda *args: [plugin.file_targets.Target(path, None)])
+    result = vision(f"file://{path}")
+    assert blocked(result) and f"file://{path} is outside" in result["message"]
+
+
+def test_an_image_that_cannot_be_resolved_blocks_the_call(base, monkeypatch):
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(plugin.file_targets, "targets", boom)
+    assert vision(str(base / JOB / "a.png")) == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+def test_the_runtime_makes_no_text_of_an_image_that_is_none():
+    runtime("tools.vision_tools")
+    coerce = runtime("tools.arg_coercion").coerce_tool_args
+    for image in (3, True, None, ["/etc/a.png"], {"url": "/etc/a.png"}):
+        assert coerce("vision_analyze", {"image_url": image}) == {"image_url": image}
+
+
+def test_the_runtime_opens_the_image_the_guard_hands_over(base, task_in, monkeypatch):
+    source = runtime("tools.image_source")
+    image = base / JOB / "a.png"
+    image.parent.mkdir(parents=True)
+    image.write_bytes(PNG)
+    context = source.ResolveContext(task_id=task_in(base / "Workspaces/elsewhere"))
+
+    def opened(name):
+        return asyncio.run(source.resolve_image_source(name, context)).data
+
+    assert opened(vision(f" FILE://{image} ")["args"]["image_url"]) == PNG
+    monkeypatch.chdir(image.parent)
+    assert opened("a.png") == PNG  # the process's directory, not the task's: why the guard refuses a bare name
+
+
+def test_the_runtime_takes_its_image_in_the_one_argument_the_guard_judges():
+    runtime("tools.vision_tools")
+    schema = runtime("tools.registry").registry.get_schema("vision_analyze")
+    assert set(schema["parameters"]["properties"]) == {"image_url", "question", "region"}
+
+
+def test_a_call_of_the_runtime_loads_an_image_only_where_the_guard_lets_it(base, task_in, monkeypatch):
+    monkeypatch.setattr(runtime("tools.vision_tools"), "_should_use_native_vision_fast_path", lambda: True)
+    run_hooks(monkeypatch)
+    inside, outside = base / JOB / "a.png", base / "outside.png"
+    inside.parent.mkdir(parents=True)
+    for path in (inside, outside):
+        path.write_bytes(PNG)
+
+    def call(image):
+        return runtime("tools.calls").handle_function_call(
+            "vision_analyze", {"image_url": image, "question": "what is it"}, task_id=task_in(base / "Workspaces"))
+
+    assert base64.b64encode(PNG).decode() in json.dumps(call(f" FILE://{inside} "))
+    refused = call(str(outside))
+    assert "is outside them" in refused and "base64" not in refused
+
+
 def test_a_blocked_call_loses_its_places_and_an_allowed_one_nothing(base):
     outside, job = str(base / "outside.md"), str(made(base / JOB / "x.md"))
     assert plugin.withhold(tool_name="read_file", args={"path": outside, "workdir": job, "offset": 1}) == {
@@ -480,13 +644,18 @@ def registered():
     return hooks
 
 
+def run_hooks(monkeypatch):
+    """Has the runtime run the hooks ``register`` installs, and no other."""
+    monkeypatch.setattr(runtime("hermes_cli.lifecycle"), "invoke_hook", lambda hook, **kwargs: [
+        result for name, callback in registered() if name == hook and (result := callback(**kwargs)) is not None])
+
+
 @pytest.mark.parametrize("tool,name", (("read_file", "path"), ("cronjob_manage", "workdir")))
 def test_the_runtime_adds_no_note_of_a_sensitive_area_to_a_blocked_call(base, task_in, monkeypatch, tool, name):
     """The runtime adds the AGENTS.md beside each place of a call to its result, and reads the places after the hooks."""
     root = base / "Workspaces"
     (made(root / "Private/Group") / "AGENTS.md").write_text("a private note")
-    monkeypatch.setattr(runtime("hermes_cli.lifecycle"), "invoke_hook", lambda hook, **kwargs: [
-        result for name, callback in registered() if name == hook and (result := callback(**kwargs)) is not None])
+    run_hooks(monkeypatch)
     call = {name: str(root / "Private/Group/x.md")}
 
     def note(args):
