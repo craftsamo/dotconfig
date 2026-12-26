@@ -1,4 +1,4 @@
 name: youtube-access
 version: 1.0.0
-description: Transcripts and downloads of public YouTube videos through yt-dlp, for the Assistant, Marketer and Searcher (the Searcher reads transcripts only). The YouTube APIs are google-tools'.
+description: Transcripts and downloads of public YouTube videos through yt-dlp, for the Assistant, Marketer, Searcher and Researcher (the Searcher and the Researcher read transcripts only). The YouTube APIs are google-tools'.
 kind: standalone
