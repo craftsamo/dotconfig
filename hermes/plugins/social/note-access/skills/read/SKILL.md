@@ -36,7 +36,7 @@ lacks does not apply to you.
 | --- | --- | --- |
 | Articles by words | `search` (`sort` new / popular / hot) | 1 |
 | One published article as Markdown (a paid one gives its free part) | `article` | 1 |
-| A creator's articles; without `creator`, the user's own | `articles` | 1 |
+| A creator's articles; where you hold `drafts`, the user's own without `creator` | `articles` | 1 |
 | A profile and its counts | `creator` | 1 |
 | An article's comments | `comments` | 1 |
 | Newest articles with a tag | `hashtag` | 1 |

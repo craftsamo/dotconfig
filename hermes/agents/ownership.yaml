@@ -69,7 +69,7 @@ capabilities:
   github-tools: { owner: engineer, users: [] }
   git-tools: { owner: engineer, users: [] }
   workspace-repos: { owner: engineer, users: [] }
-  cloudflare-tools: { owner: engineer, users: [marketer, researcher] }
+  cloudflare-tools: { owner: engineer, users: [marketer] }
   google-tools/run: { owner: engineer, users: [] }
 
   # Secretary
@@ -82,8 +82,8 @@ capabilities:
   google-tools/sheets: { owner: assistant, users: [] }
   google-tools/comments: { owner: assistant, users: [] }
   google-tools/account:
-    { owner: null, users: [assistant, engineer, marketer, searcher] }
-  stripe-access: { owner: assistant, users: [researcher, marketer] }
+    { owner: null, users: [assistant, engineer, marketer, researcher, searcher] }
+  stripe-access: { owner: assistant, users: [marketer] }
   workspace-registry: { owner: assistant, users: [] }
   workspace-drafts: { owner: assistant, users: [] }
   session-history: { owner: assistant, users: [] }
@@ -92,16 +92,17 @@ capabilities:
   route/ping: { owner: assistant, users: [] }
 
   # Writing and publishing
-  note-access: { owner: writer, users: [marketer, searcher] }
-  substack-tools: { owner: writer, users: [marketer, searcher] }
+  note-access: { owner: writer, users: [marketer, researcher, searcher] }
+  substack-tools: { owner: writer, users: [marketer, researcher, searcher] }
   writing-tools: { owner: writer, users: [assistant, engineer] }
-  x-tools: { owner: null, users: [writer, marketer, searcher] }
+  x-tools: { owner: null, users: [writer, marketer, researcher, searcher] }
   x-tools/media: { owner: marketer, users: [] }
-  x_search: { owner: null, users: [writer, marketer, searcher] }
+  x_search: { owner: null, users: [writer, marketer, researcher, searcher] }
 
   # Marketing
-  google-tools/youtube: { owner: marketer, users: [searcher] }
-  youtube-access: { owner: marketer, users: [searcher, video-creator] }
+  google-tools/youtube: { owner: marketer, users: [researcher, searcher] }
+  youtube-access:
+    { owner: marketer, users: [researcher, searcher, video-creator] }
 
   # Trading
   evm-access: { owner: overlay, users: [researcher, searcher, marketer] }
@@ -117,14 +118,17 @@ capabilities:
   sfx-gen: { owner: audio-creator, users: [] }
   character-voice: { owner: audio-creator, users: [] }
   media-inspect: { owner: null, users: [creator, image-creator, video-creator] }
-  audio-analyze: { owner: null, users: [assistant, researcher, audio-creator] }
-  video-analyze-mimo: { owner: null, users: [researcher, video-creator] }
+  audio-analyze: { owner: null, users: [assistant, audio-creator] }
+  video-analyze-mimo: { owner: null, users: [video-creator] }
 
   # Scheduling
   # Each agent manages its own routines; a gating job carries prune-gated-runs
   # in the same home, since the prune reads the store of the agent it runs in.
   cronjob:
-    { owner: null, users: [assistant, engineer, marketer, searcher, overlay] }
+    {
+      owner: null,
+      users: [assistant, engineer, marketer, researcher, searcher, overlay],
+    }
 
   # Collaboration and notifications
   message_agent: { owner: null, users: [all] }

@@ -1,25 +1,25 @@
 # Stripe access
 
-Stripe for the Assistant, Researcher and Marketer: balance, payments,
-customers, subscriptions, invoices, products, prices, payment links, refunds,
-coupons and promotion codes, in live or test mode, through the user's own API
-keys. Every profile with the tool reads; the Assistant alone also changes
-customers, products, prices, coupons, promotion codes, invoices, payment links,
-refunds and subscriptions, each change behind an approval card. Nothing pays
-out, transfers or charges a card directly. Read it when changing the plugin,
-its keys or what it may call. Common rules: [access-common.md](access-common.md).
+Stripe for the Assistant and Marketer: balance, payments, customers,
+subscriptions, invoices, products, prices, payment links, refunds, coupons and
+promotion codes, in live or test mode, through the user's own API keys. Every
+profile with the tool reads; the Assistant alone also changes customers,
+products, prices, coupons, promotion codes, invoices, payment links, refunds and
+subscriptions, each change behind an approval card. Nothing pays out, transfers
+or charges a card directly. Read it when changing the plugin, its keys or what
+it may call. Common rules: [access-common.md](access-common.md).
 Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                                                                                | Home                                                                                              | Reader                          |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Engine: validation, request building from a fixed table, key state, result shapes, amounts, write plans, approval card, bypass guard | `plugins/stripe-access/sta.py`                                                                    | all                             |
-| The only process holding a key; the endpoints it may call (`ROUTES`), the pinned API version                                         | `plugins/stripe-access/bridge.py`                                                                 | all                             |
-| `stripe` tool and the `pre_tool_call` hook (toolset `stripe_access`), the actions each profile gets                                  | `plugins/stripe-access/__init__.py`                                                               | Assistant, Researcher, Marketer |
-| How a profile reads Stripe: modes, accounts, amounts, search, recovery                                                               | the `stripe-access:read` plugin skill (`plugins/stripe-access/skills/read/`)                      | Assistant, Researcher, Marketer |
-| Changing Stripe: the card, invoices, refunds, subscriptions, the catalogue, outcomes                                                 | the `stripe-access:manage` plugin skill (`.../skills/manage/`); registered for the Assistant only | Assistant                       |
-| What the Assistant adds around a call                                                                                                | the Assistant's technic `account-operations`                                                      | Assistant                       |
+| Piece                                                                                                                                | Home                                                                                              | Reader              |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------- |
+| Engine: validation, request building from a fixed table, key state, result shapes, amounts, write plans, approval card, bypass guard | `plugins/stripe-access/sta.py`                                                                    | all                 |
+| The only process holding a key; the endpoints it may call (`ROUTES`), the pinned API version                                         | `plugins/stripe-access/bridge.py`                                                                 | all                 |
+| `stripe` tool and the `pre_tool_call` hook (toolset `stripe_access`), the actions each profile gets                                  | `plugins/stripe-access/__init__.py`                                                               | Assistant, Marketer |
+| How a profile reads Stripe: modes, accounts, amounts, search, recovery                                                               | the `stripe-access:read` plugin skill (`plugins/stripe-access/skills/read/`)                      | Assistant, Marketer |
+| Changing Stripe: the card, invoices, refunds, subscriptions, the catalogue, outcomes                                                 | the `stripe-access:manage` plugin skill (`.../skills/manage/`); registered for the Assistant only | Assistant           |
+| What the Assistant adds around a call                                                                                                | the Assistant's technic `account-operations`                                                      | Assistant           |
 
 Stripe's own REST API, so no terms are stretched: the risk is the user's money
 and customers, not the account. Everything is standard library, so there is no
@@ -33,20 +33,20 @@ reads.
 
 ## Profiles
 
-| Profile    | Actions             | Inbound A2A |
-| ---------- | ------------------- | ----------- |
-| Assistant  | every read, changes | refused     |
-| Researcher | every read          | reads       |
-| Marketer   | every read          | reads       |
+| Profile   | Actions             | Inbound A2A |
+| --------- | ------------------- | ----------- |
+| Assistant | every read, changes | refused     |
+| Marketer  | every read          | reads       |
 
 The action list a profile gets (`PROFILES`) is fixed when the plugin registers
 and checked again by the gate, the handler and the engine
-([profile gating](access-common.md#profile-gating)). An inbound request runs
+([profile gating](access-common.md#profile-gating)); its row for Researcher
+serves the old tree (`profiles/`) alone. An inbound request runs
 only what `A2A` lists for the profile, never a change or a `preview`, and only
 when the turn's bound profile home is that profile's, failing closed otherwise.
 Every profile uses the same key for a label and mode, so what a key may do in
-Stripe bounds the Assistant's changes, and the action lists keep Researcher and
-Marketer to reads.
+Stripe bounds the Assistant's changes, and the action list keeps Marketer to
+reads.
 
 ## Keys, modes and state
 
@@ -248,8 +248,8 @@ Stripe Dashboard. Patterns: `CLIS` (read by command position, with `_CLI_TEXT`
 for a line that cannot be read that way), `_TERMINAL` and `_STORE` in
 `plugins/stripe-access/sta.py`. Shared rules:
 [bypass guard](access-common.md#bypass-guard-ways-around-the-tool). The toolset
-is in an `a2a` platform toolset only where `A2A` lists actions (Researcher,
-Marketer), never the Assistant's.
+is in an `a2a` platform toolset only where `A2A` lists actions (Marketer),
+never the Assistant's.
 
 ## Setup
 
@@ -279,8 +279,8 @@ Service-specific steps; the rest is in [shared setup](access-common.md#setup-sha
    (`acct_<label>=` takes it off again).
 
 2. Enable the plugin and add `stripe_access` to the profile's `toolsets` and
-   `platform_toolsets` (`a2a` only for Researcher and Marketer), then restart
-   the gateway. The three example configs in this repo have it; the private
-   configs carry the same entries.
+   `platform_toolsets` (`a2a` only for Marketer), then restart the gateway. The
+   two example configs in this repo have it; the private configs carry the same
+   entries.
 3. `status` shows each stored key; `account` with its mode confirms Stripe
    accepts it.

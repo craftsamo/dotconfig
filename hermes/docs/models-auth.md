@@ -39,8 +39,12 @@ last-resort chat tier ahead of the OpenRouter tail (see "Codex" below).
   subscription alike, and Opus stays as the subscription's last Claude
   tier. `researcher` and
   `writer` share Fable's ceiling with `creator` and the Opus-led chains' T2,
-  and researcher's search round trips read a lot: a busy Creator week can
-  spend it for all of them ([decision](./decisions/researcher-fable-assistant-astra.md)).
+  and researcher reads a lot: a busy Creator week can spend it for all of them
+  ([decision](./decisions/researcher-fable-assistant-astra.md)). Children would
+  not save it ([decision](./decisions/core-agents.md)): researcher reads with
+  the model that judges, and its `delegation.model` is Sonnet 5.6 for the rare
+  long list. A child pinned to a model inherits no fallback, so
+  `delegation.fallback_providers` repeats the chain's tiers after Sonnet.
   **`assistant` carries GPT-6 Astra between Fable and Sonnet** (same
   decision): the one tier of the chain that spends the ChatGPT allowance
   before the Claude tiers are exhausted. The profile configs own the exact

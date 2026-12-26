@@ -11,16 +11,16 @@ Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                    | Home                                                                                  | Reader                        |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------- |
-| Engine: validation, profile actions, pacing, result shapes, bypass guard | `plugins/social/youtube-access/ya.py`                                                 | all                           |
-| One yt-dlp call per transcript or download in the engine venv            | `plugins/social/youtube-access/bridge.py`                                             | all                           |
-| `youtube` tool and its `pre_tool_call` hook (toolset `youtube_access`)   | `plugins/social/youtube-access/__init__.py`                                           | Assistant, Marketer, Searcher |
-| Engine venv                                                              | `scripts/youtube-access.sh`, `engines/yt-dlp/`                                        | people                        |
-| How a profile gets a transcript or a download: pacing, recovery          | the `youtube-access:read` plugin skill (`plugins/social/youtube-access/skills/read/`) | Assistant, Marketer, Searcher |
-| Studio-only channel settings                                             | the `youtube-access:configure-studio` plugin skill; registered for the Assistant only | Assistant                     |
-| What the Assistant adds around it                                        | the Assistant's technic `account-operations`                                          | Assistant                     |
-| When Marketer reads with it                                              | Marketer's prompt and the `analyze-outcomes` workflow                                 | Marketer                      |
+| Piece                                                                    | Home                                                                                  | Reader                                    |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Engine: validation, profile actions, pacing, result shapes, bypass guard | `plugins/social/youtube-access/ya.py`                                                 | all                                       |
+| One yt-dlp call per transcript or download in the engine venv            | `plugins/social/youtube-access/bridge.py`                                             | all                                       |
+| `youtube` tool and its `pre_tool_call` hook (toolset `youtube_access`)   | `plugins/social/youtube-access/__init__.py`                                           | Assistant, Marketer, Searcher, Researcher |
+| Engine venv                                                              | `scripts/youtube-access.sh`, `engines/yt-dlp/`                                        | people                                    |
+| How a profile gets a transcript or a download: pacing, recovery          | the `youtube-access:read` plugin skill (`plugins/social/youtube-access/skills/read/`) | Assistant, Marketer, Searcher, Researcher |
+| Studio-only channel settings                                             | the `youtube-access:configure-studio` plugin skill; registered for the Assistant only | Assistant                                 |
+| What the Assistant adds around it                                        | the Assistant's technic `account-operations`                                          | Assistant                                 |
+| When Marketer reads with it                                              | Marketer's prompt and the `analyze-outcomes` workflow                                 | Marketer                                  |
 
 The official API cannot read captions of videos the channel does not own, so
 transcripts and downloads of public videos run yt-dlp: `bridge.py` runs under
@@ -34,22 +34,24 @@ call times and lock files.
 
 ## Profiles
 
-| Profile   | Actions                            | Inbound A2A     |
-| --------- | ---------------------------------- | --------------- |
-| Assistant | `status`, `transcript`, `download` | refused         |
-| Marketer  | `status`, `transcript`, `download` | answers allowed |
-| Searcher  | `status`, `transcript`             | refused         |
+| Profile    | Actions                            | Inbound A2A     |
+| ---------- | ---------------------------------- | --------------- |
+| Assistant  | `status`, `transcript`, `download` | refused         |
+| Marketer   | `status`, `transcript`, `download` | answers allowed |
+| Searcher   | `status`, `transcript`             | refused         |
+| Researcher | `status`, `transcript`             | refused         |
 
 The action list a profile gets is fixed when the plugin registers and checked
 again by the gate and the engine ([profile gating](access-common.md#profile-gating)).
-Searcher has no `download` (it writes media files). `status` makes no request:
-it reports the engine, its tools and today's call counts.
+Searcher and Researcher have no `download` (it writes media files). `status`
+makes no request: it reports the engine, its tools and today's call counts.
 
 Everything else about YouTube — search, videos, channels, playlists, comments,
 analytics, and every change to the user's channels — is google-tools': the
 Assistant has all `google_youtube_*` tools (writes on its cards), Marketer
-`google_youtube_read` with every method, Searcher `google_youtube_read` with
-the public methods only ([google-tools.md](google-tools.md)).
+`google_youtube_read` with every method, Searcher and Researcher
+`google_youtube_read` with the public methods only
+([google-tools.md](google-tools.md)).
 
 ## Transcripts and downloads
 
@@ -94,7 +96,7 @@ Service-specific steps; the rest is in [shared setup](access-common.md#setup-sha
 
 1. `~/.config/hermes/scripts/youtube-access.sh install` builds the engine venv
    (Deno and ffmpeg come from the Brewfile).
-2. In the `config.yaml` of the Assistant, Marketer and Searcher: the
+2. In the `config.yaml` of the Assistant, Marketer, Searcher and Researcher: the
    `youtube_access` toolset in `toolsets` and `platform_toolsets` (Marketer's
    `a2a` too, never the Assistant's), `youtube-access` in `plugins.enabled`,
    and optionally `youtube_access.download_dir`; then restart the gateway.

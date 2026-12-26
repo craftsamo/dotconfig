@@ -18,7 +18,7 @@ HERMES = Path(__file__).resolve().parents[2]
 PROFILES_DIR = HERMES / "profiles"
 DESCRIPTION_BUDGET = 260
 
-ALL_READERS = {"assistant", "marketer", "searcher"}
+ALL_READERS = {"assistant", "marketer", "searcher", "researcher"}
 EXPECTED = {
     "social/youtube-access": {
         "read": ALL_READERS | {"video-creator"},

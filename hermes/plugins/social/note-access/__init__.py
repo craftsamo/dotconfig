@@ -45,12 +45,13 @@ owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_sha
 # The actions each profile's schema offers (checked again by the gate, the handler and the engine),
 # and the ones an inbound A2A request may run there. The Assistant never serves a peer; Marketer
 # advises and never saves, so it reads and checks anywhere (the user's drafts and stats included, on
-# the shared budget); Writer only checks a body's format; Searcher only reads what anyone can see
-# (never the user's drafts or stats) and never serves a peer. The Assistant's row is the owner's:
-# ``settings.owner`` moves it to another profile (``profiles_for``), and this table stays today's.
+# the shared budget); Writer only checks a body's format; Searcher and Researcher only read what
+# anyone can see, as a visitor (``_visitor``: never the user's drafts or stats, nor which account is
+# the user's) and never serve a peer. The Assistant's row is the owner's: ``settings.owner`` moves it
+# to another profile (``profiles_for``), and this table stays today's.
 PUBLIC_READS = ("status", "search", "articles", "article", "creator", "comments", "hashtag")
 PROFILES = {"assistant": na.ACTIONS, "marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE,
-            "searcher": PUBLIC_READS}
+            "searcher": PUBLIC_READS, "researcher": PUBLIC_READS}
 A2A = {"marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE}
 
 
@@ -69,6 +70,11 @@ SKILLS = {
     "check-format": {p for p, actions in PROFILES.items() if earns(actions, "check-format")},
     "draft": {p for p, actions in PROFILES.items() if earns(actions, "draft")},
 }
+
+
+def _visitor(actions) -> bool:
+    """Whether a profile holding ``actions`` reads note as a visitor would."""
+    return set(actions) <= set(PUBLIC_READS)
 
 
 def profiles_for(ctx) -> dict:
@@ -181,7 +187,7 @@ def schema_parts(actions) -> tuple[str, dict]:
     """(description, properties) for the actions a profile is offered."""
     actions = tuple(actions)
     properties = {"action": {"type": "string", "enum": list(actions)}}
-    if set(actions) <= set(PUBLIC_READS):
+    if _visitor(actions):
         properties.update({key: READ_PROPERTIES[key] for key in PUBLIC_READ_PROPERTIES})
         return PUBLIC_READ_DESCRIPTION, properties
     if set(actions) & set(na.READS):
@@ -279,6 +285,8 @@ def _refusal(profile: str, args, profiles: dict | None = None) -> str | None:
     action = args.get("action") if isinstance(args, dict) else None
     if action not in allowed:
         return na.not_allowed(action, allowed)
+    if action == "articles" and args.get("creator") is None and _visitor(allowed):
+        return "articles needs creator (@id or https://note.com/<id>): this profile reads note as a visitor"
     if _inbound_peer():
         if not A2A.get(profile):
             return f"{TOOL} is not available to inbound A2A requests"
@@ -307,8 +315,10 @@ def make_handler(profile: str, profiles: dict | None = None):
                 reason = human_gate.no_human()
                 if reason:
                     return json.dumps({"ok": False, "error": human_gate.refusal(TOOL, reason)})
-            text = json.dumps(na.execute(args, home=_home(), call_id=_call_id(), can_write=can_write,
-                                         allowed=allowed), ensure_ascii=False)
+            result = na.execute(args, home=_home(), call_id=_call_id(), can_write=can_write, allowed=allowed)
+            if _visitor(allowed):
+                result.pop("account", None)
+            text = json.dumps(result, ensure_ascii=False)
             if len(text) > LIMIT:
                 return json.dumps({"ok": False, "error": f"result is {len(text)} characters; narrow it with a "
                                                          "smaller limit or another page"})

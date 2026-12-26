@@ -21,6 +21,7 @@ def _load(name, path):
 
 ya = _load("youtube_access_engine_test", ROOT / "ya.py")
 VID = "dQw4w9WgXcQ"
+TRANSCRIPT_READERS = ("searcher", "researcher")
 
 
 @pytest.fixture(autouse=True)
@@ -55,6 +56,7 @@ def test_actions_per_profile():
     assert ya.actions_for("assistant") == ("status", "transcript", "download")
     assert ya.actions_for("marketer") == ("status", "transcript", "download")
     assert ya.actions_for("searcher") == ("status", "transcript")
+    assert ya.actions_for("researcher") == ("status", "transcript")
     assert ya.actions_for("video-creator") == ("status", "transcript", "download")
     assert ya.actions_for("creator") == () and ya.actions_for(None) == ()
 
@@ -65,10 +67,11 @@ def test_other_actions_are_refused(action):
         ya.execute({"action": action, "video": VID}, profile="assistant")
 
 
-def test_searcher_never_downloads(monkeypatch):
+@pytest.mark.parametrize("profile", TRANSCRIPT_READERS)
+def test_a_transcript_reader_never_downloads(monkeypatch, profile):
     calls = stub_bridge(monkeypatch, {"ok": True, "data": {}})
     with pytest.raises(ya.YouTubeError, match="action must be one of status, transcript$"):
-        ya.execute({"action": "download", "video": VID}, profile="searcher")
+        ya.execute({"action": "download", "video": VID}, profile=profile)
     with pytest.raises(ya.YouTubeError):
         ya.execute({"action": "status"}, profile="creator")
     assert calls == []

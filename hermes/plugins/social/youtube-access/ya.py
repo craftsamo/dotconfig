@@ -25,10 +25,12 @@ import time
 # --- vocabulary ---------------------------------------------------------------------------------
 
 ACTIONS = ("status", "transcript", "download")
-# Searcher reads transcripts only; it never downloads. Video Creator downloads the video and audio its
-# inspection checks and owns nothing of the channel (the plugin's owner is configured, never a row here).
-PROFILE_ACTIONS = {"assistant": ACTIONS, "marketer": ACTIONS, "searcher": ("status", "transcript"),
-                   "video-creator": ACTIONS}
+TRANSCRIPT_ACTIONS = ("status", "transcript")
+# Searcher and Researcher read transcripts only; they never download. Video Creator downloads the video and
+# audio its inspection checks and owns nothing of the channel (the plugin's owner is configured, never a
+# row here).
+PROFILE_ACTIONS = {"assistant": ACTIONS, "marketer": ACTIONS, "searcher": TRANSCRIPT_ACTIONS,
+                   "researcher": TRANSCRIPT_ACTIONS, "video-creator": ACTIONS}
 
 HERE = Path(__file__).resolve().parent
 BRIDGE = HERE / "bridge.py"

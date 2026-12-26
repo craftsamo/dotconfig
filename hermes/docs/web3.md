@@ -23,7 +23,7 @@ own contract is [hyperliquid.md](hyperliquid.md).
 | Engine dependencies, hash-locked                                                                | `engines/web3/requirements.{in,lock}` → `~/.hermes/local/web3/venv`                                                                   |
 | Setup and status launcher                                                                       | `scripts/web3.sh`                                                                                                                     |
 | How a profile reads a chain; how the Assistant lists wallets, makes new ones and sends          | plugin skills `evm-access:read`, `solana-access:read`, and for the Assistant only `evm-access:manage-wallets`, `solana-access:wallet` |
-| What the Assistant adds around a call; how Researcher uses chain evidence                       | the Assistant's technic `account-operations`; Researcher's `technic/evm-evidence`, `solana-evidence`                                  |
+| What the Assistant adds around a call                                                           | the Assistant's technic `account-operations`                                                                                          |
 
 Every profile in the plugins' list gets the read actions; the Assistant's tools
 also carry the wallet actions. Both tools run their engine as a child process

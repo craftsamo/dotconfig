@@ -47,7 +47,7 @@ the `learned/` Hermes writes); every other skill lives under its profile's
   [`../profiles/marketer.md`](../profiles/marketer.md)).
 - **A core agent's skills** sit at `agents/<agent>/skills/workflow/<name>/` and
   `agents/<agent>/skills/technic/<name>/`, and the tree starts without either.
-  Searcher is the first; when one is added:
+  Searcher and Researcher are built so; when one is added:
   [decision](../decisions/core-agents.md).
 - **Writer's workflows** sit at `profiles/writer/skills/<destination>/<format>/`,
   named `<destination>-<format>`: each destination is a directory of Writer's
