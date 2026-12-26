@@ -303,7 +303,8 @@ PUBLISH_OPS_PHRASES = (
 )
 # What each destination leaf says of its own save, and what a browser save waits for.
 NOTE_SAVE_PHRASES = (
-    "Preview the card with `preview=true`",
+    "in your final reply, and ask below them for the save of this version",
+    "On their yes, preview the card with `preview=true`",
     "the card, or a standing answer the plugin skill allows for that action, is the person's consent",
     "a fresh read showing `status: draft`",
     "`edit_url`",

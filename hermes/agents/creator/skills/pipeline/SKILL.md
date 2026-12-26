@@ -41,9 +41,10 @@ nothing you can infer.
 
 - **The person**, in your own chat (your Bot Chat, another app chat or the CLI):
   an open look, a reference to interpret, vague feedback on a storyboard, draft
-  or delivery. Where `clarify` is available, use it for a question that has
-  options to pick from; otherwise one `Q<n>:` block with 2-4 options and a
-  recommendation.
+  or delivery. Ask in one `Q<n>:` block with 2-4 options and a recommendation,
+  below the directions in the reply that ends the turn. Use `clarify` only for a
+  question that says everything on its card, opening with what it is about on a
+  line of its own: text you write beside the call may not reach the person.
 - **A media agent** (Image, Video or Audio Creator), through `message_agent`: the
   request names the subject and leaf, the settled intent or the artifact with the
   person's feedback verbatim, and often a folder of its job. That turn's final

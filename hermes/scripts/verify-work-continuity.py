@@ -68,8 +68,13 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_team_image_creator.py",
     "hermes/scripts/tests/test_team_video_creator.py",
     "hermes/scripts/tests/test_team_audio_creator.py",
-    # The form of every persona, the overlay's real ones included.
+    # The form of every persona and contract, the overlay's real ones included. A contract also copies nothing of the
+    # runtime's own guidance, which a re-pin rewrites.
     "hermes/scripts/tests/test_personas.py",
+    "hermes/scripts/tests/test_contracts.py",
+    # The runtime's `clarify` must still take a question as the kernels are told to ask one: it drops an argument it
+    # does not know without a word.
+    "hermes/scripts/tests/test_question_cards.py",
     "hermes/scripts/tests/test_work_continuity.py",
     # The cron-sync marker must survive the runtime's own update path (an upstream that dropped
     # unknown job fields would silently orphan every tracked job), and every tracked manifest

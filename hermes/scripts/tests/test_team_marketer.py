@@ -480,7 +480,7 @@ OPERATE_LEAF_PHRASES = (
     "the path a media agent or Writer delivered it at",
     "never copy it yourself",
     "The exact before → after, shown",
-    "in the `context` of a `clarify`",
+    "where the person reads it (the kernel's `<UserInteraction>`)",
     "Several changes are listed one by one; a bulk change is the person's explicit choice",
     "The right channel and account",
     "The current value, read now",

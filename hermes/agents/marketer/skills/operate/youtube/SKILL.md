@@ -130,11 +130,12 @@ themselves. Do not look for another route.
    or Writer delivered it at. A file outside is refused; tell the person to put it
    there, and never copy it yourself. A file changed after the card is `stale`:
    read and ask again.
-4. **The exact before → after, shown** in the `context` of a `clarify`: the target
-   (title and id, the playlist, the channel), the account, and the full values.
-   Several changes are listed one by one; a bulk change is the person's explicit
-   choice. Give a write only the values the person asked for. `made_for_kids` on an
-   upload is the person's declaration to YouTube: ask it, never assume.
+4. **The exact before → after, shown** where the person reads it (the kernel's
+   `<UserInteraction>`): the target (title and id, the playlist, the channel), the
+   account, and the full values. Several changes are listed one by one; a bulk
+   change is the person's explicit choice. Give a write only the values the person
+   asked for. `made_for_kids` on an upload is the person's declaration to YouTube:
+   ask it, never assume.
 
 ## Making the change
 
