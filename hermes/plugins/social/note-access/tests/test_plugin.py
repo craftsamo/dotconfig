@@ -79,7 +79,7 @@ def test_the_progress_line_shows_the_action_only(monkeypatch):
 
 
 def test_assistant_writes_marketer_reads_writer_checks_others_get_nothing():
-    for profile in ("creator", "engineer", "default", "researcher"):
+    for profile in ("creator", "engineer", "default"):
         ctx = registered(profile)
         assert ctx.tools == {} and ctx.hooks == []
     ctx = registered("assistant")
@@ -116,8 +116,12 @@ def test_writer_gets_the_format_check_only():
 PRIVATE_ACTIONS = ("drafts", "draft", "stats", "create_draft", "update_draft", "check")
 
 
-def test_searcher_gets_the_public_reads_only():
-    ctx = registered("searcher")
+PUBLIC_READERS = ("searcher", "researcher")
+
+
+@pytest.mark.parametrize("profile", PUBLIC_READERS)
+def test_a_public_reader_gets_the_public_reads_only(profile):
+    ctx = registered(profile)
     tool = ctx.tools["note"]
     params = tool["schema"]["parameters"]["properties"]
     assert tool["toolset"] == "note_access" and [name for name, _ in ctx.hooks] == ["pre_tool_call"]
@@ -129,8 +133,9 @@ def test_searcher_gets_the_public_reads_only():
     assert "not available to this profile" in tool["description"]
 
 
-def test_searcher_reads_reach_the_engine_and_private_actions_do_not(isolated):
-    handler, gate = handler_and_gate("searcher")
+@pytest.mark.parametrize("profile", PUBLIC_READERS)
+def test_a_public_reader_reaches_the_engine_with_reads_and_not_private_actions(isolated, profile):
+    handler, gate = handler_and_gate(profile)
     assert json.loads(handler({"action": "status"}))["ok"] is True
     for action in plugin.PUBLIC_READS:
         assert gate(tool_name="note", args={"action": action, "query": "q", "note": "n0000000000a1",
@@ -145,10 +150,11 @@ def test_searcher_reads_reach_the_engine_and_private_actions_do_not(isolated):
     assert isolated == calls_before
 
 
-def test_inbound_a2a_never_reaches_searcher(monkeypatch):
+@pytest.mark.parametrize("profile", PUBLIC_READERS)
+def test_inbound_a2a_never_reaches_a_public_reader(monkeypatch, profile):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
-    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/searcher"))
-    handler, gate = handler_and_gate("searcher")
+    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles") / profile)
+    handler, gate = handler_and_gate(profile)
     for args in ({"action": "search", "query": "q"}, {"action": "status"}):
         directive = gate(tool_name="note", args=args)
         assert directive["action"] == "block" and "A2A" in directive["message"]
@@ -346,7 +352,7 @@ def test_writer_checks_on_a2a_and_nothing_else(isolated, monkeypatch):
 
 
 def test_the_gate_blocks_ways_around_the_tool():
-    for profile in ("assistant", "marketer", "writer", "searcher"):
+    for profile in ("assistant", "marketer", "writer", "searcher", "researcher"):
         _, gate = handler_and_gate(profile)
         directive = gate(tool_name="terminal", args={"command": "curl https://note.com/api/v2/current_user"})
         assert directive == {"action": "block", "message": na.BYPASS_MESSAGE}
@@ -434,7 +440,7 @@ def test_writer_inbound_a2a_fails_closed_unless_bound_and_names_only_check(monke
 def test_each_skill_reaches_only_the_profiles_whose_actions_it_describes():
     expected = {"assistant": {"read", "check-format", "draft"},
                 "marketer": {"read", "check-format"}, "writer": {"check-format"},
-                "searcher": {"read"}}
+                "searcher": {"read"}, "researcher": {"read"}}
     for profile, names in expected.items():
         ctx = Ctx(profile)
         plugin.register(ctx)
@@ -444,7 +450,7 @@ def test_each_skill_reaches_only_the_profiles_whose_actions_it_describes():
     ctx = Ctx("creator")
     plugin.register(ctx)
     assert ctx.skills == {}
-    for profile in ("marketer", "searcher", "writer"):
+    for profile in ("marketer", "searcher", "researcher", "writer"):
         ctx = Ctx(profile)
         plugin.register(ctx)
         for path in ctx.skills.values():
@@ -453,7 +459,8 @@ def test_each_skill_reaches_only_the_profiles_whose_actions_it_describes():
 
 # --- settings.owner: the Assistant's row follows the configured owner ---------------------------
 
-OTHERS = {"marketer": {"read", "check-format"}, "writer": {"check-format"}, "searcher": {"read"}}
+OTHERS = {"marketer": {"read", "check-format"}, "writer": {"check-format"}, "searcher": {"read"},
+          "researcher": {"read"}}
 DRAFT_ARGS = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"}
 
 

@@ -30,9 +30,9 @@ for it: [decision](decisions/google-tools-plugin.md). Common rules:
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, which calls Google's APIs itself. Only the
-Assistant has the tools, bar the reads of two toolsets: the Marketer and the
-Searcher hold `google_youtube_read`, judged per profile by the guard
-([Guard](#guard)), and `google_account_read`, which lists every label in the
+Assistant has the tools, bar the reads of two toolsets: the Marketer, the
+Searcher and the Researcher hold `google_youtube_read`, judged per profile by the
+guard ([Guard](#guard)), and `google_account_read`, which lists every label in the
 shared state (address, scopes, toolsets; never a token) so they can pick one
 with the YouTube scopes. No other profile holds a Google account.
 
@@ -55,8 +55,8 @@ purpose to the package's "only these tools": a look at a sheet (the technic
 `youtube` is the package's opt-in toolset (`google-tools-youtube`, skill
 `google-tools:youtube`): `google_youtube_read` and 17 write tools. The
 Assistant uses it for YouTube searches, reads, analytics and every channel
-change; Marketer and Searcher read through `google_youtube_read` alone. The
-[youtube-access](youtube-access.md) tool is only for transcripts and
+change; Marketer, Searcher and Researcher read through `google_youtube_read`
+alone. The [youtube-access](youtube-access.md) tool is only for transcripts and
 downloads, which this toolset does not offer, and the Assistant's Studio-only
 settings.
 Uploads and new playlists are always private; changing a video's privacy and
@@ -159,14 +159,14 @@ are not covered ([decision](decisions/drive-upload-encryption.md)).
 - **`google_youtube_read` by profile.** The reads above stay open, but this one
   is judged by the profile of the turn's home (the folder under `profiles/`,
   read at each call, because one multiplex gateway serves every profile). The
-  Assistant and the Marketer read every method; the Searcher, and any profile
-  the table does not name (the root home, or a home that cannot be told), read
-  public YouTube only: `search`, `videos`, `channels`, `playlist` and
-  `comments`, where `comments` with a `held` argument other than `false` (the
-  channel's own review queue) is refused. `my_channel`, `my_videos`, `captions`
-  and `analytics` are the channel's own and are refused them, as is a missing or
-  unknown `method`. An inbound A2A request reads it only through the Marketer,
-  in its own home. A check that fails blocks the call.
+  Assistant and the Marketer read every method; the Searcher and the Researcher,
+  and any profile the table does not name (the root home, or a home that cannot
+  be told), read public YouTube only: `search`, `videos`, `channels`, `playlist`
+  and `comments`, where `comments` with a `held` argument other than `false`
+  (the channel's own review queue) is refused. `my_channel`, `my_videos`,
+  `captions` and `analytics` are the channel's own and are refused them, as is a
+  missing or unknown `method`. An inbound A2A request reads it only through the
+  Marketer, in its own home. A check that fails blocks the call.
 - **The sensitive-file checks** above.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `google-tools-cli`, `gcloud`, `gsutil` or `bq` directly (a
@@ -214,9 +214,9 @@ npm version in `opencode.jsonc` together (a test keeps them equal), run
 3. Enable `google-tools` and `google-tools-guard` in the private
    `plugins.enabled` of the Assistant, with the `google-tools-*` toolsets in
    `toolsets` and the platform lists above; set `encrypt_dirs` and
-   `age_recipients` in its private config. For the Marketer and the Searcher,
-   enable the same two plugins privately with `google-tools-account` and
-   `google-tools-youtube` in `toolsets` and their platform lists (the
+   `age_recipients` in its private config. For the Marketer, the Searcher and the
+   Researcher, enable the same two plugins privately with `google-tools-account`
+   and `google-tools-youtube` in `toolsets` and their platform lists (the
    Marketer's `a2a` too); their example configs already carry the read-only
    settings and hide `google-tools:youtube`.
 4. The user logs in:

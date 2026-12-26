@@ -5,27 +5,28 @@ saves the user's unpublished drafts, each save behind an approval gate. The tool
 reads public articles, creators, comments and hashtags, plus the user's own
 drafts and stats. Drafts are written in Markdown, and images are uploaded from
 local files. An offline `check` tells whether a body would save; Writer gets
-that action alone, and Searcher gets the public reads alone (never the user's
-drafts or stats). Nothing publishes, deletes, likes, follows or comments: the
-user publishes in the browser. Read it when changing the plugin, the Markdown
-conversion or the save path. Common rules: [access-common.md](access-common.md).
-Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
+that action alone, and Searcher and Researcher get the public reads alone (never
+the user's drafts or stats). Nothing publishes, deletes, likes, follows or
+comments: the user publishes in the browser. Read it when changing the plugin,
+the Markdown conversion or the save path. Common rules:
+[access-common.md](access-common.md). Part of the Hermes design docs — index:
+[`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                                                                                       | Home                                                                                          | Reader                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------- |
-| Engine: validation, pacing, session state, public reads, result shapes, image checks, write plan, approval card, image upload, bypass guard | `plugins/social/note-access/na.py`                                                            | all                           |
-| Markdown ⇄ note editor HTML                                                                                                                 | `plugins/social/note-access/notefmt.py`                                                       | all                           |
-| The only process holding the session; a fixed set of signed-in operations                                                                   | `plugins/social/note-access/bridge.py`                                                        | all                           |
-| `note` tool and the `pre_tool_call` hook (toolset `note_access`), the actions each profile gets                                             | `plugins/social/note-access/__init__.py`                                                      | Assistant, Marketer, Writer   |
-| How a profile reads note: actions, budget, results, recovery                                                                                | the `note-access:read` plugin skill (`plugins/social/note-access/skills/read/`)               | Assistant, Marketer, Searcher |
-| Preparing a body with the offline `check`                                                                                                   | the `note-access:check-format` plugin skill (`.../skills/check-format/`)                      | Assistant, Marketer, Writer   |
-| Saving a draft: the card, the whole-body update, results                                                                                    | the `note-access:draft` plugin skill (`.../skills/draft/`); registered for the Assistant only | Assistant                     |
-| What the Assistant adds around a call                                                                                                       | the Assistant's technic `account-operations`                                                  | Assistant                     |
-| A note article from the brief to the save: its decisions, Writer's check, the hand-off                                                      | the Assistant's `note-article` workflow (`profiles/assistant/skills/writing/note/article/`)   | Assistant                     |
-| How Marketer reads and measures on note                                                                                                     | `profiles/marketer/skills/technic/note-channel/SKILL.md`                                      | Marketer                      |
-| How Writer writes and checks a note source draft                                                                                            | the `note-article` workflow (`profiles/writer/skills/note/article/`)                          | Writer                        |
+| Piece                                                                                                                                       | Home                                                                                          | Reader                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Engine: validation, pacing, session state, public reads, result shapes, image checks, write plan, approval card, image upload, bypass guard | `plugins/social/note-access/na.py`                                                            | all                                       |
+| Markdown ⇄ note editor HTML                                                                                                                 | `plugins/social/note-access/notefmt.py`                                                       | all                                       |
+| The only process holding the session; a fixed set of signed-in operations                                                                   | `plugins/social/note-access/bridge.py`                                                        | all                                       |
+| `note` tool and the `pre_tool_call` hook (toolset `note_access`), the actions each profile gets                                             | `plugins/social/note-access/__init__.py`                                                      | Assistant, Marketer, Writer               |
+| How a profile reads note: actions, budget, results, recovery                                                                                | the `note-access:read` plugin skill (`plugins/social/note-access/skills/read/`)               | Assistant, Marketer, Searcher, Researcher |
+| Preparing a body with the offline `check`                                                                                                   | the `note-access:check-format` plugin skill (`.../skills/check-format/`)                      | Assistant, Marketer, Writer               |
+| Saving a draft: the card, the whole-body update, results                                                                                    | the `note-access:draft` plugin skill (`.../skills/draft/`); registered for the Assistant only | Assistant                                 |
+| What the Assistant adds around a call                                                                                                       | the Assistant's technic `account-operations`                                                  | Assistant                                 |
+| A note article from the brief to the save: its decisions, Writer's check, the hand-off                                                      | the Assistant's `note-article` workflow (`profiles/assistant/skills/writing/note/article/`)   | Assistant                                 |
+| How Marketer reads and measures on note                                                                                                     | `profiles/marketer/skills/technic/note-channel/SKILL.md`                                      | Marketer                                  |
+| How Writer writes and checks a note source draft                                                                                            | the `note-article` workflow (`profiles/writer/skills/note/article/`)                          | Writer                                    |
 
 note has no public API. The tool calls the internal endpoints that note's own
 web app and editor use. They can change without notice. note's terms let it
@@ -41,12 +42,13 @@ the user asks for opens its browser ([marketer.md](profiles/marketer.md)).
 
 ## Profiles
 
-| Profile   | Actions                    | Inbound A2A       |
-| --------- | -------------------------- | ----------------- |
-| Assistant | every read, `check`, saves | refused           |
-| Marketer  | every read, `check`        | reads and `check` |
-| Writer    | `check` only               | `check`           |
-| Searcher  | public reads               | refused           |
+| Profile    | Actions                    | Inbound A2A       |
+| ---------- | -------------------------- | ----------------- |
+| Assistant  | every read, `check`, saves | refused           |
+| Marketer   | every read, `check`        | reads and `check` |
+| Writer     | `check` only               | `check`           |
+| Searcher   | public reads               | refused           |
+| Researcher | public reads               | refused           |
 
 The action list a profile gets (`PROFILES`) is fixed when the plugin registers
 and checked again by the gate, the handler and the engine

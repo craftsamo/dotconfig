@@ -15,10 +15,11 @@ that plugin does not do:
   closed.
 - ``google_youtube_read`` is judged per profile, by the turn's home (the folder under ``profiles/``, read at each
   call, since a multiplex gateway serves every profile in one process). The Assistant and the Marketer read
-  every method; the Searcher and any other profile, the root home and one whose home cannot be told included,
-  read public YouTube only (search, videos, channels, playlist, comments), and ``comments`` with a ``held``
-  argument other than ``false`` (the channel's own review queue) is refused them. A method outside the profile's
-  set, or no method, is refused. An inbound A2A request reads it only through the Marketer in its own home.
+  every method; the Searcher, the Researcher and any other profile, the root home and one whose home cannot be
+  told included, read public YouTube only (search, videos, channels, playlist, comments), and ``comments`` with
+  a ``held`` argument other than ``false`` (the channel's own review queue) is refused them. A method outside
+  the profile's set, or no method, is refused. An inbound A2A request reads it only through the Marketer in its
+  own home.
 - a file of a sensitive Workspaces area never leaves in the clear. ``google_drive_upload`` encrypts a file
   with age only when it lies under an ``encrypt_dirs`` directory of the profile's settings and sends anything
   else as it is; the Gmail tools carry ``attachments`` that are never encrypted, and the YouTube tools that take
@@ -109,8 +110,9 @@ METHODS = {
                             "captions", "analytics"),
 }
 
-# `google_youtube_read` per profile: the Assistant and the Marketer read every method, the Searcher and any other
-# profile (the root home, one this table does not name, one whose home cannot be told) only the public ones.
+# `google_youtube_read` per profile: the Assistant and the Marketer read every method, the Searcher, the
+# Researcher and any other profile (the root home, one this table does not name, one whose home cannot be told)
+# only the public ones.
 YOUTUBE_READ = "google_youtube_read"
 YOUTUBE_PUBLIC_READS = frozenset({"search", "videos", "channels", "playlist", "comments"})
 YOUTUBE_ALL_READS = frozenset(METHODS[YOUTUBE_READ])
@@ -118,6 +120,7 @@ YOUTUBE_PROFILE_READS = {
     "assistant": YOUTUBE_ALL_READS,
     "marketer": YOUTUBE_ALL_READS,
     "searcher": YOUTUBE_PUBLIC_READS,
+    "researcher": YOUTUBE_PUBLIC_READS,
 }
 YOUTUBE_A2A_PROFILE = "marketer"        # the one profile an inbound A2A request may read YouTube through
 PROFILES_DIR = "profiles"               # a named profile's home is <root>/profiles/<name>

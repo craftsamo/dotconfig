@@ -1,12 +1,13 @@
-"""youtube-access: transcripts and downloads of public YouTube videos for the Assistant, Marketer and Searcher.
+"""youtube-access: transcripts and downloads of public YouTube videos for the Assistant, Marketer, Searcher and
+Researcher.
 
 One tool, ``youtube`` (toolset ``youtube_access``), run by ``ya.py`` beside this file: yt-dlp
 (``bridge.py`` in an isolated venv) for the captions of a public video and, for the Assistant and
 Marketer, its file. The YouTube Data and Analytics APIs are the ``google_youtube_*`` tools of
 google-tools, not this plugin. The actions a profile sees are fixed at registration and checked
-again on every call: Searcher's schema and handler know no download. Inbound A2A never reaches the
-Assistant or Searcher; Marketer may serve a peer in its own home. The gate also blocks terminal and
-file calls that would go around the tool.
+again on every call: Searcher's and Researcher's schema and handler know no download. Inbound A2A never
+reaches the Assistant, Searcher or Researcher; Marketer may serve a peer in its own home. The gate also
+blocks terminal and file calls that would go around the tool.
 The plugin also ships read-only skills (``skills/``), registered as ``youtube-access:<skill>``:
 the mechanics for every profile that has the tool, and the Studio procedure only for the Assistant.
 Contract: docs/youtube-access.md.

@@ -154,7 +154,7 @@ def public_only(method):
 def test_the_youtube_methods_are_the_nine_the_package_reads():
     assert set(plugin.YOUTUBE_ALL_READS) == {*YOUTUBE_PUBLIC, *YOUTUBE_OWN}
     assert plugin.YOUTUBE_PUBLIC_READS == frozenset(YOUTUBE_PUBLIC)
-    assert set(plugin.YOUTUBE_PROFILE_READS) == {"assistant", "marketer", "searcher"}
+    assert set(plugin.YOUTUBE_PROFILE_READS) == {"assistant", "marketer", "searcher", "researcher"}
 
 
 @pytest.mark.parametrize("profile", ("assistant", "marketer"))
@@ -178,16 +178,21 @@ def test_the_full_profiles_still_refuse_a_method_the_package_does_not_have(monke
     assert blocked(plugin.gate(tool_name=YOUTUBE_READ, args="search"))
 
 
-def test_the_searcher_reads_public_youtube_only(monkeypatch, isolated):
-    as_profile(monkeypatch, isolated, "searcher")
+PUBLIC_READERS = ("searcher", "researcher")
+
+
+@pytest.mark.parametrize("profile", PUBLIC_READERS)
+def test_a_public_reader_reads_public_youtube_only(monkeypatch, isolated, profile):
+    as_profile(monkeypatch, isolated, profile)
     for method in YOUTUBE_PUBLIC:
         assert gate(YOUTUBE_READ, method=method) is None, method
     for method in YOUTUBE_OWN:
         assert gate(YOUTUBE_READ, method=method) == public_only(method), method
 
 
-def test_the_searcher_reads_no_held_comments(monkeypatch, isolated):
-    as_profile(monkeypatch, isolated, "searcher")
+@pytest.mark.parametrize("profile", PUBLIC_READERS)
+def test_a_public_reader_reads_no_held_comments(monkeypatch, isolated, profile):
+    as_profile(monkeypatch, isolated, profile)
     assert gate(YOUTUBE_READ, method="comments", held=False) is None
     assert gate(YOUTUBE_READ, method="comments", video="abc") is None
     for held in (True, "true", "false", 0, 1, None, "", [], {}):
@@ -195,8 +200,9 @@ def test_the_searcher_reads_no_held_comments(monkeypatch, isolated):
     assert gate(YOUTUBE_READ, method="search", held=True) is None          # `held` means nothing to another method
 
 
-def test_the_searcher_refuses_a_missing_or_unknown_method(monkeypatch, isolated):
-    as_profile(monkeypatch, isolated, "searcher")
+@pytest.mark.parametrize("profile", PUBLIC_READERS)
+def test_a_public_reader_refuses_a_missing_or_unknown_method(monkeypatch, isolated, profile):
+    as_profile(monkeypatch, isolated, profile)
     unknown = block_with(plugin.YOUTUBE_UNKNOWN_MESSAGE.format(method=None, allowed=", ".join(YOUTUBE_PUBLIC)))
     assert gate(YOUTUBE_READ) == unknown
     assert gate(YOUTUBE_READ, query="x") == unknown

@@ -45,12 +45,13 @@ owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_sha
 # The actions each profile's schema offers (checked again by the gate, the handler and the engine),
 # and the ones an inbound A2A request may run there. The Assistant never serves a peer; Marketer
 # advises and never saves, so it reads and checks anywhere (the user's drafts and stats included, on
-# the shared budget); Writer only checks a body's format; Searcher only reads what anyone can see
-# (never the user's drafts or stats) and never serves a peer. The Assistant's row is the owner's:
-# ``settings.owner`` moves it to another profile (``profiles_for``), and this table stays today's.
+# the shared budget); Writer only checks a body's format; Searcher and Researcher only read what
+# anyone can see (never the user's drafts or stats) and never serve a peer. The Assistant's row is
+# the owner's: ``settings.owner`` moves it to another profile (``profiles_for``), and this table
+# stays today's.
 PUBLIC_READS = ("status", "search", "articles", "article", "creator", "comments", "hashtag")
 PROFILES = {"assistant": na.ACTIONS, "marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE,
-            "searcher": PUBLIC_READS}
+            "searcher": PUBLIC_READS, "researcher": PUBLIC_READS}
 A2A = {"marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE}
 
 
