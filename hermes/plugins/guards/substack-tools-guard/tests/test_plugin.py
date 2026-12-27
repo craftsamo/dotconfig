@@ -47,6 +47,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin, "_hermes_home", lambda: tmp_path / "home" / ".hermes")
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
+    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
     return tmp_path
 
 
@@ -108,6 +109,14 @@ def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, isolated, tool):
     assert gate(tool, title="a title") == block_with(f"{tool} is not available to inbound A2A requests")
     as_profile(monkeypatch, isolated, "marketer")        # not even the one profile that reads
     assert gate(tool, title="a title") == block_with(f"{tool} is not available to inbound A2A requests")
+
+
+@pytest.mark.parametrize("tool", WRITES)
+def test_writes_are_blocked_for_a_delegated_child(monkeypatch, tool):
+    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
+    assert gate(tool, title="a title") == block_with(f"{tool}: a delegated child")
+    for read in sorted(plugin.READS):
+        assert gate(read, method="view") is None
 
 
 @pytest.mark.parametrize("tool", WRITES)
