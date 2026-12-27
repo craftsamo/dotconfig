@@ -42,6 +42,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
+    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
     return tmp_path
 
 
@@ -72,6 +73,14 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
     no_human(monkeypatch)
     directive = gate(tool, chat="1", text="hi")
     assert directive == {"action": "block", "message": plugin.human_gate.refusal(tool, "yolo mode is on")}
+
+
+@pytest.mark.parametrize("tool", WRITES)
+def test_writes_are_blocked_for_a_delegated_child(monkeypatch, tool):
+    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
+    assert gate(tool, chat="1", text="hi") == {"action": "block", "message": f"{tool}: a delegated child"}
+    for read in sorted(plugin.READS):
+        assert gate(read, method="list") is None
 
 
 @pytest.mark.parametrize("tool", WRITES)
