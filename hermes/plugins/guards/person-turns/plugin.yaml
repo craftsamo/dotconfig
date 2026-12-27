@@ -1,0 +1,9 @@
+name: person-turns
+version: 1.0.0
+description: >-
+  Guard that keeps what acts on the machine to the turns the person started:
+  the terminal, code execution, the browser, computer use, screen_listen and
+  the writes of the file tools. Refuses them in a turn another agent's message,
+  a group chat, a Kanban run, cron, a webhook or inbound A2A started. Takes no
+  setting and asks nobody.
+kind: standalone

@@ -338,6 +338,26 @@ def test_a_call_that_may_be_a_childs_is_refused(monkeypatch, how):
     assert "delegated child" in hg.child_refusal("a_tool")
 
 
+def test_a_write_the_person_asked_the_agent_for_may_show_its_card(monkeypatch):
+    hermes(monkeypatch)
+    turn(monkeypatch)
+    assert hg.write_refusal("a_tool") is None
+
+
+def test_a_write_of_a_delegated_child_is_refused_as_a_childs(monkeypatch):
+    hermes(monkeypatch)
+    turn(monkeypatch, child=True)
+    assert hg.write_refusal("a_tool") == hg.child_refusal("a_tool") is not None
+
+
+@pytest.mark.parametrize("child", [False, True])
+def test_a_write_in_an_automatic_turn_is_refused_with_its_reason(monkeypatch, child):
+    hermes(monkeypatch)
+    turn(monkeypatch, cron=object(), child=child)
+    active_profile(monkeypatch, "example")               # after turn(), which stubs the hermes_cli package
+    assert hg.write_refusal("a_tool") == hg.refusal("a_tool", "this is a cron run")
+
+
 def test_the_refusal_says_what_did_not_happen_why_and_what_to_do(monkeypatch):
     active_profile(monkeypatch, "example")
     text = hg.refusal("discord_message_send", "yolo mode is on")
