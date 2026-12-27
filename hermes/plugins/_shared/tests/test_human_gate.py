@@ -23,13 +23,13 @@ MESSAGE_AGENT = "another agent's message_agent request started this turn"
 
 
 def turn(monkeypatch, *, author=None, source="", policy_platform=None, platform="", env=None, room=None, cron=None,
-         kanban="", forward=False, without=None, broken=None):
+         kanban="", child=False, forward=False, without=None, broken=None):
     """A stand-in for the runtime's signals of who started the turn; the defaults are a plain CLI turn.
     ``without`` removes one accessor (a re-pin renamed it), ``broken`` makes one raise."""
     env = env or {}
     policy = None if policy_platform is None else types.SimpleNamespace(platform=policy_platform, source=source)
     accessors = {
-        "agent.delegation_context": {"owned_kanban_task": lambda: kanban},
+        "agent.delegation_context": {"owned_kanban_task": lambda: kanban, "is_delegated_child_context": lambda: child},
         "cron.execution_identity": {"current_cron_execution": lambda: cron},
         "gateway.hosted_room_execution_policy": {"current_room_execution_policy": lambda: room},
         "gateway.session_a2a": {"is_forward_policy": lambda candidate: forward and candidate is policy},
@@ -317,6 +317,25 @@ def active_profile(monkeypatch, name):
     profiles.get_active_profile_name = name if callable(name) else (lambda: name)
     monkeypatch.setitem(sys.modules, "hermes_cli", types.ModuleType("hermes_cli"))
     monkeypatch.setitem(sys.modules, "hermes_cli.profiles", profiles)
+
+
+def test_a_write_the_agent_makes_itself_is_no_childs(monkeypatch):
+    turn(monkeypatch)
+    assert hg.child_refusal("a_tool") is None
+
+
+def test_a_delegated_child_is_refused_and_told_to_report(monkeypatch):
+    turn(monkeypatch, child=True)
+    assert hg.automatic_turn() is None                                   # it runs inside the person's turn
+    refusal = hg.child_refusal("a_tool")
+    assert refusal.startswith("a_tool: not done.") and "Nothing was sent or changed" in refusal
+    assert "the agent that delegated makes the write itself" in refusal
+
+
+@pytest.mark.parametrize("how", ["without", "broken"])
+def test_a_call_that_may_be_a_childs_is_refused(monkeypatch, how):
+    turn(monkeypatch, **{how: ("agent.delegation_context", "is_delegated_child_context")})
+    assert "delegated child" in hg.child_refusal("a_tool")
 
 
 def test_the_refusal_says_what_did_not_happen_why_and_what_to_do(monkeypatch):

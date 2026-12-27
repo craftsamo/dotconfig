@@ -1,4 +1,4 @@
-"""Reads the real runtime's turn signals the way ``human_gate.automatic_turn`` does; run by test_turn_signals.
+"""Reads the real runtime's turn signals the way ``human_gate`` does; run by test_turn_signals.
 
 A separate process, so importing the gateway leaves nothing behind in the test run (it changes what other
 tests see loaded). Prints one JSON object of what it observed; an accessor a re-pin renamed fails here with
@@ -12,7 +12,7 @@ import os
 import sys
 import types
 
-from agent.delegation_context import owned_kanban_task
+from agent.delegation_context import delegated_child_context, owned_kanban_task
 from agent.turn_author import bot_author_id, parse_turn_author
 from cron.execution_identity import current_cron_execution
 from gateway.hosted_room_execution_policy import (
@@ -51,6 +51,11 @@ for name, author in (("bot", seen["bot_author"]), ("person", seen["person_author
     token = admission_author.set(author)
     seen[f"{name}_turn"] = hg.automatic_turn()
     admission_author.reset(token)
+
+seen["agents_own_call"] = hg.child_refusal("a_tool")
+with delegated_child_context("child"):
+    seen["childs_call"] = hg.child_refusal("a_tool")
+    seen["childs_turn"] = hg.automatic_turn()
 
 token = bind_room_execution_policy(ROOM_POLICY)
 seen["room_turn"] = hg.automatic_turn()
