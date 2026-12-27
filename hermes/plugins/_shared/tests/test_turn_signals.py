@@ -63,6 +63,11 @@ def test_a_delegated_child_is_told_apart_from_the_agent_in_the_persons_turn(seen
     assert seen["childs_turn"] is None                    # no automatic door: only ``child_refusal`` names it
 
 
+@pytest.mark.parametrize("door", ["bot", "room", "a2a", "webhook", "api_server", "kanban", "cron"])
+def test_a_child_of_an_automatic_turn_is_in_that_turn_too(seen, door):
+    assert seen[f"{door}_childs_turn"] == seen[f"{door}_turn"] is not None
+
+
 def test_a_forwarded_a2a_policy_is_recognized_by_its_policy_alone(seen):
     assert seen["forward"] == [True, {"id": "peer", "name": "peer", "is_bot": True}]
 

@@ -50,6 +50,8 @@ seen = {
 for name, author in (("bot", seen["bot_author"]), ("person", seen["person_author"])):
     token = admission_author.set(author)
     seen[f"{name}_turn"] = hg.automatic_turn()
+    with delegated_child_context("child"):
+        seen[f"{name}_childs_turn"] = hg.automatic_turn()
     admission_author.reset(token)
 
 seen["agents_own_call"] = hg.child_refusal("a_tool")
@@ -59,12 +61,16 @@ with delegated_child_context("child"):
 
 token = bind_room_execution_policy(ROOM_POLICY)
 seen["room_turn"] = hg.automatic_turn()
+with delegated_child_context("child"):
+    seen["room_childs_turn"] = hg.automatic_turn()
 reset_room_execution_policy(token)
 
 for name, fields in BOUND_DOORS.items():
     tokens = set_session_vars(**fields)
     seen[f"{name}_turn"] = hg.automatic_turn()
     seen[f"{name}_turn_cron_allowed"] = hg.automatic_turn(allow={hg.CRON})
+    with delegated_child_context("child"):
+        seen[f"{name}_childs_turn"] = hg.automatic_turn()
     for token in reversed(tokens):
         token.var.reset(token)
 
