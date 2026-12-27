@@ -31,9 +31,10 @@ add `title` and `eyecatch` when known) before the body is saved or handed over:
 - `as_typed` lists Markdown note has no form for (italic, inline code, HTML,
   footnotes), saved with its marks. Keep an item only on purpose; otherwise
   change the markup, as above.
-- Images are local JPEG, PNG, GIF or WebP files under ~/Workspaces, up to
-  20 MB, at most 20 new per save; a relative path is read from ~/Workspaces,
-  not from the draft's folder. A web address is never uploaded: save a wanted
+- Images are local JPEG, PNG, GIF or WebP files under ~/Workspaces, or in the
+  folders of it this profile is held to (a refusal names them), up to 20 MB, at
+  most 20 new per save. Give each by its absolute path: a relative one is not
+  read from the draft's folder. A web address is never uploaded: save a wanted
   image locally first, and only with the user's OK about its rights.
 - The cover (`eyecatch`) is up to 10 MB; note fits it to 1280:670, so tell
   the user when `cover.note` says it is another shape.
