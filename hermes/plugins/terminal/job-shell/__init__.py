@@ -17,7 +17,8 @@ approval:
 The runtime's file tools, and the local pictures that ``vision_analyze`` and ``image_generate`` open, go through the
 same shell (``terminal_backends/environment.py`` ``uses_host_filesystem``, ``tools/image_source.py``), so one rule holds
 what an agent reads, writes and sends to a model. ``bin/`` comes first on the shell's ``PATH``: ``render-page`` draws an
-HTML or SVG file as a PNG, ``python3`` has Pillow and numpy, and ``rg`` passes over what is closed.
+HTML or SVG file as a PNG, ``transcribe`` writes down what a recording says, ``python3`` has Pillow and numpy, and
+``rg`` passes over what is closed.
 
 Select it with ``terminal.backend: job_shell``. Where it cannot run, there is no terminal, never an open one.
 """
@@ -27,6 +28,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 import getpass
 import importlib.util
+import os
 from pathlib import Path
 import shlex
 import shutil
@@ -41,8 +43,9 @@ BIN = HERE / "bin"
 IMAGEMAGICK = HERE / "imagemagick"  # its settings: a default font, without which it draws no label
 SEARCH_PATH = f"{BIN}:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
-# Where an agent's home keeps what a chat is given and what a tool makes: each way in has its own place for a picture.
-HOME_CACHES = ("cache", "image_cache", "images", "attachments")
+# Where an agent's home keeps what a chat is given and what a tool makes: each way in has its own place for a picture,
+# and an older home one for sound and video.
+HOME_CACHES = ("cache", "image_cache", "audio_cache", "video_cache", "images", "attachments")
 USER_FONTS = "~/Library/Fonts"
 CHROMIUM_CACHE = "~/Library/Caches/ms-playwright"
 CHROMIUM = "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell"
@@ -70,6 +73,11 @@ def chromium() -> Path | None:
     return max((path for path in cache.glob(CHROMIUM) if path.is_file()), key=revision, default=None)
 
 
+def speech_models() -> Path:
+    """Where ``engines/speech-to-text/install.py`` puts the models of ``transcribe``."""
+    return Path(os.environ.get("HERMES_LOCAL") or "~/.hermes/local").expanduser() / "speech-to-text"
+
+
 def python() -> Path | None:
     """The interpreter of the environment Hermes runs on, which holds Pillow and numpy; none where it does not."""
     found = [importlib.util.find_spec(name) for name in ("PIL", "numpy")]
@@ -85,7 +93,8 @@ def places(read_roots: Iterable[str], scratch: Path):
     from hermes_constants import get_hermes_home
     layout = workspace_layout.load()
     root, home, browser, interpreter = layout.root.resolve(), get_hermes_home().resolve(), chromium(), python()
-    reads = [BIN, IMAGEMAGICK, Path(USER_FONTS), *(home / name for name in HOME_CACHES), *map(Path, read_roots)]
+    reads = [BIN, IMAGEMAGICK, Path(USER_FONTS), speech_models(), *(home / name for name in HOME_CACHES),
+             *map(Path, read_roots)]
     if browser:
         reads.append(browser.parent)
     if interpreter:
@@ -119,6 +128,7 @@ class JobShell(HostSandbox):
                 "PATH": SEARCH_PATH, "TMPDIR": str(self.scratch), "XDG_CACHE_HOME": str(self.own / "cache"),
                 "PYTHONDONTWRITEBYTECODE": "1", "MAGICK_CONFIGURE_PATH": str(IMAGEMAGICK),
                 "JOB_SHELL_CHROMIUM": str(chromium() or ""), "JOB_SHELL_PYTHON": str(python() or ""),
+                "JOB_SHELL_SPEECH_MODELS": str(speech_models()),
                 "JOB_SHELL_PASSED_OVER": passed_over(self._places())}
 
     def _places(self):
