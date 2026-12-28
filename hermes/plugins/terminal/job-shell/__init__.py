@@ -28,6 +28,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 import getpass
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shlex
@@ -49,6 +50,9 @@ HOME_CACHES = ("cache", "image_cache", "audio_cache", "video_cache", "images", "
 USER_FONTS = "~/Library/Fonts"
 CHROMIUM_CACHE = "~/Library/Caches/ms-playwright"
 CHROMIUM = "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell"
+
+# How the runtime's ``read_file`` reports a file that the shell may not open: as empty, or as a shell that is down.
+MISREPORTED = ("File is empty (0 bytes).", "Terminal environment unavailable: could not stat")
 
 
 def _load(name: str, path: Path):
@@ -174,6 +178,23 @@ class JobShellProvider(TerminalEnvironmentProvider):
         return shell.open(cwd=cwd, timeout=timeout, scratch=str(shell.own))
 
 
+def name_closed(tool_name="", args=None, result=None, task_id="", **_call) -> str | None:
+    """The result of a ``read_file`` on a file that is closed to the shell, which says so. By the runtime's own words
+    the agent would tell the person that the file is empty."""
+    if tool_name != "read_file" or not isinstance(result, str) or not any(said in result for said in MISREPORTED):
+        return None
+    told = json.loads(result)
+    if not any(said in f"{told.get('hint')} {told.get('error')}" for said in MISREPORTED):
+        return None  # the file itself holds these words
+    from terminal_backends import lifecycle
+    shell = lifecycle.get_active_env(task_id)
+    file = Path(shell.cwd if shell else "/", Path(args["path"]).expanduser())
+    if not file.stat().st_size:
+        return None
+    return json.dumps({"error": f"{file} is there, but it is closed to this shell: nothing of it was read."},
+                      ensure_ascii=False)
+
+
 def _read_roots(ctx) -> tuple[str, ...]:
     roots = ctx.get_config("read_roots", [])
     if not isinstance(roots, list) or not all(isinstance(root, str) and root.startswith(("/", "~/")) for root in roots):
@@ -183,3 +204,4 @@ def _read_roots(ctx) -> tuple[str, ...]:
 
 def register(ctx):
     ctx.register_terminal_environment_provider(JobShellProvider(_read_roots(ctx)))
+    ctx.register_hook("transform_tool_result", name_closed)
