@@ -141,6 +141,35 @@ class ImageRoutingTest(unittest.TestCase):
         self.assertEqual("/tmp/src.png", editor.calls[0]["image_url"])
 
 
+class ShapeTest(unittest.TestCase):
+    """A backend that ignores the shape sent with a request follows the one the words ask for."""
+
+    def tearDown(self) -> None:
+        mock.patch.stopall()
+
+    def asked(self, **kwargs: Any) -> str:
+        member = StubProvider("codex", caps={"modalities": ["text", "image"], "max_reference_images": 9})
+        _chain(member).generate("a shiba ", **kwargs)
+        return member.calls[0]["prompt"]
+
+    def test_the_shape_is_said_at_the_end_of_the_prompt(self) -> None:
+        for shape, words in (("landscape", "A wide picture, 16:9."), ("portrait", "A tall picture, 9:16."),
+                             ("square", "A square picture, 1:1."), ("no such shape", "A wide picture, 16:9.")):
+            with self.subTest(shape):
+                self.assertEqual(f"a shiba\n\n{words}", self.asked(aspect_ratio=shape))
+
+    def test_every_shape_of_the_tool_has_its_words(self) -> None:
+        from agent.image_gen_provider import VALID_ASPECT_RATIOS
+        self.assertEqual(set(VALID_ASPECT_RATIOS), set(MODULE._SHAPES))
+
+    def test_reference_pictures_do_not_settle_the_shape(self) -> None:
+        asked = self.asked(aspect_ratio="portrait", reference_image_urls=["/tmp/anchor.png"])
+        self.assertTrue(asked.endswith("A tall picture, 9:16."))
+
+    def test_an_edit_keeps_the_shape_of_its_picture(self) -> None:
+        self.assertEqual("a shiba ", self.asked(aspect_ratio="portrait", image_url="/tmp/src.png"))
+
+
 class BillingTest(unittest.TestCase):
     """xAI falls back to an API key, which bills a picture, where its subscription has no login."""
 
@@ -163,6 +192,19 @@ class BillingTest(unittest.TestCase):
 
     def test_a_chain_that_ends_in_a_paid_service_takes_the_key(self) -> None:
         self.assertEqual("xai.png", self.served_by("img-xai-codex-fal", "xai"))
+
+
+class LogTest(unittest.TestCase):
+    """Why a member gave no picture is on record, since the answer names only the one that did."""
+
+    def tearDown(self) -> None:
+        mock.patch.stopall()
+
+    def test_a_failure_is_logged_with_its_reason(self) -> None:
+        broken = StubProvider("codex", result={"success": False, "error": "quota is spent"})
+        with self.assertLogs(MODULE.logger, "WARNING") as logged:
+            self.assertTrue(_chain(broken, StubProvider("xai")).generate("a shiba")["success"])
+        self.assertIn("codex gave no picture: quota is spent", logged.output[0])
 
 
 if __name__ == "__main__":
