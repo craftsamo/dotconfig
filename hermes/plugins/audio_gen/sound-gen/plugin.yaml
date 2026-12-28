@@ -1,0 +1,8 @@
+name: sound-gen
+version: 1.0.0
+description: >-
+  Adds sound_generate: makes music or a sound effect from words with the local
+  Stable Audio 3 model and saves it as a new file in a job folder. It costs
+  nothing, sends nothing out and has no paid engine to fall back to. Calls made
+  at once run one after another.
+kind: standalone
