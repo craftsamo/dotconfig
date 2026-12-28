@@ -1,0 +1,3 @@
+#!/bin/sh
+# python3 with Pillow and numpy, from the environment Hermes itself runs on; Homebrew's where that has neither.
+exec "${JOB_SHELL_PYTHON:-/opt/homebrew/bin/python3}" "$@"

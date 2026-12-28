@@ -1,0 +1,10 @@
+name: job-shell
+version: 1.0.0
+description: >-
+  Terminal backend that runs every command inside macOS's own sandbox: it reads
+  the workspace outside its sensitive areas, writes only in job folders and
+  reaches no network, no keychain and no other program. The file tools and the
+  pictures a tool opens go through the same shell. Select it with
+  terminal.backend: job_shell; name further folders to read in
+  plugins.entries.terminal/job-shell.settings.read_roots.
+kind: backend

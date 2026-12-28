@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The font ImageMagick writes with where a command names none: Homebrew's build knows no font of the system. -->
+<typemap>
+  <type name="Hiragino-Sans" fullname="Hiragino Sans W4" family="Hiragino Sans" weight="400" style="normal" stretch="normal" glyphs="/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc"/>
+</typemap>
