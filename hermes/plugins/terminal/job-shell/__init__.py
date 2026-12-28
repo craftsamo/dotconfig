@@ -136,6 +136,12 @@ class JobShell(HostSandbox):
         exports = (f"export {name}={shlex.quote(value)}" for name, value in self._environment().items())
         return "\n".join((*exports, command))
 
+    def accept_cwd(self, cwd: str) -> bool:
+        """A command may enter a closed folder, through the link to a repository for one. The next does not start there:
+        bash complains of such a start in its output, and the runtime then takes a picture it reads for none."""
+        folder, rules = Path(cwd).resolve(), self._places()
+        return folder == rules.root or any(folder.is_relative_to(tree) for tree in rules.trees)
+
     def close(self) -> None:
         shutil.rmtree(self.own, ignore_errors=True)
 
