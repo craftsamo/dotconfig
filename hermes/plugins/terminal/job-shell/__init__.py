@@ -17,8 +17,9 @@ approval:
 The runtime's file tools, and the local pictures that ``vision_analyze`` and ``image_generate`` open, go through the
 same shell (``terminal_backends/environment.py`` ``uses_host_filesystem``, ``tools/image_source.py``), so one rule holds
 what an agent reads, writes and sends to a model. ``bin/`` comes first on the shell's ``PATH``: ``render-page`` draws an
-HTML or SVG file as a PNG and ``render-film`` one that moves as a film, ``transcribe`` writes down what a recording says,
-``python3`` has Pillow and numpy, and ``rg`` passes over what is closed.
+HTML or SVG file as a PNG and ``render-film`` one that moves as a film, ``film-sheet`` lays a film out as frames with
+their seconds, ``transcribe`` writes down what a recording says, ``python3`` has Pillow and numpy, and ``rg`` passes
+over what is closed.
 
 Select it with ``terminal.backend: job_shell``. Where it cannot run, there is no terminal, never an open one.
 """
