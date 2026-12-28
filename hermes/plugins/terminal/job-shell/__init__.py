@@ -46,8 +46,8 @@ IMAGEMAGICK = HERE / "imagemagick"  # its settings: a default font, without whic
 SEARCH_PATH = f"{BIN}:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 # Where an agent's home keeps what a chat is given and what a tool makes: each way in has its own place for a picture,
-# and an older home one for sound and video.
-HOME_CACHES = ("cache", "image_cache", "audio_cache", "video_cache", "images", "attachments")
+# an older home one for sound and video, and the ``youtube`` tool one for what it brings.
+HOME_CACHES = ("cache", "image_cache", "audio_cache", "video_cache", "images", "attachments", "youtube-downloads")
 USER_FONTS = "~/Library/Fonts"
 CHROMIUM_CACHE = "~/Library/Caches/ms-playwright"
 CHROMIUM = "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell"
