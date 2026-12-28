@@ -297,7 +297,7 @@ def test_leaves_no_partial_file(web, job, monkeypatch):
             self.file.write(body[:4])
             raise OSError("No space left on device")
 
-    monkeypatch.setattr(MODULE, "open", lambda path, mode: Full(open(path, mode)), raising=False)
+    monkeypatch.setattr(MODULE.job_file, "open", lambda path, mode: Full(open(path, mode)), raising=False)
     assert "No space left" in fetch(job / "logo.png")["error"]
     assert files(job) == []
 

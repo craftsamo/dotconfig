@@ -3,16 +3,14 @@
 It is for an agent whose shell reaches no network (``terminal/job-shell``) and that still needs a logo, a photo or a
 web font for what it makes. The address is all that leaves the machine, and only a public one is reached. What comes in
 is kept only where its own first bytes show a picture or a font, whatever the server or the name says it is, and only
-as a new file in a job folder (``plugins/_shared/workspace_layout.py``).
+as a new file in a job folder (``plugins/_shared/job_file.py``).
 """
 
 from __future__ import annotations
 
 import codecs
-import fcntl
 import importlib.util
 import json
-import os
 from pathlib import Path
 import re
 import sys
@@ -30,8 +28,9 @@ def _load(name, path):
 
 
 SHARED = Path(__file__).resolve().parents[2] / "_shared"
-workspace_layout = _load("hermes_workspace_layout", SHARED / "workspace_layout.py")
+job_file = _load("hermes_job_file", SHARED / "job_file.py")
 tool_preview = _load("hermes_tool_preview", SHARED / "tool_preview.py")
+Refused = job_file.Refused
 
 TOOL = "image_fetch"
 SCHEMES = ("http", "https")
@@ -73,10 +72,6 @@ PARAMETERS = {
 }
 
 
-class Refused(Exception):
-    """Why nothing was saved, as the sentence the model is told."""
-
-
 def _safe(url: str) -> bool:
     from utils.url_safety import is_safe_url
     return is_safe_url(url)
@@ -85,22 +80,6 @@ def _safe(url: str) -> bool:
 def _client():
     from utils.url_safety import create_ssrf_safe_client
     return create_ssrf_safe_client(public_only=True, timeout=TIMEOUT_SECONDS, follow_redirects=True)
-
-
-def _target(path) -> Path:
-    expanded = os.path.expanduser(path) if isinstance(path, str) else ""
-    if not os.path.isabs(expanded):
-        raise Refused("path must be the absolute path of the new file.")
-    layout = workspace_layout.load()
-    resolved = Path(expanded).resolve()
-    if not layout.in_job_folder(resolved):
-        raise Refused(f"files are saved only in a job folder, {layout.root}/{workspace_layout.JOB_DIR}/"
-                      f"<YYYYMMDD>-<job>/, and {path} is outside one.")
-    # The outermost job directory: what holds it is the root or a Group, and neither is made here.
-    holder = [parent for parent in resolved.parents if parent.name.casefold() == workspace_layout.JOB_DIR][-1].parent
-    if not holder.is_dir():
-        raise Refused(f"there is no folder {holder}: check the name.")
-    return resolved
 
 
 def _download(url) -> tuple[bytes, str]:
@@ -165,40 +144,13 @@ def _type(body: bytes) -> str:
     raise Refused("what the address holds is neither a picture nor a font.")
 
 
-def _real_path(folder: int) -> Path:
-    """Where an opened folder lies."""
-    return Path(os.fsdecode(fcntl.fcntl(folder, fcntl.F_GETPATH, bytes(1024)).rstrip(b"\0")))
-
-
-def _save(target: Path, body: bytes) -> None:
-    """Writes the new file into the folder it opened: the agent's shell runs beside this and can put a link in the place
-    of a folder that was judged a moment ago."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    folder = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        if not workspace_layout.load().in_job_folder(_real_path(folder) / target.name):
-            raise Refused(f"{target.parent} leads out of the job folder.")
-        try:
-            file = os.open(target.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644, dir_fd=folder)
-        except FileExistsError:
-            raise Refused(f"{target} exists already and is not overwritten: give another name.") from None
-        try:
-            with open(file, "wb") as opened:
-                opened.write(body)
-        except BaseException:
-            os.unlink(target.name, dir_fd=folder)
-            raise
-    finally:
-        os.close(folder)
-
-
 def _fetch(args) -> dict:
-    target = _target(args.get("path"))
+    target = job_file.target(args.get("path"))
     body, url = _download(args.get("url"))
     name = _type(body)
     if target.suffix.lower() not in SPELLINGS.get(name, (f".{name}",)):
         target = target.with_suffix(f".{name}")
-    _save(target, body)
+    job_file.save(target, body)
     return {"path": str(target), "type": name, "bytes": len(body), "url": url}
 
 
