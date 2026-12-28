@@ -144,8 +144,8 @@ class JobShell(HostSandbox):
     def _environment(self) -> dict[str, str]:
         user = getpass.getuser()
         return {"HOME": str(Path.home()), "USER": user, "LOGNAME": user, "SHELL": "/bin/bash", "LANG": "en_US.UTF-8",
-                "PATH": SEARCH_PATH, "TMPDIR": str(self.scratch), "XDG_CACHE_HOME": str(self.own / "cache"),
-                "DIRHELPER_USER_DIR_SUFFIX": OWN_CACHE,
+                "PATH": SEARCH_PATH, "BASH_ENV": str(BIN / "bash-env.sh"), "TMPDIR": str(self.scratch),
+                "XDG_CACHE_HOME": str(self.own / "cache"), "DIRHELPER_USER_DIR_SUFFIX": OWN_CACHE,
                 "PYTHONDONTWRITEBYTECODE": "1", "MAGICK_CONFIGURE_PATH": str(IMAGEMAGICK),
                 "JOB_SHELL_CHROMIUM": str(chromium() or ""), "JOB_SHELL_PYTHON": str(python() or ""),
                 "JOB_SHELL_SPEECH_MODELS": str(speech_models()), "JOB_SHELL_LIBRARIES": str(page_libraries()),
