@@ -52,13 +52,25 @@ class StubProvider(MODULE.ImageGenProvider):
         return dict(self._result)
 
 
-def _chain(*members: StubProvider) -> MODULE.ChainProvider:
+def _chain(*members: StubProvider, name: str = "test-chain") -> MODULE.ChainProvider:
     registry = {m.name: m for m in members}
-    chain = MODULE.ChainProvider("test-chain", [m.name for m in members])
+    chain = MODULE.ChainProvider(name, [m.name for m in members])
     patcher = mock.patch.object(MODULE.image_gen_registry, "get_provider", registry.get)
     patcher.start()
     chain._patcher = patcher  # type: ignore[attr-defined]
     return chain
+
+
+class RegistrationTest(unittest.TestCase):
+    def test_the_subscription_chains_keep_their_order_and_hold_no_fal(self) -> None:
+        ctx = mock.Mock()
+        MODULE.register(ctx)
+        providers = [call.args[0] for call in ctx.register_image_gen_provider.call_args_list]
+        chains = {provider.name: provider._chain for provider in providers}
+        self.assertEqual(["openai-codex", "xai"], chains["img-codex-xai"])
+        self.assertEqual(["xai", "openai-codex"], chains["img-xai-codex"])
+        for name in ("img-codex-xai", "img-xai-codex"):
+            self.assertNotIn("fal", chains[name])
 
 
 class CapabilitiesTest(unittest.TestCase):
@@ -127,6 +139,30 @@ class ImageRoutingTest(unittest.TestCase):
         result = chain.generate("a shiba", image_url="/tmp/src.png")
         self.assertEqual("xai.png", result["image"])
         self.assertEqual("/tmp/src.png", editor.calls[0]["image_url"])
+
+
+class BillingTest(unittest.TestCase):
+    """xAI falls back to an API key, which bills a picture, where its subscription has no login."""
+
+    def tearDown(self) -> None:
+        mock.patch.stopall()
+
+    def served_by(self, chain: str, paid_by: str | None) -> str:
+        """The member that draws, with xAI's credentials coming from ``paid_by`` (None: they cannot be told)."""
+        resolve = mock.Mock(return_value={"provider": paid_by})
+        if paid_by is None:
+            resolve.side_effect = RuntimeError("no store")
+        mock.patch("hermes_cli.auth_xai.resolve_xai_http_credentials", resolve).start()
+        return _chain(StubProvider("xai"), StubProvider("openai-codex"), name=chain).generate("a shiba")["image"]
+
+    def test_the_subscription_chains_draw_with_xai_on_its_subscription_alone(self) -> None:
+        for chain in ("img-xai-codex", "img-codex-xai"):
+            for paid_by, member in (("xai-oauth", "xai"), ("xai", "openai-codex"), (None, "openai-codex")):
+                with self.subTest(chain=chain, paid_by=paid_by):
+                    self.assertEqual(f"{member}.png", self.served_by(chain, paid_by))
+
+    def test_a_chain_that_ends_in_a_paid_service_takes_the_key(self) -> None:
+        self.assertEqual("xai.png", self.served_by("img-xai-codex-fal", "xai"))
 
 
 if __name__ == "__main__":
