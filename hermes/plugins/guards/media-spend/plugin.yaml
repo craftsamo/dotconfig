@@ -7,5 +7,7 @@ description: >-
   person's request did not start: a group chat, a Kanban run, cron, a webhook,
   inbound A2A, or where no person is present. A turn another agent's
   message_agent started goes through (its request carries the cap the person
-  approved, which the agent's prompt keeps).
+  approved, which the agent's prompt keeps). With the pictures_per_day setting,
+  image generation is held by that number a day instead: it also goes through in
+  a group chat or cron, with or without a person present.
 kind: standalone

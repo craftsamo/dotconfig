@@ -1,7 +1,9 @@
+from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 from pathlib import Path
 import sys
+import threading
 import types
 
 import pytest
@@ -263,3 +265,188 @@ def test_register_installs_one_hook_and_no_tool():
     ctx = Ctx()
     plugin.register(ctx)
     assert ctx.tools == {} and ctx.hooks == [("pre_tool_call", plugin.gate)]
+
+
+class SettingCtx(Ctx):
+    def __init__(self, value):
+        super().__init__()
+        self.value = value
+
+    def get_config(self, key, default=None):
+        return self.value if key == plugin.PICTURES_SETTING else default
+
+
+class FailingCtx(Ctx):
+    get_config = staticmethod(boom)
+
+
+def registered(ctx):
+    plugin.register(ctx)
+    assert ctx.tools == {} and [name for name, _ in ctx.hooks] == ["pre_tool_call"]
+    return ctx.hooks[0][1]
+
+
+def picture(hook, call_id="", chat="chat"):
+    return hook(tool_name="image_generate", args={"prompt": "a prompt"}, session_id=chat, tool_call_id=call_id)
+
+
+@pytest.fixture
+def home(monkeypatch, tmp_path):
+    """The agent's Hermes home, which the test may move."""
+    current = [tmp_path / "home"]
+    constants = types.ModuleType("hermes_constants")
+    constants.get_hermes_home = lambda: current[0]
+    monkeypatch.setitem(sys.modules, "hermes_constants", constants)
+    return current
+
+
+@pytest.fixture
+def today(monkeypatch):
+    current = ["2030-01-01"]
+    monkeypatch.setattr(plugin, "_today", lambda: current[0])
+    return current
+
+
+def count_file(home):
+    return home[0] / "plugin-data" / "media-spend" / "pictures.json"
+
+
+def counted(home):
+    return json.loads(count_file(home).read_text())
+
+
+def test_the_number_counts_and_refuses(runtime, home, today):
+    hook = registered(SettingCtx(2))
+    assert picture(hook, "one") is None and picture(hook, "two") is None
+    result = picture(hook, "three")
+    assert is_block(result)
+    assert "2 of today's 2 generations" in result["message"] and "midnight" in result["message"]
+    assert "needs no generation" in result["message"] and "answer" in result["message"]
+    assert counted(home) == {"day": "2030-01-01", "calls": ["chat:one", "chat:two"]}
+
+
+def test_a_repeated_call_is_counted_once(runtime, home, today):
+    hook = registered(SettingCtx(2))
+    assert picture(hook, "one") is None and picture(hook, "one") is None
+    assert picture(hook, "two") is None
+    assert picture(hook, "two") is None
+    assert counted(home)["calls"] == ["chat:one", "chat:two"]
+
+
+def test_the_same_id_in_another_chat_is_another_call(runtime, home, today):
+    hook = registered(SettingCtx(2))
+    assert picture(hook, "one", "a chat") is None and picture(hook, "one", "another chat") is None
+    assert is_block(picture(hook, "one", "a third chat"))
+
+
+def test_a_call_without_an_id_counts_each_time(runtime, home, today):
+    hook = registered(SettingCtx(2))
+    assert picture(hook) is None and picture(hook) is None
+    assert is_block(picture(hook))
+    assert len(set(counted(home)["calls"])) == 2
+
+
+def test_a_new_day_starts_at_zero(runtime, home, today):
+    hook = registered(SettingCtx(1))
+    assert picture(hook, "one") is None and is_block(picture(hook, "two"))
+    today[0] = "2030-01-02"
+    assert picture(hook, "two") is None
+    assert counted(home) == {"day": "2030-01-02", "calls": ["chat:two"]}
+
+
+@pytest.mark.parametrize("door", (None, "bot_author", "bot_room", "cron"))
+def test_an_allowed_door_may_ask_for_a_picture_with_nobody_present(runtime, home, today, monkeypatch, door):
+    if door:
+        runtime.append((door, "a reason"))
+    monkeypatch.setattr(sys.modules["tools"].approval, "_presence", lambda: (None, False, False, False))
+    monkeypatch.setattr(plugin.human_gate, "no_human", boom)
+    assert picture(registered(SettingCtx(1)), "one") is None
+
+
+@pytest.mark.parametrize("door", ("kanban", "webhook", "msgraph_webhook", "api_server", "a2a"))
+def test_another_door_is_refused_and_not_counted(runtime, home, today, door):
+    runtime.extend((BOT_AUTHOR_DOOR, (door, plugin.human_gate.AUTOMATIC_LABELS[door])))
+    result = picture(registered(SettingCtx(1)), "one")
+    assert is_block(result) and plugin.human_gate.AUTOMATIC_LABELS[door] in result["message"]
+    assert not count_file(home).exists()
+
+
+def test_unreadable_turn_signals_refuse_a_picture(runtime, home, today, monkeypatch):
+    monkeypatch.setattr(plugin.human_gate, "_read_doors", boom)
+    assert is_block(picture(registered(SettingCtx(1)), "one"))
+    assert not count_file(home).exists()
+
+
+@pytest.mark.parametrize("content", (
+    "", "not json", "[]", "{}", '{"day": "2030-01-01"}', '{"day": 1, "calls": []}',
+    '{"day": "2030-01-01", "calls": "one"}', '{"day": "2029-01-01", "calls": [1]}',
+))
+def test_a_malformed_count_blocks_and_is_left_alone(runtime, home, today, content):
+    count_file(home).parent.mkdir(parents=True)
+    count_file(home).write_text(content)
+    assert picture(registered(SettingCtx(5)), "one") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+    assert count_file(home).read_text() == content
+
+
+def test_a_count_that_cannot_be_read_blocks(runtime, home, today):
+    count_file(home).mkdir(parents=True)
+    assert picture(registered(SettingCtx(5)), "one") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+def test_a_count_that_cannot_be_written_blocks(runtime, home, today, monkeypatch):
+    monkeypatch.setattr(plugin.os, "replace", boom)
+    assert picture(registered(SettingCtx(5)), "one") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+@pytest.mark.parametrize("ctx", (*(SettingCtx(value) for value in (0, -1, True, "60", 1.5)), FailingCtx()),
+                         ids=("zero", "negative", "bool", "string", "float", "raising"))
+def test_a_setting_that_cannot_be_used_blocks_pictures_alone(runtime, home, ctx):
+    hook = registered(ctx)
+    result = picture(hook, "one")
+    assert is_block(result) and plugin.PICTURES_SETTING in result["message"]
+    assert hook(tool_name="video_generate", args={}) is None
+    assert hook(tool_name="terminal", args={}) is None
+    runtime.append(("cron", plugin.human_gate.AUTOMATIC_LABELS["cron"]))
+    assert plugin.PICTURES_SETTING in picture(hook, "one")["message"]
+    assert is_block(hook(tool_name="video_generate", args={}))
+    assert not count_file(home).exists()
+
+
+def test_the_number_leaves_the_other_spends_and_uploads_as_they_were(runtime, home, today):
+    hook = registered(SettingCtx(1))
+    runtime.append(("cron", plugin.human_gate.AUTOMATIC_LABELS["cron"]))
+    for tool in ("video_generate", "audio_analyze", "video_analyze"):
+        assert is_block(hook(tool_name=tool, args={}))
+    assert is_block(hook(tool_name="sfx_generate", args={"action": "start", "engine": FAL}))
+    assert not count_file(home).exists()
+
+
+def test_each_home_counts_apart(runtime, home, today, tmp_path):
+    hook = registered(SettingCtx(1))
+    assert picture(hook, "one") is None and is_block(picture(hook, "two"))
+    home[0] = tmp_path / "another"
+    assert picture(hook, "two") is None
+    assert counted(home)["calls"] == ["chat:two"]
+
+
+def test_calls_at_once_do_not_pass_the_number(runtime, home, today):
+    hook = registered(SettingCtx(7))
+    start = threading.Barrier(20)
+
+    def ask(number):
+        start.wait()
+        return picture(hook, f"call-{number}")
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        results = list(pool.map(ask, range(20)))
+    assert results.count(None) == 7 and all(is_block(result) for result in results if result is not None)
+    assert len(counted(home)["calls"]) == 7
+
+
+def test_without_the_setting_nothing_is_counted(runtime, home, today):
+    hook = registered(SettingCtx(None))
+    assert hook is plugin.gate
+    assert picture(hook, "one") is None
+    runtime.append(("cron", plugin.human_gate.AUTOMATIC_LABELS["cron"]))
+    assert is_block(picture(hook, "two"))
+    assert not home[0].exists()
