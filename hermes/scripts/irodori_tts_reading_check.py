@@ -188,7 +188,7 @@ def hermes_agent_dir() -> Path:
 
 def load_cleaner():
     """The shared cleaner every Hermes TTS call runs before the provider."""
-    path = hermes_agent_dir() / "tools" / "tts_text_normalize.py"
+    path = hermes_agent_dir() / "speech" / "synthesis" / "text_normalize.py"
     return load_module("hermes_tts_text_normalize", path).prepare_spoken_text
 
 
