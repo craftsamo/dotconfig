@@ -11,14 +11,14 @@ approval:
 - It writes in job folders, ``<root>/.agent/<job>/`` and ``<root>/<area>/<Group>/.agent/<job>/``. It makes such a
   folder, and removes or renames none. What is only passing goes into the scratch folder of the agent's home, which
   the runtime names to the model and clears by itself.
-- It reaches no network and no service of the system beyond user names and fonts: no keychain, clipboard, screen, Apple
-  event or launchd.
+- It reaches no network and no service of the system beyond user names, fonts and the graphics processor: no keychain,
+  clipboard, screen, Apple event or launchd.
 
 The runtime's file tools, and the local pictures that ``vision_analyze`` and ``image_generate`` open, go through the
 same shell (``terminal_backends/environment.py`` ``uses_host_filesystem``, ``tools/image_source.py``), so one rule holds
 what an agent reads, writes and sends to a model. ``bin/`` comes first on the shell's ``PATH``: ``render-page`` draws an
-HTML or SVG file as a PNG, ``transcribe`` writes down what a recording says, ``python3`` has Pillow and numpy, and
-``rg`` passes over what is closed.
+HTML or SVG file as a PNG and ``render-film`` one that moves as a film, ``transcribe`` writes down what a recording says,
+``python3`` has Pillow and numpy, and ``rg`` passes over what is closed.
 
 Select it with ``terminal.backend: job_shell``. Where it cannot run, there is no terminal, never an open one.
 """
@@ -50,6 +50,10 @@ HOME_CACHES = ("cache", "image_cache", "audio_cache", "video_cache", "images", "
 USER_FONTS = "~/Library/Fonts"
 CHROMIUM_CACHE = "~/Library/Caches/ms-playwright"
 CHROMIUM = "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell"
+# The system keeps what it translated for a program, a shader above all, in a folder of the user's that every program
+# shares. A command gets one of its own beside it, which the system makes; without it each film waits for them anew.
+SYSTEM_CACHES = 65538  # _CS_DARWIN_USER_CACHE_DIR, for which the os module has no name
+OWN_CACHE = "ai.hermes.job-shell"
 
 # How the runtime's ``read_file`` reports a file that the shell may not open: as empty, or as a shell that is down.
 MISREPORTED = ("File is empty (0 bytes).", "Terminal environment unavailable: could not stat")
@@ -77,9 +81,18 @@ def chromium() -> Path | None:
     return max((path for path in cache.glob(CHROMIUM) if path.is_file()), key=revision, default=None)
 
 
+def _engines() -> Path:
+    return Path(os.environ.get("HERMES_LOCAL") or "~/.hermes/local").expanduser()
+
+
 def speech_models() -> Path:
     """Where ``engines/speech-to-text/install.py`` puts the models of ``transcribe``."""
-    return Path(os.environ.get("HERMES_LOCAL") or "~/.hermes/local").expanduser() / "speech-to-text"
+    return _engines() / "speech-to-text"
+
+
+def page_libraries() -> Path:
+    """Where ``engines/page-libraries/install.sh`` puts what the page of a film may load."""
+    return _engines() / "page-libraries" / "node_modules"
 
 
 def python() -> Path | None:
@@ -97,13 +110,14 @@ def places(read_roots: Iterable[str], scratch: Path):
     from hermes_constants import get_hermes_home
     layout = workspace_layout.load()
     root, home, browser, interpreter = layout.root.resolve(), get_hermes_home().resolve(), chromium(), python()
-    reads = [BIN, IMAGEMAGICK, Path(USER_FONTS), speech_models(), *(home / name for name in HOME_CACHES),
-             *map(Path, read_roots)]
+    reads = [BIN, IMAGEMAGICK, Path(USER_FONTS), speech_models(), page_libraries(),
+             *(home / name for name in HOME_CACHES), *map(Path, read_roots)]
     if browser:
         reads.append(browser.parent)
     if interpreter:
         reads += [interpreter.parents[1], interpreter.resolve().parents[1]]  # the environment, and what it is built on
     return seatbelt.Places(root=root, job_dir=workspace_layout.JOB_DIR, scratch=scratch,
+                           cache=Path(os.confstr(SYSTEM_CACHES), OWN_CACHE).resolve(),
                            areas=tuple(root / area.name for area in layout.areas if not area.sensitive),
                            reads=tuple(path.expanduser().resolve() for path in reads))
 
@@ -130,9 +144,10 @@ class JobShell(HostSandbox):
         user = getpass.getuser()
         return {"HOME": str(Path.home()), "USER": user, "LOGNAME": user, "SHELL": "/bin/bash", "LANG": "en_US.UTF-8",
                 "PATH": SEARCH_PATH, "TMPDIR": str(self.scratch), "XDG_CACHE_HOME": str(self.own / "cache"),
+                "DIRHELPER_USER_DIR_SUFFIX": OWN_CACHE,
                 "PYTHONDONTWRITEBYTECODE": "1", "MAGICK_CONFIGURE_PATH": str(IMAGEMAGICK),
                 "JOB_SHELL_CHROMIUM": str(chromium() or ""), "JOB_SHELL_PYTHON": str(python() or ""),
-                "JOB_SHELL_SPEECH_MODELS": str(speech_models()),
+                "JOB_SHELL_SPEECH_MODELS": str(speech_models()), "JOB_SHELL_LIBRARIES": str(page_libraries()),
                 "JOB_SHELL_PASSED_OVER": passed_over(self._places())}
 
     def _places(self):
