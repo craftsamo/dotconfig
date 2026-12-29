@@ -154,7 +154,9 @@ def test_a_turn_whose_signals_cannot_be_read_still_blocks(runtime, monkeypatch):
     assert is_block(gate("image_generate", prompt="a prompt"))
 
 
-@pytest.mark.parametrize(("profile", "named"), (("image-creator", "the image-creator agent"), (None, "this agent"), ("", "this agent")))
+@pytest.mark.parametrize(("profile", "named"), (("creator", "the creator agent"),
+                                               ("image-creator", "the image-creator agent"), (None, "this agent"),
+                                               ("", "this agent")))
 def test_the_agent_is_named_as_human_gate_names_it(monkeypatch, profile, named):
     stub = types.ModuleType("hermes_cli.profiles")
     stub.get_active_profile_name = lambda: profile

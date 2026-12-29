@@ -21,7 +21,8 @@ HTML or SVG file as a PNG and ``render-film`` one that moves as a film, ``film-s
 their seconds, ``transcribe`` writes down what a recording says, ``python3`` has Pillow and numpy, and ``rg`` passes
 over what is closed.
 
-Select it with ``terminal.backend: job_shell``. Where it cannot run, there is no terminal, never an open one.
+Select it with ``terminal.backend: job_shell``. Where it cannot run, there is no terminal, never an open one. A chat
+that was made before the agent had it keeps its old shell until a client opens it again; until then no tool runs there.
 """
 
 from __future__ import annotations
@@ -211,6 +212,23 @@ def name_closed(tool_name="", args=None, result=None, task_id="", **_call) -> st
                       ensure_ascii=False)
 
 
+def another_shell(tool_name="", **_call) -> dict[str, str] | None:
+    """A block for every tool of a chat that runs on another shell than this one.
+
+    The runtime keeps the shell a chat was made with, and takes up ``terminal.backend`` again only when a client opens
+    the chat (``gateway/session_policy_refresh.py``). Another agent's message opens none, so a chat from before the
+    agent had this shell would work on the open machine, with nobody there to see it."""
+    from hermes_cli.config import load_config_readonly
+    from tools.terminal_tool import _get_env_config
+    chosen = (load_config_readonly().get("terminal") or {}).get("backend")
+    if chosen != JobShellProvider.name or _get_env_config()["env_type"] == chosen:
+        return None
+    return {"action": "block", "message": (
+        f"{tool_name}: not run. This chat still has the shell it was made with, outside the sandbox this agent works "
+        "in, so no tool runs in it. That changes once the person opens this chat in the app: say so in your answer, "
+        "and that the request has to be sent again after that.")}
+
+
 def _read_roots(ctx) -> tuple[str, ...]:
     roots = ctx.get_config("read_roots", [])
     if not isinstance(roots, list) or not all(isinstance(root, str) and root.startswith(("/", "~/")) for root in roots):
@@ -220,4 +238,5 @@ def _read_roots(ctx) -> tuple[str, ...]:
 
 def register(ctx):
     ctx.register_terminal_environment_provider(JobShellProvider(_read_roots(ctx)))
+    ctx.register_hook("pre_tool_call", another_shell)
     ctx.register_hook("transform_tool_result", name_closed)

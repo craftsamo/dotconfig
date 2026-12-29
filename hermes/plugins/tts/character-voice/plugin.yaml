@@ -1,9 +1,9 @@
 name: character-voice
 version: 1.0.0
 description: >-
-  Voice tools shared by the local TTS engines, registered for audio-creator
-  and video-creator. character_voices lists every registered voice as a qualified
-  <engine>:<voice> id; character_text_to_speech speaks a text in one through
+  Voice tools shared by the local TTS engines, registered for creator (and for
+  audio-creator and video-creator of the old tree). character_voices lists every
+  registered voice as a qualified <engine>:<voice> id; character_text_to_speech speaks a text in one through
   that engine directly, bypassing tts.fallback.chain, so a voice that was asked
   for can never come back in another engine or another voice, and saves the take
   as a new file in a job folder. The engine belongs to the id because the same

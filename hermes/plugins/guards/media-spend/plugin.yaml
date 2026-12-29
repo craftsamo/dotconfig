@@ -1,7 +1,7 @@
 name: media-spend
 version: 1.0.0
 description: >-
-  Guard for the media agents' spend and uploads. Refuses a generation that costs
+  Guard for Creator's spend and uploads. Refuses a generation that costs
   money (image, video, fal sound effects and music) and an upload of the
   person's recording to a remote model (audio and video analysis) in a turn the
   person's request did not start: a group chat, a Kanban run, cron, a webhook,

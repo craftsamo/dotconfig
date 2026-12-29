@@ -57,8 +57,9 @@ def test_actions_per_profile():
     assert ya.actions_for("marketer") == ("status", "transcript", "download")
     assert ya.actions_for("searcher") == ("status", "transcript")
     assert ya.actions_for("researcher") == ("status", "transcript")
+    assert ya.actions_for("creator") == ("status", "transcript", "download")
     assert ya.actions_for("video-creator") == ("status", "transcript", "download")
-    assert ya.actions_for("creator") == () and ya.actions_for(None) == ()
+    assert ya.actions_for("writer") == () and ya.actions_for(None) == ()
 
 
 @pytest.mark.parametrize("action", ["search", "videos", "my_videos", "analytics", "update", "upload", "nope", None])
@@ -73,7 +74,7 @@ def test_a_transcript_reader_never_downloads(monkeypatch, profile):
     with pytest.raises(ya.YouTubeError, match="action must be one of status, transcript$"):
         ya.execute({"action": "download", "video": VID}, profile=profile)
     with pytest.raises(ya.YouTubeError):
-        ya.execute({"action": "status"}, profile="creator")
+        ya.execute({"action": "status"}, profile="writer")
     assert calls == []
 
 
