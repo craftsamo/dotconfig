@@ -30,7 +30,6 @@ from __future__ import annotations
 from collections.abc import Iterable
 import getpass
 import importlib.util
-import json
 import os
 from pathlib import Path
 import shlex
@@ -41,24 +40,13 @@ import tempfile
 from agent.terminal_env_provider import HostSandbox, TerminalEnvironmentProvider
 
 HERE = Path(__file__).resolve().parent
-SANDBOX_EXEC = "/usr/bin/sandbox-exec"
 BIN = HERE / "bin"
 IMAGEMAGICK = HERE / "imagemagick"  # its settings: a default font, without which it draws no label
-SEARCH_PATH = f"{BIN}:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-
-# Where an agent's home keeps what a chat is given and what a tool makes: each way in has its own place for a picture,
-# an older home one for sound and video, and the ``youtube`` tool one for what it brings.
-HOME_CACHES = ("cache", "image_cache", "audio_cache", "video_cache", "images", "attachments", "youtube-downloads")
 USER_FONTS = "~/Library/Fonts"
-CHROMIUM_CACHE = "~/Library/Caches/ms-playwright"
-CHROMIUM = "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell"
 # The system keeps what it translated for a program, a shader above all, in a folder of the user's that every program
 # shares. A command gets one of its own beside it, which the system makes; without it each film waits for them anew.
 SYSTEM_CACHES = 65538  # _CS_DARWIN_USER_CACHE_DIR, for which the os module has no name
 OWN_CACHE = "ai.hermes.job-shell"
-
-# How the runtime's ``read_file`` reports a file that the shell may not open: as empty, or as a shell that is down.
-MISREPORTED = ("File is empty (0 bytes).", "Terminal environment unavailable: could not stat")
 
 
 def _load(name: str, path: Path):
@@ -71,16 +59,12 @@ def _load(name: str, path: Path):
 
 
 seatbelt = _load("hermes_job_shell_seatbelt", HERE / "seatbelt.py")
+sandbox_shell = _load("hermes_sandbox_shell", HERE.parent / "_shared" / "sandbox_shell.py")
 workspace_layout = _load("hermes_workspace_layout", HERE.parents[1] / "_shared" / "workspace_layout.py")
 
-
-def chromium() -> Path | None:
-    """The newest headless Chromium that Playwright installed: a full browser does not start without a screen."""
-    def revision(path: Path) -> int:
-        number = path.relative_to(cache).parts[0].rpartition("-")[2]
-        return int(number) if number.isdigit() else 0
-    cache = Path(CHROMIUM_CACHE).expanduser()
-    return max((path for path in cache.glob(CHROMIUM) if path.is_file()), key=revision, default=None)
+SANDBOX_EXEC = seatbelt.rules.SANDBOX_EXEC
+PROGRAMS = f"{BIN}:{sandbox_shell.BIN}"
+SEARCH_PATH = f"{PROGRAMS}:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 
 def _engines() -> Path:
@@ -111,9 +95,10 @@ def places(read_roots: Iterable[str], scratch: Path):
     """What the layout, the settings and the running agent's home open to a command."""
     from hermes_constants import get_hermes_home
     layout = workspace_layout.load()
-    root, home, browser, interpreter = layout.root.resolve(), get_hermes_home().resolve(), chromium(), python()
-    reads = [BIN, IMAGEMAGICK, Path(USER_FONTS), speech_models(), page_libraries(),
-             *(home / name for name in HOME_CACHES), *map(Path, read_roots)]
+    root, home = layout.root.resolve(), get_hermes_home().resolve()
+    browser, interpreter = sandbox_shell.chromium(), python()
+    reads = [BIN, sandbox_shell.BIN, IMAGEMAGICK, Path(USER_FONTS), speech_models(), page_libraries(),
+             *(home / name for name in sandbox_shell.HOME_CACHES), *map(Path, read_roots)]
     if browser:
         reads.append(browser.parent)
     if interpreter:
@@ -125,7 +110,7 @@ def places(read_roots: Iterable[str], scratch: Path):
 
 
 def passed_over(rules) -> str:
-    """The folders ``bin/rg`` keeps out of every search: those at the root that are closed, and every ``.git``. One it may
+    """The folders ``rg`` keeps out of every search: those at the root that are closed, and every ``.git``. One it may
     not list ends a search of the whole workspace with an error and no result."""
     opened = {*rules.areas, rules.root / rules.job_dir}
     closed = sorted(folder.name for folder in rules.root.iterdir() if folder.is_dir() and folder not in opened)
@@ -145,12 +130,13 @@ class JobShell(HostSandbox):
     def _environment(self) -> dict[str, str]:
         user = getpass.getuser()
         return {"HOME": str(Path.home()), "USER": user, "LOGNAME": user, "SHELL": "/bin/bash", "LANG": "en_US.UTF-8",
-                "PATH": SEARCH_PATH, "BASH_ENV": str(BIN / "bash-env.sh"), "TMPDIR": str(self.scratch),
+                "PATH": SEARCH_PATH, "SHELL_PROGRAMS": PROGRAMS, "BASH_ENV": str(BIN / "bash-env.sh"),
+                "TMPDIR": str(self.scratch),
                 "XDG_CACHE_HOME": str(self.own / "cache"), "DIRHELPER_USER_DIR_SUFFIX": OWN_CACHE,
                 "PYTHONDONTWRITEBYTECODE": "1", "MAGICK_CONFIGURE_PATH": str(IMAGEMAGICK),
-                "JOB_SHELL_CHROMIUM": str(chromium() or ""), "JOB_SHELL_PYTHON": str(python() or ""),
+                "SHELL_CHROMIUM": str(sandbox_shell.chromium() or ""), "JOB_SHELL_PYTHON": str(python() or ""),
                 "JOB_SHELL_SPEECH_MODELS": str(speech_models()), "JOB_SHELL_LIBRARIES": str(page_libraries()),
-                "JOB_SHELL_PASSED_OVER": passed_over(self._places())}
+                "SHELL_PASSED_OVER": passed_over(self._places())}
 
     def _places(self):
         return places(self.read_roots, self.scratch)
@@ -195,48 +181,8 @@ class JobShellProvider(TerminalEnvironmentProvider):
         return shell.open(cwd=cwd, timeout=timeout, scratch=str(shell.own))
 
 
-def name_closed(tool_name="", args=None, result=None, task_id="", **_call) -> str | None:
-    """The result of a ``read_file`` on a file that is closed to the shell, which says so. By the runtime's own words
-    the agent would tell the person that the file is empty."""
-    if tool_name != "read_file" or not isinstance(result, str) or not any(said in result for said in MISREPORTED):
-        return None
-    told = json.loads(result)
-    if not any(said in f"{told.get('hint')} {told.get('error')}" for said in MISREPORTED):
-        return None  # the file itself holds these words
-    from terminal_backends import lifecycle
-    shell = lifecycle.get_active_env(task_id)
-    file = Path(shell.cwd if shell else "/", Path(args["path"]).expanduser())
-    if not file.stat().st_size:
-        return None
-    return json.dumps({"error": f"{file} is there, but it is closed to this shell: nothing of it was read."},
-                      ensure_ascii=False)
-
-
-def another_shell(tool_name="", **_call) -> dict[str, str] | None:
-    """A block for every tool of a chat that runs on another shell than this one.
-
-    The runtime keeps the shell a chat was made with, and takes up ``terminal.backend`` again only when a client opens
-    the chat (``gateway/session_policy_refresh.py``). Another agent's message opens none, so a chat from before the
-    agent had this shell would work on the open machine, with nobody there to see it."""
-    from hermes_cli.config import load_config_readonly
-    from tools.terminal_tool import _get_env_config
-    chosen = (load_config_readonly().get("terminal") or {}).get("backend")
-    if chosen != JobShellProvider.name or _get_env_config()["env_type"] == chosen:
-        return None
-    return {"action": "block", "message": (
-        f"{tool_name}: not run. This chat still has the shell it was made with, outside the sandbox this agent works "
-        "in, so no tool runs in it. That changes once the person opens this chat in the app: say so in your answer, "
-        "and that the request has to be sent again after that.")}
-
-
-def _read_roots(ctx) -> tuple[str, ...]:
-    roots = ctx.get_config("read_roots", [])
-    if not isinstance(roots, list) or not all(isinstance(root, str) and root.startswith(("/", "~/")) for root in roots):
-        raise ValueError("terminal/job-shell: settings.read_roots is a list of absolute paths")
-    return tuple(roots)
-
-
 def register(ctx):
-    ctx.register_terminal_environment_provider(JobShellProvider(_read_roots(ctx)))
-    ctx.register_hook("pre_tool_call", another_shell)
-    ctx.register_hook("transform_tool_result", name_closed)
+    read_roots = sandbox_shell.absolute_paths(ctx, "terminal/job-shell", "read_roots")
+    ctx.register_terminal_environment_provider(JobShellProvider(read_roots))
+    ctx.register_hook("pre_tool_call", sandbox_shell.another_shell(JobShellProvider.name))
+    ctx.register_hook("transform_tool_result", sandbox_shell.name_closed)
