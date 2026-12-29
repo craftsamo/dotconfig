@@ -12,7 +12,7 @@ spec = importlib.util.spec_from_file_location("media_backends_under_test",
 mb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mb)
 
-DEFAULT = ("openrouter", "xiaomi/mimo-v2.5")
+DEFAULT = ("openrouter", "google/gemini-3.8-flash")
 
 
 def reply(content, reasoning=None, finish_reason="stop"):
