@@ -268,12 +268,14 @@ def test_register_installs_one_hook_and_no_tool():
 
 
 class SettingCtx(Ctx):
-    def __init__(self, value):
+    """A context whose settings hold ``value`` as the number a day of ``tools``."""
+
+    def __init__(self, value, *tools):
         super().__init__()
-        self.value = value
+        self.settings = {plugin.DAILY[tool].setting: value for tool in tools or ("image_generate",)}
 
     def get_config(self, key, default=None):
-        return self.value if key == plugin.PICTURES_SETTING else default
+        return self.settings.get(key, default)
 
 
 class FailingCtx(Ctx):
@@ -313,6 +315,10 @@ def count_file(home):
 
 def counted(home):
     return json.loads(count_file(home).read_text())
+
+
+def listen(hook, call_id="", chat="chat"):
+    return hook(tool_name="audio_analyze", args={"audio_url": "take.wav"}, session_id=chat, tool_call_id=call_id)
 
 
 def test_the_number_counts_and_refuses(runtime, home, today):
@@ -403,11 +409,11 @@ def test_a_count_that_cannot_be_written_blocks(runtime, home, today, monkeypatch
 def test_a_setting_that_cannot_be_used_blocks_pictures_alone(runtime, home, ctx):
     hook = registered(ctx)
     result = picture(hook, "one")
-    assert is_block(result) and plugin.PICTURES_SETTING in result["message"]
+    assert is_block(result) and plugin.DAILY["image_generate"].setting in result["message"]
     assert hook(tool_name="video_generate", args={}) is None
     assert hook(tool_name="terminal", args={}) is None
     runtime.append(("cron", plugin.human_gate.AUTOMATIC_LABELS["cron"]))
-    assert plugin.PICTURES_SETTING in picture(hook, "one")["message"]
+    assert plugin.DAILY["image_generate"].setting in picture(hook, "one")["message"]
     assert is_block(hook(tool_name="video_generate", args={}))
     assert not count_file(home).exists()
 
@@ -419,6 +425,34 @@ def test_the_number_leaves_the_other_spends_and_uploads_as_they_were(runtime, ho
         assert is_block(hook(tool_name=tool, args={}))
     assert is_block(hook(tool_name="sfx_generate", args={"action": "start", "engine": FAL}))
     assert not count_file(home).exists()
+
+
+def test_listens_have_a_number_and_a_count_of_their_own(runtime, home, today):
+    hook = registered(SettingCtx(2, "image_generate", "audio_analyze"))
+    assert listen(hook, "one") is None and listen(hook, "two") is None and picture(hook, "three") is None
+    result = listen(hook, "four")
+    assert is_block(result)
+    assert "2 of today's 2 listens" in result["message"] and "needs no listen" in result["message"]
+    assert json.loads(count_file(home).with_name("listens.json").read_text())["calls"] == ["chat:one", "chat:two"]
+    assert counted(home)["calls"] == ["chat:three"]
+
+
+@pytest.mark.parametrize("door, heard", (
+    ("bot_author", True), ("bot_room", True), ("cron", True), ("kanban", False), ("webhook", False), ("a2a", False)))
+def test_the_doors_a_listen_goes_through(runtime, home, today, monkeypatch, door, heard):
+    runtime.append((door, plugin.human_gate.AUTOMATIC_LABELS.get(door, "a reason")))
+    monkeypatch.setattr(sys.modules["tools"].approval, "_presence", lambda: (None, False, False, False))
+    result = listen(registered(SettingCtx(1, "audio_analyze")), "one")
+    if heard:
+        assert result is None
+    else:
+        assert is_block(result) and "nothing was sent" in result["message"]
+
+
+def test_a_number_of_listens_that_cannot_be_used_blocks_listens_alone(runtime, home, today):
+    hook = registered(SettingCtx("many", "audio_analyze"))
+    assert "listens_per_day" in listen(hook, "one")["message"]
+    assert picture(hook, "one") is None and not count_file(home).exists()
 
 
 def test_each_home_counts_apart(runtime, home, today, tmp_path):

@@ -22,7 +22,9 @@ successful, non-empty transcript — outage fallback, not quality fallback.
   an empty `stt.local.language` auto-detects.
 - `mistral` is excluded by default: its SDK was quarantined on PyPI.
 
-STT serves the gateway (voice input) and CLI voice mode.
+STT serves the gateway (voice input) and CLI voice mode. An agent that works on
+sound has `transcribe` in its shell instead, which never leaves the machine
+([`plugins.md`](./plugins.md) "Shell and files of an agent that makes files").
 
 ## Audio hands tooling
 
