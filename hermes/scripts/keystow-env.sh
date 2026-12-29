@@ -19,23 +19,26 @@
 # name, or starts with KEYSTOW_, is left out with a line on stderr. The folders
 # are listed once each, in the order below, and a later folder's item replaces
 # an earlier one of the same VAR:
-#   gateway            global/, hermes/ and hermes/cloudflare-tools/. From
-#                      global/ every eligible item is passed, messaging names
-#                      included, except the unlabeled CLOUDFLARE_API_TOKEN and
-#                      CLOUDFLARE_ACCOUNT_ID. From hermes/ the same two are
-#                      dropped (a token without its account id fails every call
-#                      that names no account; labeled pairs pass like any other
-#                      item) and so are the messaging names (TELEGRAM_*,
-#                      DISCORD_*): no profile runs a bot, so none of them
-#                      belongs in the gateway's process env. From
-#                      hermes/cloudflare-tools/ only the token and account id
-#                      pairs (CLOUDFLARE_API_TOKEN*, CLOUDFLARE_ACCOUNT_ID*) are
-#                      kept: cloudflare-tools reads os.environ alone. `run` also
-#                      removes the unlabeled pair from the inherited environment,
-#                      so it reaches the command only from hermes/cloudflare-tools/.
+#   gateway            global/ and hermes/. From global/ every eligible item is
+#                      passed, messaging names included, except the unlabeled
+#                      CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. From
+#                      hermes/ the same two are dropped (labeled pairs pass like
+#                      any other item) and so are the messaging names
+#                      (TELEGRAM_*, DISCORD_*): no profile runs a bot, so none of
+#                      them belongs in the gateway's process env. `run` also
+#                      removes the unlabeled pair from the inherited environment:
+#                      a project's own Wrangler signs in with its own login, and
+#                      a token without its account id must not reach a
+#                      subprocess.
 #   profile <name>     global/ (passed whole), then hermes/ and hermes-<name>/
 #                      without the messaging names: no profile runs a bot, so
-#                      none receives TELEGRAM_* or DISCORD_*.
+#                      none receives TELEGRAM_* or DISCORD_*. A <name> in
+#                      CLOUDFLARE_PROFILES gets those three, global/ included,
+#                      without the unlabeled Cloudflare pair (a token without its
+#                      account id fails every call that names no account), then
+#                      hermes/cloudflare-tools/, from which only the token and
+#                      account id pairs (CLOUDFLARE_API_TOKEN*,
+#                      CLOUDFLARE_ACCOUNT_ID*) are kept.
 #
 # `run` and `dotenv` hand every value to keystow, which puts it in the
 # command's environment: no value is on a command line or in a shell variable
@@ -59,6 +62,9 @@ set -f
 DROP_MESSAGING='^(TELEGRAM_|DISCORD_)'
 DROP_CLOUDFLARE_PAIR='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)$'
 KEEP_CLOUDFLARE_TOKENS='^CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)(_[A-Z0-9_]+)?$'
+# The profiles whose secrets hold the Cloudflare pairs: the owner and the users
+# agents/ownership.yaml names for cloudflare-tools (a test holds them equal).
+CLOUDFLARE_PROFILES='engineer marketer'
 
 # Prints each value as one VAR=... line that both Hermes dotenv readers return
 # unchanged. The older one strips whitespace, then one matching pair of quotes,
@@ -197,12 +203,14 @@ case "$WHO" in
   gateway)
     add_folder global/ "$DROP_CLOUDFLARE_PAIR"
     add_folder hermes/ "$DROP_MESSAGING|$DROP_CLOUDFLARE_PAIR"
-    add_folder hermes/cloudflare-tools/ '' "$KEEP_CLOUDFLARE_TOKENS"
     ;;
   profile)
-    add_folder global/
-    add_folder hermes/ "$DROP_MESSAGING"
-    add_folder "hermes-$PROFILE/" "$DROP_MESSAGING"
+    DROP_PAIR=
+    case " $CLOUDFLARE_PROFILES " in *" $PROFILE "*) DROP_PAIR=$DROP_CLOUDFLARE_PAIR ;; esac
+    add_folder global/ "$DROP_PAIR"
+    add_folder hermes/ "$DROP_MESSAGING${DROP_PAIR:+|$DROP_PAIR}"
+    add_folder "hermes-$PROFILE/" "$DROP_MESSAGING${DROP_PAIR:+|$DROP_PAIR}"
+    [ -z "$DROP_PAIR" ] || add_folder hermes/cloudflare-tools/ '' "$KEEP_CLOUDFLARE_TOKENS"
     ;;
 esac
 

@@ -4,18 +4,22 @@ Every case runs it against a stand-in keystow (`keystow_stub.py`), never the rea
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from .keystow_stub import WORKING_VARIABLES, KeystowStub, listings
 
 SCRIPT = Path(__file__).resolve().parents[1] / "keystow-env.sh"
+OWNERSHIP = SCRIPT.parents[1] / "agents" / "ownership.yaml"
 SHELLS = [shell for shell in ("/bin/sh", "/bin/dash") if Path(shell).exists()]
 LISTING_FAILED = 75
-GATEWAY_FOLDERS = ("global/", "hermes/", "hermes/cloudflare-tools/")
+GATEWAY_FOLDERS = ("global/", "hermes/")
 CREATOR_FOLDERS = ("global/", "hermes/", "hermes-creator/")
+ENGINEER_FOLDERS = ("global/", "hermes/", "hermes-engineer/", "hermes/cloudflare-tools/")
 
 
 @pytest.fixture(params=SHELLS)
@@ -68,10 +72,6 @@ def test_the_gateway_gets_the_shared_folders_without_the_messaging_keys_and_the_
     fill_store(stub)
     assert names(shell, stub, "gateway") == [
         "ANTHROPIC_API_KEY=hermes/ANTHROPIC_API_KEY",
-        "CLOUDFLARE_ACCOUNT_ID=hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID",
-        "CLOUDFLARE_ACCOUNT_ID_WORK=hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID_WORK",
-        "CLOUDFLARE_API_TOKEN=hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN",
-        "CLOUDFLARE_API_TOKEN_WORK=hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_WORK",
         "OPENAI_API_KEY=global/OPENAI_API_KEY",
         "SHARED=hermes/SHARED",
         "TELEGRAM_NOTE=global/TELEGRAM_NOTE",
@@ -88,12 +88,53 @@ def test_each_folder_is_listed_once_as_inject_and_only_direct_children_count(she
     assert "NESTED" not in "".join(names(shell, stub, "gateway"))
 
 
-def test_the_cloudflare_pair_reaches_the_gateway_only_from_its_own_folder(shell, stub):
-    stub.add("global/CLOUDFLARE_API_TOKEN")
-    stub.add("hermes/CLOUDFLARE_ACCOUNT_ID")
+def test_the_gateway_gets_no_unlabeled_cloudflare_pair_and_nothing_of_the_dedicated_folder(shell, stub):
+    for name in ("global/CLOUDFLARE_API_TOKEN", "hermes/CLOUDFLARE_ACCOUNT_ID",
+                 "hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN", "hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_WORK"):
+        stub.add(name)
     assert names(shell, stub, "gateway") == []
-    stub.add("hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN")
-    assert names(shell, stub, "gateway") == ["CLOUDFLARE_API_TOKEN=hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN"]
+    assert stub.calls() == listings(*GATEWAY_FOLDERS)
+
+
+@pytest.mark.parametrize("profile", ["engineer", "marketer"])
+def test_a_cloudflare_profile_gets_the_pairs_of_the_dedicated_folder_and_only_the_names_the_filter_allows(
+        shell, stub, profile):
+    fill_store(stub)
+    stub.add(f"hermes-{profile}/CLOUDFLARE_API_TOKEN")
+    stub.add(f"hermes-{profile}/CLOUDFLARE_ACCOUNT_ID")
+    assert names(shell, stub, "profile", profile) == [
+        "ANTHROPIC_API_KEY=hermes/ANTHROPIC_API_KEY",
+        "CLOUDFLARE_ACCOUNT_ID=hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID",
+        "CLOUDFLARE_ACCOUNT_ID_WORK=hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID_WORK",
+        "CLOUDFLARE_API_TOKEN=hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_API_TOKEN_WORK=hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_WORK",
+        "OPENAI_API_KEY=global/OPENAI_API_KEY",
+        "SHARED=hermes/SHARED",
+        "TELEGRAM_NOTE=global/TELEGRAM_NOTE",
+    ]
+    assert stub.calls() == listings("global/", "hermes/", f"hermes-{profile}/", "hermes/cloudflare-tools/")
+
+
+@pytest.mark.parametrize("profile", ["engineer", "marketer"])
+def test_a_cloudflare_profile_never_gets_the_unlabeled_pair_of_another_folder(shell, stub, profile):
+    for folder in ("global", "hermes", f"hermes-{profile}"):
+        stub.add(f"{folder}/CLOUDFLARE_API_TOKEN")
+        stub.add(f"{folder}/CLOUDFLARE_ACCOUNT_ID")
+    assert names(shell, stub, "profile", profile) == []
+
+
+@pytest.mark.parametrize("profile", ["creator", "assistant"])
+def test_any_other_profile_never_lists_the_dedicated_cloudflare_folder_and_gets_nothing_from_it(shell, stub, profile):
+    fill_store(stub)
+    got = names(shell, stub, "profile", profile)
+    assert not [line for line in got if "=hermes/cloudflare-tools/" in line]
+    assert stub.calls() == listings("global/", "hermes/", f"hermes-{profile}/")
+
+
+def test_the_cloudflare_profiles_are_the_owner_and_the_users_of_cloudflare_tools():
+    constant = re.search(r"^CLOUDFLARE_PROFILES='([^']*)'$", SCRIPT.read_text(encoding="utf-8"), re.M).group(1)
+    row = yaml.safe_load(OWNERSHIP.read_text(encoding="utf-8"))["capabilities"]["cloudflare-tools"]
+    assert sorted(constant.split()) == sorted([row["owner"], *row["users"]])
 
 
 def test_a_later_folder_replaces_an_earlier_one_of_the_same_variable(shell, stub):
@@ -144,11 +185,16 @@ def test_a_name_that_is_not_a_variable_or_starts_with_keystow_is_left_out_with_a
 #: Every way the script is used, with the folders it lists; `started` stands for a marker file the command makes.
 USES = [(("names", "gateway"), GATEWAY_FOLDERS), (("names", "profile", "creator"), CREATOR_FOLDERS),
         (("dotenv", "profile", "creator"), CREATOR_FOLDERS),
-        (("run", "gateway", "--", "/usr/bin/touch", "started"), GATEWAY_FOLDERS)]
+        (("run", "gateway", "--", "/usr/bin/touch", "started"), GATEWAY_FOLDERS),
+        (("dotenv", "profile", "engineer"), ENGINEER_FOLDERS)]
+
+
+def use_id(args: tuple[str, ...]) -> str:
+    return f"{args[0]}-{args[2] if args[1] == 'profile' else args[1]}"
 
 
 def use_cases() -> list:
-    return [pytest.param(args, folder, id=f"{args[0]}-{args[1]}-{folder.strip('/').replace('/', '_')}")
+    return [pytest.param(args, folder, id=f"{use_id(args)}-{folder.strip('/').replace('/', '_')}")
             for args, folders in USES for folder in folders]
 
 
@@ -180,7 +226,7 @@ BROKEN_TOOLS = {
 
 
 @pytest.mark.parametrize("tool", BROKEN_TOOLS)
-@pytest.mark.parametrize("args", [use[0] for use in USES], ids=lambda args: f"{args[0]}-{args[1]}")
+@pytest.mark.parametrize("args", [use[0] for use in USES], ids=use_id)
 def test_an_awk_or_sort_that_fails_is_75_not_a_shorter_list(shell, stub, tmp_path, args, tool):
     fill_store(stub)
     name, body = BROKEN_TOOLS[tool]
@@ -223,14 +269,14 @@ def test_an_empty_keystow_cli_means_the_one_on_path(shell, stub):
 
 def test_run_puts_the_items_in_the_commands_environment_and_keeps_its_arguments(shell, stub):
     stub.add("global/OPENAI_API_KEY", "sk-1 with space")
-    stub.add("hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_WORK", "k2")
+    stub.add("hermes/CLOUDFLARE_API_TOKEN_WORK", "k2")
     stub.add("hermes/TELEGRAM_BOT_TOKEN", "bot-secret")
     command = ["/bin/sh", "-c", 'printf "%s|%s|" "$OPENAI_API_KEY" "$CLOUDFLARE_API_TOKEN_WORK"; printf "<%s>" "$@"; '
                'printf "|%s" "${TELEGRAM_BOT_TOKEN:-unset}"', "sh", "arg one", "-x", ""]
     done = keystow_env(shell, stub, "run", "gateway", "--", *command)
     assert done.returncode == 0, done.stderr
     assert done.stdout == "sk-1 with space|k2|<arg one><-x><>|unset"
-    assert stub.calls()[-1] == ("run CLOUDFLARE_API_TOKEN_WORK=hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_WORK "
+    assert stub.calls()[-1] == ("run CLOUDFLARE_API_TOKEN_WORK=hermes/CLOUDFLARE_API_TOKEN_WORK "
                                 "OPENAI_API_KEY=global/OPENAI_API_KEY -- " + " ".join(command))
     assert not any(secret in "\n".join(stub.calls()) for secret in ("sk-1", "k2", "bot-secret"))
 
@@ -253,8 +299,8 @@ def test_run_with_no_item_starts_the_command_directly(shell, stub):
 
 @pytest.mark.parametrize("with_items", [True, False], ids=["items-selected", "nothing-selected"])
 def test_run_removes_the_unlabeled_cloudflare_pair_from_the_inherited_environment(shell, stub, with_items):
-    """With an empty hermes/cloudflare-tools/ the command sees neither, whether keystow starts it or
-    the script does; a labeled variable that came with the environment is left as it came."""
+    """The command sees neither, whether keystow starts it or the script does; a labeled variable
+    that came with the environment is left as it came."""
     if with_items:
         stub.add("global/OPENAI_API_KEY")
     inherited = {"CLOUDFLARE_API_TOKEN": "inherited-token", "CLOUDFLARE_ACCOUNT_ID": "inherited-account",
@@ -267,14 +313,14 @@ def test_run_removes_the_unlabeled_cloudflare_pair_from_the_inherited_environmen
     assert any(call.startswith("run ") for call in stub.calls()) is with_items
 
 
-def test_run_gives_the_command_the_pair_the_dedicated_folder_holds(shell, stub):
+def test_run_gives_the_command_no_pair_the_dedicated_folder_holds(shell, stub):
     stub.add("hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN", "folder-token")
     stub.add("hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID", "folder-account")
     inherited = {"CLOUDFLARE_API_TOKEN": "inherited-token", "CLOUDFLARE_ACCOUNT_ID": "inherited-account"}
     command = ["/bin/sh", "-c", 'printf "%s|%s" "${CLOUDFLARE_API_TOKEN-unset}" "${CLOUDFLARE_ACCOUNT_ID-unset}"']
     done = keystow_env(shell, stub, "run", "gateway", "--", *command, env=stub.env(**inherited))
     assert done.returncode == 0, done.stderr
-    assert done.stdout == "folder-token|folder-account"
+    assert done.stdout == "unset|unset"
 
 
 def test_run_passes_the_commands_own_status_and_keystows(shell, stub):
