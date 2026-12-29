@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """The wake gate of Marketer's weekly X-ranking watch.
 
-Compares the published defaults of github.com/xai-org/x-algorithm with the baseline
-recorded beside it, x-ranking-baseline.json, which is refreshed in the same change
-that updates Marketer's agents/marketer/skills/technic/x-ranking/SKILL.md.
-Contract: docs/x-tools.md "Ranking watch".
+Compares the published defaults of github.com/xai-org/x-algorithm with what it saw
+last, which it keeps under HERMES_LOCAL. Contract: docs/x-tools.md "Ranking watch".
 """
 
 import argparse
@@ -20,11 +18,12 @@ import urllib.request
 
 REPO = "xai-org/x-algorithm"
 REF = "main"
-BASELINE = Path(__file__).resolve().parent / "x-ranking-baseline.json"
 TIMEOUT = 30
 USER_AGENT = "hermes-x-ranking-watch"
 
 PARAM_RE = re.compile(r'param!\(\s*(\w+),\s*([^,]+?),\s*"[^"]*",\s*([\s\S]*?)\);')
+# The values a snapshot holds, each with the form ``compare`` reads.
+VALUE_KINDS = {"params": dict, "max_post_age": str, "notable_updates": list, "filters": list, "sources": list}
 
 
 class WatchError(Exception):
@@ -166,7 +165,7 @@ def snapshot(commit: str | None = None) -> dict:
 
 
 def compare(base_values: dict, cur_values: dict) -> list[str]:
-    """Compare baseline and current values, returning human-readable diff lines."""
+    """Compare the values seen last with the current ones, returning human-readable diff lines."""
     lines = []
 
     base_params = base_values.get("params", {})
@@ -223,12 +222,9 @@ def report(base: dict, cur: dict, lines: list[str]) -> str:
     bullets = "\n".join(f"- {line}" for line in lines)
     return (
         f"# X ranking defaults changed\n\n"
-        f"Baseline: {base_short} ({base_date}) — current: {cur_short} ({cur_date})\n\n"
+        f"Seen last: {base_short} ({base_date}) — now: {cur_short} ({cur_date})\n\n"
         f"https://github.com/{REPO}/compare/{base_sha}...{cur_sha}\n\n"
-        f"{bullets}\n\n"
-        f"The baseline is hermes/scripts/x-ranking-baseline.json; "
-        f'refresh it with "x-ranking-watch.py refresh" in the same change that updates '
-        f"agents/marketer/skills/technic/x-ranking/SKILL.md."
+        f"{bullets}"
     )
 
 
@@ -238,43 +234,67 @@ def _default_state() -> Path:
     return root / "x-ranking-watch" / "state.json"
 
 
-def _read_reported_lines(state_path: Path) -> list[str] | None:
+def _is_snapshot(value: object) -> bool:
+    """Whether a part of the record can be compared and named; a record of an earlier form cannot."""
+    if not isinstance(value, dict) or not isinstance(value.get("commit"), str):
+        return False
+    values = value.get("values")
+    return isinstance(values, dict) and all(isinstance(values.get(name), kind) for name, kind in VALUE_KINDS.items())
+
+
+def _read_state(state_path: Path) -> dict:
+    """What was seen last and, after a report, what was seen before it; empty when nothing usable is kept."""
     try:
-        if not state_path.is_file():
-            return None
-        with open(state_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            return None
-        lines = data.get("lines")
-        if not isinstance(lines, list) or not all(isinstance(x, str) for x in lines):
-            return None
-        return lines
-    except Exception:
-        return None
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(state, dict) or not _is_snapshot(state.get("seen")):
+        return {}
+    return state
 
 
-def _write_state(state_path: Path, commit: str, lines: list[str]) -> None:
+def _write_state(state_path: Path, seen: dict, before: dict | None) -> bool:
+    """Whether it was kept; a failure is only warned of, since a report must go out all the same."""
     temp_path: Path | None = None
     try:
         state_path.parent.mkdir(parents=True, exist_ok=True)
-        data = {
-            "commit": commit,
-            "lines": sorted(lines),
-            "reported_at": datetime.now(timezone.utc).isoformat(),
-        }
-        content = json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+        state = {"seen": seen, "before": before, "written_at": datetime.now(timezone.utc).isoformat()}
+        content = json.dumps(state, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
         with tempfile.NamedTemporaryFile("w", dir=state_path.parent, delete=False, encoding="utf-8") as f:
             temp_path = Path(f.name)
             f.write(content)
         os.replace(temp_path, state_path)
-    except Exception as e:
+        return True
+    except OSError as e:
         if temp_path and temp_path.exists():
             try:
                 temp_path.unlink()
             except OSError:
                 pass
         sys.stderr.write(f"ranking_watch: warning: failed to write state to {state_path}: {e}\n")
+        return False
+
+
+def check(state_path: Path) -> str:
+    """The report of what changed since the last look, or the word that nobody has to be woken."""
+    state, now = _read_state(state_path), snapshot()
+    seen = state.get("seen")
+    lines = compare(seen["values"], now["values"]) if seen else []
+    # A look without a change is kept too, so that the next report starts at the latest one.
+    kept = _write_state(state_path, now, seen if lines else state.get("before"))
+    if not seen and not kept:
+        raise WatchError("a first look that is not kept would leave every later one without a word")
+    return report(seen, now, lines) if lines else json.dumps({"wakeAgent": False})
+
+
+def forget(state_path: Path) -> str:
+    """Goes back to what was seen before the last report, so that the next look reports it again."""
+    before = _read_state(state_path).get("before")
+    if not _is_snapshot(before):
+        return "nothing to forget"
+    if not _write_state(state_path, before, None):
+        raise WatchError("the last report could not be taken back")
+    return f"back to {before['commit'][:7]}"
 
 
 def _run(argv: list[str]) -> None:
@@ -284,85 +304,23 @@ def _run(argv: list[str]) -> None:
         args_to_parse = argv
 
     parser = argparse.ArgumentParser(prog="x-ranking-watch.py", description="X ranking defaults watch")
-    subparsers = parser.add_subparsers(dest="command")
+    subparsers = parser.add_subparsers(dest="command", required=True)
 
-    p_check = subparsers.add_parser("check", help="Compare current ranking defaults against baseline")
-    p_check.add_argument("--baseline", type=Path, default=BASELINE, help="Path to ranking baseline JSON")
-    p_check.add_argument("--state", type=Path, default=_default_state(), help="Path to ranking watch state JSON")
-
-    p_refresh = subparsers.add_parser("refresh", help="Update ranking baseline file")
-    p_refresh.add_argument("--baseline", type=Path, default=BASELINE, help="Path to ranking baseline JSON")
-    p_refresh.add_argument("--commit", default=None, help="Pin to a specific commit SHA")
+    p_check = subparsers.add_parser("check", help="Report what changed since the last look")
+    p_forget = subparsers.add_parser("forget", help="Have the next check report the last change again")
+    for command in (p_check, p_forget):
+        command.add_argument("--state", type=Path, default=_default_state(), help="Path to the watch's state JSON")
 
     p_show = subparsers.add_parser("show", help="Print snapshot JSON to stdout")
     p_show.add_argument("--commit", default=None, help="Pin to a specific commit SHA")
 
-    p_forget = subparsers.add_parser("forget", help="Delete ranking watch state file")
-    p_forget.add_argument("--state", type=Path, default=_default_state(), help="Path to ranking watch state JSON")
-
     opts = parser.parse_args(args_to_parse)
-
     if opts.command == "check":
-        if not opts.baseline.is_file():
-            raise WatchError(f"baseline file not found at {opts.baseline}")
-        try:
-            with open(opts.baseline, "r", encoding="utf-8") as f:
-                base = json.load(f)
-        except Exception as e:
-            raise WatchError(f"invalid baseline JSON at {opts.baseline}: {e}") from e
-
-        if not isinstance(base, dict) or "values" not in base or "commit" not in base:
-            raise WatchError(f"invalid baseline structure in {opts.baseline}")
-
-        cur = snapshot()
-        lines = compare(base.get("values", {}), cur.get("values", {}))
-        if not lines:
-            try:
-                opts.state.unlink(missing_ok=True)
-            except OSError:
-                pass
-            print(json.dumps({"wakeAgent": False}))
-            sys.exit(0)
-
-        stored_lines = _read_reported_lines(opts.state)
-        if stored_lines is not None and sorted(lines) == stored_lines:
-            print(json.dumps({"wakeAgent": False}))
-            sys.exit(0)
-
-        print(report(base, cur, lines))
-        _write_state(opts.state, cur.get("commit", ""), lines)
-        sys.exit(0)
-
-    elif opts.command == "refresh":
-        snap = snapshot(commit=opts.commit)
-        content = json.dumps(snap, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
-        try:
-            opts.baseline.write_text(content, encoding="utf-8")
-        except Exception as e:
-            raise WatchError(f"failed to write baseline to {opts.baseline}: {e}") from e
-        short_sha = snap["commit"][:7]
-        print(f"baseline: {short_sha} ({snap['committed_at']})")
-        sys.exit(0)
-
-    elif opts.command == "show":
-        snap = snapshot(commit=opts.commit)
-        print(json.dumps(snap, indent=2, ensure_ascii=False, sort_keys=True))
-        sys.exit(0)
-
+        print(check(opts.state))
     elif opts.command == "forget":
-        if opts.state.is_file() or opts.state.is_symlink():
-            try:
-                opts.state.unlink()
-                print(f"forgot {opts.state}")
-            except OSError as e:
-                raise WatchError(f"failed to delete state file at {opts.state}: {e}") from e
-        else:
-            print("nothing to forget")
-        sys.exit(0)
-
+        print(forget(opts.state))
     else:
-        parser.print_help(sys.stderr)
-        sys.exit(1)
+        print(json.dumps(snapshot(commit=opts.commit), indent=2, ensure_ascii=False, sort_keys=True))
 
 
 def main(argv: list[str] | None = None) -> None:
