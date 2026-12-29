@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs a command that reaches the package hosts. The shell opens them for a command that begins with this word, before
+# the command starts; anywhere else it is too late.
+if [ -z "$REPO_SHELL_ONLINE" ]; then
+  echo "online: not run. Begin the whole command with it (online pnpm install), or with cd <copy> && online ..." >&2
+  exit 2
+fi
+if [ $# -eq 0 ]; then
+  echo "online: name the command to run (online pnpm install)" >&2
+  exit 2
+fi
+exec "$@"
