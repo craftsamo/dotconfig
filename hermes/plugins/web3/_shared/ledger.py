@@ -62,10 +62,14 @@ def attempted(state: Path, quote_id: str, name: str = SENDS) -> bool:
 
 
 def append(state: Path, row: dict, name: str = SENDS) -> None:
+    """Add one row, on a line of its own even after one a crash left unfinished: joined to it, neither
+    would be read, and a send would not count."""
     path = state / name
-    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    fd = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600)
     with os.fdopen(fd, "a", encoding="utf-8") as handle:
-        handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+        size = os.fstat(fd).st_size
+        cut = size and os.pread(fd, 1, size - 1) != b"\n"
+        handle.write(("\n" if cut else "") + json.dumps(row, ensure_ascii=False) + "\n")
         handle.flush()
         os.fsync(handle.fileno())
 
