@@ -91,7 +91,7 @@ def python() -> Path | None:
     return interpreter if interpreter.is_file() else None
 
 
-def places(read_roots: Iterable[str], scratch: Path):
+def places(read_roots: Iterable[str], scratch: Path, mark: str):
     """What the layout, the settings and the running agent's home open to a command."""
     from hermes_constants import get_hermes_home
     layout = workspace_layout.load()
@@ -103,7 +103,7 @@ def places(read_roots: Iterable[str], scratch: Path):
         reads.append(browser.parent)
     if interpreter:
         reads += [interpreter.parents[1], interpreter.resolve().parents[1]]  # the environment, and what it is built on
-    return seatbelt.Places(root=root, job_dir=workspace_layout.JOB_DIR, scratch=scratch,
+    return seatbelt.Places(root=root, job_dir=workspace_layout.JOB_DIR, scratch=scratch, mark=mark,
                            cache=Path(os.confstr(SYSTEM_CACHES), OWN_CACHE).resolve(),
                            areas=tuple(root / area.name for area in layout.areas if not area.sensitive),
                            reads=tuple(path.expanduser().resolve() for path in reads))
@@ -126,6 +126,7 @@ class JobShell(HostSandbox):
         self.read_roots = tuple(read_roots)
         self.scratch = Path(get_scratch_dir()).resolve()
         self.own = Path(tempfile.mkdtemp(prefix="job-shell-", dir=self.scratch))  # for as long as the shell lives
+        self.mark = f"ai.hermes.{self.own.name}"
 
     def _environment(self) -> dict[str, str]:
         user = getpass.getuser()
@@ -139,7 +140,7 @@ class JobShell(HostSandbox):
                 "SHELL_PASSED_OVER": passed_over(self._places())}
 
     def _places(self):
-        return places(self.read_roots, self.scratch)
+        return places(self.read_roots, self.scratch, self.mark)
 
     def prefix(self, launch) -> tuple[str, ...]:
         """The command's own rules, and an environment that holds none of the gateway's."""
@@ -149,7 +150,9 @@ class JobShell(HostSandbox):
 
     def prepare(self, command: str, cwd: str) -> str:
         """The environment again: a chat's shell takes over what its first command had, a Chromium since replaced
-        included, and a login shell puts the system's folders first."""
+        included, and a login shell puts the system's folders first. What it begins by ending is ended here, since no
+        command may signal what another one left running."""
+        sandbox_shell.end_named(command, self.mark)
         exports = (f"export {name}={shlex.quote(value)}" for name, value in self._environment().items())
         return "\n".join((*exports, command))
 
@@ -160,6 +163,7 @@ class JobShell(HostSandbox):
         return folder == rules.root or any(folder.is_relative_to(tree) for tree in rules.trees)
 
     def close(self) -> None:
+        sandbox_shell.own_processes.end(self.mark)
         shutil.rmtree(self.own, ignore_errors=True)
 
 

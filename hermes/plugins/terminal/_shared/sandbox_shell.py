@@ -9,8 +9,23 @@ is closed.
 from __future__ import annotations
 
 from collections.abc import Callable
+import importlib.util
 import json
 from pathlib import Path
+import re
+import sys
+
+
+def _load(name: str, path: Path):
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+own_processes = _load("hermes_own_processes", Path(__file__).resolve().parent / "own_processes.py")
 
 BIN = Path(__file__).resolve().parent / "bin"
 
@@ -23,6 +38,10 @@ CHROMIUM = "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-sh
 # How the runtime's ``read_file`` reports a file that the shell may not open: as empty, or as a shell that is down.
 MISREPORTED = ("File is empty (0 bytes).", "Terminal environment unavailable: could not stat")
 
+# A command that begins by ending processes it names by number, as the runtime does with one in the background. By
+# signal 0 a command only asks whether one is there.
+_KILL = re.compile(r"\s*kill(?!\s+-0\s)(?:\s+-(?:[A-Z]+|\d+))?(?:\s+--)?(?P<targets>(?:\s+-?\d+)+)(?=\s|;|&|$)")
+
 
 def chromium() -> Path | None:
     """The newest headless Chromium that Playwright installed: a full browser does not start without a screen."""
@@ -31,6 +50,12 @@ def chromium() -> Path | None:
         return int(number) if number.isdigit() else 0
     cache = Path(CHROMIUM_CACHE).expanduser()
     return max((path for path in cache.glob(CHROMIUM) if path.is_file()), key=revision, default=None)
+
+
+def end_named(command: str, mark: str) -> None:
+    """End the shell's processes that ``command`` begins by killing, which it may not do itself."""
+    if asked := _KILL.match(command):
+        own_processes.end(mark, tuple(map(int, asked["targets"].split())))
 
 
 def name_closed(tool_name="", args=None, result=None, task_id="", **_call) -> str | None:
