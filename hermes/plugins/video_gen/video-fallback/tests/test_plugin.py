@@ -16,6 +16,9 @@ MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
 ADDRESS = "https://vidgen.example/clip.mp4"
+IN_PROGRESS = (
+    'xAI submit failed (429): {"code":"resource-exhausted","error":"Too many video generations in progress for this '
+    'team\'s remaining balance. Wait for one to finish, or add funds, then try again."}')
 
 
 class Member(MODULE.VideoGenProvider):
@@ -72,6 +75,14 @@ def paid_by(monkeypatch):
     return found
 
 
+@pytest.fixture
+def pauses(monkeypatch):
+    """The seconds that were waited, none of them for real."""
+    waited = []
+    monkeypatch.setattr(MODULE.time, "sleep", waited.append)
+    return waited
+
+
 def chain(name):
     return MODULE.ChainProvider(name, MODULE._CHAINS[name])
 
@@ -99,11 +110,42 @@ def test_the_subscriptions_chain_never_bills_a_clip(members, saved, paid_by, pro
     assert members["xai"].calls == members["fal"].calls == [] == saved
 
 
-def test_a_spent_allowance_is_an_error_and_no_paid_clip(members, saved, paid_by):
+def test_a_spent_allowance_is_an_error_at_once_and_no_paid_clip(members, saved, paid_by, pauses):
     members["xai"].result = {"success": False, "error": "spending limit"}
     result = chain("vid-xai").generate("a wolf runs")
     assert not result["success"] and "xai: spending limit" in result["error"]
-    assert members["fal"].calls == [] == saved
+    assert members["fal"].calls == [] == saved == pauses
+
+
+def refuse(member, times):
+    """The member answers as xAI does while the clip before still counts, and after ``times`` calls as it did."""
+    made, generate = dict(member.result), member.generate
+
+    def answer(prompt, **kwargs):
+        member.result = made if len(member.calls) >= times else {"success": False, "error": IN_PROGRESS}
+        return generate(prompt, **kwargs)
+
+    member.generate = answer
+
+
+def test_a_clip_refused_because_of_the_one_before_is_asked_for_again(members, saved, paid_by, pauses):
+    refuse(members["xai"], 2)
+    assert chain("vid-xai").generate("a wolf runs", duration=6)["success"]
+    assert [call["duration"] for call in members["xai"].calls] == [6, 6, 6]
+    assert pauses == list(MODULE._PAUSES_SECONDS[:2]) and saved == [ADDRESS]
+
+
+def test_a_clip_that_stays_refused_ends_in_the_providers_own_words(members, saved, paid_by, pauses):
+    refuse(members["xai"], 99)
+    result = chain("vid-xai").generate("a wolf runs")
+    assert not result["success"] and "Wait for one to finish" in result["error"]
+    assert pauses == list(MODULE._PAUSES_SECONDS) and len(members["xai"].calls) == len(pauses) + 1
+
+
+def test_a_chain_with_another_member_does_not_wait(members, saved, paid_by, pauses):
+    refuse(members["xai"], 99)
+    assert chain("vid-xai-fal").generate("a wolf runs")["provider"] == "fal"
+    assert pauses == [] and len(members["xai"].calls) == 1
 
 
 def test_a_clip_that_cannot_be_saved_keeps_its_address(members, paid_by, monkeypatch):
