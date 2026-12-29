@@ -1,7 +1,7 @@
 ---
 name: read
 description: "Use for reading Hyperliquid (perps, spot and builder perp dexs, mainnet or testnet): markets, candles, funding, the order book, an account's positions, balances, fills and orders, a post-trade review, a dataset or a backtest. Reads only."
-version: 1.1.0
+version: 1.2.0
 author: CraftSamo
 license: MIT
 metadata:
@@ -110,7 +110,9 @@ signed or sent, and any account can be read by its address.
 - Only the newest 5000 candles of an interval exist; a long window wants a
   longer interval. `orders` with `history` returns recent orders only.
 - `book` is one snapshot of the levels shown, not a time series.
-- The public endpoint is rate-limited per IP: on `rate-limited`, wait a
-  minute and read less (fewer coins, a shorter window).
+- The public endpoint is rate-limited per IP, and the tool waits that out by
+  itself. When a read still says `rate-limited`, do another part of the work
+  first and ask again, one read at a time; never hand the retry back to the
+  user.
 - An empty result over a window is not "none ever". Record what was not
   readable as uncovered ground.
