@@ -1,0 +1,27 @@
+#!/bin/bash
+# mktemp in TMPDIR. The system's own passes over TMPDIR and makes a file without a template of its own in the folder that
+# all of the person's programs share, which is closed here.
+words=("$@")
+flags=() prefix=tmp folder=${TMPDIR%/}
+for at in "${!words[@]}"; do
+  case ${words[at]} in
+    --directory) words[at]=-d ;;
+    --quiet) words[at]=-q ;;
+    --dry-run) words[at]=-u ;;
+    --tmpdir=?*) words[at]=-p${words[at]#*=} ;;
+  esac
+done
+set -- "${words[@]}"
+while getopts :dqut:p: name; do
+  case $name in
+    d | q | u) flags+=("-$name") ;;
+    t) prefix=$OPTARG ;;
+    p) folder=${OPTARG:-$folder} ;;
+    *) exec /usr/bin/mktemp "$@" ;;  # which says what is wrong with it
+  esac
+done
+shift $((OPTIND - 1))
+if [ $# -gt 0 ]; then
+  exec /usr/bin/mktemp "${words[@]}"
+fi
+exec /usr/bin/mktemp ${flags[@]+"${flags[@]}"} "$folder/$prefix.XXXXXXXXXX"

@@ -2,8 +2,8 @@
 home keeps what a chat is given, the browser that draws a page, how a file closed to the shell is told from an empty
 one, and the stop for a chat that still has another shell.
 
-``bin/`` holds the programs each puts on its ``PATH``: ``render-page`` draws a page as a PNG, and ``rg`` passes over what
-is closed.
+``bin/`` holds the programs each puts on its ``PATH``: ``render-page`` draws a page as a PNG, ``rg`` passes over what is
+closed, and ``mktemp`` makes its file where the shell may write.
 """
 
 from __future__ import annotations
