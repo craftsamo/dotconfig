@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Lays frames of a film side by side in one PNG, each with its second, and names what can be measured: its size, rate
+and length, where the picture changes at once, where nothing moves, where it is black, where it is silent, how loud it
+is, and what of it cannot be read.
+Without --every it spreads the frames over the whole film. A move is judged on close frames:
+--from 3 --to 4 --every 0.1"""
+
+from __future__ import annotations
+
+import argparse
+from fractions import Fraction
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from typing import NamedTuple
+
+from PIL import Image, ImageDraw, ImageFont
+
+SPREAD = 24  # frames of a sheet that shows the whole film
+MOST = 60  # frames a sheet holds
+WIDE = 1920  # pixels across, about what a model still sees one for one
+COLUMNS = {True: 5, False: 8}  # for a film that is wider than high, and for a tall one
+GAP = 6
+LABEL = 26  # pixels high
+LETTERS = 20
+FONT = "/System/Library/Fonts/Menlo.ttc"
+ASSUMED_RATE = Fraction(30)  # frames a second where a file tells none
+
+CUT = 0.04  # the part of the picture that is another colour in the next frame, where it is taken for a cut
+CHANGED = 24  # of 255, from where on a point is another colour
+SEEN = 160  # pixels across, the size at which two frames are compared
+STILL_S = 1  # for how long nothing has to move to be named
+STILL = 0.0005  # the part that may differ in a still picture, for what the coding of a film leaves
+SILENT = "silencedetect=noise=-50dB:duration=1"
+FFMPEG = ("ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-v", "level+info")  # what it says bears its weight
+
+
+class Film(NamedTuple):
+    path: Path
+    width: int
+    height: int
+    rate: Fraction
+    seconds: float
+    sound: bool
+
+    def at(self, frame: int) -> float:
+        return float(frame / self.rate)
+
+
+def ask(*argv: str) -> subprocess.CompletedProcess:
+    return subprocess.run(argv, capture_output=True, text=True, errors="replace")
+
+
+def film(path: Path) -> Film:
+    asked = ask("ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path))
+    found = json.loads(asked.stdout or "{}")
+    picture = next((s for s in found.get("streams", []) if s["codec_type"] == "video"), None)
+    if not picture or "duration" not in found["format"]:
+        sys.exit(f"film-sheet: {path} holds no film that can be read")
+    width, height = picture["width"], picture["height"]
+    if any(abs(side.get("rotation", 0)) % 180 for side in picture.get("side_data_list", [])):
+        width, height = height, width
+    rate = Fraction(picture["avg_frame_rate"]) if picture["avg_frame_rate"] != "0/0" else ASSUMED_RATE
+    return Film(path, width, height, rate or ASSUMED_RATE, float(found["format"]["duration"]),
+                any(s["codec_type"] == "audio" for s in found["streams"]))
+
+
+def pictures(source: Film, width: int, chosen: str, *stretch: str, said=subprocess.DEVNULL):
+    """The frames that a filter chooses, ``width`` pixels across, as raw RGB with their height."""
+    height = max(2, round(source.height * width / source.width / 2) * 2)
+    reading = subprocess.Popen(
+        [*FFMPEG, *stretch, "-i", str(source.path), "-map", "0:v:0", "-vf",
+         f"{chosen},scale={width}:{height}:flags=area", "-fps_mode", "passthrough", "-f", "rawvideo",
+         "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=said)
+    while len(data := reading.stdout.read(width * height * 3)) == width * height * 3:
+        yield data, height
+    reading.wait()
+
+
+def sheet(source: Film, start: float, end: float, every: int, columns: int) -> Image.Image:
+    tile = (WIDE - GAP * (columns - 1)) // columns // 2 * 2
+    first = round(start * source.rate)
+    begin = float(first / source.rate)
+    stretch = ("-ss", f"{begin:.6f}", "-t", f"{end - begin:.6f}")
+    drawn = [Image.frombytes("RGB", (tile, height), data) for data, height in
+             pictures(source, tile, f"fps={source.rate},select=not(mod(n\\,{every}))", *stretch)]
+    if not drawn:
+        sys.exit("film-sheet: the film has no frame there")
+    row, rows = LABEL + drawn[0].height + GAP, -(-len(drawn) // columns)
+    whole = Image.new("RGB", (min(len(drawn), columns) * (tile + GAP) - GAP, rows * row - GAP), "white")
+    pen = ImageDraw.Draw(whole)
+    font = ImageFont.truetype(FONT, LETTERS) if Path(FONT).is_file() else ImageFont.load_default(LETTERS)
+    for number, picture in enumerate(drawn):
+        left, top = number % columns * (tile + GAP), number // columns * row
+        pen.text((left, top), f"{source.at(first + number * every):.2f}", "black", font)
+        whole.paste(picture, (left, top + LABEL))  # beneath its second, which would hide a corner of it
+    return whole
+
+
+def unread(said: str) -> list[str]:
+    """What ffmpeg could not read, in its own words."""
+    found = re.findall(r"\[(?:error|fatal)\] (.+)", said)
+    more = f", and {len(found) - 1} more" if len(found) > 1 else ""
+    return [f"not all of it can be read: {found[0]}{more}"] if found else []
+
+
+def cuts(differ: list[float]) -> list[int]:
+    """The frames at which the picture changes at once, by the part of it that each frame changes."""
+    # A cut changes much more than the frames around it do, but for one, the other end of a flash; a fast move changes
+    # as much in each of them.
+    around = [sorted([0, 0, *differ[max(1, i - 3):i], *differ[i + 1:i + 4]])[-2] for i in range(len(differ))]
+    return [i for i in range(1, len(differ)) if differ[i] > CUT and differ[i] > 2 * around[i]]
+
+
+def seen(source: Film) -> list[str]:
+    """What the pictures of the whole film show: cuts, rests and black. Every frame counts, at the second it bears
+    itself: a phone and a screen recorder write as many as they get, and a frame between two regular ones would be
+    lost."""
+    import numpy as np
+
+    def part(one, other) -> float:
+        """The part of the picture that is another colour in the other one."""
+        return float((np.abs(one - other).max(2) > CHANGED).mean())
+
+    differ, black, rests, before, rested = [], [], [], None, None
+    record = tempfile.TemporaryFile("w+", errors="replace")
+    for number, (data, height) in enumerate(pictures(source, SEEN, "showinfo=checksum=0", said=record)):
+        now = np.frombuffer(data, np.uint8).reshape(height, SEEN, 3).astype(np.int16)
+        differ.append(0.0 if before is None else part(now, before))
+        # Held against the picture a rest began with, not the frame before: a slow move is no rest.
+        if rested is None or part(now, rested) > STILL:
+            rests.append([number, number])
+            rested = now
+        rests[-1][1] = number + 1
+        if int(now.max()) < CHANGED:
+            if black and black[-1][1] == number:
+                black[-1][1] = number + 1
+            else:
+                black.append([number, number + 1])
+        before = now
+    record.seek(0)
+    said = record.read()
+    at = [*map(float, re.findall(r"pts_time:(-?[\d.]+)", said)), source.seconds]  # of each frame, and of the end
+
+    def spans(stretches) -> list[str]:
+        return [f"{at[first]:.2f} to {at[last]:.2f}" for first, last in stretches]
+
+    lines = (("the picture changes at once at", [f"{at[cut]:.2f}" for cut in cuts(differ)]),
+             ("nothing moves from", spans(rest for rest in rests if at[rest[1]] - at[rest[0]] > STILL_S)),
+             ("black from", spans(black)))
+    return [*(f"{name} {', '.join(found)} s" for name, found in lines if found), *unread(said)]
+
+
+def heard(source: Film) -> list[str]:
+    said = ask(*FFMPEG, "-i", str(source.path), "-map", "0:a:0", "-af", f"{SILENT},ebur128=peak=true", "-f", "null",
+               "-").stderr
+    summary = said.rpartition("Summary:")[2]
+    loud, peak = (re.search(rf"{name}:\s+(-?[\d.]+|-inf)", summary) for name in ("I", "Peak"))
+    lines = [f"sound {loud[1]} LUFS, peak {peak[1]} dBTP"] if loud and peak else []
+    starts = [max(0.0, float(at)) for at in re.findall(r"silence_start: (-?[\d.]+)", said)]
+    ends = [float(at) for at in re.findall(r"silence_end: ([\d.]+)", said)]
+    quiet = [f"{start:.2f} to {end:.2f}" for start, end in zip(starts, [*ends, source.seconds])]
+    return [*lines, *([f"silent from {', '.join(quiet)} s"] if quiet else []), *unread(said)]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="film-sheet", description=__doc__)
+    parser.add_argument("film", type=Path)
+    parser.add_argument("out", type=Path, help="the PNG to write")
+    parser.add_argument("--every", type=float, metavar="S",
+                        help=f"seconds between two frames, up to {MOST} frames in all")
+    parser.add_argument("--from", type=float, default=0, dest="start", metavar="S")
+    parser.add_argument("--to", type=float, dest="end", metavar="S")
+    parser.add_argument("--columns", type=int, metavar="N", help="frames in a row (default 5, or 8 of a tall film)")
+    args = parser.parse_args()
+    if not args.film.is_file():
+        sys.exit(f"film-sheet: {args.film} does not exist")
+    source = film(args.film)
+    end = source.seconds if args.end is None else min(args.end, source.seconds)
+    if not 0 <= args.start < end:
+        sys.exit(f"film-sheet: the film is {source.seconds:.2f} s long, and the stretch lies outside it")
+    every = max(1, round((args.every or (end - args.start) / SPREAD) * source.rate))
+    if (count := (end - args.start) * float(source.rate) / every) > MOST + 1:
+        sys.exit(f"film-sheet: {count:.0f} frames are too many for one sheet: take a shorter stretch or a longer step")
+    columns = args.columns or COLUMNS[source.width > source.height]
+    sheet(source, args.start, end, every, max(1, columns)).save(args.out)
+    print(args.out)
+    print(f"{source.width}x{source.height} {float(source.rate):g} fps {source.seconds:.2f} s, "
+          f"{source.path.stat().st_size / 1e6:.1f} MB, {'with' if source.sound else 'no'} sound")
+    if args.end is None and not args.start:
+        for line in (*seen(source), *(heard(source) if source.sound else ())):
+            print(line)
+
+
+if __name__ == "__main__":
+    main()

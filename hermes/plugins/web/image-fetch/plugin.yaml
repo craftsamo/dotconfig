@@ -1,7 +1,8 @@
 name: image-fetch
-version: 1.0.0
+version: 1.1.0
 description: >-
-  The image_fetch tool: save a picture or a font from the web into a job folder,
-  for an agent whose shell reaches no network. Only the address leaves the
-  machine, and only what its first bytes show to be a picture or a font is kept.
+  The image_fetch and film_fetch tools: save a picture or a font, or a film, from
+  the web into a job folder, for an agent whose shell reaches no network. Only
+  the address leaves the machine, and only what its first bytes show to be what
+  the tool is for is kept.
 kind: standalone

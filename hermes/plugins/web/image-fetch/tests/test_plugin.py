@@ -1,5 +1,5 @@
-"""image_fetch saves only pictures and fonts, only from public addresses and only into job folders. The client is a
-stand-in over a mock transport; no network."""
+"""image_fetch saves only pictures and fonts, and film_fetch only films, only from public addresses and only into job
+folders. The client is a stand-in over a mock transport; no network."""
 
 from __future__ import annotations
 
@@ -78,6 +78,10 @@ def job(root):
 
 def fetch(path, url=URL) -> dict:
     return json.loads(MODULE.image_fetch({"url": url, "path": str(path)}))
+
+
+def fetch_film(path, url=URL, **more) -> dict:
+    return json.loads(MODULE.film_fetch({"url": url, "path": str(path), **more}))
 
 
 def files(folder: Path) -> list[str]:
@@ -167,7 +171,7 @@ def test_refuses_an_unknown_type(web, job, body):
 
 
 def test_refuses_more_than_the_limit(web, job, monkeypatch):
-    monkeypatch.setattr(MODULE, "LARGEST_BYTES", len(PNG))
+    monkeypatch.setattr(MODULE, "PICTURE_LIMIT", MODULE.Limit(len(PNG), 120))
     assert fetch(job / "exact.png")["bytes"] == len(PNG)
     web.serves(PNG + b"\x00")
     assert "larger than the limit" in fetch(job / "over.png")["error"]
@@ -264,7 +268,7 @@ def test_saves_in_a_group_job_folder(web, root):
 
 
 def test_a_transfer_that_takes_too_long_is_given_up(web, job, monkeypatch):
-    clock = iter((0.0, MODULE.LONGEST_SECONDS + 1))
+    clock = iter((0.0, MODULE.PICTURE_LIMIT.seconds + 1))
     monkeypatch.setattr(MODULE.time, "monotonic", lambda: next(clock))
     assert "took longer than 120 seconds" in fetch(job / "logo.png")["error"]
     assert files(job) == []
@@ -303,13 +307,105 @@ def test_leaves_no_partial_file(web, job, monkeypatch):
 
 
 @pytest.mark.parametrize("args", [None, [], {}, {"url": 1, "path": 2}, {"url": "http://[", "path": "/\0"}])
-def test_handler_never_raises(web, args):
-    assert json.loads(MODULE.image_fetch(args))["error"].startswith("image_fetch: ")
+def test_no_handler_raises(web, args):
+    for tool in ("image_fetch", "film_fetch"):
+        assert json.loads(getattr(MODULE, tool)(args))["error"].startswith(f"{tool}: ")
 
 
 def test_handler_reports_an_unreadable_layout(web, job, tmp_path):
     (tmp_path / "layout.json").write_text("{")
     assert "LayoutError" in fetch(job / "logo.png")["error"]
+    assert web.requests == []
+
+
+@pytest.mark.parametrize(("body", "name"), [
+    (ftyp(b"isom", b"mp42"), "mp4"),
+    (ftyp(b"mp42"), "mp4"),
+    (ftyp(b"qt  "), "mov"),
+    (b"\x1aE\xdf\xa3\x01\x00", "webm"),
+])
+def test_a_film_is_saved_under_its_own_suffix(web, job, body, name):
+    web.serves(body)
+    result = fetch_film(job / "film.bin")
+    assert result == {"path": str(job / f"film.{name}"), "type": name, "bytes": len(body), "url": URL}
+    assert (job / f"film.{name}").read_bytes() == body
+
+
+@pytest.mark.parametrize(("body", "message"), [
+    (PNG, "no mp4, mov or webm film"),
+    (ftyp(b"heic"), "no mp4, mov or webm film"),
+    (ftyp(b"mif1", b"avif"), "no mp4, mov or webm film"),
+    (ftyp(b"M4A ", b"isom"), "no mp4, mov or webm film"),
+    (b"#EXTM3U", "no mp4, mov or webm film"),
+    (b"", "no mp4, mov or webm film"),
+    (b"<!DOCTYPE html><html>", "is a page, not a film"),
+])
+def test_what_is_no_film_is_refused(web, job, body, message):
+    web.serves(body)
+    assert message in fetch_film(job / "film.mp4")["error"]
+    assert files(job) == []
+
+
+FILM = ftyp(b"isom", b"mp42")
+POST = "https://x.com/someone/status/123?s=46"
+READER = "https://api.fxtwitter.com/status/123"
+
+
+def post(web, tweet):
+    """FxTwitter's answer for the post, and a film at every other address."""
+    web.answer = lambda request: (httpx.Response(200, json={"code": 200, "tweet": tweet})
+                                  if str(request.url).startswith("https://api.fxtwitter.com/")
+                                  else httpx.Response(200, content=FILM))
+
+
+def shows(*names, **more):
+    return {"author": {"screen_name": "someone"}, "text": "look at this",
+            "media": {"videos": [{"url": f"https://video.twimg.com/{name}.mp4"} for name in names]}, **more}
+
+
+@pytest.mark.parametrize("url", (POST, "https://twitter.com/someone/status/123",
+                                 "https://mobile.x.com/a/status/123/video/1", "http://www.fxtwitter.com/a/status/123"))
+def test_the_film_of_a_post_is_found_by_the_posts_address(web, job, url):
+    post(web, shows("one"))
+    assert fetch_film(job / "ref.mp4", url) == {
+        "path": str(job / "ref.mp4"), "type": "mp4", "bytes": len(FILM), "url": "https://video.twimg.com/one.mp4",
+        "post": {"author": "someone", "text": "look at this", "films": 1}}
+    assert web.requests == [READER, "https://video.twimg.com/one.mp4"]
+
+
+def test_one_of_several_films_is_named_by_its_number(web, job):
+    post(web, shows("one", "two"))
+    assert fetch_film(job / "a.mp4", POST)["url"].endswith("/one.mp4")
+    assert fetch_film(job / "b.mp4", POST, number=2)["url"].endswith("/two.mp4")
+    for number in (0, 3, "2", True):
+        assert "2 film(s): give a number from 1 to 2" in fetch_film(job / "c.mp4", POST, number=number)["error"]
+
+
+def test_the_film_of_a_quoted_post_is_taken_where_the_post_has_none(web, job):
+    post(web, {"author": {"screen_name": "someone"}, "text": "this", "quote": shows("quoted")})
+    result = fetch_film(job / "ref.mp4", POST)
+    assert result["url"].endswith("/quoted.mp4") and result["post"]["text"] == "this"
+
+
+@pytest.mark.parametrize("tweet", (None, {}, {"text": "words"}, {"media": {"photos": [{}]}, "quote": None}))
+def test_a_post_without_a_film_is_said(web, job, tweet):
+    post(web, tweet)
+    assert fetch_film(job / "ref.mp4", POST)["error"] == "film_fetch: the post shows no film."
+    assert files(job) == []
+
+
+def test_a_film_has_a_limit_of_its_own(web, job, monkeypatch):
+    monkeypatch.setattr(MODULE, "PICTURE_LIMIT", MODULE.Limit(1, 120))
+    monkeypatch.setattr(MODULE, "FILM_LIMIT", MODULE.Limit(len(FILM), 300))
+    web.serves(FILM)
+    assert fetch_film(job / "film.mp4")["bytes"] == len(FILM)
+    web.serves(FILM + b"\x00")
+    assert "larger than the limit" in fetch_film(job / "over.mp4")["error"]
+
+
+@pytest.mark.parametrize("path", (".agent/x.mp4", "Projects/Group/x.mp4", "Personal/Group/.agent/20261228-film/x.mp4"))
+def test_a_film_goes_nowhere_but_into_a_job_folder(web, root, path):
+    assert "only in a job folder" in fetch_film(root / path, POST)["error"]
     assert web.requests == []
 
 
@@ -326,15 +422,14 @@ def test_uses_the_runtime_url_safety(monkeypatch):
     assert CLIENT() == {"public_only": True, "timeout": 30.0, "follow_redirects": True}
 
 
-def test_registers_the_tool(monkeypatch):
-    tools, previews = [], {}
+def test_registers_each_tool_as_a_toolset_of_its_own(monkeypatch):
+    tools, previews = {}, {}
     monkeypatch.setattr(MODULE.tool_preview, "install", lambda tool, build: previews.setdefault(tool, build))
-    MODULE.register(types.SimpleNamespace(register_tool=lambda **kwargs: tools.append(kwargs)))
-    [tool] = tools
-    assert (tool["name"], tool["toolset"], tool["emoji"]) == ("image_fetch", "image_fetch", "🖼️")
-    assert tool["handler"] is MODULE.image_fetch
-    parameters = tool["schema"]["parameters"]
-    assert tool["schema"]["name"] == "image_fetch"
-    assert sorted(parameters["properties"]) == ["path", "url"] == sorted(parameters["required"])
-    assert parameters["additionalProperties"] is False
-    assert previews["image_fetch"]({"url": URL, "path": "/x"}) is None
+    MODULE.register(types.SimpleNamespace(register_tool=lambda **kwargs: tools.setdefault(kwargs["name"], kwargs)))
+    assert {name: tool["emoji"] for name, tool in tools.items()} == {"image_fetch": "🖼️", "film_fetch": "🎞️"}
+    for name, tool in tools.items():
+        parameters = tool["schema"]["parameters"]
+        assert tool["toolset"] == tool["schema"]["name"] == name and tool["handler"] is getattr(MODULE, name)
+        assert parameters["required"] == ["url", "path"] and parameters["additionalProperties"] is False
+        assert previews[name]({"url": URL, "path": "/x"}) is None
+    assert "number" in tools["film_fetch"]["schema"]["parameters"]["properties"]

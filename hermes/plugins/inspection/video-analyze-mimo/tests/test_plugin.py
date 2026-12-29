@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import importlib.util
 import inspect
 import json
@@ -85,13 +86,21 @@ class VideoAnalyzeMimoInvalidInputTest(unittest.IsolatedAsyncioTestCase):
             result = await self.plugin._video_analyze_mimo(args)
         return json.loads(result)
 
-    async def test_non_url_non_file_source_returns_tool_error(self) -> None:
-        parsed = await self._run_forbidding_network(
-            {"video_url": "not-a-url-or-a-real-file", "question": "what happens?"}
-        )
+    async def test_a_source_that_is_no_video_file_is_not_sent(self) -> None:
+        with tempfile.NamedTemporaryFile(suffix=".txt") as notes:
+            for source in ("not-a-url-or-a-real-file", notes.name, tempfile.gettempdir()):
+                parsed = await self._run_forbidding_network({"video_url": source, "question": "what happens?"})
+                self.assertFalse(parsed["success"])
+                self.assertIn(f"The video was not sent: {source} is not a video file", parsed["error"])
 
+    async def test_a_video_over_the_limit_of_a_request_is_not_sent(self) -> None:
+        limit = patch("tools.vision_tools._MAX_VIDEO_BASE64_BYTES", 40)
+        with tempfile.NamedTemporaryFile(suffix=".mp4") as clip, limit:
+            clip.write(b"fake-video-bytes")
+            clip.flush()
+            parsed = await self._run_forbidding_network({"video_url": clip.name, "question": "what happens?"})
         self.assertFalse(parsed["success"])
-        self.assertIn("Invalid video source", parsed["error"])
+        self.assertIn("Compress or trim it", parsed["error"])
 
     async def test_missing_video_url_returns_tool_error(self) -> None:
         parsed = await self._run_forbidding_network({"question": "what happens?"})
@@ -122,7 +131,6 @@ class VideoAnalyzeMimoRemoteVideoTest(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.plugin, "_backends", return_value=[("openrouter", "test-model")]), \
              patch("tools.vision_tools._validate_image_url_async", new=AsyncMock(return_value=True)), \
              patch("tools.vision_tools._download_media", new=AsyncMock(side_effect=fake_download_media)) as mock_download, \
-             patch("tools.vision_tools._detect_video_mime_type", return_value="video/mp4"), \
              patch("tools.vision_tools._video_to_base64_data_url", return_value="data:video/mp4;base64,AA=="), \
              patch.object(self.plugin.media_backends, "direct_call", new=AsyncMock(return_value=fake_response)) as mock_llm:
             result = await self.plugin._video_analyze_mimo(
@@ -186,6 +194,8 @@ class VideoAnalyzeMimoLocalFileTest(unittest.IsolatedAsyncioTestCase):
 
             mock_download.assert_not_awaited()
             mock_llm.assert_awaited_once()
+            sent = mock_llm.call_args.kwargs["messages"][0]["content"][1]["video_url"]["url"]
+            self.assertEqual(sent, "data:video/mp4;base64," + base64.b64encode(b"fake-video-bytes").decode())
 
             # Local files are caller-owned input, not the plugin's temp download — must survive.
             self.assertTrue(local_path.exists())
@@ -193,12 +203,11 @@ class VideoAnalyzeMimoLocalFileTest(unittest.IsolatedAsyncioTestCase):
             local_path.unlink(missing_ok=True)
 
     async def test_downloaded_temp_file_cleanup_guard_does_not_raise_when_missing(self) -> None:
-        # The remote branch's temp path never materializes when the downloader is mocked; the
-        # handler's cleanup guard must tolerate that (checks .exists() before unlink()).
+        # The remote branch's temp path never materializes when the downloader is mocked, and its
+        # cleanup must tolerate that.
         with patch.object(self.plugin, "_backends", return_value=[("openrouter", "test-model")]), \
              patch("tools.vision_tools._validate_image_url_async", new=AsyncMock(return_value=True)), \
              patch("tools.vision_tools._download_media", new=AsyncMock(return_value=None)), \
-             patch("tools.vision_tools._detect_video_mime_type", return_value="video/mp4"), \
              patch("tools.vision_tools._video_to_base64_data_url", return_value="data:video/mp4;base64,AA=="), \
              patch.object(self.plugin.media_backends, "direct_call", new=AsyncMock(return_value=_reply("ok"))):
             result = await self.plugin._video_analyze_mimo(

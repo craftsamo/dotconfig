@@ -4,7 +4,7 @@ A tool's top-level config section lists where its media may go, in order::
 
     video_analyze:
       backends:
-        - {provider: openrouter, model: xiaomi/mimo-v2.5}
+        - {provider: openrouter, model: google/gemini-3.8-flash}
 
 The single form (``provider`` and ``model`` with no ``backends``) reads as a one-entry list, and a
 section with neither falls back to the tool's default: the media goes to the listed backends and

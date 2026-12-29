@@ -404,10 +404,9 @@ def test_a_count_that_cannot_be_written_blocks(runtime, home, today, monkeypatch
     assert picture(registered(SettingCtx(5)), "one") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
 
 
-@pytest.mark.parametrize("ctx", (*(SettingCtx(value) for value in (0, -1, True, "60", 1.5)), FailingCtx()),
-                         ids=("zero", "negative", "bool", "string", "float", "raising"))
-def test_a_setting_that_cannot_be_used_blocks_pictures_alone(runtime, home, ctx):
-    hook = registered(ctx)
+@pytest.mark.parametrize("value", (0, -1, True, "60", 1.5), ids=("zero", "negative", "bool", "string", "float"))
+def test_a_setting_that_cannot_be_used_blocks_pictures_alone(runtime, home, value):
+    hook = registered(SettingCtx(value))
     result = picture(hook, "one")
     assert is_block(result) and plugin.DAILY["image_generate"].setting in result["message"]
     assert hook(tool_name="video_generate", args={}) is None
@@ -418,6 +417,14 @@ def test_a_setting_that_cannot_be_used_blocks_pictures_alone(runtime, home, ctx)
     assert not count_file(home).exists()
 
 
+def test_settings_that_cannot_be_read_block_what_a_number_would_hold(runtime, home):
+    hook = registered(FailingCtx())
+    for tool, daily in plugin.DAILY.items():
+        assert f"setting {daily.setting} could not be read" in hook(tool_name=tool, args={})["message"]
+    assert hook(tool_name="terminal", args={}) is None
+    assert not count_file(home).exists()
+
+
 def test_the_number_leaves_the_other_spends_and_uploads_as_they_were(runtime, home, today):
     hook = registered(SettingCtx(1))
     runtime.append(("cron", plugin.human_gate.AUTOMATIC_LABELS["cron"]))
@@ -425,6 +432,22 @@ def test_the_number_leaves_the_other_spends_and_uploads_as_they_were(runtime, ho
         assert is_block(hook(tool_name=tool, args={}))
     assert is_block(hook(tool_name="sfx_generate", args={"action": "start", "engine": FAL}))
     assert not count_file(home).exists()
+
+
+@pytest.mark.parametrize("tool", sorted(plugin.DAILY))
+def test_each_number_holds_its_own_tool_with_a_count_of_its_own(runtime, home, today, tool):
+    daily = plugin.DAILY[tool]
+    hook = registered(SettingCtx(1, tool))
+
+    def ask(name, call_id):
+        return hook(tool_name=name, args={}, session_id="chat", tool_call_id=call_id)
+
+    runtime.append(("cron", plugin.human_gate.AUTOMATIC_LABELS["cron"]))
+    assert ask(tool, "one") is None
+    assert f"1 of today's 1 {daily.calls}" in ask(tool, "two")["message"]
+    assert [path.name for path in count_file(home).parent.glob("*.json")] == [f"{daily.counted_in}.json"]
+    for other in set(SPENDS_AND_UPLOADS) - {tool}:
+        assert "because" in ask(other, "three")["message"] and "today's" not in ask(other, "four")["message"]
 
 
 def test_listens_have_a_number_and_a_count_of_their_own(runtime, home, today):
