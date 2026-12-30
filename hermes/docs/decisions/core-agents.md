@@ -48,9 +48,10 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   keeps the terminal, computer use and a browser signed in as the person, since
   records, repositories and pages are read with them. In a turn another party or
   a schedule started, a guard refuses them and every write of a file
-  (`guards/person-turns`): there it reads and answers. An agent that can do
-  without them has none on any way in, and one whose work is making files or changing
-  code has its shell in macOS's sandbox, on every way in
+  (`guards/person-turns`): there it reads and answers, save that a Kanban run
+  writes files in a job folder, where a card leaves its result. An agent that can
+  do without them has none on any way in, and one whose work is making files or
+  changing code has its shell in macOS's sandbox, on every way in
   ([sandboxed-shell.md](sandboxed-shell.md)).
 - **What a question to the person used to hold, a limit holds**: a tool list for
   every way in, held to what it names, a denylist no job can widen, a guard on
