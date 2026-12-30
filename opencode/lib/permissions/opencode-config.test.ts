@@ -652,9 +652,9 @@ describe("agent rules over a project's catch-all", () => {
     "google_youtube_comment_reject",
   ]
 
-  test("google-tools 0.2.1 is loaded with every toolset but grants", () => {
+  test("google-tools 0.3.0 is loaded with every toolset but grants", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/google-tools@"))
-    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/google-tools@0.2.1")
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/google-tools@0.3.0")
     expect(typeof plugin === "object" && plugin.options?.toolsets).toEqual(["account", "sheets", "gmail", "drive", "comments", "run", "youtube"])
   })
 
@@ -715,9 +715,9 @@ describe("agent rules over a project's catch-all", () => {
     "substack-notes",
   ]
 
-  test("substack-tools 0.2.1 is loaded with its default toolsets, so grants stays off", () => {
+  test("substack-tools 0.3.0 is loaded with its default toolsets, so grants stays off", () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/substack-tools@"))
-    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/substack-tools@0.2.1")
+    expect(typeof plugin === "object" && plugin.package).toBe("@craftsamo/substack-tools@0.3.0")
     expect(typeof plugin === "object" && plugin.options?.language).toBe("ja")
     expect(typeof plugin === "object" && plugin.options?.toolsets).toBeUndefined()
   })
