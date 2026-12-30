@@ -362,7 +362,7 @@ def test_a_new_day_starts_at_zero(runtime, home, today):
     assert counted(home) == {"day": "2030-01-02", "calls": ["chat:two"]}
 
 
-@pytest.mark.parametrize("door", (None, "bot_author", "bot_room", "cron"))
+@pytest.mark.parametrize("door", (None, "bot_author", "bot_room", "kanban", "cron"))
 def test_an_allowed_door_may_ask_for_a_picture_with_nobody_present(runtime, home, today, monkeypatch, door):
     if door:
         runtime.append((door, "a reason"))
@@ -371,7 +371,7 @@ def test_an_allowed_door_may_ask_for_a_picture_with_nobody_present(runtime, home
     assert picture(registered(SettingCtx(1)), "one") is None
 
 
-@pytest.mark.parametrize("door", ("kanban", "webhook", "msgraph_webhook", "api_server", "a2a"))
+@pytest.mark.parametrize("door", ("webhook", "msgraph_webhook", "api_server", "a2a"))
 def test_another_door_is_refused_and_not_counted(runtime, home, today, door):
     runtime.extend((BOT_AUTHOR_DOOR, (door, plugin.human_gate.AUTOMATIC_LABELS[door])))
     result = picture(registered(SettingCtx(1)), "one")
@@ -436,6 +436,31 @@ def test_the_number_leaves_the_other_spends_and_uploads_as_they_were(runtime, ho
     assert not count_file(home).exists()
 
 
+def test_a_paid_job_stays_refused_in_a_kanban_run_with_every_number_set(runtime, home, today):
+    hook = registered(SettingCtx(1, *plugin.DAILY))
+    runtime.append(("kanban", plugin.human_gate.AUTOMATIC_LABELS["kanban"]))
+    result = hook(tool_name="sfx_generate", args={"action": "start", "engine": FAL})
+    assert is_block(result) and plugin.human_gate.AUTOMATIC_LABELS["kanban"] in result["message"]
+    assert not home[0].exists()
+
+
+@pytest.mark.parametrize("tool", sorted(plugin.DAILY))
+def test_a_kanban_run_and_a_person_count_into_the_same_day(runtime, home, today, tool):
+    daily = plugin.DAILY[tool]
+    hook = registered(SettingCtx(2, tool))
+
+    def ask(call_id):
+        return hook(tool_name=tool, args={}, session_id="chat", tool_call_id=call_id)
+
+    runtime.append(("kanban", plugin.human_gate.AUTOMATIC_LABELS["kanban"]))
+    assert ask("one") is None
+    runtime.clear()
+    assert ask("two") is None
+    assert f"2 of today's 2 {daily.calls}" in ask("three")["message"]
+    assert json.loads(count_file(home).with_name(f"{daily.counted_in}.json").read_text())["calls"] == [
+        "chat:one", "chat:two"]
+
+
 @pytest.mark.parametrize("tool", sorted(plugin.DAILY))
 def test_each_number_holds_its_own_tool_with_a_count_of_its_own(runtime, home, today, tool):
     daily = plugin.DAILY[tool]
@@ -463,7 +488,7 @@ def test_listens_have_a_number_and_a_count_of_their_own(runtime, home, today):
 
 
 @pytest.mark.parametrize("door, heard", (
-    ("bot_author", True), ("bot_room", True), ("cron", True), ("kanban", False), ("webhook", False), ("a2a", False)))
+    ("bot_author", True), ("bot_room", True), ("cron", True), ("kanban", True), ("webhook", False), ("a2a", False)))
 def test_the_doors_a_listen_goes_through(runtime, home, today, monkeypatch, door, heard):
     runtime.append((door, plugin.human_gate.AUTOMATIC_LABELS.get(door, "a reason")))
     monkeypatch.setattr(sys.modules["tools"].approval, "_presence", lambda: (None, False, False, False))

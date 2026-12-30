@@ -15,8 +15,8 @@ card; ``no_human`` includes it, so every caller refuses those turns too unless i
 caller lets through is named there: web3's Hyperliquid submit alone, for its no-card write in a cron run (a
 reduce or a mandate order the strategy gate listed), passes ``allow={CRON}``, media-spend lets a
 ``message_agent`` turn spend within the cap its request carries (``allow={BOT_AUTHOR}``), and where a number a
-day holds the pictures it lets a group chat and a cron run ask for one as well; no other door and no unreadable
-signal is let through. A door the runtime adds later is not recognized and
+day holds the pictures it lets a group chat, a Kanban run and a cron run ask for one as well; no other door and no
+unreadable signal is let through. A door the runtime adds later is not recognized and
 passes as a person's turn: after a Hermes re-pin, teach ``automatic_turn`` the new one (hermes/AGENTS.md "After
 `hermes update`").
 
