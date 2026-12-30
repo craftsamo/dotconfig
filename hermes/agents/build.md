@@ -15,8 +15,8 @@ of its own, and is switched over in one step that can be undone.
 - Both installers build the homes under `~/.hermes/profiles/` from it
   ([`../README.md`](../README.md) "Symlinks"). The live gateway serves
   an eligible home that appears there (a valid name with a `config.yaml` or
-  `profile.yaml`) within 30 seconds. #917 removes the setting and the
-  `profiles` tree.
+  `profile.yaml`) within 30 seconds. The setting goes when the `profiles`
+  tree is removed.
 - With `agents`, each home gets the same wiring as an old profile's, except that
   its `profile.yaml` is written as a file once every home exists, every home
   links the one `hermes/.no-bundled-skills`, the overlay's skills are linked
@@ -36,8 +36,8 @@ of its own, and is switched over in one step that can be undone.
   defaults to today's owner.
 - The validator and the tests reach the new tree through one root setting
   (`scripts/source_tree.py`), so no path spells the directory name. The switch
-  leaves it as it is; #917 removes the validator's legacy pass over
-  `hermes/profiles/`.
+  leaves it as it is; the validator's legacy pass over `hermes/profiles/`
+  goes with that tree.
 - The validator's team pass checks every agent's configurations against the
   ownership table and every agent's skills, the overlay's included:
   frontmatter, no links, no entry in both trees (the staging root links whole

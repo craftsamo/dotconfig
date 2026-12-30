@@ -5,10 +5,10 @@ is ``hermes/agents/<agent>/`` (``hermes/agents/build.md`` "The tree"). The
 validator's team pass and its tests reach the team tree only through ``TEAM``
 and the helpers below, so no path spells the directory name. The team's sources
 stay in ``hermes/agents/``: the switch changes ``hermes/installed-tree``, the
-tree the installers build the Hermes homes from. #917 then removes
-``hermes/profiles/`` and the validator's legacy pass, which checks it with the
-Assistant-specific rules. Until then the two trees are checked apart and the
-legacy rules stay as they are.
+tree the installers build the Hermes homes from. ``hermes/profiles/`` stays for a
+rollback; the validator's legacy pass, which checks it with the Assistant-specific
+rules, goes with it. Until then the two trees are checked apart and the legacy rules
+stay as they are.
 
 An overlay has the same layout. It is the checkout ``HERMES_PRIVATE_ROOT`` names (the
 variable the Assistant pipeline tests use), else the sibling ghq checkout the

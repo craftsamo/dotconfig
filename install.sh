@@ -336,7 +336,7 @@ for arg in "$@"; do
   esac
 done
 
-# #917 removes the setting and every `profiles` branch below: the tree under hermes/ the Hermes homes
+# Goes with the old tree, as every `profiles` branch below does: the tree under hermes/ the Hermes homes
 # are built from, `profiles` (the live profiles) or `agents` (the agent team). No file means
 # `profiles`; any other content stops here, before anything is changed.
 HERMES_TREE=profiles
@@ -391,7 +391,7 @@ ENTRY_ROOTS=(opencode opencode/agents opencode/plugins opencode/skills)
 # would replace a link with a real file on the first change (same as grok's
 # config.toml). Copied from the repo once; the tool owns it after.
 SEEDED=(opencode/cli.json)
-# #917 removes this: a tracked entry that is not linked, and whose link from an earlier run is
+# Goes with the old tree: a tracked entry that is not linked, and whose link from an earlier run is
 # removed. "[hermes]" sets it.
 UNLINKED_ENTRY=""
 
@@ -443,7 +443,7 @@ link_entries() {
   done
 }
 
-# #917 removes the mix guard. Prints the names of the homes under ~/.hermes/profiles that are wired
+# The mix guard goes with the old tree. Prints the names of the homes under ~/.hermes/profiles that are wired
 # from the tree the setting does not name: a symlink directly in the home, or in its skills/, cron.d/
 # or webhook.d/, points into that tree of either checkout. Installing over them would mix the two
 # trees, so the switch moves them out first (hermes/agents/build.md "The switch").
