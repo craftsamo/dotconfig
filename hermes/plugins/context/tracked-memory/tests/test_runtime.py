@@ -30,9 +30,10 @@ def root(tmp_path, monkeypatch):
 
 @pytest.fixture
 def public(tmp_path, monkeypatch):
+    (tmp_path / "user.yaml").write_text("[]\n")
     path = tmp_path / "memory.yaml"
     path.write_text(f"- text: {LINE}\n  agents: all\n")
-    monkeypatch.setattr(memory_file, "PUBLIC_FILE", path)
+    monkeypatch.setattr(memory_file, "PUBLIC_DIR", tmp_path)
     plugin._last_read.clear()
     return path
 
@@ -60,7 +61,13 @@ def session(platform="cli"):
 def test_the_runtime_renders_the_section_after_the_memory(manager):
     (section,) = manager.render_system_prompt_sections(session())
     assert (section.id, section.position) == (memory_file.PLUGIN, "after_memory")
-    assert section.content == memory_file.section([LINE])
+    assert section.content == memory_file.section({"memory": [LINE]})
+
+
+def test_the_files_are_named_as_the_targets_of_the_memory_tool():
+    from tools.memory_tool_store import MEMORY_BLOCK_HEADERS
+
+    assert set(MEMORY_BLOCK_HEADERS) == set(memory_file.TARGETS)
 
 
 def test_the_runtime_gets_nothing_for_a_delegated_child(manager):
@@ -71,7 +78,7 @@ def test_the_longest_section_the_plugin_makes_is_not_skipped(manager, public):
     from hermes_cli.plugins_dispatch import MAX_SYSTEM_PROMPT_SECTION_CHARS
 
     assert memory_file.MAX_CHARS == MAX_SYSTEM_PROMPT_SECTION_CHARS
-    text = "x" * (memory_file.MAX_CHARS - len(memory_file.section(["x"])) + 1)
+    text = "x" * (memory_file.MAX_CHARS - len(memory_file.section({"memory": ["x"]})) + 1)
     public.write_text(f"- text: {text}\n  agents: all\n")
     (section,) = manager.render_system_prompt_sections(session())
     assert len(section.content) == memory_file.MAX_CHARS

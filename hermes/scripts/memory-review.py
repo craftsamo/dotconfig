@@ -54,7 +54,7 @@ def entry_id(target: str, entry: str) -> str:
 def tracked_lines(root: Path) -> list:
     """The lines of the memory kept in Git. A file that cannot be read is reported and left out."""
     lines = []
-    for path in memory_file.files(root):
+    for _, path in memory_file.files(root):
         try:
             lines += memory_file.read(path)
         except memory_file.MemoryFileError as error:
