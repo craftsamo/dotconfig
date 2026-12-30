@@ -54,6 +54,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
+    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
     return tmp_path
 
 
@@ -119,6 +120,14 @@ def test_the_genuine_check_refuses_a_write_in_this_headless_test_run(monkeypatch
     monkeypatch.setattr(plugin.human_gate, "no_human", genuine.no_human)
     assert gate("github_issue_create", title="x")["action"] == "block"
     assert gate("github_issue_read", method="list") is None
+
+
+@pytest.mark.parametrize("tool", WRITES)
+def test_writes_are_blocked_for_a_delegated_child_whatever_answer_is_kept(monkeypatch, tool):
+    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
+    assert gate(tool, repo="a/b", body="hi") == block(f"{tool}: a delegated child")
+    for read in READS:
+        assert gate(read, method="view") is None
 
 
 @pytest.mark.parametrize("tool", WRITES)

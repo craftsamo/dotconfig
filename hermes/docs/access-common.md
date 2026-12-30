@@ -104,8 +104,8 @@ was changed.
   [substack-tools.md](substack-tools.md)). A
   `delegate_task` child runs inside that turn with its parent's tools and none
   of its rules, so `write_refusal`, which note, Stripe and the guards of
-  Signal, Telegram, Discord, WhatsApp, Google and Substack call, refuses it as
-  well. A write
+  Signal, Telegram, Discord, WhatsApp, GitHub, Cloudflare, Google and Substack
+  call, refuses it as well. A write
   inside a mandate (Hyperliquid) has no card to answer and runs also unattended; the mandate's bounds, checked at the
   write, take the card's place. Of the automatic doors only a cron run keeps a web3 no-card write, and only the
   Hyperliquid submit of what the strategy gate listed, such a mandate order included

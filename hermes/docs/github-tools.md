@@ -60,8 +60,9 @@ There are no mandates: a write never runs without a card.
 - **No card where no person can answer.** A write (every tool but the known
   `github_*_read` ones, so a tool added later is held too) is refused under
   YOLO, `approvals.mode: off`, cron, a single query and the unattended
-  platforms (`plugins/_shared/human_gate.py`). A block from any plugin beats an
-  approve, so the package's card is never drawn there.
+  platforms (`plugins/_shared/human_gate.py`), and in a delegated child, which
+  sees none of its parent's rules. A block from any plugin beats an approve, so
+  the package's card is never drawn there.
 - **No inbound A2A.** Every `github_*` call, reads included, is refused for an
   inbound A2A request.
 - **No way around the tools.** Terminal calls are blocked when they run a `gh`
