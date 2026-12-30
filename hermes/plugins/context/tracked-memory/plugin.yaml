@@ -1,0 +1,7 @@
+name: tracked-memory
+version: 1.0.0
+description: >-
+  Shows an agent the memory kept in Git beside what it learned by itself: the
+  lasting facts and wishes the person confirmed, each to the agents it names.
+  The memory tool cannot change them. Takes no setting and registers no tool.
+kind: standalone
