@@ -101,10 +101,10 @@ def test_a_kept_approval_lets_the_persons_turn_and_a_runs_notice_write(seen, ste
     assert_written(one_turn(seen, step))
 
 
-def test_a_terminal_clients_own_prompt_is_submitted_as_typed_input_is(seen):
-    """The known limit: nothing tells the two apart, so its turn writes. Once this fails, the runtime marks such a
-    prompt, and ``wakes.py`` can refuse it."""
-    assert seen["terminal_prompt_is_typed_input"] is True
+def test_a_terminal_clients_own_prompt_is_marked_for_the_gateway_alone(seen):
+    """The known limit: the gateway only leaves the client's name off such a turn, as it does where a client gave none,
+    so nothing a turn carries tells it from a typed one and it writes. Once this fails, look at the mark again."""
+    assert seen["terminal_prompt_marks"] == {"automatic": True}
 
 
 def test_a_terminal_client_marks_a_spoken_request(seen):

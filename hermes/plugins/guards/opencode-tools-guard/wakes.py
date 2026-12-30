@@ -14,9 +14,9 @@ which for a producer is the admission's identity (a JSON list that starts with t
 submission is refused. The one producer that passes is ``opencode-tools`` itself: its notice says a run stopped,
 and a run starts only in a turn that passed this check.
 
-Known limit: some prompts sent without the person typing them pass as typed, since nothing marks them: a terminal
-client's own, some scheduled commands in a messaging chat, the first turn of a goal among them, and a desktop
-plugin's. A dashboard in its legacy mode, which runs chats without the gateway, marks no turn at all.
+Known limit: some prompts sent without the person typing them pass as typed, since nothing on their turn marks them: a
+terminal client's own (the client marks it, and the gateway keeps the mark from the turn), some scheduled commands in a
+messaging chat, the first turn of a goal among them, and a desktop plugin's. A dashboard in its legacy mode, which runs chats without the gateway, marks no turn at all.
 """
 
 from __future__ import annotations

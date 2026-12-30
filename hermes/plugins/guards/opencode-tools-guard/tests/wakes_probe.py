@@ -298,8 +298,12 @@ async def main():
     connection = mock.MagicMock()
     connection.state.return_value = mock.MagicMock(info={}, todo_state=None)
     client = GatewayAgent(connection=connection, session_id=ref.session_id)
-    typed, own = (client._submit_params(kind("terminal"), None, None) for kind in (str, AutomaticPrompt))
-    seen["terminal_prompt_is_typed_input"] = {**typed, "submission_id": None} == {**own, "submission_id": None}
+    client._typed_turn_pending = True       # as the CLI sets it for the text the person entered
+    typed = client._submit_params("terminal", None, None)
+    client._typed_turn_pending = False
+    own = client._submit_params(AutomaticPrompt("terminal"), None, None)
+    seen["terminal_prompt_marks"] = {key: own.get(key) for key in {*typed, *own} - {"submission_id"}
+                                     if own.get(key) != typed.get(key)}
     await step("terminal", submit(ref, str(own["text"])))
     # A spoken request there: the client marks it itself.
     client._voice_turn_pending, client._client_surface_pending = True, "voice-live"
