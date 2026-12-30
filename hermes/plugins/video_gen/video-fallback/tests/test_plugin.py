@@ -148,6 +148,13 @@ def test_a_chain_with_another_member_does_not_wait(members, saved, paid_by, paus
     assert pauses == [] and len(members["xai"].calls) == 1
 
 
+def test_a_clip_the_person_declined_is_not_made_by_another_member(members, saved, paid_by):
+    members["fal"].result = {"success": False, "error": "The user declined.", "error_type": "user_declined",
+                             "declined": True}
+    assert chain("vid-fal-xai").generate("a wolf runs") == members["fal"].result
+    assert members["xai"].calls == [] == saved
+
+
 def test_a_clip_that_cannot_be_saved_keeps_its_address(members, paid_by, monkeypatch):
     def fail(url, *, prefix):
         raise OSError("disk full")

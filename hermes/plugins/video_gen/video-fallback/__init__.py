@@ -243,6 +243,8 @@ class ChainProvider(VideoGenProvider):
                 logger.warning("video-fallback: %s raised %s", member_name, exc, exc_info=True)
                 errors.append(f"{member_name}: {exc}")
                 continue
+            if isinstance(result, dict) and result.get("declined"):
+                return result  # the person said no to the clip, not to this backend: no other one makes it
             if isinstance(result, dict) and not result.get("success"):
                 errors.append(f"{member_name}: {result.get('error')}")
                 continue
