@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""Draws a local HTML page that moves as a film: an .mp4 (H.264) of WIDTHxHEIGHT pixels, SECONDS long. Write the page as
+for a browser: CSS animations and transitions, element.animate(), timers, requestAnimationFrame, canvas, WebGL, SVG, and
+footage as <video src="clip.mp4" autoplay muted>. It runs on the film's own clock, from 0 once it is loaded, and a frame
+waits until it is drawn, so nothing stutters however heavy it is. The graphics processor draws WebGL. GSAP with all its
+plugins and Three.js with all its addons (modules, for which the page has an import map) load from their usual address
+at cdn.jsdelivr.net/npm/, which a copy on this machine answers. Nothing else comes from the network. The page's own
+sound is not recorded: give the finished sound with --sound. Where something does not load, or a script throws before
+the first frame, that is named and nothing is drawn; what goes wrong later is named at the end, and the status is 1."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import fcntl
+import json
+import mimetypes
+import os
+from pathlib import Path
+import queue
+import re
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from urllib.parse import unquote, urlsplit
+
+CLOCK = Path(__file__).resolve().with_name("page-clock.js")
+LIBRARIES = Path(os.environ.get("JOB_SHELL_LIBRARIES", "/nonexistent"))  # packages, as npm lays them out
+# Where a page loads a library from in a browser: a package at jsDelivr or unpkg, or cdnjs, which leaves its folder out.
+PACKAGE = re.compile(r"https://(?:cdn\.jsdelivr\.net/npm|unpkg\.com)/((?:@[^/@]+/)?[^/@]+)(?:@[^/]*)?/([^?#]+)")
+CDNJS = re.compile(r"https://cdnjs\.cloudflare\.com/ajax/libs/([^/]+)/[^/]+/([^?#]+)")
+
+# Drawn by the graphics processor: without it a lit scene takes a second a frame, and the shadow of a tilted box is cut.
+GRAPHICS = ("--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist")
+LARGEST = 4096  # pixels a side, the most a phone plays
+LONGEST_S = 1800
+RATES = range(10, 61)  # below that, GSAP takes the time between two frames for a page that hung
+PAINTERS = 2  # browsers that draw at once, each its share of the frames; they share one graphics processor
+HELD = 4  # frames each of them draws ahead
+QUIET_S = 60  # for how long a page may say nothing: an endless loop, or a frame that is too heavy
+FOOTAGE_S = 600  # the longest video a page may show, since its copy takes some megabytes a second
+PICTURES = "V:0"  # the first stream of a file that is a video, and no cover of a song
+TELL_S = 30  # after which a drawing that goes on says how much longer it takes
+STILL_S = 1  # for how long nothing has to move to be named
+SOUND_S = 0.05  # by how much a sound has to be longer than its film to be named
+
+
+def size(text: str) -> tuple[int, int]:
+    match = re.fullmatch(r"(\d+)x(\d+)", text)
+    if not match:
+        raise argparse.ArgumentTypeError("give WIDTHxHEIGHT in pixels")
+    return int(match[1]), int(match[2])
+
+
+def package(url: str) -> tuple[str, str] | None:
+    """The package that the address of a library names, and the file in it."""
+    if match := PACKAGE.match(url):
+        return match[1], match[2]
+    if match := CDNJS.match(url):
+        return match[1], f"dist/{match[2]}"
+    return None
+
+
+def library(url: str) -> bytes | None:
+    """What the address of a library holds, from its copy on this machine."""
+    if not (named := package(url)):
+        return None
+    file = LIBRARIES.joinpath(*named)
+    inside = file.resolve().is_relative_to(LIBRARIES.resolve())
+    return file.read_bytes() if inside and file.is_file() else None
+
+
+def why_absent(url: str) -> str:
+    """Why nothing came from an address of the web: a page may be written for another version than the copy's."""
+    named = package(url)
+    about = LIBRARIES / named[0] / "package.json" if named else None
+    if about and about.is_file():
+        return f"the copy on this machine, {named[0]} {json.loads(about.read_bytes())['version']}, has no such file"
+    return "no network here: save it beside the page"
+
+
+class Footage:
+    """The videos a page shows, each as a copy whose every picture stands alone. A video is stored as what changes from
+    one picture to the next, so the browser would start far back for each frame it is sent to; and it does not play
+    every kind."""
+
+    def __init__(self, folder: str, stop: threading.Event) -> None:
+        self.folder, self.stop, self.lock = Path(folder), stop, threading.Lock()
+        self.copies: dict[Path, Path] = {}
+
+    def copy(self, url: str) -> str:
+        path = Path(unquote(urlsplit(url).path))
+        with self.lock:
+            if path not in self.copies:
+                self.copies[path] = self._make(path, self.folder / f"{len(self.copies)}.mp4")
+        return self.copies[path].as_uri()
+
+    def _make(self, path: Path, copy: Path) -> Path:
+        """The copy of a video; a file without one as it is, for the browser to say what it makes of it."""
+        if (seconds := length(path, PICTURES)) and seconds > FOOTAGE_S:
+            raise RuntimeError(f"{path} is {seconds / 60:.0f} minutes long: cut out what the page shows of it")
+        making = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-map", f"0:{PICTURES}",
+                                   "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-g", "1",
+                                   "-pix_fmt", "yuv420p", str(copy)],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while making.poll() is None:
+            if self.stop.wait(0.05):
+                making.kill()
+                making.wait()
+                raise InterruptedError("the drawing was stopped")
+        return path if making.returncode else copy
+
+
+def _raised(end: int) -> int:
+    """The same end of a pipe under a higher number: 3 and 4 are where the browser looks for its own two."""
+    higher = fcntl.fcntl(end, fcntl.F_DUPFD_CLOEXEC, 10)
+    os.close(end)
+    return higher
+
+
+class Browser:
+    """A headless Chromium spoken to over a pipe: a command here reaches no network, not even this machine's own."""
+
+    def __init__(self, program: str, footage: Footage) -> None:
+        self.footage, self.profile = footage, tempfile.TemporaryDirectory()
+        (its_in, self.to_browser), (self.from_browser, its_out) = (map(_raised, os.pipe()) for _ in range(2))
+        nowhere = _raised(os.open(os.devnull, os.O_RDWR))
+        argv = [program, "--headless", "--no-sandbox", *GRAPHICS, "--hide-scrollbars", "--mute-audio",
+                "--force-color-profile=srgb", "--disable-frame-rate-limit", "--disable-gpu-vsync",
+                "--disable-checker-imaging", "--allow-file-access-from-files", "--remote-debugging-pipe",
+                f"--user-data-dir={self.profile.name}", "about:blank"]
+        ends = ((its_in, 3), (its_out, 4), (nowhere, 0), (nowhere, 1), (nowhere, 2))
+        # A group of its own, so that its helpers end with it.
+        self.pid = os.posix_spawn(program, argv, os.environ, setpgroup=0,
+                                  file_actions=[(os.POSIX_SPAWN_DUP2, end, number) for end, number in ends])
+        for end in (its_in, its_out, nowhere):
+            os.close(end)
+        self.unread, self.sent, self.session = b"", 0, None
+        self.events: list[dict] = []
+        self.loading: set[str] = set()
+
+    def _tell(self, method: str, params: dict) -> int:
+        self.sent += 1
+        message = {"id": self.sent, "method": method, "params": params}
+        if self.session:
+            message["sessionId"] = self.session
+        data = json.dumps(message).encode() + b"\0"
+        try:
+            while data:
+                data = data[os.write(self.to_browser, data):]
+        except BrokenPipeError:
+            raise ConnectionError("the browser ended") from None
+        return self.sent
+
+    def _next(self) -> dict:
+        while b"\0" not in self.unread:
+            if not select.select([self.from_browser], [], [], QUIET_S)[0]:
+                raise TimeoutError(f"the page said nothing for {QUIET_S} s: an endless loop, "
+                                   "or a frame that is too heavy")
+            data = os.read(self.from_browser, 1 << 20)
+            if not data:
+                raise ConnectionError("the browser ended")
+            self.unread += data
+        message, self.unread = self.unread.split(b"\0", 1)
+        return json.loads(message)
+
+    def _hear(self) -> dict:
+        """The next message. On its way, what the page asks for is answered, and what it loads and reports is kept."""
+        message = self._next()
+        name, params = message.get("method"), message.get("params", {})
+        if name == "Fetch.requestPaused":
+            self._answer(params["requestId"], params["request"]["url"])
+        elif name == "Network.requestWillBeSent" and params.get("type") != "Media":  # a video loads as it is shown
+            self.loading.add(params["requestId"])
+        elif name in ("Network.loadingFinished", "Network.loadingFailed"):
+            self.loading.discard(params["requestId"])
+        elif name in ("Runtime.exceptionThrown", "Log.entryAdded", "Page.loadEventFired"):
+            self.events.append(message)
+        return message
+
+    def _answer(self, request: str, url: str) -> None:
+        if url.startswith("file:"):
+            self._tell("Fetch.continueRequest", {"requestId": request, "url": self.footage.copy(url)})
+        elif body := library(url):
+            kind = mimetypes.guess_type(urlsplit(url).path)[0] or "text/javascript"
+            headers = {"Content-Type": f"{kind}; charset=utf-8", "Access-Control-Allow-Origin": "*"}
+            self._tell("Fetch.fulfillRequest", {
+                "requestId": request, "responseCode": 200, "body": base64.b64encode(body).decode(),
+                "responseHeaders": [{"name": name, "value": value} for name, value in headers.items()]})
+        else:
+            self._tell("Fetch.failRequest", {"requestId": request, "errorReason": "InternetDisconnected"})
+
+    def call(self, method: str, **params) -> dict:
+        own = self._tell(method, params)
+        while (answer := self._hear()).get("id") != own:
+            pass
+        if "error" in answer:
+            raise RuntimeError(f"{method}: {answer['error'].get('message')}")
+        return answer["result"]
+
+    def run(self, script: str):
+        done = self.call("Runtime.evaluate", expression=script, awaitPromise=True, returnByValue=True)
+        if "exceptionDetails" in done:
+            raise RuntimeError(done["exceptionDetails"].get("exception", {}).get("description", "the page failed"))
+        return done["result"].get("value")
+
+    def open(self, page: Path, width: int, height: int, scale: float) -> None:
+        target = self.call("Target.createTarget", url="about:blank")["targetId"]
+        self.session = self.call("Target.attachToTarget", targetId=target, flatten=True)["sessionId"]
+        for domain in ("Page", "Runtime", "Log", "Network", "Animation"):
+            self.call(f"{domain}.enable")
+        self.call("Fetch.enable",
+                  patterns=[{"urlPattern": "file://*", "resourceType": "Media"}, {"urlPattern": "http*"}])
+        self.call("Emulation.setDeviceMetricsOverride",
+                  width=width, height=height, deviceScaleFactor=scale, mobile=False)
+        self.call("Animation.setPlaybackRate", playbackRate=0)
+        self.call("Page.addScriptToEvaluateOnNewDocument", source=CLOCK.read_text(encoding="utf-8"))
+        self.call("Page.navigate", url=page.as_uri())
+        while not any(event["method"] == "Page.loadEventFired" for event in self.events):
+            self._hear()
+        self.run("__film.ready()")
+
+    def frame(self, milliseconds: float) -> None:
+        self.run(f"__film.to({milliseconds!r})")
+        if self.loading:
+            while self.loading:
+                self._hear()
+            self.run("__film.ready()")
+
+    def picture(self) -> bytes:
+        return base64.b64decode(self.call("Page.captureScreenshot", format="png", optimizeForSpeed=True)["data"])
+
+    def problems(self) -> list[str]:
+        found = [f"not shown: {clip}" for clip in self.run("__film.troubles()")]
+        for event in self.events:
+            params = event["params"]
+            if event["method"] == "Runtime.exceptionThrown":
+                thrown = params["exceptionDetails"]
+                text = thrown.get("exception", {}).get("description") or thrown.get("text", "")
+                found.append("script: " + " ".join(text.split("\n")[:2]))
+            elif event["method"] == "Log.entryAdded" and params["entry"].get("source") == "network":
+                url = params["entry"].get("url", "")
+                found.append(f"not loaded: {url}" + (f" ({why_absent(url)})" if url.startswith("http") else ""))
+        return list(dict.fromkeys(found))
+
+    def close(self) -> None:
+        try:
+            os.killpg(self.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):  # it ended by itself; macOS refuses a group of ended processes
+            pass
+        os.waitpid(self.pid, 0)
+        os.close(self.to_browser)
+        os.close(self.from_browser)
+        self.profile.cleanup()
+
+
+class Painter(threading.Thread):
+    """Takes the page through the film from its start, and a picture of each frame that is its own."""
+
+    def __init__(self, args: argparse.Namespace, footage: Footage, index: int, count: int,
+                 stop: threading.Event) -> None:
+        super().__init__(daemon=True)
+        self.args, self.footage, self.index, self.count, self.stop = args, footage, index, count, stop
+        self.pictures: queue.Queue = queue.Queue(maxsize=HELD)
+        self.problems: list[str] = []
+
+    def _hand_over(self, item: bytes | Exception) -> None:
+        while not self.stop.is_set():
+            try:
+                return self.pictures.put(item, timeout=0.5)
+            except queue.Full:
+                continue
+
+    def run(self) -> None:
+        args, browser = self.args, None
+        try:
+            browser = Browser(args.browser, self.footage)
+            browser.open(args.page, *args.size, args.scale)
+            if problems := browser.problems():
+                raise RuntimeError("\n".join(("the page is not as it was written, and nothing was drawn", *problems)))
+            for number in range(args.last):
+                if self.stop.is_set():
+                    return
+                browser.frame(number * 1000 / args.fps)
+                if number >= args.first and (number - args.first) % self.count == self.index:
+                    self._hand_over(browser.picture())
+            self.problems = browser.problems()
+        except Exception as error:  # noqa: BLE001 - told by the thread that waits for the picture
+            self._hand_over(error)
+        finally:
+            if browser:
+                browser.close()
+
+
+def encoder(args: argparse.Namespace, out: Path) -> list[str]:
+    argv = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "image2pipe", "-c:v", "png", "-framerate", str(args.fps),
+            "-i", "-"]
+    if args.sound:
+        argv += ["-ss", f"{args.first / args.fps:.6f}", "-i", str(args.sound), "-map", "0:v", "-map", "1:a:0",
+                 "-af", "apad", "-c:a", "aac", "-b:a", "256k", "-ar", "48000"]
+    return [*argv, "-t", f"{(args.last - args.first) / args.fps:.6f}",
+            "-vf", f"scale=s={args.pixels}:out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709",
+            "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+            "-movflags", "+faststart", str(out)]
+
+
+def draw(args: argparse.Namespace, out: Path) -> tuple[list[tuple[int, int]], list[str]]:
+    """Draws the film to ``out``. Returns the stretches of frames that show one picture, and what went wrong in the
+    page."""
+    frames, stop = args.last - args.first, threading.Event()
+    count = min(PAINTERS, frames)
+    stretches, since, before = [], args.first, None
+    begun, first_came, told = time.monotonic(), None, False
+    with tempfile.TemporaryDirectory() as copies, tempfile.TemporaryFile() as said:
+        footage = Footage(copies, stop)
+        painters = [Painter(args, footage, index, count, stop) for index in range(count)]
+        film = subprocess.Popen(encoder(args, out), stdin=subprocess.PIPE, stderr=said)
+        try:
+            for painter in painters:
+                painter.start()
+            for number in range(args.first, args.last):
+                picture = painters[(number - args.first) % count].pictures.get()
+                if isinstance(picture, Exception):
+                    raise picture
+                film.stdin.write(picture)
+                if picture != before:
+                    stretches.append((since, number))
+                    since, before = number, picture
+                now, further = time.monotonic(), number - args.first
+                first_came = first_came or now  # loading and most shaders lie before it, and tell nothing of the rest
+                if further and not told and now - begun > TELL_S:
+                    told = True
+                    print(f"{further + 1} of {frames} frames are drawn after {now - begun:.0f} s: "
+                          f"about {(now - first_came) / further * (frames - further - 1):.0f} s more", flush=True)
+            stretches.append((since, args.last))
+            film.stdin.close()
+        except BrokenPipeError:  # ffmpeg ended, and says why below
+            pass
+        except BaseException:
+            film.kill()
+            raise
+        finally:
+            stop.set()
+            for painter in painters:
+                painter.join()
+            status = film.wait()
+        if status:
+            said.seek(0)
+            raise RuntimeError("ffmpeg: " + said.read().decode(errors="replace").strip()[-600:])
+    return stretches, painters[0].problems
+
+
+def length(file: Path, stream: str) -> float | None:
+    """The seconds of a file that holds such a stream."""
+    found = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", stream, "-show_entries",
+                                       "stream=index:format=duration", "-of", "json", str(file)],
+                                      capture_output=True, text=True).stdout or "{}")
+    return float(found["format"].get("duration", 0)) if found.get("streams") else None
+
+
+def arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="render-film", description=__doc__)
+    parser.add_argument("page", type=Path, help="an HTML file")
+    parser.add_argument("out", type=Path, help="the .mp4 to write")
+    parser.add_argument("size", type=size, metavar="WIDTHxHEIGHT")
+    parser.add_argument("seconds", type=float, help="the length of the film")
+    parser.add_argument("--fps", type=int, default=30, choices=RATES, metavar="N", help="frames a second (default 30)")
+    parser.add_argument("--sound", type=Path, metavar="FILE",
+                        help="the film's sound from its start; it ends with the film, or silence follows it")
+    parser.add_argument("--from", type=float, default=0, dest="start", metavar="S",
+                        help="draw only from this second on; all before it is run through as well, so one late moment "
+                             "takes nearly as long as the whole: take single moments from a film of the whole with "
+                             "--fps 10")
+    parser.add_argument("--to", type=float, dest="end", metavar="S", help="draw only up to this second")
+    parser.add_argument("--scale", type=float, default=1,
+                        help="pixels for each pixel of the size (default 1; 0.5 is a quicker draft)")
+    args = parser.parse_args()
+    args.browser = os.environ.get("SHELL_CHROMIUM", "")
+    end = args.seconds if args.end is None else min(args.end, args.seconds)
+    sides = [2 * round(side * args.scale / 2) for side in args.size]  # the encoder takes even sides alone
+    for wrong, reason in (
+        (not args.browser, "no headless Chromium is installed (npx playwright install --only-shell chromium)"),
+        (not args.page.is_file(), f"{args.page} does not exist"),
+        (args.out.suffix.lower() != ".mp4", "the film is an .mp4: convert it afterwards"),
+        (not 0 < args.seconds <= LONGEST_S, f"a film is up to {LONGEST_S} seconds long"),
+        (not 0 <= args.start < end, "the stretch lies outside the film"),
+        (any(not 0 < side <= LARGEST for side in sides),
+         f"a film of {sides[0]}x{sides[1]} is not possible: a side has 2 to {LARGEST} pixels"),
+        (args.sound and not args.sound.is_file(), f"{args.sound} does not exist"),
+    ):
+        if wrong:
+            sys.exit(f"render-film: {reason}")
+    args.page, args.pixels = args.page.resolve(), f"{sides[0]}x{sides[1]}"
+    args.first = round(args.start * args.fps)
+    args.last = max(args.first + 1, round(end * args.fps))
+    return args
+
+
+def main() -> int:
+    args = arguments()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("render-film: stopped"))
+    sound = length(args.sound, "a:0") if args.sound else args.seconds
+    if sound is None:
+        sys.exit(f"render-film: {args.sound} holds no sound that can be read")
+    over = sound - args.seconds
+    out, begun = args.out.resolve(), time.monotonic()
+    with tempfile.TemporaryDirectory() as folder:
+        drawn = Path(folder) / out.name
+        try:
+            stretches, problems = draw(args, drawn)
+            shutil.move(drawn, out)
+        except (RuntimeError, OSError) as error:
+            sys.exit(f"render-film: {error}")
+    print(f"{out} {args.pixels} {args.fps} fps {(args.last - args.first) / args.fps:g} s "
+          f"{out.stat().st_size / 1e6:.1f} MB, drawn in {time.monotonic() - begun:.0f} s")
+    for first, last in stretches:
+        if last - first > STILL_S * args.fps:
+            print(f"nothing moves from {first / args.fps:.1f} to {last / args.fps:.1f} s")
+    if over > SOUND_S:
+        print(f"the sound goes on for {over:.1f} s after the film and is cut off")
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

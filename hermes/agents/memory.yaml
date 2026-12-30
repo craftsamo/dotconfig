@@ -1,0 +1,19 @@
+# How this setup works, as far as this repository shows it anyway. Who the person is goes into user.yaml.
+# Design, and how a line gets here: ../docs/ops/memory.md.
+#
+# An entry is one fact, in a sentence or two, with the agents that read it:
+#
+#   - text: The settings below ~/.config are links into a repository, so a change is made there.
+#     agents: [assistant, engineer]      # or `all`
+#
+# A line here holds for whoever uses this setup, and is no setting that the repository's own files say
+# better. The person's accounts, this machine and what lasts of the work go into the private overlay's file
+# of the same name, and so does a line you are not sure of: what was pushed here once stays in the history.
+# A rule for how an agent works belongs in its contract, the steps of a kind of task in a skill, and what is
+# true of one project in that project.
+- text: The main settings below `~/.config` are links into the dotconfig repository, and a change of them is kept as a change of that repository.
+  agents: [assistant, engineer]
+- text: Homebrew (`Brewfile`) manages the commands and apps, mise (`mise/config.toml`) the language runtimes and npm commands. What is newly installed is added there too.
+  agents: [assistant, engineer]
+- text: Secrets such as API keys are kept in keystow (the macOS Keychain), not in `.env` files. The person stores each one with `keystow set <folder>/<name>`.
+  agents: [assistant, engineer]

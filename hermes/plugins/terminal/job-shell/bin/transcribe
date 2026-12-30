@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Writes down what is said in sound or video files, a line for each stretch of speech with its start and end in
+seconds. With --kana it writes how the voice sounds, in katakana: a word read wrongly shows there, where the ordinary
+way writes the word that was meant. Name several files in one call, which loads the model once. Nothing leaves this
+machine."""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+MODELS = os.environ.get("JOB_SHELL_SPEECH_MODELS", "")
+WORDS, KANA = "words", "kana"  # the folder of each model
+HEARD_RATE = 16000  # samples a second, what the models hear
+SAVED_RATE = 48000  # and what the hash of a words file is taken from
+LONGEST_STRETCH = 15  # seconds of speech written down at once in kana, which comes without times of its own
+PAUSE_MS = 400
+
+# The runtime of the voice detection reports its use otherwise, and complains where it cannot.
+os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+
+
+def seconds(value: float) -> float:
+    return round(float(value), 2)
+
+
+@functools.cache
+def recognizer(name: str):
+    folder = Path(MODELS) / name
+    if not MODELS or not (folder / "model.bin").is_file():
+        sys.exit(f"transcribe: the model '{name}' is not installed on this machine "
+                 "(hermes/engines/speech-to-text/install.py)")
+    import ctranslate2
+    from faster_whisper import WhisperModel
+    ctranslate2.set_log_level(logging.ERROR)
+    return WhisperModel(str(folder), device="cpu", compute_type="int8", cpu_threads=max(1, (os.cpu_count() or 2) // 2),
+                        local_files_only=True)
+
+
+def heard(path: Path):
+    from faster_whisper import decode_audio
+    try:
+        audio = decode_audio(str(path), sampling_rate=HEARD_RATE)
+    except PermissionError:
+        sys.exit(f"transcribe: {path} is there, but it is closed to this shell")
+    except Exception as exc:  # noqa: BLE001 - each decoder has errors of its own
+        sys.exit(f"transcribe: {path} holds no sound that can be read ({type(exc).__name__})")
+    if not len(audio):
+        sys.exit(f"transcribe: {path} holds no sound")
+    return audio
+
+
+def spelled(audio, language: str | None) -> tuple[list[dict], list[dict], str]:
+    """The stretches of speech and their words, each with its time, and the language they are in."""
+    found, info = recognizer(WORDS).transcribe(audio, language=language, word_timestamps=True, vad_filter=True,
+                                               condition_on_previous_text=False)
+    stretches, words = [], []
+    for segment in found:
+        if not segment.text.strip():
+            continue
+        stretches.append({"text": segment.text.strip(), "start": seconds(segment.start), "end": seconds(segment.end)})
+        words += [{"word": word.word.strip(), "start": seconds(word.start), "end": seconds(word.end)}
+                  for word in segment.words or () if word.word.strip()]
+    return stretches, words, info.language
+
+
+def sounded(audio) -> list[dict]:
+    """The stretches of speech as they sound, in katakana."""
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
+    options = VadOptions(min_silence_duration_ms=PAUSE_MS, max_speech_duration_s=LONGEST_STRETCH)
+    stretches: list[list[int]] = []
+    for part in get_speech_timestamps(audio, options):
+        # What follows closely is written down with it: the model takes as long for a word as for a sentence.
+        if stretches and part["end"] - stretches[-1][0] <= LONGEST_STRETCH * HEARD_RATE:
+            stretches[-1][1] = part["end"]
+        else:
+            stretches.append([part["start"], part["end"]])
+    model, lines = recognizer(KANA) if stretches else None, []
+    for start, end in stretches:
+        found, _ = model.transcribe(audio[start:end], language="ja", without_timestamps=True,
+                                    condition_on_previous_text=False)
+        lines.append({"text": "".join(segment.text for segment in found).strip(), "start": seconds(start / HEARD_RATE),
+                      "end": seconds(end / HEARD_RATE)})
+    return lines
+
+
+def in_order(items: list[dict], duration: float) -> list[dict]:
+    """The same items without an overlap: a reader of times takes each to begin where the last one ended, or later."""
+    ordered, reached = [], 0.0
+    for item in items:
+        start, end = max(item["start"], reached), min(item["end"], duration)
+        if end > start:
+            ordered.append({**item, "start": start, "end": end})
+            reached = end
+    return ordered
+
+
+def subtitles(lines: list[dict]) -> str:
+    def stamp(value: float) -> str:
+        whole = round(value * 1000)
+        return f"{whole // 3600000:02d}:{whole // 60000 % 60:02d}:{whole // 1000 % 60:02d},{whole % 1000:03d}"
+    return "\n".join(f"{number}\n{stamp(line['start'])} --> {stamp(line['end'])}\n{line['text']}\n"
+                     for number, line in enumerate(lines, 1))
+
+
+def save(stem: str, path: Path, lines: list[dict], words: list[dict], language: str) -> list[str]:
+    pcm = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-map", "0:a:0", "-ac", "1",
+                          "-ar", str(SAVED_RATE), "-f", "s16le", "-"], check=True, capture_output=True).stdout
+    duration = len(pcm) / 2 / SAVED_RATE
+    lines, words = in_order(lines, duration), in_order(words, duration)
+    record = {"file": path.name, "duration": round(duration, 3), "language": language, "captions": lines,
+              "words": words, "pcm_sha256": hashlib.sha256(pcm).hexdigest()}
+    files = {f"{stem}.srt": subtitles(lines), f"{stem}.words.json": json.dumps(record, ensure_ascii=False, indent=1)}
+    for name, text in files.items():
+        Path(name).write_text(text + ("" if text.endswith("\n") else "\n"), encoding="utf-8")
+    return list(files)
+
+
+def write_down(path: Path, args: argparse.Namespace) -> None:
+    audio = heard(path)
+    if args.kana:
+        lines = sounded(audio)
+    else:
+        lines, words, language = spelled(audio, args.language)
+    for line in lines:
+        print(f"{line['start']:.2f}-{line['end']:.2f} {line['text']}", flush=True)
+    if not lines:
+        print(f"transcribe: no speech was heard in {path}", file=sys.stderr)
+    elif args.out:
+        print("\n".join(save(args.out, path, lines, words, language)))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="transcribe", description=__doc__)
+    parser.add_argument("files", type=Path, nargs="+", metavar="file")
+    way = parser.add_mutually_exclusive_group()
+    way.add_argument("--kana", action="store_true", help="how it sounds, in katakana (Japanese)")
+    way.add_argument("--out", metavar="STEM", help="also saves STEM.srt, and STEM.words.json with the time of each word"
+                                                   " (one file only)")
+    parser.add_argument("--language", metavar="CODE", help="such as ja or en; otherwise it is told by the sound")
+    args = parser.parse_args()
+    if args.out and len(args.files) > 1:
+        parser.error("--out takes one file")
+    for path in args.files:
+        if not path.is_file():
+            sys.exit(f"transcribe: there is no file {path}")
+    for path in args.files:
+        if len(args.files) > 1:
+            print(f"== {path}", flush=True)
+        write_down(path, args)
+
+
+if __name__ == "__main__":
+    main()

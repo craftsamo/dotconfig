@@ -1,0 +1,154 @@
+"""The tracked ``config.example.yaml`` files must run on a stock runtime.
+
+The real ``config.yaml`` files are private and may name providers a fresh
+machine does not have (a plugin provider). What the repo tracks is what a fresh
+machine, a task worktree and every other test reads, so it names the one
+Anthropic provider, ``anthropic``, and must not list a tier twice: Hermes skips an identical
+provider+model pair, so a duplicate is a silently dead tier.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import hermes_yaml as yaml
+import pytest
+
+
+HERMES = Path(__file__).resolve().parents[2]
+CONFIGS = sorted(HERMES.glob("profiles/*/config.example.yaml")) + [HERMES / "config.example.yaml"]
+RETIRED_PROVIDERS = {"anthropic-oauth"}
+# The package skill mixes reads with write procedures, so a read-only profile hides it.
+GOOGLE_WRITE_SKILL = "google-tools:youtube"
+MOBILE_CONNECTOR = "hermes-mobile-app-connector"
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+def _load(config: Path) -> dict:
+    return yaml.safe_load(config.read_text()) or {}
+
+
+def _providers(node, path=""):
+    """Every ``provider:`` value in the document, with where it sits."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{path}.{key}" if path else str(key)
+            if key == "provider" and isinstance(value, str):
+                yield here, value
+            else:
+                yield from _providers(value, here)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            yield from _providers(value, f"{path}[{index}]")
+
+
+def _id(config: Path) -> str:
+    return "default" if config.parent == HERMES else config.parent.name
+
+
+def test_every_profile_has_an_example():
+    names = {c.parent.name for c in CONFIGS if c.parent != HERMES}
+    on_disk = {p.name for p in (HERMES / "profiles").iterdir() if p.is_dir()}
+    assert names == on_disk, f"profiles without config.example.yaml: {sorted(on_disk - names)}"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_example_names_no_retired_provider(config):
+    found = [f"{where}: {name}" for where, name in _providers(_load(config)) if name in RETIRED_PROVIDERS]
+    assert not found, "the runtime no longer knows these providers; say `anthropic`: " + "; ".join(found)
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_example_chain_has_no_duplicate_tier(config):
+    data = _load(config)
+    model = data.get("model") or {}
+    tiers = [(model.get("provider"), model.get("default"))]
+    tiers += [(t.get("provider"), t.get("model")) for t in data.get("fallback_providers") or []]
+    seen: set[tuple] = set()
+    duplicates = [t for t in tiers if t in seen or seen.add(t)]
+    assert not duplicates, f"duplicate provider+model tiers are skipped at runtime: {duplicates}"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_example_turns_off_unattended_plugin_updates(config):
+    # The runtime applies plugin updates per served profile unless the key says no, and every
+    # home shares one plugins tree, so one home on the default moves plugins under all of them.
+    plugins = _load(config).get("plugins") or {}
+    assert plugins.get("auto_apply") is False, "set plugins.auto_apply: false in every home"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_every_profile_enables_the_keystow_guard(config):
+    enabled = (_load(config).get("plugins") or {}).get("enabled") or []
+    assert enabled.count("keystow-interactive") == 1
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_read_only_google_tools_hides_the_mixed_youtube_skill(config):
+    data = _load(config)
+    entry = (((data.get("plugins") or {}).get("entries") or {}).get("google-tools") or {})
+    if (entry.get("settings") or {}).get("read_only") is not True:
+        pytest.skip("google-tools is not read-only here")
+    disabled = (data.get("skills") or {}).get("disabled") or []
+    assert GOOGLE_WRITE_SKILL in disabled, f"a read-only google-tools profile must disable {GOOGLE_WRITE_SKILL}"
+
+
+def _disabled_toolsets(config: Path) -> list:
+    return (_load(config).get("agent") or {}).get("disabled_toolsets") or []
+
+
+def _enabled_plugins(config: Path) -> list:
+    return (_load(config).get("plugins") or {}).get("enabled") or []
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_every_profile_turns_off_desktop_surface_toolsets(config):
+    # Webapp and Hermes Mobile sessions run the cli toolset plus these surface toolsets, and only
+    # disabled_toolsets removes them; catalog would install plugins and skills from chat, around
+    # the pinned installers.
+    missing = {"catalog", "project"} - set(_disabled_toolsets(config))
+    assert not missing, f"add {sorted(missing)} to agent.disabled_toolsets"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_mobile_connector_runs_without_device_tools(config):
+    if MOBILE_CONNECTOR not in _enabled_plugins(config):
+        pytest.skip("the Hermes Mobile connector is not enabled here")
+    assert "mobile_device" in _disabled_toolsets(config), "add mobile_device to agent.disabled_toolsets"
+
+
+def test_mobile_connector_pairs_the_root_and_the_assistant():
+    # Push pairing is per profile, so the root's enablement does not cover the Assistant, and a
+    # profile that enables the connector gets push without being a front door.
+    enabled = {_id(c) for c in CONFIGS if MOBILE_CONNECTOR in _enabled_plugins(c)}
+    assert enabled == {"default", "assistant"}, f"{MOBILE_CONNECTOR} belongs to default and assistant, not {sorted(enabled)}"
+
+
+def test_the_assistant_keeps_an_app_conversation_open_for_a_run():
+    # Hermes closes an app conversation this long after its last viewer left, then refuses the
+    # notice opencode-tools hands it at a run's stop; the default 300 s ends before most runs.
+    sessions = _load(HERMES / "profiles" / "assistant" / "config.example.yaml").get("sessions") or {}
+    assert sessions.get("orphan_end_grace_s") == 7200, "keep sessions.orphan_end_grace_s: 7200 in the Assistant"
+
+
+def test_webapp_listener_is_root_only_and_loopback():
+    root = HERMES / "config.example.yaml"
+    # The multiplex gateway reads only the root home's webapp block.
+    stray = [_id(c) for c in CONFIGS if c != root and "webapp" in _load(c)]
+    assert not stray, f"remove the webapp block from these profiles: {stray}"
+    webapp = _load(root).get("webapp") or {}
+    assert webapp.get("enabled") is True, "set webapp.enabled: true in the root example"
+    # A remote bind would serve owner access beyond Tailscale Serve, which forwards to this port.
+    assert webapp.get("host") in LOOPBACK, f"bind webapp.host to loopback, not {webapp.get('host')!r}"
+    assert webapp.get("port") == 9120, "keep webapp.port at 9120, where Tailscale Serve forwards"
+    # The tailnet URL names this machine, so only the private config carries it.
+    assert webapp.get("public_url") == "", "leave webapp.public_url empty in the tracked example"
+
+
+@pytest.mark.parametrize("config", CONFIGS, ids=_id)
+def test_no_profile_configures_a_password_sign_in(config):
+    # The Webapp signs in with Nous only, and the Basic provider comes back as soon as a username
+    # meets a password.
+    basic = (_load(config).get("dashboard") or {}).get("basic_auth") or {}
+    set_keys = [k for k in ("username", "password", "password_hash") if basic.get(k)]
+    assert not set_keys, f"empty dashboard.basic_auth {set_keys}"

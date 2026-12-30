@@ -1,0 +1,656 @@
+"""repo-shell's tools: a copy from GitHub, a branch and its pull request back, and one command outside the sandbox."""
+
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import types
+
+import pytest
+
+pytest.importorskip("agent.terminal_env_provider", reason="needs the Hermes runtime")
+
+pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox")
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("repo_shell_tools_test", ROOT / "__init__.py")
+plugin = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(plugin)
+tools, places, gates = plugin.tools, plugin.places, plugin.tools.gates
+
+OWN, OTHER = "person/app", "somebody/app"
+WORDS = {"title": "Say hello", "body": "It said nothing before."}
+# Answers for the calls that the tools make, from a folder: the pull requests it holds, and a log of what was asked.
+FAKE_GH = '''#!/usr/bin/env python3
+import json, pathlib, sys, urllib.parse
+here = pathlib.Path(__file__).resolve().parent
+method, path = sys.argv[sys.argv.index("--method") + 1], sys.argv[sys.argv.index("--method") + 2]
+sent = json.loads(sys.stdin.read()) if "--input" in sys.argv else {}
+with open(here / "asked.jsonl", "a") as log:
+    log.write(json.dumps([method, path, sent]) + "\\n")
+pulls = here / "pulls.json"
+known = json.loads(pulls.read_text()) if pulls.exists() else []
+parts = path.partition("?")[0].split("/")
+if path == "user":
+    answer = {"login": "person"}
+elif len(parts) == 3:
+    answer = {"full_name": (here / "moved").read_text() if (here / "moved").exists() else "/".join(parts[1:])}
+elif parts[3:4] == ["labels"]:
+    if parts[4] not in ("fix", "docs"):
+        sys.exit("gh: Not Found (HTTP 404)")
+    answer = {"name": parts[4]}
+elif parts[3] == "issues":
+    answer = {}
+elif method == "POST":
+    if (here / "broken").exists():
+        sys.exit("gh: Validation Failed (HTTP 422)")
+    number = 7 + len(known)
+    answer = {"number": number, "html_url": f"https://github.com/{parts[1]}/{parts[2]}/pull/{number}",
+              "base": {"ref": sent["base"]}, "head": {"ref": sent["head"]},
+              **{key: sent[key] for key in ("title", "body")}}
+    pulls.write_text(json.dumps([*known, answer]))
+elif method == "PATCH":
+    answer = next(pull for pull in known if str(pull["number"]) == parts[4])
+    answer.update(sent)
+    pulls.write_text(json.dumps(known))
+elif len(parts) == 5:
+    answer = json.loads((here / f"pull-{parts[4]}.json").read_text())
+else:
+    branch = urllib.parse.parse_qs(path.partition("?")[2])["head"][0].partition(":")[2]
+    answer = [pull for pull in known if pull["head"]["ref"] == branch]
+print(json.dumps(answer))
+'''
+
+
+def git(folder, *words):
+    environment = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+    person = ("-c", "user.name=Person", "-c", "user.email=person@example.com")
+    return subprocess.run(["/usr/bin/git", *person, "-C", str(folder), *words], capture_output=True, text=True,
+                          check=True, env=environment).stdout.strip()
+
+
+def commit(folder, name="hello.txt", text="hello\n", message="Say hello"):
+    file = Path(folder, name)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(text)
+    git(folder, "add", "-A", "-f")
+    git(folder, "commit", "--quiet", "--no-verify", "-m", message)
+    return git(folder, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    """A Mac with a GitHub of its own: two repositories with a commit on main, and a ``gh`` that answers for it."""
+    base = tmp_path.resolve()
+    remote, home = base / "github", base / "agent"
+    for name in (OWN, OTHER):
+        bare = remote / f"{name}.git"
+        bare.mkdir(parents=True)
+        git(bare, "init", "--quiet", "--bare", "--initial-branch=main")
+        seed = base / "seed" / name
+        seed.mkdir(parents=True)
+        git(seed, "init", "--quiet", "--initial-branch=main")
+        commit(seed, "README.md", "an app\n", "Begin")
+        git(seed, "push", "--quiet", str(bare), "main")
+    programs = base / "programs"
+    programs.mkdir()
+    (programs / "gh").write_text(FAKE_GH)
+    (programs / "gh").chmod(0o755)
+    (base / "root/Projects").mkdir(parents=True)
+    layout = base / "layout.json"
+    layout.write_text(json.dumps({"root": str(base / "root"),
+                                  "areas": [{"name": "Projects", "role": "projects", "sensitive": False}]}))
+    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setattr(gates, "GH_FOLDERS", str(programs))
+    monkeypatch.setattr(places.Repository, "address", property(lambda repository: f"file://{remote}/{repository}.git"))
+    return types.SimpleNamespace(base=base, remote=remote, programs=programs, home=home, copies=base / "copies")
+
+
+def settings(world, **changed):
+    return places.Settings(**{"copies": world.copies, "source_roots": (), "tool_roots": (), "hosts": frozenset(),
+                              "owners": frozenset({"person"}), "deliveries_per_day": 3, "checks": {}, **changed})
+
+
+@pytest.fixture
+def turn(monkeypatch):
+    """Who started the turn, which the test sets: a person, one of the automatic doors, or Hermes itself, with nobody
+    there."""
+    current = types.SimpleNamespace(door=None, alone=False, child=False, number=0)
+
+    def automatic_turn(allow=()):
+        return f"a {current.door} started this turn" if current.door and current.door not in allow else None
+
+    def no_human(allow=()):
+        return "nobody is present to answer" if current.alone else automatic_turn(allow)
+
+    monkeypatch.setattr(tools.human_gate, "automatic_turn", automatic_turn)
+    monkeypatch.setattr(tools.human_gate, "no_human", no_human)
+    monkeypatch.setattr(tools.human_gate, "child_refusal", lambda tool: f"{tool}: a child" if current.child else None)
+    return current
+
+
+class Agent:
+    """Calls the tools as the runtime does: the hook first, then the card's answer, then the tool."""
+
+    def __init__(self, world, turn, monkeypatch, **changed):
+        self.doors, self.turn = tools.Doors(settings(world, **changed)), turn
+        self.cards = []
+        monkeypatch.setattr(tools, "_call_id", lambda: f"call-{turn.number}")
+
+    def call(self, name, before=lambda: None, **args):
+        self.turn.number += 1
+        asked = self.doors.ask(tool_name=name, args=args, tool_call_id=f"call-{self.turn.number}")
+        if asked and asked["action"] == "block":
+            return {"blocked": asked["message"]}
+        if asked:
+            self.cards.append(asked)
+        before()
+        act = {tools.OPEN: self.doors.open, tools.DELIVER: self.doors.deliver, tools.OUTSIDE: self.doors.outside}[name]
+        return json.loads(tools.handler(name, act)(args))
+
+
+@pytest.fixture
+def agent(world, turn, monkeypatch):
+    return lambda **changed: Agent(world, turn, monkeypatch, **changed)
+
+
+def asked(world, method):
+    log = world.programs / "asked.jsonl"
+    calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    return [(path, sent) for how, path, sent in calls if how == method]
+
+
+def on_github(world, name, branch):
+    return git(world.remote / f"{name}.git", "for-each-ref", "--format=%(objectname)", f"refs/heads/{branch}")
+
+
+# Opening
+
+
+def test_a_new_branch_starts_from_what_github_has_now(world, agent):
+    seed = world.base / "seed" / OWN
+    engineer = agent()
+    engineer.call(tools.OPEN, repository=OWN)  # the gate is there from before
+    newest = commit(seed, "later.txt", "later\n", "Go on")
+    git(seed, "push", "--quiet", str(world.remote / f"{OWN}.git"), "main")
+    opened = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
+    folder = world.copies / OWN / "fix-hello"
+    assert opened == {"path": str(folder), "branch": "fix/hello", "base": "main", "head": newest, "result": "new"}
+    assert (folder / "later.txt").read_text() == "later\n"
+    assert git(folder, "rev-parse", "--abbrev-ref", "HEAD") == "fix/hello"
+    assert git(folder, "status", "--porcelain") == ""
+
+
+@pytest.mark.parametrize("named", (OWN, f"https://github.com/{OWN}", f"https://github.com/{OWN}.git",
+                                   f"git@github.com:{OWN}.git", f"https://github.com/{OWN}/pull/3",
+                                   f"~/ghq/github.com/{OWN}", f"/Users/x/ghq/github.com/{OWN}/src"))
+def test_a_repository_is_named_in_the_ways_people_do(named):
+    assert str(places.repository(named)) == OWN
+
+
+@pytest.mark.parametrize("named", ("", "app", "person/..", "../app", "person/app; rm", "-x/app",
+                                   "https://example.com/a/b"))
+def test_what_names_no_repository_is_refused(world, agent, named):
+    assert places.repository(named) is None
+    assert "owner/name" in agent().call(tools.OPEN, repository=named)["error"]
+
+
+def test_a_branch_on_github_is_gone_on_with(world, agent):
+    seed = world.base / "seed" / OWN
+    git(seed, "switch", "--quiet", "-c", "wip")
+    tip = commit(seed)
+    git(seed, "push", "--quiet", str(world.remote / f"{OWN}.git"), "wip")
+    opened = agent().call(tools.OPEN, repository=OWN, branch="wip")
+    assert (opened["head"], opened["base"]) == (tip, "main")
+    assert git(opened["path"], "rev-parse", "--abbrev-ref", "@{upstream}") == "origin/wip"
+
+
+@pytest.mark.parametrize("fork", (False, True))
+def test_a_pull_request_is_worked_on_at_its_branch(world, agent, fork):
+    seed, bare = world.base / "seed" / OWN, world.remote / f"{OWN}.git"
+    git(seed, "switch", "--quiet", "-c", "wip")
+    tip = commit(seed)
+    git(seed, "push", "--quiet", str(bare), "wip:refs/pull/3/head" if fork else "wip")
+    (world.programs / "pull-3.json").write_text(json.dumps({
+        "head": {"ref": "wip", "repo": {"full_name": "else/app" if fork else OWN}}, "base": {"ref": "main"}}))
+    opened = agent().call(tools.OPEN, repository=OWN, pull_request=3)
+    assert (opened["branch"], opened["head"]) == ("pull-3" if fork else "wip", tip)
+
+
+def test_the_default_branch_is_the_one_github_has_now(world, agent):
+    engineer, seed, bare = agent(), world.base / "seed" / OWN, world.remote / f"{OWN}.git"
+    engineer.call(tools.OPEN, repository=OWN)
+    git(seed, "switch", "--quiet", "-c", "next")
+    tip = commit(seed, "later.txt")
+    git(seed, "push", "--quiet", str(bare), "next")
+    git(bare, "symbolic-ref", "HEAD", "refs/heads/next")
+    opened = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
+    assert (opened["base"], opened["head"]) == ("next", tip)
+    folder = engineer.call(tools.OPEN, repository=OWN)["path"]
+    commit(folder)
+    assert "everybody builds on" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+
+
+def test_a_repository_given_to_somebody_else_is_not_the_persons(world, agent):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    (world.programs / "moved").write_text(OTHER)
+    for told in (engineer.call(tools.OPEN, repository=OWN), engineer.call(tools.DELIVER, path=folder, **WORDS)):
+        assert f"{OWN} is {OTHER} on GitHub now" in told["error"]
+    assert not on_github(world, OWN, "fix/hello")
+
+
+def test_two_branches_whose_names_come_to_one_folder_have_one_each(world, agent):
+    engineer = agent()
+    opened = [engineer.call(tools.OPEN, repository=OWN, branch=name) for name in ("fix/a", "fix-a", "Fix/a", "fix/a")]
+    assert [Path(copy["path"]).name for copy in opened] == ["fix-a", "fix-a-2", "Fix-a-3", "fix-a"]
+    assert [copy["branch"] for copy in opened] == ["fix/a", "fix-a", "Fix/a", "fix/a"]
+
+
+def test_a_copy_that_is_there_comes_back_as_it_was_left(world, agent):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    (folder / "README.md").write_text("changed\n")
+    git(folder, "switch", "--quiet", "-c", "another")
+    again = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
+    assert (again["path"], again["branch"]) == (str(folder), "another") and "was there" in again["result"]
+    git(folder, "switch", "--quiet", "--detach")
+    again = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
+    assert (again["path"], again["branch"]) == (str(folder), None) and "on no branch" in again["result"]
+    assert (folder / "README.md").read_text() == "changed\n"
+
+
+def test_a_copy_fetches_from_its_gate_and_is_pushed_by_no_hand(world, agent):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    newest = commit(world.base / "seed" / OWN, "later.txt", "later\n", "Go on")
+    git(world.base / "seed" / OWN, "push", "--quiet", str(world.remote / f"{OWN}.git"), "main")
+    engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
+    git(folder, "fetch", "--quiet", "origin")
+    assert git(folder, "rev-parse", "origin/main") == newest
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        git(folder, "push", "origin", "HEAD")
+    assert "repository_deliver sends it" in failed.value.stderr
+
+
+@pytest.mark.parametrize("where", ("person", "person/app"))
+def test_a_link_in_the_way_leads_no_copy_out(world, agent, where):
+    outside = world.base / "outside"
+    outside.mkdir()
+    link = world.copies / where
+    link.parent.mkdir(parents=True)
+    link.symlink_to(outside)
+    with pytest.raises(OSError):
+        agent().doors.open({"repository": OWN, "branch": "fix/hello"})
+    assert not list(outside.iterdir())
+
+
+def test_a_repository_that_is_not_there_leaves_no_gate(world, agent):
+    told = agent().call(tools.OPEN, repository="person/nothing")
+    assert "not appear to be a git repository" in told["error"] or "does not exist" in told["error"]
+    assert not list(world.home.glob("plugin-data/repo-shell/gates/person/*.git"))
+
+
+def left_alone(folder):
+    long_ago = time.time() - tools.IDLE_SECONDS - 60
+    for name in (".git/index", ".git/HEAD", ".git/logs/HEAD", "."):
+        os.utime(folder / name, (long_ago, long_ago))
+
+
+def test_a_copy_nobody_touched_for_long_goes(world, agent):
+    engineer = agent()
+    old, recent, sent = (Path(engineer.call(tools.OPEN, repository=OWN, branch=name)["path"])
+                         for name in ("old", "recent", "sent"))
+    commit(sent)
+    engineer.call(tools.DELIVER, path=str(sent), **WORDS)
+    for folder in (old, recent, sent):
+        left_alone(folder)
+    os.utime(recent / ".git/index")
+    engineer.call(tools.OPEN, repository=OTHER)
+    assert (old.exists(), recent.exists(), sent.exists()) == (False, True, False)
+
+
+@pytest.mark.parametrize("work", (
+    lambda folder: (folder / "README.md").write_text("changed\n"),
+    lambda folder: (folder / "new.txt").write_text("new\n"),
+    commit,
+    lambda folder: (commit(folder), git(folder, "switch", "--quiet", "--detach", "HEAD~1")),
+    lambda folder: ((folder / "README.md").write_text("changed\n"), git(folder, "stash")),
+), ids=("changed", "new", "committed", "elsewhere", "stashed"))
+def test_a_copy_with_work_that_github_never_had_stays_without_its_dependencies(world, agent, work):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    (folder / ".git/info/exclude").write_text("node_modules\n")
+    (folder / "node_modules/package").mkdir(parents=True)
+    work(folder)
+    left_alone(folder)
+    engineer.call(tools.OPEN, repository=OTHER)
+    assert folder.exists() and not (folder / "node_modules").exists()
+
+
+# Delivering
+
+
+def ready(engineer, repository=OWN, branch="fix/hello", **committed):
+    folder = engineer.call(tools.OPEN, repository=repository, branch=branch)["path"]
+    return folder, commit(folder, **committed)
+
+
+def test_a_branch_of_the_persons_own_goes_out_with_a_pull_request_and_no_card(world, agent):
+    engineer = agent()
+    folder, head = ready(engineer)
+    told = engineer.call(tools.DELIVER, path=folder, **WORDS, draft=True, labels=["fix", "nothing"], assign=True)
+    assert told["pull_request"] == f"https://github.com/{OWN}/pull/7" and told["result"] == "opened"
+    assert told["pushed"] == [f"{head[:9]} Say hello"]
+    assert on_github(world, OWN, "fix/hello") == head
+    [(_, opened), label, assignee] = asked(world, "POST")
+    assert opened == {**WORDS, "head": "fix/hello", "base": "main", "draft": True}
+    assert label == (f"repos/{OWN}/issues/7/labels", {"labels": ["fix"]})
+    assert assignee == (f"repos/{OWN}/issues/7/assignees", {"assignees": ["person"]})
+    assert [missed.partition(":")[0] for missed in told["not_done"]] == ["label nothing"]
+    assert not engineer.cards
+
+
+def test_more_commits_and_new_words_go_to_the_open_pull_request(world, agent):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    second = commit(folder, "more.txt", "more\n", "Say more")
+    told = engineer.call(tools.DELIVER, path=folder, title="Say hello and more")
+    assert (told["result"], told["number"], told["pushed"]) == ("updated", 7, [f"{second[:9]} Say more"])
+    assert asked(world, "PATCH") == [(f"repos/{OWN}/pulls/7", {"title": "Say hello and more"})]
+    assert "has all of it already" in engineer.call(tools.DELIVER, path=folder)["error"]
+
+
+def test_what_the_agent_sent_may_be_rewritten_and_nobody_elses_commit_goes(world, agent):
+    engineer, seed, bare = agent(deliveries_per_day=9), world.base / "seed" / OWN, str(world.remote / f"{OWN}.git")
+    folder, _ = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    for message in ("Greet", "Greet all"):
+        git(folder, "commit", "--quiet", "--amend", "-m", message)
+        assert engineer.call(tools.DELIVER, path=folder)["result"] == "updated"
+        assert on_github(world, OWN, "fix/hello") == git(folder, "rev-parse", "HEAD")
+
+    git(seed, "fetch", "--quiet", bare, "fix/hello:fix/hello")
+    git(seed, "switch", "--quiet", "fix/hello")
+    theirs = commit(seed, "theirs.txt")
+    git(seed, "push", "--quiet", bare, "fix/hello", "fix/hello:theirs")
+    for change in (lambda: git(folder, "commit", "--quiet", "--amend", "-m", "Greet no more"),
+                   lambda: commit(folder, "more.txt")):
+        change()
+        assert "somebody else put on this branch" in engineer.call(tools.DELIVER, path=folder)["error"]
+        assert on_github(world, OWN, "fix/hello") == theirs
+
+    folder = engineer.call(tools.OPEN, repository=OWN, branch="theirs")["path"]
+    git(folder, "commit", "--quiet", "--amend", "-m", "Mine now")
+    assert "somebody else put on this branch" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert on_github(world, OWN, "theirs") == theirs
+
+
+def test_work_put_on_top_of_somebody_elses_commit_goes_out(world, agent):
+    engineer, seed, bare = agent(), world.base / "seed" / OWN, str(world.remote / f"{OWN}.git")
+    folder, _ = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    git(seed, "fetch", "--quiet", bare, "fix/hello:fix/hello")
+    git(seed, "switch", "--quiet", "fix/hello")
+    commit(seed, "theirs.txt")
+    git(seed, "push", "--quiet", bare, "fix/hello")
+    commit(folder, "more.txt")
+    engineer.call(tools.DELIVER, path=folder)  # refused, and the gate then has their commit
+    git(folder, "fetch", "--quiet", "origin")
+    git(folder, "rebase", "--quiet", "origin/fix/hello")
+    assert engineer.call(tools.DELIVER, path=folder)["result"] == "updated"
+    assert on_github(world, OWN, "fix/hello") == git(folder, "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize("prepare, words, reason", (
+    (lambda folder: git(folder, "switch", "--quiet", "main"), WORDS, "everybody builds on"),
+    (lambda folder: git(folder, "switch", "--quiet", "--detach"), WORDS, "on no branch"),
+    (lambda folder: git(folder, "reset", "--quiet", "--hard", "origin/main"), WORDS, "no commit that GitHub does not"),
+    (lambda folder: None, {"title": "Say hello"}, "a title and a body"),
+    (lambda folder: None, {**WORDS, "base": "nowhere"}, "no branch on GitHub"),
+), ids=("default-branch", "no-branch", "nothing-new", "no-body", "no-base"))
+def test_what_is_no_pull_request_is_refused(world, agent, prepare, words, reason):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    prepare(folder)
+    assert reason in engineer.call(tools.DELIVER, path=folder, **words)["error"]
+    assert not on_github(world, OWN, "fix/hello") and not asked(world, "POST")
+
+
+TOKEN = "ghp_" + "a1B2" * 9
+
+
+@pytest.mark.parametrize("name, text, told", (
+    ("settings.ts", f"one\nconst token = '{TOKEN}'\n", "settings.ts:2 (GitHub token)"),
+    (".env.local", "A=1\n", ".env.local"),
+))
+def test_a_secret_in_any_commit_stops_it_and_is_not_repeated(world, agent, name, text, told):
+    engineer = agent()
+    folder, _ = ready(engineer, name=name, text=text)
+    git(folder, "rm", "--quiet", name)
+    git(folder, "commit", "--quiet", "-m", "Take it out")
+    error = engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert told in error and TOKEN not in error
+    assert not on_github(world, OWN, "fix/hello")
+
+
+def test_a_secret_in_the_words_stops_it_as_well(world, agent):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    in_body = engineer.call(tools.DELIVER, path=folder, title="Say hello", body=f"It was {TOKEN}.")["error"]
+    commit(folder, "more.txt", message=f"Say more\n\nAs {TOKEN} does.")
+    in_message = engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert "the pull request's words (GitHub token)" in in_body and "a commit message (GitHub token)" in in_message
+    assert TOKEN not in in_body + in_message and not on_github(world, OWN, "fix/hello")
+
+
+def test_the_persons_own_check_has_the_last_word(world, agent):
+    check = world.base / "check"
+    check.write_text('#!/bin/sh\nif [ "$1" = range ]; then shift; git log -p --format=%B "$@"; else cat "$2"; fi '
+                     '| grep -q private-name && { echo "a private name" >&2; exit 1; }; exit 0\n')
+    check.chmod(0o755)
+    engineer = agent(checks={OWN: str(check)})
+    folder, _ = ready(engineer)
+    told = engineer.call(tools.DELIVER, path=folder, title="Say hello", body="For private-name.")
+    assert "check refuses it: a private name" in told["error"]
+    commit(folder, "more.txt", "private-name\n", "Say more")
+    assert "a private name" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert not on_github(world, OWN, "fix/hello")
+
+
+@pytest.mark.parametrize("put", (lambda head: head.symlink_to("/dev/zero"), os.mkfifo), ids=("link", "pipe"))
+def test_what_stands_for_a_copys_head_holds_nothing_up(world, agent, put):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    head = Path(folder, ".git/HEAD")
+    head.unlink()
+    put(head)
+    assert "no copy" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert "no copy" in engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["error"]
+
+
+def test_no_program_of_the_copy_runs_outside_the_sandbox(world, agent):
+    """Its hooks and its settings are the agent's to write, so nothing of them may start with the person's rights."""
+    engineer = agent()
+    folder, _ = ready(engineer)
+    trace = world.base / "ran"
+    hook = Path(folder, "hooks/run")
+    hook.parent.mkdir()
+    hook.write_text(f"#!/bin/sh\necho ran >> {trace}\nexec cat\n")
+    hook.chmod(0o755)
+    for name in ("pre-push", "post-checkout", "reference-transaction", "post-commit"):
+        (hook.parent / name).symlink_to(hook)
+    for key in ("core.fsmonitor", "uploadpack.packObjectsHook", "core.sshCommand", "core.alternateRefsCommand",
+                "filter.x.clean", "diff.external", "core.pager", "gpg.program"):
+        git(folder, "config", key, str(hook))
+    git(folder, "config", "core.hooksPath", str(hook.parent))
+    assert engineer.call(tools.DELIVER, path=folder, **WORDS)["result"] == "opened"
+    assert engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["branch"] == "fix/hello"
+    assert not trace.exists()
+
+
+def test_a_copys_link_brings_out_nothing_the_agent_may_not_read(world, agent):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    private = world.base / "private"
+    private.mkdir()
+    git(private, "init", "--quiet", "--initial-branch=fix/hello")
+    commit(private, "diary.txt", "dear diary\n", "Write")
+    os.rename(Path(folder, ".git"), Path(folder, "old-git"))
+    Path(folder, ".git").symlink_to(private / ".git")
+    assert "git fetch" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert not on_github(world, OWN, "fix/hello")
+
+
+def test_a_pull_request_github_refuses_leaves_the_branch_and_says_so(world, agent):
+    engineer = agent()
+    folder, head = ready(engineer)
+    (world.programs / "broken").touch()
+    assert "the branch is on GitHub as you have it" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert on_github(world, OWN, "fix/hello") == head
+
+
+def test_an_empty_repository_gets_its_first_branch(world, agent):
+    bare = world.remote / "person/new.git"
+    bare.mkdir()
+    git(bare, "init", "--quiet", "--bare", "--initial-branch=main")
+    engineer = agent()
+    folder = engineer.call(tools.OPEN, repository="person/new")["path"]
+    head = commit(folder)
+    told = engineer.call(tools.DELIVER, path=folder)
+    assert "first branch" in told["result"] and on_github(world, "person/new", "main") == head
+    commit(folder, "more.txt")
+    assert "everybody builds on" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+
+
+# Who may deliver
+
+
+@pytest.mark.parametrize("door", sorted(tools.DOORS))
+def test_a_job_and_a_teammate_deliver_to_the_persons_own_within_the_days_number(world, agent, turn, door):
+    turn.door = door
+    engineer = agent(deliveries_per_day=1)
+    folder, _ = ready(engineer)
+    assert engineer.call(tools.DELIVER, path=folder, **WORDS)["result"] == "opened"
+    commit(folder, "more.txt")
+    assert "1 of today's 1 deliveries" in engineer.call(tools.DELIVER, path=folder)["error"]
+    assert not engineer.cards
+
+
+def test_past_the_days_number_the_person_is_asked(world, agent):
+    engineer = agent(deliveries_per_day=1)
+    folder, _ = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    second = commit(folder, "more.txt", message="Say more")
+    assert engineer.call(tools.DELIVER, path=folder)["result"] == "updated"
+    [card] = engineer.cards
+    assert "- Say more" in card["message"] and on_github(world, OWN, "fix/hello") == second
+
+
+@pytest.mark.parametrize("door", ("a2a", "kanban", "api_server"))
+def test_no_other_door_delivers(world, agent, turn, door):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    turn.door = door
+    assert f"a {door} started this turn" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert not on_github(world, OWN, "fix/hello")
+
+
+def test_what_runs_in_ci_goes_out_only_in_the_persons_turn(world, agent, turn):
+    engineer = agent()
+    folder, head = ready(engineer, name=".github/workflows/ci.yml")
+    for turn.door, turn.alone in (("cron", False), (None, True)):
+        assert "a workflow of this repository's CI" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    turn.alone = False
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    assert on_github(world, OWN, "fix/hello") == head
+
+
+def test_a_branch_that_was_there_before_is_gone_on_with_in_the_persons_turn_or_its_pull_request(world, agent, turn):
+    seed, engineer = world.base / "seed" / OWN, agent()
+    git(seed, "push", "--quiet", str(world.remote / f"{OWN}.git"), "main:pages")
+    folder = engineer.call(tools.OPEN, repository=OWN, branch="pages")["path"]
+    first = commit(folder)
+    turn.door = "cron"
+    assert "something may be live there" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    turn.door = None
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    assert on_github(world, OWN, "pages") == first
+    second, turn.door = commit(folder, "more.txt"), "cron"
+    engineer.call(tools.DELIVER, path=folder)
+    assert on_github(world, OWN, "pages") == second
+
+
+def test_anothers_repository_is_behind_a_card_that_shows_the_words(world, agent, turn):
+    engineer = agent()
+    folder, _ = ready(engineer, OTHER)
+    turn.door = "cron"
+    assert "approval card" in engineer.call(tools.DELIVER, path=folder, **WORDS)["blocked"]
+    turn.door = None
+    assert engineer.call(tools.DELIVER, path=folder, **WORDS)["result"] == "opened"
+    [card] = engineer.cards
+    for shown in (OTHER, "fix/hello → main", WORDS["title"], WORDS["body"], "- Say hello"):
+        assert shown in card["message"]
+
+
+def test_a_yes_covers_only_what_the_card_showed(world, agent):
+    engineer = agent()
+    folder, _ = ready(engineer, OTHER)
+    told = engineer.call(tools.DELIVER, path=folder, **WORDS, before=lambda: commit(folder, "more.txt"))
+    assert "changed after the card was shown" in told["error"]
+    engineer.doors.ask = lambda **call: None  # as where the hook was lost
+    assert "none was shown" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert not on_github(world, OTHER, "fix/hello")
+
+
+def test_without_a_number_every_delivery_is_asked_about(world, agent):
+    engineer = agent(deliveries_per_day=0)
+    folder, _ = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    assert len(engineer.cards) == 1
+
+
+@pytest.mark.parametrize("name", (tools.DELIVER, tools.OUTSIDE))
+def test_a_child_sends_and_runs_nothing(world, agent, turn, name):
+    turn.child = True
+    assert "a child" in agent().call(name, path=str(world.copies))["blocked"]
+
+
+# Outside
+
+
+def test_a_command_outside_runs_as_the_card_showed_it(world, agent):
+    engineer = agent()
+    told = engineer.call(tools.OUTSIDE, command="pwd; echo it ran >&2; exit 3", folder=str(world.base),
+                         purpose="To see")
+    assert told["exit_code"] == 3 and told["output"].splitlines() == [str(world.base), "it ran"]
+    [card] = engineer.cards
+    for shown in ("This Mac", "To see", str(world.base), "pwd; echo it ran >&2; exit 3"):
+        assert shown in card["message"]
+
+
+def test_no_part_of_a_command_is_pushed_out_of_the_cards_sight(world, agent):
+    engineer = agent()
+    engineer.call(tools.OUTSIDE, command="true" + " " * 200 + "; true" + "\n" * 60 + "true", folder=str(world.base),
+                  purpose="To see")
+    assert "true ⟨200 spaces⟩ ; true\ntrue" in engineer.cards[0]["message"]
+
+
+def test_no_command_outside_without_the_persons_yes(world, agent, turn):
+    engineer = agent()
+    call = {"command": "touch ran", "folder": str(world.base), "purpose": "To see"}
+    turn.door = "cron"
+    assert "approval card" in engineer.call(tools.OUTSIDE, **call)["blocked"]
+    turn.door = None
+    too_long = {**call, "command": "touch ran; true " + "x" * 600}
+    assert "cannot show all of this" in engineer.call(tools.OUTSIDE, **too_long)["blocked"]
+    assert "a folder that is there" in engineer.call(tools.OUTSIDE, **{**call, "folder": "/nowhere"})["blocked"]
+    engineer.doors.ask = lambda **call: None
+    assert "none was shown" in engineer.call(tools.OUTSIDE, **call)["error"]
+    assert not (world.base / "ran").exists()

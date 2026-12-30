@@ -1,0 +1,250 @@
+"""The gate between GitHub and the agent's copies: for each repository a bare one, which alone talks to GitHub.
+
+A repository's hooks run scripts from its files, and its own settings can name a program to run. So git started outside
+the sandbox in a copy would run what the agent wrote there, with the person's rights, and the plugin starts none. A copy
+is cloned from the gate and shares its objects. A branch that goes out is fetched into the gate, where the side that
+reads the copy runs in the agent's own sandbox; there it is looked at, and from there it is pushed. The shell reads a
+gate and writes in none, so ``git fetch origin`` in a copy brings what the gate last had.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator, Sequence
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import tempfile
+from typing import NamedTuple
+
+GIT = "/usr/bin/git"
+GH_FOLDERS = "/opt/homebrew/bin:/usr/local/bin"
+SYSTEM_FOLDERS = "/usr/bin:/bin"
+FETCH_SECONDS = 900  # a first one brings the whole history
+LOCAL_SECONDS = 120
+HEADS = "refs/heads/"
+INCOMING = "refs/incoming/"
+MIRRORED = ("+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*")
+# A gate obeys no settings but these. What a copy shares is never cleared away.
+SETTINGS = ("core.hooksPath=/dev/null", "gc.pruneExpire=never", "protocol.allow=never", "protocol.https.allow=always",
+            "protocol.file.allow=always", "credential.helper=",
+            "credential.https://github.com.helper=!gh auth git-credential")
+UNPUBLISHED = ("--not", f"--glob={HEADS}*")  # a gate has every branch that is on GitHub
+PUSHED_BY = "repository_deliver sends it"  # no place, and what git names where a copy is pushed by hand
+BRANCH = re.compile(r"(?!-)(?!.*(?:\.\.|//|@\{|\.lock(?:/|$)|/\.|\.$|/$))[A-Za-z0-9._/@+#-]{1,200}")
+
+
+class Failed(Exception):
+    """Git or GitHub refused, in their own words."""
+
+
+def _run(argv: Sequence[str], seconds: int, **more) -> subprocess.CompletedProcess:
+    environment = {"HOME": str(Path.home()), "PATH": f"{GH_FOLDERS}:{SYSTEM_FOLDERS}", "LANG": "en_US.UTF-8",
+                   "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
+                   "GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "NO_COLOR": "1"}
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, errors="replace", timeout=seconds, env=environment,
+                              **more)
+    except subprocess.TimeoutExpired:
+        raise Failed(f"{Path(argv[0]).name} did not answer within {seconds} seconds.") from None
+
+
+def _words(done: subprocess.CompletedProcess) -> str:
+    """The end of what a failed program said, which is where git and gh give the reason."""
+    return "\n".join((done.stderr or done.stdout).strip().splitlines()[-6:]) or f"exit status {done.returncode}"
+
+
+def github(method: str, path: str, **fields) -> dict | list:
+    """One call of GitHub's API, with the person's own login."""
+    sent = {"input": json.dumps(fields)} if fields else {}
+    done = _run(["/usr/bin/env", "gh", "api", "--method", method, path, *(["--input", "-"] if fields else [])],
+                LOCAL_SECONDS, **sent)
+    if done.returncode:
+        raise Failed(f"GitHub: {_words(done)}")
+    return json.loads(done.stdout) if done.stdout.strip() else {}
+
+
+def check_name(repository) -> None:
+    """Raise for a repository that has another name now. GitHub sends on what goes to the old one, also where somebody
+    else was given it."""
+    now = github("GET", f"repos/{repository}")["full_name"]
+    if now.lower() != str(repository).lower():
+        raise Failed(f"{repository} is {now} on GitHub now: use that name.")
+
+
+def git(program: Sequence[str], folder: Path, *words: str, seconds: int = LOCAL_SECONDS) -> str:
+    """What git says to ``words`` in ``folder``, started by ``program``."""
+    done = _run([*program, "-C", str(folder), *words], seconds)
+    if done.returncode:
+        raise Failed(f"git {words[0]}: {_words(done)}")
+    return done.stdout
+
+
+def _git(folder: Path, *words: str, seconds: int = LOCAL_SECONDS) -> str:
+    """Git with the person's rights: in a gate, and in a copy that no command has seen yet."""
+    return git([GIT, *(word for setting in SETTINGS for word in ("-c", setting))], folder, *words, seconds=seconds)
+
+
+class Commit(NamedTuple):
+    sha: str
+    subject: str
+
+
+class Gate:
+    """One repository's gate. Whoever changes it holds ``held``."""
+
+    def __init__(self, folder: Path, address: str) -> None:
+        self.folder = folder
+        self.address = address
+
+    def _git(self, *words: str, seconds: int = LOCAL_SECONDS) -> str:
+        return _git(self.folder, *words, seconds=seconds)
+
+    @contextlib.contextmanager
+    def held(self) -> Iterator[None]:
+        self.folder.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.folder.with_suffix(".lock"), "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield
+
+    def refresh(self) -> None:
+        """Bring the gate to what GitHub has now."""
+        new = not (self.folder / "HEAD").is_file()
+        if new:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            self._git("init", "--quiet", "--bare", "--initial-branch=main")  # as GitHub names it in an empty one
+            self._git("remote", "add", "origin", self.address)
+        try:
+            self._git("fetch", "--quiet", "--prune", "--no-write-fetch-head", "origin", *MIRRORED,
+                      seconds=FETCH_SECONDS)
+            # Which branch is the default one is changed on GitHub without a commit, and a fetch does not tell.
+            if named := re.match(r"ref: (\S+)\tHEAD", self._git("ls-remote", "--symref", "origin", "HEAD")):
+                self._git("symbolic-ref", "HEAD", named[1])
+        except Failed:
+            if new:
+                shutil.rmtree(self.folder)  # one that brought nothing would pass for an empty repository
+            raise
+
+    def noted(self, name: str, empty: list | dict) -> list | dict:
+        """What the plugin noted about this repository under ``name``, where no command of the shell writes."""
+        try:
+            return json.loads((self.folder / f"{name}.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return empty
+
+    def note(self, name: str, value: list | dict) -> None:
+        (self.folder / f"{name}.json").write_text(json.dumps(value), encoding="utf-8")
+
+    def default_branch(self) -> str:
+        return self._git("symbolic-ref", "HEAD").strip().removeprefix(HEADS)
+
+    def tip(self, reference: str) -> str | None:
+        """The commit a full reference names here."""
+        listed = self._git("for-each-ref", "--format=%(refname) %(objectname)", reference)  # and what lies below it
+        return dict(line.split(" ") for line in listed.splitlines()).get(reference)
+
+    def fetch_pull_request(self, number: int) -> str:
+        """The commit a pull request is at, which may lie in somebody else's fork."""
+        reference = f"refs/pull/{number}/head"
+        self._git("fetch", "--quiet", "--no-write-fetch-head", "origin", f"+{reference}:{reference}",
+                  seconds=FETCH_SECONDS)
+        return self.tip(reference)
+
+    def is_empty(self) -> bool:
+        return not self._git("for-each-ref", "--count=1", HEADS)
+
+    def clone(self, folder: Path, branch: str, start: str | None, follows: bool) -> None:
+        """Make a copy at ``folder``, which must be new, on ``branch`` from the commit ``start``, or from nothing where
+        the repository is empty."""
+        self._git("clone", "--quiet", "--shared", "--no-checkout", str(self.folder), str(folder))
+        _git(folder, "config", "remote.origin.url", self.address)
+        _git(folder, "config", "remote.origin.pushurl", PUSHED_BY)
+        _git(folder, "config", f"url.{self.folder}.insteadOf", self.address)
+        if start:
+            _git(folder, "checkout", "--quiet", "--no-track", "-B", branch, start)
+        else:
+            _git(folder, "symbolic-ref", "HEAD", f"{HEADS}{branch}")
+        if follows:
+            _git(folder, "branch", "--quiet", f"--set-upstream-to=origin/{branch}")
+
+    def take(self, copy: Path, branch: str, sandboxed: Sequence[str]) -> str:
+        """Fetch a branch of a copy, and return its commit. ``sandboxed`` starts a program as the agent's own shell
+        does, so that what serves the copy reads no more than the agent may."""
+        reference = INCOMING + hashlib.sha256(branch.encode()).hexdigest()  # by its name, "a" would bar "a/b"
+        self._git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", f"--upload-pack={shlex.join(sandboxed)}",
+                  f"file://{copy}", f"+{HEADS}{branch}:{reference}")
+        return self.tip(reference)
+
+    def contains(self, commit: str, ancestor: str) -> bool:
+        return self._git("rev-list", "--count", f"{commit}..{ancestor}").strip() == "0"
+
+    def commits(self, until: str) -> list[Commit]:
+        """The commits up to ``until`` that no branch on GitHub has, oldest first."""
+        listed = self._git("log", "--reverse", "--format=%H %s", until, *UNPUBLISHED)
+        return [Commit(*line.split(" ", 1)) for line in listed.splitlines()]
+
+    def messages(self, until: str) -> str:
+        return self._git("log", "--format=%B", until, *UNPUBLISHED)
+
+    def changed_files(self, until: str) -> list[str]:
+        listed = self._git("log", "--format=", "--name-only", "--no-renames", "-z", until, *UNPUBLISHED)
+        return sorted({name for name in listed.split("\0") if name.strip()})
+
+    def patches(self, until: str) -> list[str]:
+        """What each of those commits changes, not only what they come to: a line that a later one removes is published
+        as well."""
+        return self._git("log", "--format=", "--patch", "--unified=0", "--cc", "--no-color", "--no-ext-diff",
+                         "--no-textconv", "--no-renames", until, *UNPUBLISHED).splitlines()
+
+    def check(self, program: str, *words: str) -> None:
+        """Ask a program of the person's, which looks at the gate, whether something may be published."""
+        done = _run([program, *words], LOCAL_SECONDS, cwd=self.folder)
+        if done.returncode:
+            raise Failed(f"{Path(program).name} refuses it: {_words(done)}")
+
+    def push(self, commit: str, branch: str, expected: str | None) -> None:
+        """Put ``branch`` on GitHub at ``commit``, where it still is what was looked at: ``expected``, or not there."""
+        self._git("push", "--quiet", "--no-verify", f"--force-with-lease={HEADS}{branch}:{expected or ''}", "origin",
+                  f"{commit}:{HEADS}{branch}", seconds=FETCH_SECONDS)
+        self._git("update-ref", f"{HEADS}{branch}", commit)
+
+
+@contextlib.contextmanager
+def _below(root: Path, names: Sequence[str]) -> Iterator[int]:
+    """The folder ``names`` lead to, made where it is missing and opened step by step: the shell writes there as well,
+    and a link in the way would lead the plugin out."""
+    folder = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for name in names:
+            with contextlib.suppress(FileExistsError):
+                os.mkdir(name, dir_fd=folder)
+            below = os.open(name, os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=folder)
+            os.close(folder)
+            folder = below
+        yield folder
+    finally:
+        os.close(folder)
+
+
+def put_copy(root: Path, folder: Path, making: Path, make: Callable[[Path], None]) -> None:
+    """``make`` a copy in ``making``, where the shell does not write, and move it whole to ``folder`` below ``root``."""
+    making.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=making) as passing:
+        made = Path(passing, "copy")
+        make(made)
+        *above, name = folder.relative_to(root).parts
+        with _below(root, above) as parent:
+            os.rename(made, name, dst_dir_fd=parent)
+
+
+def remove_copy(root: Path, folder: Path) -> None:
+    """Remove a copy. Where a link or a protected file is in the way it stays: it only takes room."""
+    *above, name = folder.relative_to(root).parts
+    with contextlib.suppress(OSError), _below(root, above) as parent:
+        shutil.rmtree(name, dir_fd=parent)

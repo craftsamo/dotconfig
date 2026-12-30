@@ -1,0 +1,727 @@
+model:
+  default: claude-opus-5-6
+  provider: anthropic
+  base_url: https://api.anthropic.com
+fallback_providers:
+  - provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+  - provider: openai-codex
+    model: gpt-6.1-sol
+    base_url: https://chatgpt.com/backend-api/codex
+  - provider: openrouter
+    model: google/gemini-3.8-flash
+    base_url: https://openrouter.ai/api/v1
+    api_mode: chat_completions
+toolsets:
+  - web
+  - browser
+  - terminal
+  - file
+  - code_execution
+  - vision
+  - x_search
+  - skills
+  - todo
+  - memory
+  - clarify
+  - delegation
+  - cronjob
+agent:
+  max_turns: 300
+  gateway_timeout: 1800
+  restart_drain_timeout: 50
+  api_max_retries: 3
+  service_tier: ''
+  reasoning_effort: high
+  tool_use_enforcement: auto
+  task_completion_guidance: true
+  parallel_tool_call_guidance: true
+  environment_probe: true
+  environment_hint: ''
+  coding_context: auto
+  gateway_timeout_warning: 900
+  clarify_timeout: 600
+  gateway_notify_interval: 180
+  gateway_auto_continue_freshness: 600
+  image_input_mode: auto
+  disabled_toolsets:
+    - catalog
+    - project
+    - mobile_device
+  system_prompt: |
+    # Operating contract
+
+    - Leave work in an agent's domain to that agent (`hermes profile list` names
+      them). Name it, and let the person take the work to its own chat, in the
+      Hermes app or with `hermes -p <agent> chat`. Never start an agent from the
+      terminal.
+    - Do inline what stays here: conversation, quick lookups, questions about Hermes
+      and this machine's setup, small local checks. Start nothing heavy, and leave
+      scheduled jobs to the agents.
+    - Make no external write: no message, post, publication, purchase or push. Leave
+      it to its owner, behind that owner's own card.
+    - Check the actual result before you report it, and say what you could not
+      check.
+    - Never save a secret or an `.env` value to memory.
+  verify_on_stop: false
+terminal:
+  backend: local
+  modal_mode: auto
+  cwd: .
+  timeout: 180
+  env_passthrough: []
+  home_mode: auto
+  shell_init_files: []
+  auto_source_bashrc: true
+  docker_forward_env: []
+  container_cpu: 1
+  container_memory: 5120
+  container_disk: 51200
+  container_persistent: true
+  docker_volumes: []
+  docker_mount_cwd_to_workspace: false
+  docker_extra_args: []
+  docker_run_as_host_user: false
+  persistent_shell: true
+web:
+  backend: ''
+  search_backend: ''
+  extract_backend: ''
+  provider_tier:
+    exa: free
+browser:
+  inactivity_timeout: 120
+  command_timeout: 30
+  record_sessions: false
+  allow_private_urls: false
+  engine: auto
+  auto_local_for_private_urls: true
+  cdp_url: ''
+  dialog_policy: must_respond
+  dialog_timeout_s: 300
+  camofox:
+    managed_persistence: false
+    user_id: ''
+    session_key: ''
+    adopt_existing_tab: false
+    rewrite_loopback_urls: false
+    loopback_host_alias: host.docker.internal
+checkpoints:
+  enabled: false
+  max_snapshots: 20
+  max_total_size_mb: 500
+  max_file_size_mb: 10
+  auto_prune: true
+  retention_days: 7
+  delete_orphans: true
+  min_interval_hours: 24
+file_read_max_chars: 100000
+mcp_discovery_timeout: 1.5
+tool_output:
+  max_bytes: 50000
+  max_lines: 2000
+  max_line_length: 2000
+tool_loop_guardrails:
+  warnings_enabled: true
+  hard_stop_enabled: false
+  warn_after:
+    exact_failure: 2
+    same_tool_failure: 3
+    idempotent_no_progress: 2
+  hard_stop_after:
+    exact_failure: 5
+    same_tool_failure: 8
+    idempotent_no_progress: 5
+compression:
+  enabled: true
+  threshold: 0.5
+  target_ratio: 0.2
+  protect_last_n: 20
+  hygiene_hard_message_limit: 400
+  protect_first_n: 3
+  abort_on_summary_failure: false
+  codex_gpt55_autoraise: true
+kanban:
+  dispatch_in_gateway: false
+  dispatch_interval_seconds: 15
+  failure_limit: 2
+  worker_log_rotate_bytes: 2097152
+  worker_log_backup_count: 1
+  orchestrator_profile: ''
+  default_assignee: ''
+  auto_decompose: false
+  auto_decompose_per_tick: 3
+  dispatch_stale_timeout_seconds: 14400
+prompt_caching:
+  cache_ttl: 5m
+openrouter:
+  response_cache: true
+  response_cache_ttl: 300
+  min_coding_score: 0.65
+bedrock:
+  region: ''
+  discovery:
+    enabled: true
+    provider_filter: []
+    refresh_interval: 3600
+  guardrail:
+    guardrail_identifier: ''
+    guardrail_version: ''
+    stream_processing_mode: async
+    trace: disabled
+auxiliary:
+  vision:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 120
+    download_timeout: 30
+  web_extract:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 360
+  compression:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  skills_hub:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  approval:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  mcp:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  title_generation:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    language: ''
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  tts_audio_tags:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 30
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  triage_specifier:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 120
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  kanban_decomposer:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 180
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  profile_describer:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 60
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  curator:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 600
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+  monitor:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 60
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
+display:
+  compact: false
+  personality: ''
+  resume_display: full
+  resume_exchanges: 10
+  resume_max_user_chars: 300
+  resume_max_assistant_chars: 200
+  resume_max_assistant_lines: 3
+  resume_skip_tool_only: true
+  busy_input_mode: interrupt
+  interface: cli
+  tui_auto_resume_recent: false
+  tui_agents_nudge: true
+  bell_on_complete: false
+  show_reasoning: false
+  memory_notifications: 'on'
+  streaming: false
+  timestamps: false
+  final_response_markdown: strip
+  persistent_output: true
+  persistent_output_max_lines: 200
+  persist_prompts: true
+  inline_diffs: true
+  file_mutation_verifier: true
+  credits_notices: true
+  turn_completion_explainer: true
+  show_cost: false
+  skin: default
+  language: en
+  tui_status_indicator: kaomoji
+  cli_refresh_interval: 1.0
+  user_message_preview:
+    first_lines: 2
+    last_lines: 2
+  interim_assistant_messages: true
+  tool_progress_command: false
+  tool_preview_length: 0
+  tool_progress_grouping: accumulate
+  ephemeral_system_ttl: 0
+  platforms:
+    telegram:
+      streaming: true
+    discord:
+      streaming: false
+  runtime_footer:
+    enabled: false
+    fields:
+      - model
+      - context_pct
+      - cwd
+  copy_shortcut: auto
+  tool_progress: all
+webapp:
+  enabled: true
+  host: 127.0.0.1
+  port: 9120
+  public_url: ''
+dashboard:
+  theme: mono
+  show_token_analytics: false
+  oauth:
+    client_id: ''
+    portal_url: ''
+  basic_auth:
+    username: ''
+    password_hash: ''
+    password: ''
+    secret: ''
+    session_ttl_seconds: 0
+  public_url: ''
+  font: system-mono
+privacy:
+  redact_pii: false
+tts:
+  provider: tts-fallback
+  fallback:
+    chain:
+      - irodori-tts
+      - qwen3-tts
+      - edge
+  irodori_tts:
+    base_url: http://127.0.0.1:10103
+    synthesis_timeout: 900
+  qwen3_tts:
+    base_url: http://127.0.0.1:10102
+    synthesis_timeout: 600
+  edge:
+    voice: ja-JP-NanamiNeural
+  elevenlabs:
+    voice_id: pNInz6obpgDQGcFmaJgB
+    model_id: eleven_multilingual_v2
+  openai:
+    model: gpt-4o-mini-tts
+    voice: alloy
+  gemini:
+    model: gemini-2.5-flash-preview-tts
+    voice: Kore
+    audio_tags: false
+    persona_prompt_file: ''
+  xai:
+    voice_id: eve
+    language: en
+    sample_rate: 24000
+    bit_rate: 128000
+  mistral:
+    model: voxtral-mini-tts-2603
+    voice_id: c69964a6-ab8b-4f8a-9465-ec0925096ec8
+  neutts:
+    ref_audio: ''
+    ref_text: ''
+    model: neuphonic/neutts-air-q4-gguf
+    device: cpu
+  piper:
+    voice: en_US-lessac-medium
+stt:
+  enabled: true
+  provider: stt-fallback
+  language: ja
+  fallback:
+    chain:
+      - groq
+      - xai
+      - openai
+      - elevenlabs
+      - local
+  local:
+    model: medium
+    language: ''
+  openai:
+    model: whisper-1
+  mistral:
+    model: voxtral-mini-latest
+  elevenlabs:
+    model_id: scribe_v2
+    language_code: ''
+    tag_audio_events: false
+    diarize: false
+voice:
+  record_key: ctrl+b
+  max_recording_seconds: 120
+  auto_tts: true
+  auto_tts_mode: voice_only
+  beep_enabled: true
+  silence_threshold: 200
+  silence_duration: 3.0
+  tts_streaming: true
+  tts_min_chunk_chars: 15
+  tts_max_chunk_chars: 100
+  tts_prebuffer_chunks: 2
+  voice_chat_mode: chained
+human_delay:
+  mode: 'off'
+  min_ms: 800
+  max_ms: 2500
+context:
+  engine: compressor
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  write_approval: false
+  memory_char_limit: 2200
+  user_char_limit: 1375
+  provider: ''
+delegation:
+  model: ''
+  provider: ''
+  base_url: ''
+  api_key: ''
+  api_mode: ''
+  inherit_mcp_toolsets: true
+  child_timeout_seconds: 0
+  reasoning_effort: ''
+  max_concurrent_children: 10
+  max_spawn_depth: 1
+  orchestrator_enabled: true
+  subagent_auto_approve: false
+prefill_messages_file: ''
+goals:
+  max_turns: 20
+skills:
+  external_dirs:
+    - ~/ghq/github.com/NousResearch/hermes-agent/skills/autonomous-ai-agents/hermes-agent
+  create_dir: skills/learned
+  template_vars: true
+  inline_shell: false
+  inline_shell_timeout: 10
+  guard_agent_created: false
+  write_approval: true
+curator:
+  enabled: true
+  interval_hours: 168
+  min_idle_hours: 2
+  stale_after_days: 14
+  archive_after_days: 30
+  consolidate: false
+  prune_builtins: true
+  backup:
+    enabled: true
+    keep: 5
+timezone: ''
+slack:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+discord:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+  auto_thread: true
+  thread_require_mention: false
+  history_backfill: true
+  history_backfill_limit: 50
+  reactions: true
+  dm_role_auth_guild: ''
+  server_actions: ''
+  allow_any_attachment: false
+  max_attachment_bytes: 33554432
+  voice_fx:
+    enabled: false
+    ambient_enabled: true
+    ambient_path: ''
+    ambient_gain: 0.18
+    duck_gain: 0.06
+    speech_gain: 1.0
+    ack_enabled: true
+    ack_phrases:
+      - Let me look into that.
+      - One moment.
+      - Checking on that now.
+      - Give me a sec.
+      - On it.
+telegram:
+  reactions: false
+  allowed_chats: ''
+  extra:
+    rich_messages: true
+mattermost:
+  require_mention: true
+  free_response_channels: ''
+  allowed_channels: ''
+matrix:
+  require_mention: true
+  free_response_rooms: ''
+  allowed_rooms: ''
+approvals:
+  mode: manual
+  timeout: 600
+  cron_mode: deny
+  mcp_reload_confirm: true
+  destructive_slash_confirm: true
+command_allowlist: []
+hooks_auto_accept: false
+security:
+  allow_private_urls: false
+  redact_secrets: true
+  website_blocklist:
+    enabled: false
+    domains: []
+    shared_files: []
+  acked_advisories: []
+  allow_lazy_installs: true
+cron:
+  provider: ''
+  chronos:
+    portal_url: https://portal.nousresearch.com
+    callback_url: ''
+    expected_audience: ''
+    nas_jwks_url: ''
+  wrap_response: true
+code_execution:
+  mode: project
+tools:
+  tool_search:
+    enabled: auto
+    threshold_pct: 10
+    search_default_limit: 5
+    max_search_limit: 20
+logging:
+  level: INFO
+  max_size_mb: 5
+  backup_count: 3
+model_catalog:
+  enabled: true
+  url: https://hermes-agent.nousresearch.com/docs/api/model-catalog.json
+network:
+  force_ipv4: false
+gateway:
+  message_timestamps:
+    enabled: false
+  strict: false
+  media_delivery_allow_dirs: []
+  trust_recent_files: true
+  trust_recent_files_seconds: 600
+  multiplex_profiles: true
+# The one inbound webhook listener (the root profile's; a served profile's
+# routes answer under /p/<profile>/webhooks/<name>). Loopback only: a tunnel
+# brings the public hostname to it (hermes/docs/ops/webhook.md). The routes
+# are derived from every profile's webhook.d/ into webhook_subscriptions.json
+# by webhook-sync, never written here, and the HMAC secret every POST is
+# checked against is the keystow item hermes/WEBHOOK_SECRET, which the gateway's
+# launcher passes.
+platforms:
+  webhook:
+    enabled: true
+    extra:
+      host: 127.0.0.1
+      port: 8644
+streaming:
+  enabled: false
+  transport: auto
+  edit_interval: 0.8
+  buffer_threshold: 24
+  cursor: ' ▉'
+  fresh_final_after_seconds: 60.0
+sessions:
+  auto_prune: false
+  retention_days: 90
+  vacuum_after_prune: true
+  min_interval_hours: 24
+  write_json_snapshots: false
+onboarding:
+  seen:
+    busy_input_prompt: true
+    tool_progress_prompt: true
+    openclaw_residue_cleanup: true
+    profile_build_offered: true
+  profile_build: ask
+updates:
+  pre_update_backup: false
+  backup_keep: 5
+  non_interactive_local_changes: stash
+  auto_switch_parked_branch: false
+lsp:
+  enabled: false
+  wait_mode: document
+  wait_timeout: 5.0
+  install_strategy: manual
+x_search:
+  model: grok-4.20-reasoning
+  timeout_seconds: 180
+  retries: 2
+secrets:
+  bitwarden:
+    enabled: false
+    access_token_env: BWS_ACCESS_TOKEN
+    project_id: ''
+    cache_ttl_seconds: 300
+    override_existing: true
+    auto_install: true
+    server_url: ''
+  command:
+    enabled: true
+    command: '"$HOME/.config/hermes/scripts/profile-secrets.sh" default'
+    helper_timeout_seconds: 60
+paste_collapse_threshold: 5
+paste_collapse_threshold_fallback: 5
+paste_collapse_char_threshold: 2000
+_config_version: 61
+platform_toolsets:
+  cli:
+    - browser
+    - clarify
+    - code_execution
+    - connections
+    - cronjob
+    - delegation
+    - file
+    - memory
+    - no_mcp
+    - skills
+    - terminal
+    - todo
+    - vision
+    - web
+    - x_search
+  telegram: []
+  discord: []
+image_gen:
+  provider: img-xai-codex-fal
+video_gen:
+  provider: vid-xai-fal
+video_analyze:
+  provider: openrouter
+  model: google/gemini-3.8-flash
+plugins:
+  auto_apply: false
+  enabled:
+    - irodori-tts
+    - qwen3-tts
+    - stt-fallback
+    - tts-fallback
+    - skill-topology
+    - keystow-interactive
+    - hermes-mobile-app-connector
+  disabled:
+    - qqbot
+    - weixin
+
+# ── Fallback Model ────────────────────────────────────────────────────
+# Automatic provider failover when primary is unavailable.
+# Uncomment and configure to enable. Triggers on rate limits (429),
+# overload (529), service errors (503), or connection failures.
+#
+# Supported providers:
+#   openrouter   (OPENROUTER_API_KEY)  — routes to any model
+#   openai-codex (OAuth — hermes auth) — OpenAI Codex
+#   nous         (OAuth — hermes auth) — Nous Portal
+#   zai          (ZAI_API_KEY)         — Z.AI / GLM
+#   kimi-coding  (KIMI_API_KEY)        — Kimi / Moonshot
+#   kimi-coding-cn (KIMI_CN_API_KEY)   — Kimi / Moonshot (China)
+#   minimax      (MINIMAX_API_KEY)     — MiniMax
+#   minimax-cn   (MINIMAX_CN_API_KEY)  — MiniMax (China)
+#   bedrock      (AWS IAM / boto3)     — AWS Bedrock (Converse API)
+#
+# For custom OpenAI-compatible endpoints, add base_url and key_env.
+#
+# fallback_model:
+#   provider: openrouter
+#   model: anthropic/claude-sonnet-4

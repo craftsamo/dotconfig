@@ -1,0 +1,22 @@
+{
+  "lanes": [
+    {
+      "provider": "anthropic-credit-a",
+      "label": "A",
+      "keyEnv": "ANTHROPIC_CREDIT_A_ACCOUNT_KEY",
+      "amount": 100,
+      "renewalDay": 1
+    },
+    {
+      "provider": "anthropic-credit-b",
+      "label": "B",
+      "keyEnv": "ANTHROPIC_CREDIT_B_ACCOUNT_KEY",
+      "amount": 100,
+      "renewalDay": 15
+    }
+  ],
+  "hermes": {
+    "root": "~/.hermes",
+    "order": ["anthropic-credit-a", "anthropic-credit-b"]
+  }
+}

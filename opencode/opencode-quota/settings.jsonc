@@ -1,0 +1,64 @@
+{
+  "providers": {
+    // Only Claude, ChatGPT, xAI and the custom providers below: Quota has no
+    // allowlist, so every other built-in provider is switched off.
+    "off": [
+      "copilot",
+      "openrouter",
+      "cursor",
+      "alibaba-coding-plan",
+      "alibaba-token-plan",
+      "google-gemini-cli",
+      "google-agy",
+      "zai",
+      "zhipu",
+      "minimax-coding-plan",
+      "minimax-china-coding-plan",
+      "kimi-code-plan-global",
+      "kimi-code-plan-cn",
+      "deepseek",
+      "xiaomi",
+      "opencode-go",
+      "opencode",
+      "ollama-cloud",
+    ],
+    // Console credit lanes. Anthropic has no balance API, so plugins/credit-lanes
+    // serves an estimate on loopback (lib/credit-lanes): a checkpoint less
+    // OpenCode's and Hermes' spend since.
+    // Quota sends the lane's key as the bearer token, and the endpoint only
+    // answers a request carrying it. Not Quota's own local-estimate mode: that
+    // re-reads the whole history database on every refresh.
+    "custom": [
+      {
+        "id": "anthropic-credit-team",
+        "label": "Claude Team Credit",
+        "mode": "remote-api",
+        "format": "quota-v1",
+        "apiKeyEnv": "ANTHROPIC_CREDIT_TEAM_ACCOUNT_KEY",
+        "url": "http://127.0.0.1:47631/anthropic-credit-team",
+      },
+      {
+        "id": "anthropic-credit-main",
+        "label": "Claude Main Credit",
+        "mode": "remote-api",
+        "format": "quota-v1",
+        "apiKeyEnv": "ANTHROPIC_CREDIT_MAIN_ACCOUNT_KEY",
+        "url": "http://127.0.0.1:47631/anthropic-credit-main",
+      },
+    ],
+    // No `anthropic.binaryPath`: Quota finds `claude` on the PATH and reads
+    // Claude usage through Claude Code's login, the one the `claude-agent`
+    // provider runs on. Blocking `claude` instead drops Claude from the export.
+    // How long Quota reuses a provider's result: the sidebar refreshes every
+    // 60 s but shows a cached result for this long. The default is 5 minutes,
+    // which made the credit lanes look frozen. It applies to every provider,
+    // so it is not set lower than 2 minutes.
+    "checking": { "minIntervalMs": 120000 },
+  },
+  "toast": { "show": false },
+  // Share Quota's cached public JSON with the local launch selector
+  // (lib/fallback-steps). No extra provider fetch: Quota's background service
+  // rewrites it whenever its quota changes. oldCommands off: no 4.x/5.x token
+  // commands beside /quota_usage in the command list.
+  "system": { "exportFile": true, "oldCommands": false },
+}

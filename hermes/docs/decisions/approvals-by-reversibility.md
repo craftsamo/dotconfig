@@ -1,0 +1,68 @@
+# Approval follows what cannot be taken back
+
+Status: in force
+Owner doc: agents/README.md "Principles"; each agent's operating contract
+(`agent.system_prompt` in `agents/<agent>/config.example.yaml`)
+
+## Decision
+
+- **The request is the approval.** An agent asked for a job carries it out
+  without putting a plan, a roadmap, a mock or a wording to the person for
+  approval first. It asks before the work only where the answer changes what
+  is made and a wrong guess is costly to redo (what a new product is for, what
+  is stored, cost); otherwise it states its assumption in a line and goes on.
+- **A card is for what cannot be taken back.** What a step can do decides
+  whether it asks:
+
+  | Step                                                                                                                                                                                                                                                                                           | Asks                                                                            |
+  | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+  | A read                                                                                                                                                                                                                                                                                         | never                                                                           |
+  | Work on the job's own ground: a copy of a repository and its commits, a command in a sandboxed shell, the job's draft files                                                                                                                                                                    | never                                                                           |
+  | A proposal on the person's own repositories, which lands nowhere until it is merged: a branch and its update after a rebase, a pull request and its updates                                                                                                                                    | nothing: the tool that sends it checks what leaves, and a number a day holds it |
+  | A note in the person's own tracker or account: an issue, a comment, a board item, a draft                                                                                                                                                                                                      | its package's card, in the turn the person asked for it                         |
+  | What lands, reaches other people or costs money: a merge, a release, a deploy, a rewrite of history that has landed or that others hold, a repository's creation or visibility, a production change in Cloudflare or Cloud Run, a paid service, any write to a repository not the person's own | its card, every time                                                            |
+
+- **Engineer works up to the pull request by itself**, whoever asked
+  ([engineer-works-itself.md](engineer-works-itself.md)). Creator holds the same
+  rule and needs no card: nothing it makes costs money by itself or leaves for
+  other people, and a number a day holds it.
+- **A check is not an approval.** A step that asks nothing of the person is
+  still inspected and still follows its procedure, and a check comes before
+  what it guards ([checks-are-not-approvals.md](checks-are-not-approvals.md)).
+- **Tracking follows the size of the work.** Work that spans several pull
+  requests or sessions is planned as issues, a parent with its units; a single
+  change is its pull request, and no issue is made for it. This replaces the
+  default of [issue-driven-engineering.md](issue-driven-engineering.md); its
+  execution unit and its rule for someone else's repository stand.
+- **A turn no person started makes no other write.** The rule of
+  [agent-team.md](agent-team.md) holds for all but such a proposal: in a turn a
+  cron job, a webhook route, a teammate's message, a group chat or Kanban started,
+  an agent does all up to the card and says what waits for it.
+
+## Why
+
+- A card stops its turn until it is answered and refuses when its window ends,
+  so each card in the middle of a job is a point where the job waits for the
+  phone. Asked at every step its skills named, one small tracked change needed
+  at least fourteen confirmations: the plan's approval, six cards of the tools that
+  ran it, six of the GitHub tools and the merge.
+- Most of them guarded nothing the person has to decide. A plan can be changed,
+  a branch deleted and a pull request closed, and none of them lands anything;
+  a merge, a release and a deploy cannot be taken back, and a write to someone
+  else's repository reaches people the person cannot name. Asking only there
+  keeps the answer meaningful. What a push or a pull request shows is out once
+  it is made, and that is guarded by a check, not by a card
+  ([checks-are-not-approvals.md](checks-are-not-approvals.md)).
+- The owner is the line a tool can hold: it knows whose repository a branch goes to,
+  and nothing in the request changes that.
+
+## Do not
+
+- Add an approval step to a contract or a skill because the step feels important:
+  ask whether it can be taken back.
+- Suggest a `session` or `always` answer for a merge, a release or a deploy:
+  the package would remember it for every later call on that repository.
+- Turn on a package's `grants` or `unattended` to be rid of cards: that
+  changes what runs where no person can answer.
+- Put a job's plan into an issue of a repository that is not the person's
+  own, unless the person asked for it there.

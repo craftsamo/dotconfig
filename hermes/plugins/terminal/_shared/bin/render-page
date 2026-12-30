@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Draws a local HTML or SVG file, or a page that this machine serves, as a PNG of exactly WIDTH x HEIGHT pixels, times
+the scale. Nothing is fetched from the network. What the page itself names as a file and is not there is reported, and the
+status is then 1. A picture that was there before stays until the new one is drawn."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from urllib.error import HTTPError, URLError
+from urllib.parse import unquote, urlsplit
+from urllib.request import urlopen
+
+LARGEST = 16384  # pixels a side, the most Chromium draws
+SETTLE_MS = 5000  # of the page's own clock, for its scripts and fonts
+TIMEOUT_S = 90
+SERVED = re.compile(r"https?://(?:localhost|127\.0\.0\.1)(?::\d+)?(?:[/?#].*)?")
+
+# The files a page loads: the tags that load one, and a style's url().
+LOADED = re.compile(r"""<(?:img|image|script|source|link|use|video|iframe)\b[^>]*?\s(?:src|href|xlink:href)"""
+                    r"""\s*=\s*["']([^"']+)["']"""
+                    r"""|url\(\s*["']?([^"')]+?)["']?\s*\)""", re.IGNORECASE)
+
+
+def size(text: str) -> tuple[int, int]:
+    match = re.fullmatch(r"(\d+)x(\d+)", text)
+    if not match or not all(0 < int(side) <= LARGEST for side in match.groups()):
+        raise argparse.ArgumentTypeError(f"give WIDTHxHEIGHT in pixels, up to {LARGEST} a side")
+    return int(match[1]), int(match[2])
+
+
+def missing(page: Path) -> list[str]:
+    """What the page names as a file and will not get."""
+    found = []
+    for match in LOADED.finditer(page.read_text(encoding="utf-8", errors="replace")):
+        name = (match[1] or match[2]).strip()
+        parts = urlsplit(name)
+        if name.startswith("#") or parts.scheme == "data":
+            continue
+        if parts.netloc or parts.scheme in ("http", "https"):
+            found.append(f"{name} (no network here: save it beside the page)")
+        elif not (page.parent / unquote(parts.path)).exists():
+            found.append(name)
+    return list(dict.fromkeys(found))
+
+
+def refused(address: str) -> str:
+    """The error a server of this machine answers with; nothing where it gives the page."""
+    try:
+        with urlopen(address, timeout=TIMEOUT_S):
+            return ""
+    except HTTPError as exc:
+        return f"HTTP {exc.code}"
+
+
+def draw(browser: str, address: str, out: Path, width: int, height: int, scale: float, transparent: bool) -> str:
+    """Draws the page and returns what its scripts complained about."""
+    with tempfile.TemporaryDirectory() as profile:
+        argv = [browser, "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--enable-logging=stderr",
+                "--log-level=0", f"--virtual-time-budget={SETTLE_MS}", f"--window-size={width},{height}",
+                f"--force-device-scale-factor={scale:g}", f"--user-data-dir={profile}", f"--screenshot={out}"]
+        if transparent:
+            argv.append("--default-background-color=00000000")
+        done = subprocess.run([*argv, address], capture_output=True, text=True, errors="replace",
+                              timeout=TIMEOUT_S)
+    return "\n".join(line.split('] "', 1)[-1] for line in done.stderr.splitlines()
+                     if ":CONSOLE:" in line and "Uncaught" in line)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="render-page", description=__doc__)
+    parser.add_argument("page", help="an HTML or SVG file, or an address of this machine (http://localhost:3000/about)")
+    parser.add_argument("out", type=Path, help="the PNG to write")
+    parser.add_argument("size", type=size, metavar="WIDTHxHEIGHT")
+    parser.add_argument("--scale", type=float, default=1, help="pixels for each pixel of the size (default 1)")
+    parser.add_argument("--transparent", action="store_true", help="leave the ground clear where the page paints none")
+    args = parser.parse_args()
+    browser = os.environ.get("SHELL_CHROMIUM", "")
+    if not browser:
+        print("render-page: no headless Chromium is installed (npx playwright install --only-shell chromium)",
+              file=sys.stderr)
+        return 1
+    served = bool(SERVED.fullmatch(args.page))
+    page, out = Path(args.page).resolve(), args.out.resolve()
+    if not served and not page.is_file():
+        print(f"render-page: {args.page} does not exist", file=sys.stderr)
+        return 1
+    if out == page:
+        print("render-page: the picture would replace the page it is drawn from", file=sys.stderr)
+        return 1
+    width, height = args.size
+    if not 0 < args.scale <= LARGEST / max(width, height):
+        print(f"render-page: a side of the picture would be longer than {LARGEST} pixels", file=sys.stderr)
+        return 1
+    drawn = out.with_name(f".{out.name}.{os.getpid()}.png")
+    try:
+        lost = refused(args.page) if served else ""
+        errors = draw(browser, args.page if served else page.as_uri(), drawn, width, height, args.scale, args.transparent)
+        if not drawn.is_file():
+            print(f"render-page: nothing was drawn to {args.out}", file=sys.stderr)
+            return 1
+        drawn.replace(out)
+    except URLError as exc:
+        print(f"render-page: {args.page}: {exc.reason}", file=sys.stderr)
+        return 1
+    except subprocess.TimeoutExpired:
+        print(f"render-page: the page was not drawn within {TIMEOUT_S} seconds", file=sys.stderr)
+        return 1
+    finally:
+        drawn.unlink(missing_ok=True)
+    print(f"{out} {round(width * args.scale)}x{round(height * args.scale)}")
+    problems = [f"{args.page}: {lost}"] if lost else [] if served else [f"not loaded: {name}" for name in missing(page)]
+    problems += [f"script: {line}" for line in errors.splitlines()]
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

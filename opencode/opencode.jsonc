@@ -1,0 +1,3337 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    // Usage limits in the TUI and /quota. Reads Claude usage from Claude Code's
+    // login, the one the claude-agent provider below runs on.
+    // Pinned: lib/fallback-steps reads its export file (schema version 3) and
+    // calls its RPC to refresh a stale export. Bump deliberately and re-check
+    // both and /quota_status.
+    // It stretches a retry's wait to a window's reset, so it stays before the
+    // model fallback, which reads the provider's own wait instead.
+    "@slkiser/opencode-quota@6.3.0",
+    // Signal through a linked device (craft-agent/signal-tools): reads and,
+    // after an approval that shows what the call carries, sends. The account,
+    // its sync service and mirror are shared with Hermes, so pin the same
+    // release Hermes runs. Default toolsets only (files and actions stay off);
+    // the permission rules below cover every tool, so turning one on later
+    // needs no new rule.
+    { "package": "@craftsamo/signal-tools@0.9.0", "options": { "language": "ja" } },
+    // Telegram as a signed-in user (telegram-tools): reads and, after an
+    // approval that shows what the call carries, sends.
+    // The account, its sync service and mirror are shared with Hermes, so pin
+    // the same release Hermes runs. Default toolsets only (files and actions
+    // stay off); the permission rules below cover every tool, so turning one
+    // on later needs no new rule. channels and keep_disappearing match the
+    // settings the shared sync service is installed with.
+    { "package": "@craftsamo/telegram-tools@0.10.0", "options": { "language": "ja", "channels": true, "keep_disappearing": true } },
+    // Discord as a signed-in user (discord-tools): reads and, after an
+    // approval that shows what the call carries, sends.
+    // The account, its sync service and mirror are shared with Hermes, so pin
+    // the same release Hermes runs. Default toolsets only (history, files,
+    // actions, threads and roles stay off); the permission rules below cover
+    // every tool, so turning one on later needs no new rule.
+    { "package": "@craftsamo/discord-tools@1.5.0", "options": { "language": "ja" } },
+    // WhatsApp as a linked device (craft-agent/whatsapp-tools): reads and,
+    // after an approval that shows what the call carries, sends. The account,
+    // its sync service and mirror are shared with Hermes, so pin the same
+    // release Hermes runs. Default toolsets only (files, actions and grants
+    // stay off); the permission rules below cover every tool, so turning one on
+    // later needs no new rule.
+    { "package": "@craftsamo/whatsapp-tools@0.6.0", "options": { "language": "ja" } },
+    // GitHub issues, boards, pull requests, stacks, repositories, releases and
+    // Actions (craft-agent/github-tools). Reads never ask; every write asserts
+    // its tool ID with the repositories or boards it touches and a description
+    // of the change, so the github_* rule below asks. Hermes pins the same
+    // release (hermes/scripts/external-plugins.json). Every toolset but grants
+    // (no unattended writes).
+    { "package": "@craftsamo/github-tools@0.20.0", "options": { "toolsets": ["issues", "pull_requests", "projects", "repos", "releases", "actions"], "language": "ja" } },
+    // Git repositories, commits, rebases, worktrees and pushes (craft-agent/git-tools).
+    // Reads never ask; every write asserts its tool ID, so the rules below decide.
+    // Its git-tools.worktrees strategy replaces OpenCode's default and uses
+    // ~/Worktrees. Every toolset but grants (no unattended writes). Hermes pins
+    // the same release (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/git-tools@0.8.0", "options": { "toolsets": ["repo", "commit", "rebase", "worktree", "push"], "language": "ja", "worktree_root": "~/Worktrees" } },
+    // Cloudflare zones, DNS, rules, analytics, Workers, Pages, storage,
+    // tunnels, Email Routing and the read-only account services
+    // (craft-agent/cloudflare-tools), through the API tokens in the environment
+    // (`CLOUDFLARE_API_TOKEN_<LABEL>` with `CLOUDFLARE_ACCOUNT_ID_<LABEL>`, or
+    // the unlabeled pair). Reads never ask; every write asserts its tool ID, so
+    // the cloudflare_* rule below asks. Every toolset but grants (no unattended
+    // writes). Hermes pins the same release (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/cloudflare-tools@0.15.0", "options": { "toolsets": ["account", "zones", "dns", "rules", "analytics", "workers", "pages", "storage", "tunnels", "email", "queues", "hyperdrive", "vectorize", "turnstile", "access", "registrar"], "language": "ja" } },
+    // Read-only X (craft-agent/x-tools) through FxTwitter alone: without a
+    // reading account, lists and communities stay off. The daily count of
+    // FxTwitter reads is shared with Hermes.
+    // Reads never ask; `x_media_download` saves to local disk and asks; grants
+    // stays off. Hermes pins the same release
+    // (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/x-tools@0.3.2", "options": { "toolsets": ["account", "posts", "users", "trends", "media"], "language": "ja" } },
+    // Google Sheets, Gmail, Drive, comments, Cloud Run and YouTube
+    // (craft-agent/google-tools) on the person's own Google account, through
+    // the credential `login` stores in its state directory. Reads never ask;
+    // every write asserts its tool ID, so the google_* rule below asks. Every
+    // toolset but grants (no unattended writes); uploads, mail attachments
+    // and the YouTube tools that send a local file (video, caption,
+    // thumbnail, watermark) stay off (no `upload_dirs`). Hermes pins the same
+    // release (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/google-tools@0.3.0", "options": { "toolsets": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"], "language": "ja" } },
+    // The person's own Substack account (craft-agent/substack-tools): any
+    // publication's posts, the inbox, the person's own posts, stats and
+    // drafts, and writes (drafts, releases, Notes) that the substack_* rule
+    // below asks for. The account's state (cookies, pacing, the record of
+    // writes) is shared with Hermes. Default toolsets, so grants stays off (no
+    // unattended writes). Hermes pins the same release
+    // (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/substack-tools@0.3.0", "options": { "language": "ja" } },
+    // Japanese writing (craft-agent/writing-tools): the read-only inspector
+    // `writing_text_read` and its `japanese-writing` skill. read_only keeps
+    // the grants tools out. The package holds no house style; the two spacing
+    // conventions are the only ones set here, and a call or the target's own
+    // conventions still override them. The morphology engine lives in its
+    // default state directory, shared with Hermes, which pins the same release
+    // (hermes/scripts/external-plugins.json).
+    { "package": "@craftsamo/writing-tools@0.3.1", "options": { "toolsets": ["text"], "read_only": true, "language": "ja", "latin_spacing": "spaced", "unit_spacing": "spaced" } },
+    // Rendered web UI (craft-agent/web-ui-tools): webui_page_read checks what
+    // a running local or private page renders, webui_image_read measures an
+    // image file, and the two webui_screenshot_* tools save or compare
+    // screenshots under ~/Downloads/web-ui-tools. The measuring tools never
+    // ask; the saving tools assert their action, so the webui_* rule below
+    // asks. Default toolsets (page and image); the package takes no language
+    // option. image_dirs lets webui_image_read and a comparison's baseline
+    // directory reach the approved screenshots under the Workspaces root, the
+    // only root the old tool read baselines from. install.sh --deps installs
+    // its browser engine.
+    { "package": "@craftsamo/web-ui-tools@0.1.1", "options": { "image_dirs": ["~/Workspaces"] } },
+    // Push notifications for the official iOS app: when a run started from the
+    // phone, or in a session with Always Notify on, ends, the session's model
+    // writes a short summary that is encrypted for the phone. The app looks
+    // for this plugin; the server's built-in push does not reach it. The
+    // local plugin wraps opencode-mobile-notifications (pinned in
+    // package.json: it runs in the server and sees every session) and adds a
+    // notification for a permission or question left unanswered for
+    // `waitSeconds`, worded in `language` (en or ja). `tool` off leaves out
+    // notify_phone, so an agent cannot message the phone on its own.
+    { "package": "./lib/mobile-notifications", "options": { "tool": false, "waitSeconds": 30, "language": "ja" } },
+    // Judges the model fallback's steps for this setup (lib/fallback-steps):
+    // a step is unusable while its login has no approved OAuth login, Quota
+    // reports its window spent (for a provider in spendCredits, unless Quota
+    // also reports credits left above zero) or its credit lane is known
+    // empty, and while a limit holds the window it shares with another step;
+    // an empty lane and a refused lane key are limits. Outside
+    // auto-discovery's plugins/ directory.
+    {
+      "package": "./lib/fallback-steps",
+      "options": {
+        // Subscription providers whose paid credits are spent on the same
+        // step once the included window is: a ChatGPT step stays usable while
+        // Quota reports Codex credits left. [] passes it over instead.
+        "spendCredits": ["openai"],
+        // Console credit lanes (see the providers below): the providers a
+        // route's step can run a Claude model on. [] turns them off.
+        "creditLanes": [
+          "anthropic-credit-team",
+          "anthropic-credit-main"
+        ]
+      }
+    },
+    // Launches a routed agent on the first usable step of its route and moves
+    // a session to the next step on a limit (craft-agent/opencode-model-fallback).
+    // Keep it after quota, which stretches retry waits. Its cooldowns live in
+    // ~/.local/state/opencode-model-fallback/.
+    {
+      "package": "@craftsamo/opencode-model-fallback@0.2.1",
+      "options": {
+        // Each agent's steps, in order: models as /models names them. A launch
+        // takes the first usable step, whatever model the agent file names
+        // (its prompt and permissions stay); a session that hits a limit moves
+        // to the next usable step after its own. The provider says where a
+        // step runs: a credit lane or else the provider's active login. A step
+        // without a variant stands for every variant, and a move keeps the session's.
+        // The first step's model is the one the agent file names.
+        //
+        // The Claude Code login leads the work that is long or hard to hand
+        // over: Sonnet for the workers and the refactorer, Opus for
+        // explore-max, Haiku for the short lookups and the verifier. The
+        // ChatGPT window leads the read-only work in between: Sol for the
+        // reviewer (a second model family reading what Claude wrote),
+        // explore-high and explore-medium, Astra for the debugger and the deep
+        // reviewer. Each backs up what the other leads, but the searchers:
+        // Sol behind the workers, the refactorer and explore-max, Luna behind
+        // the lookups, Sonnet behind Sol and Opus behind Astra. An Astra route
+        // has no Sol step: both draw on the one ChatGPT window, so a limit on
+        // Astra holds Sol too; with the window spent, both spend Codex credits
+        // while any are left (spendCredits). Grok leads both searchers. The
+        // paid credit lanes close every route as the very last stops; the
+        // searchers have none.
+        "routes": {
+          "explore-max": [
+            "claude-agent/claude-opus-5-6#xhigh",
+            "openai/gpt-6.2-sol#xhigh",
+            "anthropic-credit-team/claude-opus-5-6#xhigh",
+            "anthropic-credit-main/claude-opus-5-6#xhigh"
+          ],
+          "explore-high": [
+            "openai/gpt-6.2-sol#high",
+            "claude-agent/claude-sonnet-5-6#high",
+            "anthropic-credit-team/claude-sonnet-5-6#high",
+            "anthropic-credit-main/claude-sonnet-5-6#high"
+          ],
+          "explore-medium": [
+            "openai/gpt-6.2-sol#medium",
+            "claude-agent/claude-sonnet-5-6#medium",
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
+          ],
+          "reviewer": [
+            "openai/gpt-6.2-sol#medium",
+            "claude-agent/claude-sonnet-5-6#medium",
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
+          ],
+          "worker": [
+            "claude-agent/claude-sonnet-5-6#medium",
+            "openai/gpt-6.2-sol#medium",
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
+          ],
+          "refactorer": [
+            "claude-agent/claude-sonnet-5-6#medium",
+            "openai/gpt-6.2-sol#medium",
+            "anthropic-credit-team/claude-sonnet-5-6#medium",
+            "anthropic-credit-main/claude-sonnet-5-6#medium"
+          ],
+          "worker-deep": [
+            "claude-agent/claude-sonnet-5-6#high",
+            "openai/gpt-6.2-sol#high",
+            "anthropic-credit-team/claude-sonnet-5-6#high",
+            "anthropic-credit-main/claude-sonnet-5-6#high"
+          ],
+          "explore-spark": [
+            "claude-agent/claude-haiku-5-5#low",
+            "openai/gpt-6-luna-fast#low",
+            "anthropic-credit-team/claude-haiku-5-5#low",
+            "anthropic-credit-main/claude-haiku-5-5#low"
+          ],
+          "explore-small": [
+            "claude-agent/claude-haiku-5-5#low",
+            "openai/gpt-6-luna#low",
+            "anthropic-credit-team/claude-haiku-5-5#low",
+            "anthropic-credit-main/claude-haiku-5-5#low"
+          ],
+          "verifier": [
+            "claude-agent/claude-haiku-5-5#low",
+            "openai/gpt-6-luna#low",
+            "anthropic-credit-team/claude-haiku-5-5#low",
+            "anthropic-credit-main/claude-haiku-5-5#low"
+          ],
+          "debugger": [
+            "openai/gpt-6.3-astra#high",
+            "claude-agent/claude-opus-5-6#high",
+            "anthropic-credit-team/claude-opus-5-6#high",
+            "anthropic-credit-main/claude-opus-5-6#high"
+          ],
+          "reviewer-deep": [
+            "openai/gpt-6.3-astra#high",
+            "claude-agent/claude-opus-5-6#high",
+            "anthropic-credit-team/claude-opus-5-6#high",
+            "anthropic-credit-main/claude-opus-5-6#high"
+          ],
+          "searcher-deep": [
+            "xai/grok-4.7#medium",
+            "claude-agent/claude-sonnet-5-6#medium"
+          ],
+          "searcher": [
+            "xai/grok-4.7#low",
+            "claude-agent/claude-haiku-5-5#low"
+          ],
+          // The primary agents, all on Opus: a session that hits a limit
+          // moves through the active login, then the lanes, in its own variant.
+          // A session switched to another model (/models) is off its route and
+          // left to OpenCode; nothing moves one back.
+          "build": [
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
+          ],
+          "plan": [
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
+          ],
+          "debug": [
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
+          ],
+          "design": [
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
+          ],
+          "review": [
+            "claude-agent/claude-opus-5-6",
+            "anthropic-credit-team/claude-opus-5-6",
+            "anthropic-credit-main/claude-opus-5-6"
+          ]
+        }
+      }
+    }
+  ],
+  // No "instructions" array, by choice (V2 loads one since 2.0.30). All global
+  // rules live in AGENTS.md, which both V1 and V2 read.
+  // Anthropic's prompt cache lives five minutes, and a miss rewrites the whole
+  // conversation (about $1 per rewrite at 380k tokens on Sonnet 5.6). A
+  // keep-alive every four minutes holds it through pauses of up to twenty
+  // minutes; the longest pause measured in one long session was sixteen. It is
+  // a real request on every provider, the subscription included: each one costs
+  // a cache read (a tenth of the input price), at most four per idle window.
+  "warming": {
+    "interval": "4 minutes",
+    "duration": "20 minutes"
+  },
+  // OpenCode 2 formats nothing unless a config sets "formatter"; the object
+  // form also enables the built-ins whose tools are installed.
+  "formatter": {
+    // Markdown runs the Prettier that Mason installs for nvim, resolved like
+    // stdpath("data"), so both editors format it the same way without
+    // project config. A project's own Prettier dependency still wins. Like
+    // nvim, it starts in the nearest directory holding a .prettierignore,
+    // the only place Prettier reads one, even for files in another repo.
+    // Symlinks are resolved first, so a file reached through the Hermes or
+    // private overlay follows the ignore file of the repo it lives in.
+    "prettier-markdown": {
+      "command": [
+        "sh",
+        "-c",
+        "f=$(realpath \"$1\" 2>/dev/null) || f=$1; d=$(dirname \"$f\"); until [ -e \"$d/.prettierignore\" ] || [ \"$d\" = / ]; do d=$(dirname \"$d\"); done; [ -e \"$d/.prettierignore\" ] && cd \"$d\"; exec \"${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin/prettier\" --write \"$f\"",
+        "sh",
+        "$FILE",
+      ],
+      "extensions": [
+        ".md",
+        ".mdx"
+      ],
+    },
+    // nvim does not format Python on save, and most Python here is not
+    // ruff-formatted: every edit would rewrite the whole file.
+    "uv": {
+      "disabled": true
+    },
+    "ruff": {
+      "disabled": true
+    },
+  },
+  // Caps tool results before they enter the conversation, so past turns
+  // never change and the prompt cache stays intact. Measured on 2.0.23 (not
+  // re-checked since), it reaches shell (keeps the tail) and
+  // webfetch/websearch (keep the head) only; read pages at its own fixed
+  // 50 KiB and grep/glob have their own result limits. The full text is
+  // saved and its path shown to the model. In the first two days it cut
+  // 0.8% of tool calls, the model re-read few of them, and it saved well
+  // under 1% of cache reads, so lowering it further is not worth it until
+  // read honors the cap too.
+  "tool_output": {
+    "max_lines": 1000,
+    "max_bytes": 36864,
+  },
+  // New worktrees: git-tools' git-tools.worktrees strategy places them at
+  // ~/Worktrees/<repository>/<branch> on a new branch from the fetched remote
+  // default branch, like the Hermes workspace; this parent is what OpenCode
+  // suggests (and creates) before calling it.
+  "worktree": {
+    "directory": "~/Worktrees"
+  },
+  "agents": {
+    "plan": {
+      "color": "#f5f5f5",
+      "model": "claude-agent/claude-opus-5-6#xhigh",
+      // Global edit: ask overrides the built-in deny. Restore Plan's boundary
+      // here, and allow only read-only specialists. Verifier can apply a
+      // formatter and worker, worker-deep, refactorer and general can edit,
+      // so none belongs in Plan.
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        },
+        // Source checkouts (ghq and task worktrees) are read without a prompt:
+        // a plan reads the repositories beside its own all day. Not global:
+        // the same action gates a shell's working directory, so Build would
+        // run its allowed commands (`pnpm run …`) in the live checkouts
+        // unasked. Credentials live outside these roots and still ask.
+        {
+          "action": "external_directory",
+          "resource": "~/ghq/*",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "~/Worktrees/*",
+          "effect": "allow"
+        },
+        // Git: reads only.
+        {
+          "action": "git_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "git_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Signal: reads only.
+        {
+          "action": "signal_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "signal_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Telegram: reads only, each named: telegram_chat_mark_read is a write
+        // (it sends read receipts) that a `telegram_*_read` glob would reopen.
+        {
+          "action": "telegram_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "telegram_account_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "telegram_chat_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "telegram_sync_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Discord: reads only, each named: discord_read_mark is a write (it marks
+        // chats read on the account) and a later release may add another write a
+        // `discord_*_read` glob would reopen.
+        {
+          "action": "discord_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "discord_account_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_sync_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_chat_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_search_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_inbox_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_people_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_server_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_history_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "discord_role_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // WhatsApp: reads only, each named: whatsapp_history_backfill writes to
+        // the mirror and whatsapp_chat_mark can send read receipts, and a
+        // `whatsapp_*_read` glob would reopen a later write named like a read.
+        {
+          "action": "whatsapp_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "whatsapp_account_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "whatsapp_chat_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "whatsapp_contact_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "whatsapp_grant_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // GitHub: reads only.
+        {
+          "action": "github_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "github_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Cloudflare: reads only.
+        {
+          "action": "cloudflare_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "cloudflare_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // X: reads only (grants is off by default; x_media_download writes to disk).
+        {
+          "action": "x_media_download",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "x_grant_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "x_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Google: reads only.
+        {
+          "action": "google_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "google_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Substack: reads only.
+        {
+          "action": "substack_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "substack_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // Writing: reads only.
+        {
+          "action": "writing_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "writing_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "explore*",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "searcher*",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "debugger",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "reviewer-deep",
+          "effect": "allow"
+        },
+        // Personal allows restated per agent: see build.
+        { "action": "skill", "resource": "customize-opencode", "effect": "allow" },
+        { "action": "skill", "resource": "keychain-secrets", "effect": "allow" },
+        { "action": "skill", "resource": "new-feature", "effect": "allow" },
+        { "action": "skill", "resource": "refactor", "effect": "allow" },
+        { "action": "skill", "resource": "rebuild-migration", "effect": "allow" },
+        { "action": "skill", "resource": "performance", "effect": "allow" },
+        { "action": "skill", "resource": "resolve-dependabot-alerts", "effect": "allow" },
+        { "action": "skill", "resource": "commit", "effect": "allow" },
+        { "action": "skill", "resource": "pullrequest", "effect": "allow" },
+        { "action": "skill", "resource": "code-hygiene", "effect": "allow" },
+        { "action": "skill", "resource": "japanese-*", "effect": "allow" },
+        { "action": "skill", "resource": "signal-*", "effect": "allow" },
+        { "action": "skill", "resource": "telegram-*", "effect": "allow" },
+        { "action": "skill", "resource": "discord-*", "effect": "allow" },
+        { "action": "skill", "resource": "whatsapp-*", "effect": "allow" },
+        { "action": "skill", "resource": "github-*", "effect": "allow" },
+        { "action": "skill", "resource": "git-*", "effect": "allow" },
+        { "action": "skill", "resource": "cloudflare-*", "effect": "allow" },
+        { "action": "skill", "resource": "x-*", "effect": "allow" },
+        { "action": "skill", "resource": "google-*", "effect": "allow" },
+        { "action": "skill", "resource": "substack-*", "effect": "allow" },
+        { "action": "shell", "resource": "lsof *", "effect": "allow" },
+      ],
+    },
+    "build": {
+      "color": "#ff6f00",
+      "model": "claude-agent/claude-opus-5-6#high",
+      // A project's top-level `skill *` / `shell *` catch-all comes after the
+      // global top-level rules and would re-ask what is allowed there; an
+      // agent's own rules come after every top-level rule. So the personal
+      // skill and read-only command allows are restated here (and in plan).
+      // review and debug keep their own ask-everything posture.
+      "permissions": [
+        { "action": "skill", "resource": "customize-opencode", "effect": "allow" },
+        { "action": "skill", "resource": "keychain-secrets", "effect": "allow" },
+        { "action": "skill", "resource": "new-feature", "effect": "allow" },
+        { "action": "skill", "resource": "refactor", "effect": "allow" },
+        { "action": "skill", "resource": "rebuild-migration", "effect": "allow" },
+        { "action": "skill", "resource": "performance", "effect": "allow" },
+        { "action": "skill", "resource": "resolve-dependabot-alerts", "effect": "allow" },
+        { "action": "skill", "resource": "commit", "effect": "allow" },
+        { "action": "skill", "resource": "pullrequest", "effect": "allow" },
+        { "action": "skill", "resource": "code-hygiene", "effect": "allow" },
+        { "action": "skill", "resource": "japanese-*", "effect": "allow" },
+        { "action": "skill", "resource": "signal-*", "effect": "allow" },
+        { "action": "skill", "resource": "telegram-*", "effect": "allow" },
+        { "action": "skill", "resource": "discord-*", "effect": "allow" },
+        { "action": "skill", "resource": "whatsapp-*", "effect": "allow" },
+        { "action": "skill", "resource": "github-*", "effect": "allow" },
+        { "action": "skill", "resource": "git-*", "effect": "allow" },
+        { "action": "skill", "resource": "cloudflare-*", "effect": "allow" },
+        { "action": "skill", "resource": "x-*", "effect": "allow" },
+        { "action": "skill", "resource": "google-*", "effect": "allow" },
+        { "action": "skill", "resource": "substack-*", "effect": "allow" },
+        { "action": "shell", "resource": "lsof *", "effect": "allow" },
+        // A build runs the project's own scripts and installed tools all day:
+        // nps tasks, package scripts and `pnpm exec` (which never downloads).
+        // A deployment, a publication, a secret or a remote resource reached
+        // through them still asks (a best-effort list, not a sandbox).
+        { "action": "shell", "resource": "nps *", "effect": "allow" },
+        { "action": "shell", "resource": "pnpm run *", "effect": "allow" },
+        { "action": "shell", "resource": "pnpm test*", "effect": "allow" },
+        { "action": "shell", "resource": "pnpm exec *", "effect": "allow" },
+        { "action": "shell", "resource": "npm run *", "effect": "allow" },
+        { "action": "shell", "resource": "npm test*", "effect": "allow" },
+        { "action": "shell", "resource": "*deploy*", "effect": "ask" },
+        { "action": "shell", "resource": "*publish*", "effect": "ask" },
+        { "action": "shell", "resource": "*secret*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow get*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow export*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow backup*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow rekey*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow run*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow rm*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow import*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow restore*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow allow*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow set*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow edit*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow mv*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow link*", "effect": "ask" },
+        { "action": "shell", "resource": "*keystow recover*", "effect": "ask" },
+        { "action": "shell", "resource": "*--remote*", "effect": "ask" },
+        { "action": "shell", "resource": "*--prod*", "effect": "ask" },
+        // Last, so the `pnpm exec *` allow cannot open keystow's writable UI.
+        { "action": "shell", "resource": "pnpm exec keystow", "effect": "deny" },
+        { "action": "shell", "resource": "pnpm exec keystow --", "effect": "deny" },
+      ],
+    },
+    "explore": {
+      // Global edit: ask must not turn read-only exploration into editing.
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        // Git: reads only.
+        {
+          "action": "git_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "git_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        // GitHub: reads only.
+        {
+          "action": "github_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "github_*_read",
+          "resource": "*",
+          "effect": "allow"
+        },
+      ],
+    },
+    "review": {
+      "color": "#A855F7",
+    },
+    "debug": {
+      "color": "#06B6D4",
+    },
+    // No model for the hidden compaction and title agents, on purpose: a
+    // summary is then written by the session's own model (reusing its prompt
+    // cache), and a title by a small model of the session's provider, or the
+    // session's model when that provider has none. A session on the local
+    // model keeps both on this machine; a model named here would send its
+    // first message and its history to another provider.
+  },
+  "providers": {
+    "openai": {
+      "models": {
+        // OpenAI API list prices (USD per 1M tokens), used only for OpenCode's
+        // cost estimates. Source: https://developers.openai.com/api/docs/pricing
+        // A second entry with a context tier applies above 200k tokens.
+        "gpt-6-astra": {
+          "cost": [
+            {
+              "input": 10,
+              "output": 50,
+              "cache": {
+                "read": 1
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 200000
+              },
+              "input": 20,
+              "output": 75,
+              "cache": {
+                "read": 2
+              },
+            },
+          ],
+        },
+        // The Sol the specialist routes name. Its long-context prices apply
+        // above 272k input tokens.
+        "gpt-6.2-sol": {
+          "cost": [
+            {
+              "input": 2,
+              "output": 10,
+              "cache": {
+                "read": 0.1
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 4,
+              "output": 15,
+              "cache": {
+                "read": 0.2
+              },
+            },
+          ],
+        },
+        // The Astra the debugger and deep reviewer routes name, with the same
+        // long-context threshold as Sol.
+        "gpt-6.3-astra": {
+          "cost": [
+            {
+              "input": 8,
+              "output": 40,
+              "cache": {
+                "read": 0.4
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 16,
+              "output": 60,
+              "cache": {
+                "read": 0.8
+              },
+            },
+          ],
+        },
+        // The previous Astra, kept priced for a session that picks it by hand.
+        "gpt-6.2-astra": {
+          "cost": [
+            {
+              "input": 8,
+              "output": 40,
+              "cache": {
+                "read": 0.4
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 272000
+              },
+              "input": 16,
+              "output": 60,
+              "cache": {
+                "read": 0.8
+              },
+            },
+          ],
+        },
+        // Codex raised the default window to 500k (model max 1M). Since 2.1.0
+        // compaction starts at the input limit minus a 15% reserve (at least
+        // 16k), so a 588235 input starts it at 500000. context = input +
+        // output keeps the result the same if it is derived from context -
+        // output.
+        "gpt-6.1-sol": {
+          "limit": {
+            "context": 716235,
+            "input": 588235,
+            "output": 128000
+          },
+          "cost": [
+            {
+              "input": 2,
+              "output": 10,
+              "cache": {
+                "read": 0.1
+              }
+            }
+          ],
+        },
+        // Fast mode (priority processing, same model) is a model id of its
+        // own, so the window and the list price are repeated. It draws 2.5x
+        // the included subscription usage of the standard model (2x on paid
+        // credits); the cost below is the standard API list price, which is
+        // what OpenCode's estimate can show. Of the subagent routes only
+        // explore-spark uses fast mode (Luna); Sol's entry serves a model
+        // picked by hand.
+        "gpt-6.1-sol-fast": {
+          "limit": {
+            "context": 716235,
+            "input": 588235,
+            "output": 128000
+          },
+          "cost": [
+            {
+              "input": 2,
+              "output": 10,
+              "cache": {
+                "read": 0.1
+              }
+            }
+          ],
+        },
+        "gpt-6-luna": {
+          "cost": [
+            {
+              "input": 0.1,
+              "output": 0.5,
+              "cache": {
+                "read": 0.01
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 200000
+              },
+              "input": 0.2,
+              "output": 0.75,
+              "cache": {
+                "read": 0.02
+              },
+            },
+          ],
+        },
+        "gpt-6-luna-fast": {
+          "cost": [
+            {
+              "input": 0.1,
+              "output": 0.5,
+              "cache": {
+                "read": 0.01
+              }
+            },
+            {
+              "tier": {
+                "type": "context",
+                "size": 200000
+              },
+              "input": 0.2,
+              "output": 0.75,
+              "cache": {
+                "read": 0.02
+              },
+            },
+          ],
+        },
+        // Spark has no separate public API pricing table; use the published
+        // gpt-5.3-codex rate so OpenCode cost estimates are not unknown.
+        "gpt-5.3-codex-spark": {
+          "cost": [
+            {
+              "input": 1.75,
+              "output": 14,
+              "cache": {
+                "read": 0.175
+              }
+            }
+          ],
+        },
+      },
+    },
+    // Declared, though it needs no settings: OpenCode Quota writes a
+    // `provider` entry into this file for every logged-in provider that no
+    // config file names.
+    "xai": {},
+    // Claude Pro/Max through OpenCode's built-in provider, which runs the
+    // local Claude Code CLI on its own login (`claude auth login`). Hermes'
+    // subscription tiers use the same login, so both draw on that account's
+    // limits. The models are pinned to full IDs: Claude Code's aliases (opus,
+    // sonnet, haiku, fable) follow its default, and an update would move every
+    // route to a new model. A full ID inherits nothing from Claude Code's
+    // list, so each model spells out what the list gives an alias: the 1M
+    // context, an output limit of 0 (unknown: the provider leaves the output
+    // budget to Claude Code, as it does for its listed models), the
+    // capabilities and the effort variants. Haiku also names its family,
+    // which OpenCode uses to pick the title model.
+    "claude-agent": {
+      "models": {
+        "claude-opus-5-6": {
+          "name": "Opus 5.6",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+        "claude-sonnet-5-6": {
+          "name": "Sonnet 5.6",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+        "claude-haiku-5-5": {
+          "name": "Haiku 5.5",
+          "family": "claude-haiku",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+        "claude-fable-5-2": {
+          "name": "Fable 5.2",
+          "limit": { "context": 1000000, "output": 0 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+          },
+          "variants": [
+            { "id": "low", "settings": { "effort": "low" } },
+            { "id": "medium", "settings": { "effort": "medium" } },
+            { "id": "high", "settings": { "effort": "high" } },
+            { "id": "xhigh", "settings": { "effort": "xhigh" } },
+            { "id": "max", "settings": { "effort": "max" } },
+          ],
+        },
+      },
+    },
+    // Console credit lanes: API credits of a Console org, used only through
+    // an API key. The names are opaque labels. Keys come from the environment
+    // (never named ANTHROPIC_API_KEY, which would override the OAuth login),
+    // and a lane stays inactive while its variable is unset. An org without a
+    // payment method or auto-reload fails on an empty balance instead of
+    // billing. canonical inherits the anthropic catalog: models, limits and
+    // list prices.
+    "anthropic-credit-team": {
+      "name": "Anthropic Team Credit",
+      "canonical": "anthropic",
+      "package": "@opencode/ai/providers/anthropic",
+      "env": [
+        "ANTHROPIC_CREDIT_TEAM_ACCOUNT_KEY"
+      ],
+      "models": {
+        "claude-fable-5-2": {},
+        "claude-opus-5-6": {},
+        "claude-sonnet-5-6": {},
+        "claude-haiku-5-5": {},
+      },
+    },
+    "anthropic-credit-main": {
+      "name": "Anthropic Main Credit",
+      "canonical": "anthropic",
+      "package": "@opencode/ai/providers/anthropic",
+      "env": [
+        "ANTHROPIC_CREDIT_MAIN_ACCOUNT_KEY"
+      ],
+      "models": {
+        "claude-fable-5-2": {},
+        "claude-opus-5-6": {},
+        "claude-sonnet-5-6": {},
+        "claude-haiku-5-5": {},
+      },
+    },
+    // The local model served by llama-server (bin/llama-serve), picked by
+    // hand in /models; no route names it. The server's LaunchAgent loads it
+    // on the first request. The modelID is the name of llama-serve's model
+    // preset, and the context limit is its ctx-size. llama-server streams
+    // thinking in reasoning_content and takes the output limit as max_tokens.
+    // After a load or a wake it reads the whole prompt again before it
+    // answers, at 400 to 700 tokens/s: past about 120k tokens that outlasts
+    // the default five-minute wait for response headers, and a timeout
+    // retries the same read up to three times. A session at the point where
+    // compaction starts (about 195k tokens) reads for about six minutes.
+    // headerTimeout allows thirty.
+    "llama-cpp": {
+      "name": "llama.cpp (local)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:18080/v1",
+        "headerTimeout": 1800000,
+      },
+      "models": {
+        // The everyday local model: MoE, about 65 tokens/s with MTP.
+        "qwen4-35b-a3b": {
+          "name": "Qwen4 35B-A3B Uncensored (local)",
+          "modelID": "qwen4-35b-a3b",
+          "family": "qwen",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true },
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content",
+            "maxTokensField": "max_tokens",
+          },
+          "limit": {
+            "context": 262144,
+            "output": 32768,
+          },
+          "cost": [
+            {
+              "input": 0,
+              "output": 0,
+            },
+          ],
+          // #none answers without thinking, for quick questions and small
+          // edits: the chat template's enable_thinking switch, which the
+          // request body passes to it. It shares the prompt cache with the
+          // default. It also sends Qwen's non-thinking sampling, which differs
+          // from the thinking preset.
+          "variants": [
+            {
+              "id": "none",
+              "body": {
+                "chat_template_kwargs": { "enable_thinking": false },
+                "temperature": 0.7,
+                "top_p": 0.8,
+                "presence_penalty": 1.5,
+              },
+            },
+          ],
+        },
+      },
+    },
+  },
+  "permissions": [
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Outside the Location, ask. OpenCode 2.0.25 dropped this from the default
+    // rules, so reads and edits anywhere on disk ran without a prompt; the
+    // narrow allows below come after it. OpenCode's own scratch directory
+    // (os.tmpdir()/opencode, which its instructions call approved) stays open.
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "external_directory",
+      "resource": "/private/var/folders/*/T/opencode",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "/private/var/folders/*/T/opencode/*",
+      "effect": "allow"
+    },
+    // Skill supporting files (references/, assets/, scripts/). OpenCode 1
+    // allowed every skill directory on its own; OpenCode 2 asks for each one.
+    {
+      "action": "external_directory",
+      "resource": "~/.agents/skills/*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.claude/skills/*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.config/opencode/skills/*",
+      "effect": "allow"
+    },
+    // .env may hold secrets — gate whole-file reads via the Read tool too
+    // (bash cat/head/tail on .env is already denied below). Last match wins:
+    // example/sample templates stay free. `*` also matches `/`, and a file at
+    // the Location root has no directory part, so `**/.env` would miss it.
+    {
+      "action": "read",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": ".env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*/.env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.sample",
+      "effect": "allow"
+    },
+    // Machine-local skills and agents, whose names begin with `local`: unreadable
+    // through the Read tool for every agent, like the .env rules above.
+    // Suffix patterns, so they hold at any Location depth, for both an
+    // overlay's checkout and the ~/.config symlinks, files and the directories
+    // that list them. The agent .md files repeat these (their `read *` allow
+    // would otherwise win), and the policies below add the same denies as the
+    // hard layer that outranks all of them.
+    {
+      "action": "read",
+      "resource": "*agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*private-dotconfig/opencode*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode/agents",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode/skills",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Read / inspect (safe)
+    {
+      "action": "shell",
+      "resource": "ls*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "cat *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "head *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "tail -f*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "tail -F*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "wc *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "stat *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "file *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "du *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "df*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "jq *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pwd*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "which *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "whoami*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "uname*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "date*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "echo *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "printf *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "realpath *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "dirname *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "basename *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "sort *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "uniq *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "cut *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "tr *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "nl *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "column *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "diff *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "comm *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "tree*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "type *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "command -v*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "base64 *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "xxd *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "shasum *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "md5 *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "mkdir *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "touch *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "tac *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "rev *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "paste *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "join *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "fold *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "fmt *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "expand *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "unexpand *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "seq *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "expr *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "cmp *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "od *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "hexdump *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "strings *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "egrep *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "fgrep *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "gron *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "cksum *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "sha1sum *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "sha256sum *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "sha512sum *",
+      "effect": "allow"
+    },
+    // System / network info
+    {
+      "action": "shell",
+      "resource": "id*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "groups*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "hostname*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "uptime*",
+      "effect": "allow"
+    },
+    // Bare `arch` only: `arch -arm64 <cmd>` runs any command.
+    {
+      "action": "shell",
+      "resource": "arch",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "nproc*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "sw_vers*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "getconf *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "locale*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "cal*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "ps *",
+      "effect": "allow"
+    },
+    // Which process holds a port (a dev server a run started and must stop).
+    {
+      "action": "shell",
+      "resource": "lsof *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pgrep *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "dig *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "host *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "nslookup *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "netstat*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "ss *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "ifconfig*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "ip *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "arp *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "scutil --dns*",
+      "effect": "allow"
+    },
+    // Docs
+    {
+      "action": "shell",
+      "resource": "man *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "whatis *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "apropos *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "tldr *",
+      "effect": "allow"
+    },
+    // Git (non-destructive: allow / destructive & history-rewrite: ask)
+    {
+      "action": "shell",
+      "resource": "git *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "git push*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git rebase*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git reset*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git checkout*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git restore*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git clean*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git merge*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git revert*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git cherry-pick*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git config*",
+      "effect": "ask"
+    },
+    // Every shell `git commit` asks: commits go through git_commit_create, which lints
+    // and scans for secrets first. The flags below stay ask in ANY position, so
+    // a later broader allow cannot reopen them.
+    {
+      "action": "shell",
+      "resource": "git commit*--amend*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit*--no-verify*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit*--fixup*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit*--squash*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit*--all*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit* -a*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit* -n*",
+      "effect": "ask"
+    },
+    // OpenCode matches each command as written, so options before the
+    // subcommand (`git --no-pager push`, `git -C x commit`) slip past the
+    // `git push*`-style asks above into `git *`. The gated verbs ask again
+    // wherever they appear, and so do the remote writes, which redirect what
+    // an approved push does. (An env prefix or a tab matches no allow and asks
+    // already.)
+    {
+      "action": "shell",
+      "resource": "*git* push",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* push *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* rebase *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* reset *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* checkout *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* switch *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* restore *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* clean *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* commit *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* merge *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* revert *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* cherry-pick *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* config *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* remote* add *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* remote* set-url *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* remote* rename *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* remote* remove *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* remote* rm *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*git* remote* set-branches *",
+      "effect": "ask"
+    },
+    // Build / test (runs project code)
+    {
+      "action": "shell",
+      "resource": "npm *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pnpm *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "yarn *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "bun *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "make *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "cargo *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "go *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pytest*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "jest*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "vitest*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "gh *",
+      "effect": "allow"
+    },
+    // Re-gate network-fetch-and-run / value-exposing forms back to ask
+    {
+      "action": "shell",
+      "resource": "npm exec*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "npm create*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "pnpm dlx*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "pnpm exec*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "pnpm create*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "yarn dlx*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "yarn create*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "bun x*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "cargo install*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "go install*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh auth*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh secret*",
+      "effect": "ask"
+    },
+    // PR create/edit/view/ready stay allow; only merging is gated
+    {
+      "action": "shell",
+      "resource": "gh pr merge*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh project delete*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh project field-delete*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh project item-delete*",
+      "effect": "ask"
+    },
+    // `gh pr -R o/r merge` puts a flag before the verb; an alias or an
+    // extension runs any command past these rules; `gh pr checkout` switches
+    // branches like `git checkout`. Spelled by position, not containment, so
+    // a PR title saying "merge" does not ask.
+    {
+      "action": "shell",
+      "resource": "gh pr -R* merge *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr --repo* merge *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr checkout *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr -R* checkout *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr --repo* checkout *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh alias set *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh alias import *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh alias delete *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh ext* install *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh ext* exec *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh ext* upgrade *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh ext* remove *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh ext* create *",
+      "effect": "ask"
+    },
+    // gh stack (github/gh-stack) pushes, rebases, retargets PR bases, merges
+    // and unstacks past the git rules, and takes flags before its verb: all
+    // of it asks but viewing. git_rebase_split / git_push_send /
+    // github_stack_link are the checked path; these commands stay as the fallback.
+    {
+      "action": "shell",
+      "resource": "gh stack *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh stack view*",
+      "effect": "allow"
+    },
+    // Labels, assignees, review requests and milestones can start workflows,
+    // merge bots and notifications: github_pr_edit judges them; the shell asks.
+    // Spelled by containment so `gh pr -R o/r edit` and first-position or
+    // attached short options (`-mv1`) ask too; a title holding such a word
+    // asks as well, which only costs a prompt.
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--add-label*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--remove-label*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--add-assignee*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--remove-assignee*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--add-reviewer*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--remove-reviewer*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--milestone*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit*--remove-milestone*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *edit* -m*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create*--label*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create*--assignee*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create*--reviewer*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create*--milestone*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create* -l*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create* -a*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create* -r*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create* -m*",
+      "effect": "ask"
+    },
+    // Boolean short options combine with the metadata ones (`-dr alice`).
+    {
+      "action": "shell",
+      "resource": "gh pr *create* -d?*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr *create* -f?*",
+      "effect": "ask"
+    },
+    // Note: npx / bunx / pip / uv / docker / node / python / ruby / bash -c stay ask by default
+    // Version checks (gated tools)
+    {
+      "action": "shell",
+      "resource": "node --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "node -v*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "deno --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "python --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "python -V*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "python3 --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "python3 -V*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pip --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pip list*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pip show *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pip3 --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pip3 list*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "ruby --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "perl --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform --version*",
+      "effect": "allow"
+    },
+    // Heavy tools (read-only subcommands)
+    {
+      "action": "shell",
+      "resource": "docker ps*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker images*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker image ls*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker logs*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker logs -f*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "docker logs --follow*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "docker inspect*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker info*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker compose ls*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "docker compose ps*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl get*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl describe*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl logs*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl logs -f*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl logs --follow*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl config view*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl config view --raw*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl top*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "kubectl explain*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "brew list*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "brew info*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "brew search*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "brew outdated*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "brew config*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "brew doctor*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "brew --version*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform validate*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform plan*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform show*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform output*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform state list*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "terraform fmt -check*",
+      "effect": "allow"
+    },
+    // Agent Browser
+    {
+      "action": "shell",
+      "resource": "agent-browser *",
+      "effect": "allow"
+    },
+    // keystow: the commands that print names and fields, never a value. The
+    // other writes (set, edit, mv, link, recover) and `open`, which starts
+    // the browser, match no rule and so ask; the deny block has the rest.
+    {
+      "action": "shell",
+      "resource": "keystow ls*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow show *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow check*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow help*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow --version",
+      "effect": "allow"
+    },
+    // Deny block pinned last (not overridden by allows above)
+    {
+      "action": "shell",
+      "resource": "sudo *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "wget *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "dd *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "mkfs*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "shutdown*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "reboot*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "halt*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "diskutil erase*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": ":(){ :|:& }; *",
+      "effect": "deny"
+    },
+    // Block reading .env via bash (best-effort)
+    {
+      "action": "shell",
+      "resource": "cat *.env",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *.env",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *.env",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "cat *.env.*",
+      "effect": "deny"
+    },
+    // Machine-local skills and agents (`local…`): keep the allowed
+    // dumpers from printing them (best-effort, like the .env rules above). The
+    // policies below repeat these as hard denies; the agent .md files repeat
+    // the read ones.
+    {
+      "action": "shell",
+      "resource": "cat *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "cat *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "head *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "tail *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "grep *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rg *skills/local-*",
+      "effect": "deny"
+    },
+    // Environment dumps (the service environment holds API keys), irreversible
+    // GitHub deletion and token disclosure: the same as the policies below,
+    // which Hermes does not copy.
+    {
+      "action": "shell",
+      "resource": "printenv*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "env",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "env -0*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gh repo delete*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gh auth token*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gh auth status*--show-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gh auth status* -t*",
+      "effect": "deny"
+    },
+    // keystow: the commands that reveal a value or a recovery key
+    {
+      "action": "shell",
+      "resource": "keystow get*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow export*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow backup*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow rekey*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow run*",
+      "effect": "deny"
+    },
+    // keystow with no argument opens its writable UI, and so does a lone `--`
+    // (the option terminator). Only these exact spellings are denied (never a
+    // suffix pattern, so `keystow ls` and data stay free); `keystow help`
+    // prints the usage.
+    { "action": "shell", "resource": "keystow", "effect": "deny" },
+    { "action": "shell", "resource": "/opt/homebrew/bin/keystow", "effect": "deny" },
+    { "action": "shell", "resource": "/usr/local/bin/keystow", "effect": "deny" },
+    { "action": "shell", "resource": "'keystow'", "effect": "deny" },
+    { "action": "shell", "resource": "\"keystow\"", "effect": "deny" },
+    { "action": "shell", "resource": "command keystow", "effect": "deny" },
+    { "action": "shell", "resource": "exec keystow", "effect": "deny" },
+    { "action": "shell", "resource": "pnpm exec keystow", "effect": "deny" },
+    { "action": "shell", "resource": "keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "/opt/homebrew/bin/keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "/usr/local/bin/keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "'keystow' --", "effect": "deny" },
+    { "action": "shell", "resource": "\"keystow\" --", "effect": "deny" },
+    { "action": "shell", "resource": "command keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "exec keystow --", "effect": "deny" },
+    { "action": "shell", "resource": "pnpm exec keystow --", "effect": "deny" },
+    // keystow: what cannot be taken back, or lets values out later. A removed
+    // or replaced value is gone, and an allowed declaration hands the items
+    // it names to the wrapped commands started in its repository, so a
+    // person allows one.
+    {
+      "action": "shell",
+      "resource": "keystow rm*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow import*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow restore*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "keystow allow*",
+      "effect": "deny"
+    },
+    // A skill's permission resource is its id, the directory holding SKILL.md
+    // (`git/commit/SKILL.md` -> `commit`), even when its frontmatter `name`
+    // differs. A project config with a later `skill *` rule still wins.
+    {
+      "action": "skill",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "skill",
+      "resource": "customize-opencode",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "keychain-secrets",
+      "effect": "allow"
+    },
+    // skills/approach/*
+    {
+      "action": "skill",
+      "resource": "new-feature",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "refactor",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "rebuild-migration",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "performance",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "resolve-dependabot-alerts",
+      "effect": "allow"
+    },
+    // skills/git/*
+    {
+      "action": "skill",
+      "resource": "commit",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "pullrequest",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "code-hygiene",
+      "effect": "allow"
+    },
+    // writing-tools' skill (japanese-writing): how to use its read-only
+    // inspector.
+    {
+      "action": "skill",
+      "resource": "japanese-*",
+      "effect": "allow"
+    },
+    // signal-tools' skills (signal-chats, signal-sends, …): how to use its
+    // tools; the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "signal-*",
+      "effect": "allow"
+    },
+    // telegram-tools' skills (telegram-chats, telegram-sends, …): how to use
+    // its tools; the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "telegram-*",
+      "effect": "allow"
+    },
+    // discord-tools' skills (discord-chats, discord-sends, …): how to use its
+    // tools; the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "discord-*",
+      "effect": "allow"
+    },
+    // whatsapp-tools' skills (whatsapp-chats, whatsapp-sends, …): how to use
+    // its tools; the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "whatsapp-*",
+      "effect": "allow"
+    },
+    // github-tools' skills (github-issues, github-projects, …): how to use its
+    // tools; the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "github-*",
+      "effect": "allow"
+    },
+    // git-tools' skills (git-repo, git-commit, …): how to use its tools;
+    // the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "git-*",
+      "effect": "allow"
+    },
+    // cloudflare-tools' skills (cloudflare-dns, cloudflare-zones, …): how to
+    // use its tools; the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "cloudflare-*",
+      "effect": "allow"
+    },
+    // x-tools' skills (x-account, x-posts, …): how to use its read-only tools;
+    // `x_media_download` still asks on its own.
+    {
+      "action": "skill",
+      "resource": "x-*",
+      "effect": "allow"
+    },
+    // google-tools' skills (google-sheets, google-gmail, …): how to use its
+    // tools; the writes still ask on their own.
+    {
+      "action": "skill",
+      "resource": "google-*",
+      "effect": "allow"
+    },
+    // substack-tools' skills (substack-account, substack-posts, …): how to use
+    // its tools; a write still asks on its own.
+    {
+      "action": "skill",
+      "resource": "substack-*",
+      "effect": "allow"
+    },
+    // Claude Code syncs claude.ai skills into ~/.claude/skills/synced/,
+    // which OpenCode reads as a compatibility source. These need tools only
+    // the Claude app has (its browser, Claude in Chrome, computer use, connectors,
+    // memory), so deny hides them from the model instead of failing.
+    {
+      "action": "skill",
+      "resource": "built-in-browser",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "chrome-browser",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "computer-use",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "docs",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "import-memory",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "morning",
+      "effect": "deny"
+    },
+    // Machine-local skills (`local-…`): hidden from every cloud agent's skill
+    // list and refused on load. The agent that owns them re-allows them in its
+    // own layer (last match wins), so it keeps them; nobody else does.
+    {
+      "action": "skill",
+      "resource": "local-*",
+      "effect": "deny"
+    },
+    // Git tools (@craftsamo/git-tools): reads never ask; writes assert their
+    // tool ID. Everything under git_* asks unless allowed below, so a write
+    // added by a later release asks too.
+    {
+      "action": "git_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // These refuse to rewrite the default branch, shared or protected
+    // commits, and never force a worktree removal. Their result leaves the
+    // machine only through a push, which asks.
+    {
+      "action": "git_commit_stage",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "git_commit_create",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "git_commit_amend",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "git_rebase_start",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "git_rebase_resume",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "git_rebase_split",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "git_worktree_add",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "git_worktree_remove",
+      "resource": "*",
+      "effect": "allow"
+    },
+    // Arbitrary commands at each commit and pushes still ask on their own.
+    {
+      "action": "git_commit_verify",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "git_push_send",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // plugins/builtin-worktree-tools.ts removes built-in worktree writers; creation asks nothing and removal asserts edit, not its tool id.
+    // Custom X search tool (lib/custom-tools/x.ts) — xAI server-side x_search, read-only external query
+    {
+      "action": "x_search",
+      "resource": "*",
+      "effect": "allow"
+    },
+    // Web UI tools (@craftsamo/web-ui-tools): the measuring tools never ask;
+    // webui_screenshot_create and webui_screenshot_compare save under the
+    // package's output directory and assert this action, so they ask here.
+    {
+      "action": "webui_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Signal tools (@craftsamo/signal-tools): reads never ask; every write
+    // asserts this action with the chat it goes to and a description of what
+    // it carries, so it asks here. Read-only agents deny the writes, and
+    // the Assistant's opencode-tools `rules` deny the whole action.
+    {
+      "action": "signal_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Telegram tools (@craftsamo/telegram-tools): the same as Signal. Reads
+    // never ask; every write asserts this action with the account and chat it
+    // touches and a description of the change, so it asks here. Read-only
+    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    {
+      "action": "telegram_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Discord tools (@craftsamo/discord-tools): the same as Telegram. Reads
+    // never ask; every write asserts this action with the account and chat it
+    // touches and a description of the change, so it asks here. Read-only
+    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    {
+      "action": "discord_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // WhatsApp tools (@craftsamo/whatsapp-tools): the same as Telegram. Reads
+    // never ask; every write asserts this action with the account and chat it
+    // touches and a description of the change, so it asks here. Read-only
+    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    {
+      "action": "whatsapp_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // GitHub tools (@craftsamo/github-tools): reads never ask; every write
+    // asserts its tool ID, so it asks here. Read-only agents deny the writes.
+    {
+      "action": "github_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Cloudflare tools (@craftsamo/cloudflare-tools): reads never ask; every
+    // write asserts its tool ID, so it asks here. Read-only agents deny the
+    // writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    {
+      "action": "cloudflare_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // X tools (@craftsamo/x-tools): reads never ask; `x_media_download` saves
+    // to local disk and `x_grant_*` stays off by default, so both ask here
+    // instead of `x_*` (which would match the custom `x_search` tool above).
+    // Read-only agents deny both.
+    {
+      "action": "x_media_download",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "x_grant_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Google tools (@craftsamo/google-tools): reads never ask; every write
+    // asserts its tool ID, so it asks here. Read-only agents deny the writes,
+    // and the Assistant's opencode-tools `rules` deny the whole action.
+    {
+      "action": "google_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Substack tools (@craftsamo/substack-tools): reads never ask; every write
+    // (a draft, a release, a Note, a grant) asks here. Read-only agents deny
+    // the writes.
+    {
+      "action": "substack_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    // Writing tools (@craftsamo/writing-tools): `writing_text_read` never
+    // asks; read_only keeps the grants writes unregistered, and should a later
+    // release add a write, it asks here.
+    {
+      "action": "writing_*",
+      "resource": "*",
+      "effect": "ask"
+    },
+  ],
+  // Hard denies that no agent rule, saved "Allow always" or project config can
+  // lift: an agent whose shell rules start with "*": ask would otherwise turn
+  // the global denies above back into prompts. Policies only tighten; keep
+  // the matching permission denies too. Custom plugin tools bypass both layers.
+  // Invalid statements are dropped with a server-log warning ("configuration
+  // normalization diagnostic"): check the log after editing. Shell and tool
+  // denies are `tool.use` on `<action>:<resource>`; OpenCode 2.0.25 renamed
+  // it from `permission` and silently skipped the old spelling.
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "shell:sudo *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:dd *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:mkfs*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:diskutil erase*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:shutdown*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:reboot*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:halt*",
+      "effect": "deny"
+    },
+    // Environment dumps: the service environment holds API keys.
+    {
+      "action": "tool.use",
+      "resource": "shell:printenv*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:env -0*",
+      "effect": "deny"
+    },
+    // keystow: the commands that reveal a value or a recovery key.
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow get*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow export*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow backup*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow rekey*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow run*",
+      "effect": "deny"
+    },
+    // keystow with no argument: the writable UI, in its exact spellings.
+    { "action": "tool.use", "resource": "shell:keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/opt/homebrew/bin/keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/usr/local/bin/keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:'keystow'", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:\"keystow\"", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:command keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:exec keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:pnpm exec keystow", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/opt/homebrew/bin/keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:/usr/local/bin/keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:'keystow' --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:\"keystow\" --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:command keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:exec keystow --", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:pnpm exec keystow --", "effect": "deny" },
+    // keystow: removals, bulk writes and the approval of a declaration.
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow rm*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow import*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow restore*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:keystow allow*",
+      "effect": "deny"
+    },
+    // GitHub: irreversible deletion and token disclosure.
+    {
+      "action": "tool.use",
+      "resource": "shell:gh repo delete*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:gh auth token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:gh auth status*--show-token*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:gh auth status* -t*",
+      "effect": "deny"
+    },
+    // Machine-local skills and agents (`local…`): hard denies that
+    // outrank every config layer, including the agent .md `read *` allows —
+    // and still apply to the owning agent, whose own file says so. The skill
+    // tool loads skills without a read assert, so that agent keeps using them
+    // through its own skill allows. The global section above carries the same
+    // rules for runtimes that do not copy these policies.
+    {
+      "action": "tool.use",
+      "resource": "read:*agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*private-dotconfig/opencode*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode/agents",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode/skills",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *agents/local*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:cat *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:head *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:tail *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:grep *skills/local-*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rg *skills/local-*",
+      "effect": "deny"
+    },
+  ],
+  "experimental": {
+    // The native todowrite tool (2.1.0) keeps a session's steps, drawn in the
+    // TUI timeline and sidebar (AGENTS.md <PlanHandoff>). Experimental, so it
+    // may change or go away; the instructions fall back to the conversation.
+    "todo": true,
+  },
+  "mcp": {
+    "servers": {
+      "blender-mcp": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "blender-mcp"
+        ],
+        "disabled": true,
+        "environment": {
+          "BLENDER_HOST": "localhost",
+          "BLENDER_PORT": "9876",
+        },
+      },
+      "grep": {
+        "type": "remote",
+        "url": "https://mcp.grep.app"
+      },
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "deepwiki": {
+        "type": "remote",
+        "url": "https://mcp.deepwiki.com/mcp"
+      },
+    },
+  },
+}

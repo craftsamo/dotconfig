@@ -1,0 +1,4 @@
+schedule: "0 9 * * *"
+mode: no_agent
+deliver: push
+failure_deliver: push

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!--
+    TEMPLATE, not loaded directly. `scripts/staging-root.sh install` substitutes
+    __PROGRAM__ (the launcher, by absolute path in the worktree the script runs
+    from) and __STAGING_HOME__ (the staging root's real path) and writes the
+    result to ~/Library/LaunchAgents/. Only this template is tracked.
+
+    The staging gateway is the one other gateway on this Mac. The launcher starts
+    it as a sessions-only gateway: it serves the Webapp, sessions and approvals,
+    connects no messaging adapter and ticks no cron. The launcher exports
+    HERMES_HOME and HERMES_GATEWAY_LOCK_DIR from STAGING_HOME before anything
+    else; no live path is named here or in the launcher.
+
+    The label starts with `ai.hermes` for the reason the live job's does (Hermes
+    reads its launchd identity from that prefix) and is not `ai.hermes.gateway*`,
+    so Hermes' own gateway install, start and update commands never touch this job.
+
+    KeepAlive, ThrottleInterval, ExitTimeOut and ProcessType mirror the live job.
+    Logs go under the staging home.
+  -->
+  <key>Label</key>
+  <string>ai.hermes.staging</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__PROGRAM__</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>STAGING_HOME</key>
+    <string>__STAGING_HOME__</string>
+  </dict>
+
+  <key>StandardOutPath</key>
+  <string>__STAGING_HOME__/logs/gateway-staging.log</string>
+  <key>StandardErrorPath</key>
+  <string>__STAGING_HOME__/logs/gateway-staging.log</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>ExitTimeOut</key>
+  <integer>60</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+</dict>
+</plist>

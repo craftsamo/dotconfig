@@ -1,0 +1,93 @@
+#!/bin/sh
+# Hermes multiplex gateway launcher — keychain-pure, one process serving every profile.
+#
+# Runs `hermes gateway run` as the DEFAULT profile with
+# `gateway.multiplex_profiles: true` (root config.yaml): the single process
+# serves the Webapp, the webhook listener and the A2A peer endpoints
+# (creator/marketer/writer/researcher and the media hands) — plus each
+# served profile's cron ticker.
+#
+# Self-contained and machine-agnostic: every path is derived from $HOME, so the
+# tracked file has no hardcoded user/home. The LaunchAgent runs THIS script as
+# ProgramArguments[0] (not `/bin/sh <script>`), so the login item / process
+# reads as "hermes-gateway-multiplex" instead of a bare "sh".
+#
+# Secrets: under multiplex, scope-aware reads (provider keys, web
+# search keys, …) resolve ONLY from each profile's secret scope — which
+# `secrets.command` fills from the Keychain via scripts/profile-secrets.sh.
+# The last line starts the gateway through scripts/keystow-env.sh, which puts
+# the keystow folders into the process env (below) for the raw-env readers
+# (the webhook secret) and for the subprocesses that inherit the gateway env (A2A
+# forwards). The values go from keystow straight into that environment, never
+# through this shell. No .env anywhere.
+# BU_CDP_URL must NOT be in those folders: the browser-use driver copies it raw
+# from os.environ and it silently pre-empts real-profile browsing for every
+# multiplexed profile (tools/browser_use_cli.py: _has_cdp_env wins first).
+#
+# Supervisor contract (same as Hermes' own launchd plist): HERMES_SUPERVISED_CHILD marks
+# this process as the launchd child (profile-lock and lifecycle guards), and
+# --external-supervisor tells `hermes update` to drain it and let launchd respawn it
+# instead of relaunching a second copy. No --replace: a KeepAlive respawn must not re-arm
+# takeover of another gateway. The ai.hermes.* job label (see the plist template) gives
+# Hermes its launchd identity for the drain budget.
+#
+# NOTE: no HERMES_PROFILE export here — under multiplex one process serves
+# many profiles and a global pin would stamp every session with the wrong
+# author.
+set -e
+
+# A planned stop (gateway-launchctl.sh stop): exit 0, so that launchd leaves the job down.
+if [ -f "$HOME/.local/state/hermes/ai.hermes.multiplex.hold" ]; then
+  echo "$(date '+%Y-%m-%d %H:%M:%S') held by a planned stop; lift it with launchd/gateway-launchctl.sh start" \
+    2>/dev/null >>"$HOME/.hermes/logs/gateway-multiplex.log" || true
+  exit 0
+fi
+
+# keystow's links first, so that a command the gateway starts by name (opencode, node, ...)
+# receives what keystow's configuration gives it; then ~/.config/bin (the launchers,
+# hermes-python). Hermes prepends its own PM tool and dependency dirs inside the process.
+export PATH="$HOME/.local/share/keystow/shims:$HOME/.config/bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export HERMES_SUPERVISED_CHILD=1
+# computer_use: Hermes' PM pins its own cua-driver copy, but the daemon it reaches is whatever
+# LaunchServices resolves for com.trycua.driver — the /Applications bundle, which the person
+# installs, grants and updates. Two versions disagree on the daemon contract and every call
+# fails, so the gateway drives the /Applications copy itself when it is there
+# (docs/ops/install.md "cua-driver").
+if [ -x "/Applications/CuaDriver.app/Contents/MacOS/cua-driver" ]; then
+  export HERMES_CUA_DRIVER_CMD="/Applications/CuaDriver.app/Contents/MacOS/cua-driver"
+fi
+HERMES_AGENT_DIR="${HERMES_AGENT_DIR:-$HOME/ghq/github.com/NousResearch/hermes-agent}"
+
+mkdir -p "$HOME/.hermes/logs"
+exec >>"$HOME/.hermes/logs/gateway-multiplex.log" 2>&1
+
+# The Workspaces root from the shared layout (docs/workspace-layout.md); ~/Workspaces when it
+# cannot be read, and $HOME when that is missing too.
+WORKSPACES_DIR=$(hermes-python "$HOME/.config/hermes/plugins/_shared/workspace_layout.py" --root 2>/dev/null) \
+  || WORKSPACES_DIR="$HOME/Workspaces"
+cd "$WORKSPACES_DIR" 2>/dev/null || cd "$HOME"
+unset WORKSPACES_DIR
+
+# Real-profile browsing (assistant / marketer) launches a CLONE of the Brave
+# bundle, never /Applications/Brave Browser.app itself (LaunchServices would
+# treat the headless instance as the everyday browser). Brave auto-updates,
+# so refresh the clone before every start; a failure here must not take the
+# gateway down — the browser tool fails closed on its own with a clear message.
+"$HOME/.config/hermes/scripts/brave-agent-sync.sh" sync || echo "WARN: brave-agent clone sync failed"
+
+# The environment is `global/` and `hermes/` of keystow. The messaging names (TELEGRAM_/DISCORD_)
+# are dropped from `hermes/` only (`global/` keeps its own): with such a token in the PROCESS env,
+# the DEFAULT profile itself would enable those adapters, which no profile here runs. Messaging
+# credentials would reach a profile through its secrets.command scope instead; the env keeps only
+# the raw-env readers' keys (the webhook secret, provider keys for inheriting subprocesses).
+# The UNLABELED Cloudflare pair (CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID) is dropped from
+# both folders and from the environment this launcher inherited: a project's own Wrangler signs
+# in with its own login, and a token without its account id must not reach a subprocess. Labeled
+# pairs in `global/` and `hermes/` pass like any other item. The Cloudflare tokens reach the two
+# profiles that use them through their own secrets (docs/cloudflare-tools.md).
+# When keystow cannot be read, keystow-env.sh exits with a failure status and so does this
+# launcher: launchd starts it again (the plist's KeepAlive restarts an unsuccessful exit after
+# its throttle), instead of a gateway that runs without its keys.
+#
+# The checkout's own PM launcher (store Python + bootstrap), not a PATH lookup.
+exec "$HOME/.config/hermes/scripts/keystow-env.sh" run gateway -- "$HERMES_AGENT_DIR/.hermes/bin/hermes" gateway run --accept-hooks --external-supervisor

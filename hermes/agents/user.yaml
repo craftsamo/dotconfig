@@ -1,0 +1,15 @@
+# Who the person is, as far as this repository shows it anyway: the tools they work with.
+# Design, and how a line gets here: ../docs/ops/memory.md.
+#
+# An entry is one fact, in a sentence or two, with the agents that read it:
+#
+#   - text: Works in a terminal, and takes a command over a way through menus.
+#     agents: [assistant, engineer]      # or `all`
+#
+# A line here holds for whoever uses this setup, and is no setting that the repository's own files say
+# better. The rest of the person goes into the private overlay's file of the same name, and so does a line
+# you are not sure of: what was pushed here once stays in the history.
+- text: Uses Ghostty as the terminal, with tmux inside it, zsh as the shell, Neovim (LazyVim) as the editor and Brave as the browser. Uses lazygit for Git as well.
+  agents: [assistant, engineer, researcher, searcher]
+- text: Codes mostly with OpenCode, and has Claude Code, Codex, Gemini CLI, GitHub Copilot and Grok Build set up as well.
+  agents: [assistant, engineer, researcher, searcher]
