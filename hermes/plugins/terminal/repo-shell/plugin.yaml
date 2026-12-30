@@ -1,0 +1,12 @@
+name: repo-shell
+version: 1.0.0
+description: >-
+  The workplace of an agent that develops in repositories: a terminal inside
+  macOS's own sandbox, which reads the person's checkouts and changes only its
+  own copies of them, with no network but the package hosts of a command that
+  asks for them. repository_open and repository_deliver bring a copy from GitHub
+  and send its branch back with a pull request; run_outside runs one command
+  outside the sandbox behind the person's card. Select the terminal with
+  terminal.backend: repo_shell; owners, deliveries_per_day and the folders are
+  under plugins.entries.terminal/repo-shell.settings.
+kind: backend

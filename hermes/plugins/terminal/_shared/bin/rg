@@ -1,0 +1,16 @@
+#!/bin/bash
+# ripgrep that passes over what is closed. Of two globs that fit a name the last one holds, and a search may bring "*":
+# so these come after its own, or ripgrep ends with an error at the first folder it may not list.
+set -f
+closed=() words=() before=
+IFS=:
+for name in $SHELL_PASSED_OVER; do closed+=("--glob=!$name/"); done
+for word; do
+  if [ "$word" = -- ] && [ "$before" != -e ]; then  # no option is read after it
+    words+=("${closed[@]}")
+    closed=()
+  fi
+  words+=("$word")
+  before=$word
+done
+exec /opt/homebrew/bin/rg "${words[@]}" "${closed[@]}"

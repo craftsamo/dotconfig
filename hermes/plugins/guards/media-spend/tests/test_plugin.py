@@ -307,7 +307,7 @@ def home(monkeypatch, tmp_path):
 @pytest.fixture
 def today(monkeypatch):
     current = ["2030-01-01"]
-    monkeypatch.setattr(plugin, "_today", lambda: current[0])
+    monkeypatch.setattr(plugin.daily_count, "today", lambda: current[0])
     return current
 
 
@@ -402,7 +402,7 @@ def test_a_count_that_cannot_be_read_blocks(runtime, home, today):
 
 
 def test_a_count_that_cannot_be_written_blocks(runtime, home, today, monkeypatch):
-    monkeypatch.setattr(plugin.os, "replace", boom)
+    monkeypatch.setattr(plugin.daily_count.os, "replace", boom)
     assert picture(registered(SettingCtx(5)), "one") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
 
 
