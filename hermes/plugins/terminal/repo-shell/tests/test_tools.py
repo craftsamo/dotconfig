@@ -120,7 +120,7 @@ def settings(world, **changed):
 def turn(monkeypatch):
     """Who started the turn, which the test sets: a person, one of the automatic doors, or Hermes itself, with nobody
     there."""
-    current = types.SimpleNamespace(door=None, alone=False, child=False, number=0)
+    current = types.SimpleNamespace(door=None, alone=False, child=False, session="chat", number=0)
 
     def automatic_turn(allow=()):
         return f"a {current.door} started this turn" if current.door and current.door not in allow else None
@@ -141,6 +141,7 @@ class Agent:
         self.doors, self.turn = tools.Doors(settings(world, **changed)), turn
         self.cards = []
         monkeypatch.setattr(tools, "_call_id", lambda: f"call-{turn.number}")
+        monkeypatch.setattr(tools, "_session_id", lambda: turn.session)
 
     def call(self, name, before=lambda: None, **args):
         self.turn.number += 1
@@ -541,6 +542,31 @@ def test_a_job_and_a_teammate_deliver_to_the_persons_own_within_the_days_number(
     commit(folder, "more.txt")
     assert "1 of today's 1 deliveries" in engineer.call(tools.DELIVER, path=folder)["error"]
     assert not engineer.cards
+
+
+def test_a_call_counts_once_and_two_runs_that_name_theirs_alike_count_twice(world, agent, turn):
+    turn.door = "kanban"
+    engineer = agent(deliveries_per_day=2)
+    folder, _ = ready(engineer)
+
+    def deliver(session, name):
+        commit(folder, name)
+        turn.session, turn.number = session, 0
+        return engineer.call(tools.DELIVER, path=folder, **WORDS)
+
+    assert deliver("one", "a.txt")["result"] == "opened"
+    assert deliver("one", "b.txt")["result"] == "updated"
+    assert deliver("two", "c.txt")["result"] == "updated"
+    assert "2 of today's 2 deliveries" in deliver("three", "d.txt")["error"]
+
+
+def test_the_runtime_names_the_call_and_its_session():
+    context = pytest.importorskip("tools.approval_context", reason="needs the Hermes runtime")
+    tokens = context.set_current_observability_context(tool_call_id="a-call", session_id="a-session")
+    try:
+        assert (tools._call_id(), tools._session_id()) == ("a-call", "a-session")
+    finally:
+        context.reset_current_observability_context(tokens)
 
 
 def test_past_the_days_number_the_person_is_asked(world, agent):

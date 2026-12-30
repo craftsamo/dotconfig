@@ -123,6 +123,12 @@ def _call_id() -> str:
     return _approval_tool_call_id.get() or ""
 
 
+def _session_id() -> str:
+    """The id of the chat or the run the call belongs to: a call's own id is unique there alone."""
+    from tools.approval_context import _approval_session_id
+    return _approval_session_id.get() or ""
+
+
 def _text(args: dict, key: str) -> str:
     value = args.get(key)
     return value.strip() if isinstance(value, str) else ""
@@ -273,7 +279,7 @@ class Doors:
         with self._guard:
             shown = self._asked.pop(call, None)
         if shown is None:
-            self._count_without_card(ground, found, daily_count.call_id("", call))
+            self._count_without_card(ground, found, daily_count.call_id(_session_id(), call))
         elif shown != delivery.digest_of(found):
             raise Failed("the branch or GitHub changed after the card was shown. Call it again for a new one.")
         with found.gate.held():
