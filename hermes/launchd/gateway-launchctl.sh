@@ -29,7 +29,7 @@
 # handler, SIGUSR1 ends it at once.
 #
 # GATEWAY_LABEL=ai.hermes.staging points `stop`, `start` and `status` at the staging
-# root's job. It exists to rehearse the stop there and goes with that root (#917).
+# root's job. It exists to rehearse the stop there and goes with that root.
 #
 # Older agents (ai.hermes.keychain-multiplex, local.hermes.gateway.multiplex,
 # local.hermes.gateway.assistant)

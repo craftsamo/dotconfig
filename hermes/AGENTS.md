@@ -36,7 +36,7 @@ skills.
   ([`installed-tree`](installed-tree) says so). `profiles/` is the setup from
   before the switch, kept only so that a rollback can install it: an edit there
   reaches no running agent and shows no error. Where a rule below names
-  `profiles/<p>/`, read `agents/<p>/`. #917 removes the old tree.
+  `profiles/<p>/`, read `agents/<p>/`, until the old tree is removed.
 - **Edit here, never `~/.hermes/…`** — the tracked files there are links back
   to this repo, and a profile's `scripts/` holds copies the next `install.sh`
   overwrites. New files need `../install.sh`; `link()` never overwrites a real
@@ -440,7 +440,7 @@ In the agent team (`agents/`) one agent, `creator`, makes every picture, film an
 sound on its contract, with no kernel, no leaf and no adviser beside it
 ([decision](docs/decisions/one-creator.md)); what it lacks goes where
 [core-agents.md](docs/decisions/core-agents.md) says. The rules below hold for the
-old `profiles/` tree, until #917 removes it. Contract:
+old `profiles/` tree, until it is removed. Contract:
 [docs/hands/overview.md](docs/hands/overview.md),
 [docs/broker.md](docs/broker.md) and
 [docs/profiles/creator.md](docs/profiles/creator.md). When editing:

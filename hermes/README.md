@@ -131,7 +131,7 @@ serve; the repo is the source, re-run `install.sh` after editing); and
 
 [`installed-tree`](installed-tree) says which tree those homes are built from:
 `agents`, the [agent team](agents/README.md). `profiles` (above) is the setup
-from before the switch, kept for a rollback; #917 removes both. With `agents`,
+from before the switch, kept for a rollback; the setting goes with it. With `agents`,
 `hermes/agents/<name>/` is wired the same way, except that
 `profile.yaml` is a file written from the ownership table, `.no-bundled-skills`
 is the one in `hermes/`, and `~/.hermes/skills/` has no `pipeline`. Neither
@@ -217,8 +217,8 @@ Run from `~/.config/hermes`.
   (with its `skills.external_dirs`), every `skill_view` and `skills.auto_load`
   entry resolving for the agent under each of its configurations (plugin
   skills through the plugin's own audience), and local links. The tree is
-  reached through the one setting in `scripts/source_tree.py`; #917 drops the
-  checks above, which cover `profiles/` only
+  reached through the one setting in `scripts/source_tree.py`; the checks above
+  cover `profiles/` only and go with it
   ([`agents/build.md`](agents/build.md)).
 - `hermes-python --test scripts/audit-hands-references.py --root .. --json`
   (or `--leaf <repo-relative leaf dir>` for one leaf; needs PyYAML) — the

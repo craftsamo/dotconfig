@@ -3,8 +3,8 @@
 > **The gateway runs the agent team**: its design is
 > [`agents/README.md`](./agents/README.md). Below, the docs that describe the
 > profiles themselves (the topology, the specialist calls, one per profile, the
-> commissioning) still describe the setup from before the switch, until #917
-> rewrites them. The docs of the tools, models and mechanics hold for both.
+> commissioning) still describe the setup from before the switch, until it is
+> removed. The docs of the tools, models and mechanics hold for both.
 
 How this machine runs several Hermes agents that cooperate: one messaging
 **front door** a human talks to (the Assistant in the Hermes app), plus named
