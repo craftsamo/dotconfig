@@ -526,12 +526,18 @@ def handle(args: dict[str, Any], home: Path, sync, automatic: Optional[str] = No
             return update(job, args, home, sync)
         if action == "remove" and source == "local":
             return remove(job, home, sync)
-        if source == "local":  # pause / resume: the manifest follows, then the runtime acts
-            _set_paused(job[sync.MARKER]["manifest"], home, sync, action == "pause")
-            result = upstream._cronjob_handler(args, **kw)
+        name = job[sync.MARKER]["manifest"] if source == "local" else None
+        if name and not (home / sync.MANIFEST_DIR / name / sync.MANIFEST_FILE).is_file():
+            return _error(
+                f"'{job['name']}' has lost its manifest ({sync.MANIFEST_DIR}/{name}/), and the sync keeps such a job "
+                "paused. If the user still wants it, create it again under this name, which brings it back.")
+        result = upstream._cronjob_handler(args, **kw)
+        # pause / resume: the manifest follows what the runtime did. It may ask the person first, and a manifest
+        # changed before a "no" would have the next sync resume the job all the same.
+        if name and json.loads(result).get("success") is True:
+            _set_paused(name, home, sync, action == "pause")
             sync.sync_home(home, check=False, prune=False)  # on record, so that a resume in the app is told from it
-            return result
-        return upstream._cronjob_handler(args, **kw)
+        return result
     except ManageError as exc:
         return _error(str(exc))
     except Exception as exc:  # noqa: BLE001 — a tool never raises into the agent
