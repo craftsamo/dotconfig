@@ -125,16 +125,16 @@ def gate(tool, task_id=None, **args):
     return plugin.gate(tool_name=tool, args=args, task_id=task_id)
 
 
-def write(form, path, base, task_id=None):
+def write(form, path, base, task_id=None, call=gate):
     """One write of ``path`` in the named form; a move's other side is a job place."""
     other = base / JOB / "other.md"
     if form == "write_file":
-        return gate("write_file", task_id, path=str(path), content="x")
+        return call("write_file", task_id, path=str(path), content="x")
     if form == "patch":
-        return gate("patch", task_id, path=str(path), old_string="a", new_string="b")
+        return call("patch", task_id, path=str(path), old_string="a", new_string="b")
     header = {"update": f"Update File: {path}", "add": f"Add File: {path}", "delete": f"Delete File: {path}",
               "move_from": f"Move File: {path} -> {other}", "move_to": f"Move File: {other} -> {path}"}[form]
-    return gate("patch", task_id, patch=f"*** Begin Patch\n*** {header}\n*** End Patch\n")
+    return call("patch", task_id, patch=f"*** Begin Patch\n*** {header}\n*** End Patch\n")
 
 
 def blocked(result):
@@ -665,6 +665,174 @@ def test_the_runtime_adds_no_note_of_a_sensitive_area_to_a_blocked_call(base, ta
     assert "not run" in message
     assert "a private note" in note(call)
     assert note(args) is None
+
+
+OPEN_DIR = "hl-strategies"
+OPEN = f"{HOME}/{OPEN_DIR}"
+OPEN_PLACES = (f"{OPEN}/x.md", f"{OPEN}/sub/deep/x.md")
+
+
+def configured(value):
+    """The hooks a registration with ``settings.home_dirs`` set to ``value`` installs, by their place."""
+    hooks = []
+
+    def get_config(key, default=None):
+        return value if key == "home_dirs" else default
+
+    plugin.register(types.SimpleNamespace(register_hook=lambda name, callback: hooks.append(callback),
+                                          get_config=get_config))
+    return hooks
+
+
+def doors(monkeypatch, *found):
+    """A turn that carries these automatic doors, and that Hermes did not start by itself."""
+    monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: list(found))
+    monkeypatch.setattr(plugin.wakes, "started_by_hermes", lambda: None)
+
+
+def in_a_child(monkeypatch):
+    monkeypatch.setattr(runtime("agent.delegation_context"), "is_delegated_child_context", lambda: True)
+
+
+@pytest.fixture
+def opened(monkeypatch):
+    """``gate`` with the open folder, in a turn the person started."""
+    doors(monkeypatch)
+    hook = configured([OPEN_DIR])[1]
+    return lambda tool, task_id=None, **args: hook(tool_name=tool, args=args, task_id=task_id)
+
+
+@pytest.mark.parametrize("place", OPEN_PLACES)
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_an_open_home_folder_takes_a_write_in_the_persons_turn(base, opened, form, place):
+    assert write(form, base / place, base, call=opened) is None
+
+
+@pytest.mark.parametrize("door", ("cron", "bot_author", "bot_room", "unreadable"))
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_an_open_home_folder_takes_no_write_in_any_other_turn(base, opened, monkeypatch, form, door):
+    if door == "unreadable":
+        monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: 1 / 0)
+        reason = plugin.human_gate.UNREADABLE_TURN
+    else:
+        reason = f"the {door} door"
+        doors(monkeypatch, (door, reason))
+    path = base / OPEN / "sub" / "x.md"
+    result = write(form, path, base, call=opened)
+    assert blocked(result) and str(path) in result["message"]
+    assert "only in a turn the person started" in result["message"] and reason in result["message"]
+
+
+@pytest.mark.parametrize("reason", (plugin.wakes.DELIVERED, plugin.wakes.PRODUCERS["loop-tick"],
+                                    plugin.wakes.PRODUCERS["heartbeat"], plugin.wakes.UNBOUND))
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_an_open_home_folder_takes_no_write_in_a_turn_hermes_started(base, opened, monkeypatch, form, reason):
+    monkeypatch.setattr(plugin.wakes, "started_by_hermes", lambda: reason)
+    path = base / OPEN / "sub" / "x.md"
+    result = write(form, path, base, call=opened)
+    assert blocked(result) and str(path) in result["message"] and reason in result["message"]
+
+
+def test_a_turn_that_cannot_be_told_apart_takes_no_write(base, opened, monkeypatch):
+    def renamed():
+        raise ImportError("renamed")
+
+    monkeypatch.setattr(plugin.wakes, "started_by_hermes", renamed)
+    result = write("write_file", base / OPEN / "x.md", base, call=opened)
+    assert blocked(result) and plugin.wakes.UNBOUND in result["message"]
+
+
+def test_a_spoken_request_is_the_persons(base, opened, monkeypatch):
+    monkeypatch.setattr(plugin.wakes, "started_by_hermes", lambda: plugin.wakes.VOICE)
+    assert write("write_file", base / OPEN / "x.md", base, call=opened) is None
+
+
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_an_open_home_folder_takes_no_write_from_a_delegated_child(base, opened, monkeypatch, form):
+    in_a_child(monkeypatch)
+    refusal = plugin.human_gate.child_refusal("write_file" if form == "write_file" else "patch")
+    assert write(form, base / OPEN / "x.md", base, call=opened) == {"action": "block", "message": refusal}
+
+
+@pytest.mark.parametrize("place", (OPEN, f"{HOME}/x.md", f"{HOME}/other/x.md", f"{HOME}/scripts/x.sh",
+                                   f"{OPEN}-2/x.md", f"{OPEN}/../scripts/x.sh", f"{OPEN}/..",
+                                   f"hermes/profiles/other/{OPEN_DIR}/x.md"))
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_an_open_home_folder_opens_nothing_beside_it(base, opened, form, place):
+    result = write(form, f"{base}/{place}", base, call=opened)
+    assert blocked(result) and "writes files only in a job folder" in result["message"]
+    assert f"It also writes below {base / OPEN}/ in a turn the person started." in result["message"]
+
+
+@pytest.mark.parametrize("form", ("delete", "move_from", "move_to"))
+def test_the_open_folder_itself_is_neither_deleted_nor_moved(base, opened, form):
+    (base / OPEN).mkdir()
+    assert blocked(write(form, base / OPEN, base, call=opened))
+
+
+@pytest.mark.parametrize("target", (f"{HOME}/scripts/x.sh", "outside.md"))
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_a_link_that_leaves_the_open_folder_is_blocked(base, opened, form, target):
+    assert blocked(write(form, linked(base, f"{OPEN}/link.md", target), base, call=opened))
+
+
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_a_link_within_the_open_folder_is_neither_deleted_nor_moved(base, opened, form):
+    link = linked(base, f"{OPEN}/link.md", f"{OPEN}/x.md")
+    result = write(form, link, base, call=opened)
+    if form in ("delete", "move_from", "move_to"):
+        assert blocked(result) and "is a link" in result["message"]
+    else:
+        assert result is None
+
+
+def test_an_open_folder_that_is_a_link_elsewhere_takes_no_write(base, opened):
+    (base / HOME / "scripts").mkdir()
+    linked(base, OPEN, f"{HOME}/scripts")
+    assert blocked(write("write_file", base / OPEN / "x.sh", base, call=opened))
+
+
+def test_a_job_folder_stays_open_in_every_turn(base, opened, monkeypatch):
+    doors(monkeypatch, ("cron", "this is a cron run"))
+    monkeypatch.setattr(plugin.wakes, "started_by_hermes", lambda: plugin.wakes.DELIVERED)
+    in_a_child(monkeypatch)
+    assert write("write_file", base / JOB / "x.md", base, call=opened) is None
+
+
+def test_the_hook_that_empties_places_knows_the_open_folders(base, monkeypatch):
+    doors(monkeypatch)
+    withhold = configured([OPEN_DIR])[0]
+    assert withhold(tool_name="write_file", args={"path": str(base / OPEN / "x.md")}) is None
+    assert withhold(tool_name="write_file", args={"path": str(base / "outside.md")}) == {
+        "action": "modify", "args": {"path": ""}}
+
+
+@pytest.mark.parametrize("value", (
+    OPEN_DIR, 3, True, {OPEN_DIR: True}, [3], [None], [""], ["."], [".."], ["HL"], ["-a"], ["a.d"], ["a/b"],
+    ["a\n"], ["cron.d"], ["webhook.d"], [OPEN_DIR, "scripts"],
+    *([name] for name in sorted(plugin.RESERVED_HOME_DIRS))))
+def test_a_setting_that_cannot_be_used_opens_nothing(base, monkeypatch, caplog, value):
+    doors(monkeypatch)
+    hooks = configured(value)
+    assert hooks == [plugin.withhold, plugin.gate]
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
+    assert blocked(hooks[1](tool_name="write_file", args={"path": str(base / OPEN / "x.md")}))
+
+
+@pytest.mark.parametrize("value", (None, []))
+def test_an_absent_or_empty_setting_opens_nothing_and_warns_of_nothing(caplog, value):
+    assert configured(value) == [plugin.withhold, plugin.gate]
+    assert not caplog.records
+
+
+def test_a_setting_that_cannot_be_read_opens_nothing(caplog):
+    def boom(*args):
+        raise RuntimeError("boom")
+
+    hooks = []
+    plugin.register(types.SimpleNamespace(register_hook=lambda name, callback: hooks.append(callback), get_config=boom))
+    assert hooks == [plugin.withhold, plugin.gate]
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
 
 
 def test_a_non_string_tool_name_and_non_mapping_args_are_handled():
