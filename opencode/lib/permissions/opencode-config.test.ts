@@ -598,6 +598,11 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
+  test("x-tools is loaded without the toolsets only a reading account can read, and without grants", () => {
+    const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/x-tools@"))
+    expect(typeof plugin === "object" && plugin.options?.toolsets).toEqual(["account", "posts", "users", "trends", "media"])
+  })
+
   test("X media download and grants ask in build and are denied in plan, where reads and x_search stay open", () => {
     for (const tool of ["x_media_download", "x_grant_create", "x_grant_revoke"]) {
       expect([tool, decide("build", tool, "*")]).toEqual([tool, "ask"])

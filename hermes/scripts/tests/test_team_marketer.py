@@ -67,7 +67,7 @@ ENABLED_PLUGINS = (
 GUARDED_PLUGINS = ("x-tools", "substack-tools", "google-tools", "cloudflare-tools", "writing-tools")
 # What a package's settings select, for the packages the agent only reads with.
 READ_ONLY_TOOLSETS = {
-    "x-tools": ("account", "posts", "users", "communities", "trends"),
+    "x-tools": ("account", "posts", "users", "trends"),
     "substack-tools": ("account", "posts", "publication"),
     "cloudflare-tools": ("account", "zones", "analytics"),
     "writing-tools": ("text",),

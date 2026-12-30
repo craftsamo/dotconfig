@@ -37,7 +37,6 @@ toolsets:
 - x-tools-account
 - x-tools-posts
 - x-tools-users
-- x-tools-communities
 - x-tools-trends
 - substack-tools-account
 - substack-tools-posts
@@ -798,7 +797,6 @@ platform_toolsets:
   - x-tools-account
   - x-tools-posts
   - x-tools-users
-  - x-tools-communities
   - x-tools-trends
   - substack-tools-account
   - substack-tools-posts
@@ -826,7 +824,6 @@ platform_toolsets:
   - x-tools-account
   - x-tools-posts
   - x-tools-users
-  - x-tools-communities
   - x-tools-trends
   - substack-tools-account
   - substack-tools-posts
@@ -900,7 +897,6 @@ plugins:
         - account
         - posts
         - users
-        - communities
         - trends
         read_only: true
         reads_per_hour: 20
