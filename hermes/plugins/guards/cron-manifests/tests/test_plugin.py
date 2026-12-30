@@ -83,6 +83,9 @@ def test_registers_the_runtime_tool_as_an_override():
     assert schema["parameters"]["properties"]["action"]["enum"] == list(manage.ACTIONS)
     assert schema["description"].startswith(upstream.CRONJOB_SCHEMA["description"])
     assert "cron.d/<name>/" in schema["description"]
+    # The runtime asks the person before it saves a job, and gives one that names no toolsets the read-only ones; a
+    # manifest's job goes through neither, so the text says so after the runtime's own.
+    assert "no approval shown to the user" in schema["description"] and "never a read-only set" in schema["description"]
 
 
 def handler_with(monkeypatch, home, automatic, by_hermes=None, **settings):
