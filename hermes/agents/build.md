@@ -25,11 +25,17 @@ of its own, and is switched over in one step that can be undone.
 - Neither installer mixes the trees: while a home under `~/.hermes/profiles/`
   links into the tree the setting does not name, it changes nothing under
   `~/.hermes`, so the old homes are moved out first.
-- Each agent's `profile.yaml` becomes a file of its own home, seeded from the
-  source in the tree: the Webapp's agent editor writes it, so a link would
-  write into this repository. It carries `ui_meta.hermes-bots` with the agent's
-  title and description, which is also the managed-install marker
-  `message_agent` needs; `agent.bot_mode_protocol` stays on in every agent.
+- Each agent's `profile.yaml` is a file of its own home, not a link: the
+  Webapp's agent editor writes it, so a link would write into this repository.
+  It carries `ui_meta.hermes-bots` with the agent's title and description,
+  which is also the managed-install marker `message_agent` needs;
+  `agent.bot_mode_protocol` stays on in every agent. A role is changed in the
+  table ([`ownership.yaml`](ownership.yaml)), not in the app: every install
+  writes an absent file and gives an existing one the table's title,
+  description and `description_auto: false`, over an edit made there, keeping
+  every other key (`scripts/team-profile-meta.py`). The root home's file is
+  `install.sh`'s alone. The roster shows `<title> — <description>` up to 160
+  characters, so a longer row is refused.
 - Shared code (plugins, scripts, the validator) lands on `main` and is live at
   once, so a change it needs keeps today's behavior unless a configuration in
   the new tree asks for the new one: a write owner read from configuration

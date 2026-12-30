@@ -200,6 +200,10 @@ Run from `~/.config/hermes`.
 - `../bin/hermes-python scripts/webhook-sync.py [--check]` — the same for
   every profile's `webhook.d/` links into the root home's
   `webhook_subscriptions.json` ([`docs/ops/webhook.md`](docs/ops/webhook.md)).
+- `../bin/hermes-python scripts/team-profile-meta.py --root ~/.hermes --check` —
+  the homes whose `profile.yaml` is missing or names another title or
+  description than the ownership table; writes nothing, exit 1 if there is one
+  ([`agents/build.md`](agents/build.md) "The tree").
 - `../bin/hermes-python scripts/memory-review.py [list|remove]` — what the agents
   learned by themselves, and taking an entry out of a home once it has its place
   ([`docs/ops/memory.md`](docs/ops/memory.md) "Reviewing what the agents learned").
