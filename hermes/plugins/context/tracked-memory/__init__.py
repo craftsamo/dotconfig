@@ -64,12 +64,12 @@ def render(session: Mapping[str, str]) -> str:
     """The section of the prompt that ``session`` describes, empty where it gets none."""
     if session.get("platform") == CHILD:
         return ""
-    lines, incomplete = [], False
-    for path in memory_file.files(_root()):
+    texts, incomplete = {target: [] for target in memory_file.TARGETS}, False
+    for target, path in memory_file.files(_root()):
         found, readable = _lines(path)
-        lines.extend(found)
+        texts[target] += memory_file.lines_for(session["profile_name"], found)
         incomplete = incomplete or not readable
-    return memory_file.section(memory_file.lines_for(session["profile_name"], lines), incomplete)
+    return memory_file.section(texts, incomplete)
 
 
 def register(ctx):
