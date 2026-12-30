@@ -1,8 +1,8 @@
 {
   "git-tools": {
     "repo": "craft-agent/git-tools",
-    "version": "0.7.1",
-    "commit": "7d28c0dfd922aee97783bd31b197e14cb7f9f56d",
+    "version": "0.8.0",
+    "commit": "1ab50f88de6f8f2a6111ff7ac84a6f11f2fa401d",
     "npm": "@craftsamo/git-tools",
     "skills": ["repo", "commit", "rebase", "worktree", "push"],
     "requires": ["git-tools-guard"],
@@ -10,8 +10,8 @@
   },
   "github-tools": {
     "repo": "craft-agent/github-tools",
-    "version": "0.19.0",
-    "commit": "fd348501538d082f5f403199729df683be7120bb",
+    "version": "0.20.0",
+    "commit": "c68cf1ad173ecd3da790c0336b333520dd402a83",
     "npm": "@craftsamo/github-tools",
     "skills": ["issues", "pull-requests", "projects", "repos", "releases", "actions", "planning", "delivery"],
     "requires": ["github-tools-guard"],
@@ -19,8 +19,8 @@
   },
   "signal-tools": {
     "repo": "craft-agent/signal-tools",
-    "version": "0.8.1",
-    "commit": "93e7348f945495125278c8a028323dde65fd0fb8",
+    "version": "0.9.0",
+    "commit": "a82dc1ccc902047c564a6da158bcfbe819e1e86b",
     "npm": "@craftsamo/signal-tools",
     "skills": ["account", "chats", "contacts", "sends", "files", "actions"],
     "requires": ["signal-tools-guard"],
@@ -28,8 +28,8 @@
   },
   "telegram-tools": {
     "repo": "craft-agent/telegram-tools",
-    "version": "0.9.1",
-    "commit": "c46c16899bdec384484deb61aa138500eba42d7f",
+    "version": "0.10.0",
+    "commit": "f652e6e29976fe0d52a9ef2df15f392e36dfdc59",
     "npm": "@craftsamo/telegram-tools",
     "skills": ["account", "chats", "sync", "sends", "files", "actions"],
     "requires": ["telegram-tools-guard"],
@@ -37,8 +37,8 @@
   },
   "discord-tools": {
     "repo": "craft-agent/discord-tools",
-    "version": "1.4.1",
-    "commit": "a635618735cc70d2321f79190d35bbde56307950",
+    "version": "1.5.0",
+    "commit": "218aef011fdedc220e63faeaccb314b9941247c6",
     "npm": "@craftsamo/discord-tools",
     "skills": ["account", "sync", "chats", "search", "inbox", "people", "sends", "history", "files", "actions", "threads", "roles"],
     "requires": ["discord-tools-guard"],
@@ -46,8 +46,8 @@
   },
   "whatsapp-tools": {
     "repo": "craft-agent/whatsapp-tools",
-    "version": "0.5.1",
-    "commit": "e0275ea218f32f72f5cc38babbb6d289412b9c7a",
+    "version": "0.6.0",
+    "commit": "65e02414d3bcd62939fc9ee04c0ea40739d12aab",
     "npm": "@craftsamo/whatsapp-tools",
     "skills": ["account", "chats", "contacts", "count-activity", "files", "sends", "actions"],
     "requires": ["whatsapp-tools-guard"],
@@ -55,8 +55,8 @@
   },
   "cloudflare-tools": {
     "repo": "craft-agent/cloudflare-tools",
-    "version": "0.14.1",
-    "commit": "957292ddb3cf6ef3b76854605e32477f25248dcb",
+    "version": "0.15.0",
+    "commit": "2b285b849e437142003f4251fcb078682d9aec0c",
     "npm": "@craftsamo/cloudflare-tools",
     "skills": ["account", "zones", "dns", "rules", "analytics", "workers", "pages", "storage", "tunnels", "email", "queues", "hyperdrive", "vectorize", "turnstile", "access", "registrar"],
     "requires": ["cloudflare-tools-guard"],
@@ -73,8 +73,8 @@
   },
   "google-tools": {
     "repo": "craft-agent/google-tools",
-    "version": "0.2.1",
-    "commit": "52a4467ad55e3f4c7d3841187c70666dcb43b605",
+    "version": "0.3.0",
+    "commit": "ee3cc550b71acc9a88a7a9dd9c1354d10ed63daf",
     "npm": "@craftsamo/google-tools",
     "skills": ["account", "sheets", "gmail", "drive", "comments", "run", "youtube"],
     "requires": ["google-tools-guard"],
@@ -82,8 +82,8 @@
   },
   "substack-tools": {
     "repo": "craft-agent/substack-tools",
-    "version": "0.2.1",
-    "commit": "d010eac6d574a15a091336fc053f23ac59b22c0e",
+    "version": "0.3.0",
+    "commit": "69ac5b55b59e03ce572f37e8477c615275c789a6",
     "npm": "@craftsamo/substack-tools",
     "skills": ["account", "posts", "inbox", "publication", "drafts", "publishing", "notes"],
     "requires": ["substack-tools-guard"],
@@ -100,8 +100,8 @@
   },
   "opencode-tools": {
     "repo": "craft-agent/opencode-tools",
-    "version": "0.4.0",
-    "commit": "f0cf0febfa1e792cd4920da72132c963703d895c",
+    "version": "0.5.0",
+    "commit": "9d39b920efd43acd5fbef22c5e8dd025ade13d85",
     "skills": ["service", "brief", "run", "request", "instruction", "worktree", "history"],
     "requires": ["opencode-tools-guard"],
     "requires_setting": "require_plugins"

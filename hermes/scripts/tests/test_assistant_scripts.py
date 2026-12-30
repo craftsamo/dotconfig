@@ -66,9 +66,9 @@ class AssistantScriptTest(unittest.TestCase):
             self.assertEqual(cwd("exit 1"), f"{real_home}/Workspaces")
 
     def test_gateway_launcher_reads_no_secret_in_its_shell(self) -> None:
-        """cloudflare-tools reads its tokens from the process env, and which folders and names
-        reach it is keystow-env.sh's `run gateway` (test_keystow_env.py): the launcher itself
-        evaluates no secret output, so no value passes through its shell."""
+        """Which folders and names reach the process env is keystow-env.sh's `run gateway`
+        (test_keystow_env.py): the launcher itself evaluates no secret output, so no value passes
+        through its shell."""
         text = "\n".join(launcher_code())
         self.assertNotRegex(text, r"\beval\b")
         self.assertNotIn("CLOUDFLARE", text)
@@ -104,8 +104,9 @@ class AssistantScriptTest(unittest.TestCase):
 
     def test_gateway_launcher_starts_the_gateway_with_the_selected_environment(self) -> None:
         """Run whole: the gateway gets exactly its arguments, the launcher's own variables and the
-        items keystow-env.sh selects for it, and neither the messaging names of hermes/ nor the
-        unlabeled Cloudflare pair, which the launcher's inherited environment also held."""
+        items keystow-env.sh selects for it, and neither the messaging names of hermes/, nor the
+        pairs of hermes/cloudflare-tools/, nor the unlabeled Cloudflare pair, which the launcher's
+        inherited environment also held."""
         with tempfile.TemporaryDirectory() as tmp:
             stub = KeystowStub(Path(tmp) / "stub")
             for name in ("global/OPENAI_API_KEY", "global/CLOUDFLARE_API_TOKEN", "global/CLOUDFLARE_ACCOUNT_ID",
@@ -126,13 +127,11 @@ class AssistantScriptTest(unittest.TestCase):
             keys = ("OPENAI", "ANTHROPIC", "CLOUDFLARE")
             self.assertEqual({name: value for name, value in env.items() if name.startswith(keys)},
                              {"OPENAI_API_KEY": "value-of-global/OPENAI_API_KEY",
-                              "ANTHROPIC_API_KEY": "value-of-hermes/ANTHROPIC_API_KEY",
-                              "CLOUDFLARE_API_TOKEN_WORK": "value-of-hermes/cloudflare-tools/CLOUDFLARE_API_TOKEN_WORK",
-                              "CLOUDFLARE_ACCOUNT_ID_WORK":
-                                  "value-of-hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID_WORK"})
+                              "ANTHROPIC_API_KEY": "value-of-hermes/ANTHROPIC_API_KEY"})
             self.assertFalse(any(name.startswith(("TELEGRAM_", "DISCORD_")) for name in env))
             self.assertEqual(WORKING_VARIABLES & set(env), set())
-            self.assertEqual(stub.calls()[:3], listings("global/", "hermes/", "hermes/cloudflare-tools/"))
+            self.assertEqual(stub.calls()[:2], listings("global/", "hermes/"))
+            self.assertTrue(stub.calls()[2].startswith("run "), stub.calls())
 
     def test_gateway_launcher_finds_the_stand_in_through_its_own_path_without_the_override(self) -> None:
         """The link under $HOME/.config/bin stands before /opt/homebrew/bin in the launcher's PATH."""
