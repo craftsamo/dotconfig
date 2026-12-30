@@ -639,9 +639,9 @@ Commands: [README "Commands"](README.md#commands).
   `scripts/tests/runtime_files.py`.
 - `../install.sh` after adding files; `hermes update` to update (not
   `setup.sh`); `hermes doctor` for providers and model tiers.
-- **`hermes -z` is YOLO.** It sets `HERMES_YOLO_MODE=1` before the agent
-  runs, so Hermes approves every plugin approval card unasked; `--yolo` and
-  `approvals.mode: off` do the same. Use it to check reads. A write is tried
+- **`hermes -z` is YOLO.** Started from a terminal it has Hermes approve every
+  plugin approval card unasked, as `--yolo` and `approvals.mode: off` do (one a
+  Hermes turn starts follows `approvals.single_query_mode`). Use it to check reads. A write is tried
   only in a gateway chat, where a person answers its card. A plugin that
   escalates writes to a card must itself refuse where no person can answer:
   through `plugins/_shared/human_gate.py` (or web3's `_no_human`). A new
