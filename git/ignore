@@ -1,3 +1,6 @@
 # Git's global ignore list: ~/.config/git/ignore, read when
 # core.excludesFile is unset (~/.config/git links here).
 .DS_Store
+# Python writes these beside the sources it runs, with the machine's own paths
+# in them.
+__pycache__/
