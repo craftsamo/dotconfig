@@ -225,7 +225,6 @@ compression:
   threshold: 0.5
   target_ratio: 0.2
   protect_last_n: 20
-  hygiene_hard_message_limit: 400
   protect_first_n: 3
   abort_on_summary_failure: false
   codex_gpt55_autoraise: false
@@ -435,7 +434,6 @@ tts:
     model: gpt-4o-mini-tts
     voice: alloy
   gemini:
-    model: gemini-2.5-flash-preview-tts
     voice: Kore
     audio_tags: false
     persona_prompt_file: ''
@@ -694,10 +692,10 @@ secrets:
     enabled: true
     command: '"$HOME/.config/hermes/scripts/profile-secrets.sh" searcher'
     helper_timeout_seconds: 60
-paste_collapse_threshold: 5
-paste_collapse_threshold_fallback: 5
-paste_collapse_char_threshold: 2000
-_config_version: 61
+paste_collapse_threshold: 50
+paste_collapse_threshold_fallback: 50
+paste_collapse_char_threshold: 10000
+_config_version: 66
 platform_toolsets:
   cli:
   - note_access
