@@ -38,8 +38,8 @@ Failed = gates.Failed
 PLUGIN = "repo-shell"
 TOOLSET = "repo_shell"
 OPEN, DELIVER, OUTSIDE = "repository_open", "repository_deliver", "run_outside"
-# Whose request may send a branch of the person's own repository without a card, besides the person's.
-DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON, "webhook"})
+# The ways in, besides the person's own turn, on which a branch of their own repository goes out without a card.
+DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON, human_gate.KANBAN, "webhook"})
 IDLE_SECONDS = 30 * 24 * 3600
 OUTSIDE_SECONDS, OUTSIDE_MOST = 180, 900
 WIDE_ROOM = re.compile(r"[^\S\n]{9,}")

@@ -24,8 +24,8 @@ operating contract (`agent.system_prompt` in
 - **What it made leaves through one tool.** `repository_deliver` sends a branch and
   opens or updates its pull request, and never sends the default branch.
   - On the person's own repositories (`settings.owners`) it needs no card, whoever
-    asked: the person, a teammate, a group chat, a schedule or a webhook. A number a
-    day holds it, as one holds a generated picture.
+    asked: the person, a teammate, a group chat, a schedule, a webhook or a Kanban
+    run. A number a day holds it, as one holds a generated picture.
   - On any other repository a card shows the words that go out.
   - The tool itself refuses a secret in a commit or in the words, an update by which
     somebody else's commits would go, and what the person's own check for a repository

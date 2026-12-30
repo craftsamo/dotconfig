@@ -98,9 +98,9 @@ references that hold acceptance or evidence rules go with them.
   reaches no network but the hosts packages come from. What it made goes out as a
   branch with its pull request (`repository_deliver`), on the person's own
   repositories without a card and a number of times a day, on any other behind one. So
-  a teammate, a group chat, a schedule and a webhook get finished work too: an alert
-  comes back as a pull request. A merge, a release, a deploy and a change in
-  production ask on their card every time, in the person's own turn, and so does a
+  a teammate, a group chat, a schedule, a webhook and a Kanban run get finished work
+  too: an alert comes back as a pull request. A merge, a release, a deploy and a change
+  in production ask on their card every time, in the person's own turn, and so does a
   command its shell cannot run (`run_outside`). The person merges, and works out a
   design in OpenCode, which no agent drives. Engineer and the Assistant write and send
   their own issues, mail and chat. It keeps the files a request leaves in the Group's

@@ -532,7 +532,7 @@ def test_an_empty_repository_gets_its_first_branch(world, agent):
 # Who may deliver
 
 
-@pytest.mark.parametrize("door", sorted(tools.DOORS))
+@pytest.mark.parametrize("door", ("bot_author", "bot_room", "cron", "kanban", "webhook"))
 def test_a_job_and_a_teammate_deliver_to_the_persons_own_within_the_days_number(world, agent, turn, door):
     turn.door = door
     engineer = agent(deliveries_per_day=1)
@@ -553,7 +553,7 @@ def test_past_the_days_number_the_person_is_asked(world, agent):
     assert "- Say more" in card["message"] and on_github(world, OWN, "fix/hello") == second
 
 
-@pytest.mark.parametrize("door", ("a2a", "kanban", "api_server"))
+@pytest.mark.parametrize("door", ("a2a", "api_server"))
 def test_no_other_door_delivers(world, agent, turn, door):
     engineer = agent()
     folder, _ = ready(engineer)
@@ -565,7 +565,7 @@ def test_no_other_door_delivers(world, agent, turn, door):
 def test_what_runs_in_ci_goes_out_only_in_the_persons_turn(world, agent, turn):
     engineer = agent()
     folder, head = ready(engineer, name=".github/workflows/ci.yml")
-    for turn.door, turn.alone in (("cron", False), (None, True)):
+    for turn.door, turn.alone in (("cron", False), ("kanban", True), (None, True)):
         assert "a workflow of this repository's CI" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
     turn.alone = False
     engineer.call(tools.DELIVER, path=folder, **WORDS)
@@ -590,9 +590,9 @@ def test_a_branch_that_was_there_before_is_gone_on_with_in_the_persons_turn_or_i
 def test_anothers_repository_is_behind_a_card_that_shows_the_words(world, agent, turn):
     engineer = agent()
     folder, _ = ready(engineer, OTHER)
-    turn.door = "cron"
-    assert "approval card" in engineer.call(tools.DELIVER, path=folder, **WORDS)["blocked"]
-    turn.door = None
+    for turn.door, turn.alone in (("cron", False), ("kanban", True)):
+        assert "approval card" in engineer.call(tools.DELIVER, path=folder, **WORDS)["blocked"]
+    turn.door, turn.alone = None, False
     assert engineer.call(tools.DELIVER, path=folder, **WORDS)["result"] == "opened"
     [card] = engineer.cards
     for shown in (OTHER, "fix/hello → main", WORDS["title"], WORDS["body"], "- Say hello"):
@@ -645,9 +645,9 @@ def test_no_part_of_a_command_is_pushed_out_of_the_cards_sight(world, agent):
 def test_no_command_outside_without_the_persons_yes(world, agent, turn):
     engineer = agent()
     call = {"command": "touch ran", "folder": str(world.base), "purpose": "To see"}
-    turn.door = "cron"
-    assert "approval card" in engineer.call(tools.OUTSIDE, **call)["blocked"]
-    turn.door = None
+    for turn.door, turn.alone in (("cron", False), ("kanban", True)):
+        assert "approval card" in engineer.call(tools.OUTSIDE, **call)["blocked"]
+    turn.door, turn.alone = None, False
     too_long = {**call, "command": "touch ran; true " + "x" * 600}
     assert "cannot show all of this" in engineer.call(tools.OUTSIDE, **too_long)["blocked"]
     assert "a folder that is there" in engineer.call(tools.OUTSIDE, **{**call, "folder": "/nowhere"})["blocked"]
