@@ -81,11 +81,14 @@ Such a chat is an interactive gateway session, so
 cards are answered in the app, and a refusal there stops the write.
 
 Hermes closes an app conversation once its last viewer has been gone for
-`sessions.orphan_end_grace_s` seconds, and takes no injected turn for it after
-that; reopening it in the app resumes it. An agent keeps the conversation
-open for two hours (`7200`; Hermes' default is 300), so what a command in the
-background hands it at its end still arrives after the phone has left the app. Each
-such notice runs a turn, and its reply pushes like any other. A test pins the value.
+`sessions.orphan_end_grace_s` seconds; reopening it in the app resumes it. A
+plugin's notice is refused after that, so an agent keeps the conversation open
+for two hours (`7200`; Hermes' default is 300). A test pins the value.
+
+What the chat waits for starts a turn in it however long it has been left: a
+card's report, the end of a command in the background, a delegated child's
+result. The reply pushes like any other. A chat the person archived gets a note
+instead.
 
 Each message reaches an agent with the time it was sent
 (`gateway.message_timestamps.enabled`, per agent; the stored chat stays without it). An

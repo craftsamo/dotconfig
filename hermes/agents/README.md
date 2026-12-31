@@ -176,9 +176,8 @@ references that hold acceptance or evidence rules go with them.
 | Need                                                           | Use                                                                                                                                                    |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | An answer or a small piece from another agent                  | `message_agent` from the Bot Chat, with what the answer must respect and what is needed back; the sender waits up to 30 minutes                        |
-| Work that runs longer (a video, a large survey)                | the person talks to the owner directly, or the asker tells the person that the owner continues in its own chat; the reply reaches the phone from there |
+| Work that runs past 30 minutes or takes several steps          | a card of the Kanban board ([kanban](../docs/ops/kanban.md)); the asker's chat stays free, and each report starts a turn in it                        |
 | Several agents deciding together                               | a group chat ([rooms](../docs/ops/rooms.md)); nobody can `clarify` there, and a write it decides waits for the owner's own chat                        |
-| Preparation that outlasts a conversation and needs no approval | Kanban, with the result handed back on the board                                                                                                       |
 | A write in another domain                                      | the owner's own chat, where the person answers its card                                                                                                |
 
 - `message_agent` is available only in an agent's canonical Bot Chat, on a
@@ -192,6 +191,9 @@ references that hold acceptance or evidence rules go with them.
 - `orchestration/teamwork` refuses a request in a turn a teammate's message
   started, and one to the root agent
   ([decision](../docs/decisions/working-together.md)).
+- `guards/kanban-cards` holds the cards: who makes or changes one, what a new one
+  says, and a section of the prompt on how to work with them
+  ([plugins](../docs/ops/plugins.md#guards)).
 - The Assistant splits a request that spans domains into one request per owner
   and reports the combined result. It leads a group chat when the person wants
   one lead; who answers otherwise is the room's routing

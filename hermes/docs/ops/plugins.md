@@ -474,4 +474,5 @@ true` is required, or Hermes keeps its own tool) so a job the agent creates
   (counted in `plugin-data/kanban-cards/` of its home). A call that cannot be
   checked is refused. It also puts a short section in the system prompt on how
   to work with cards, for a chat and for a card's run. It takes no setting and
-  registers no tool. Enabled nowhere yet.
+  registers no tool. Enabled in the seven core agents, not in the root home
+  ([`kanban.md`](./kanban.md)).

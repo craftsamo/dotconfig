@@ -15,9 +15,9 @@ Owner doc: agents/README.md
   and the person asks for the write in the owner's chat and answers its card
   there.
 - Agents work together through upstream's own mechanisms: `message_agent`
-  between Bot Chats for a request answered within 30 minutes, a direct
-  conversation with the owner for longer work, group chats for short
-  discussions, and Kanban only for preparation that needs no approval.
+  between Bot Chats for a request answered within 30 minutes, a card of the
+  Kanban board for longer work that needs no approval, and group chats for short
+  discussions ([working-together.md](working-together.md)).
   `specialist-call`, its resident runner and the Assistant's commissioning and
   mirror workflows are not carried over.
 - The Assistant is the secretary: the person's own communication, records and
@@ -68,8 +68,7 @@ Owner doc: agents/README.md
   ([engineer-works-itself.md](engineer-works-itself.md)).
 - `message_agent` waits 30 minutes for the answer; after that the sender stops
   waiting and the reply stays in the recipient's chat. A production that runs
-  longer is a conversation with its owner, whose reply reaches the phone from
-  that chat.
+  longer is a card, whose report starts a turn in the chat that made it.
 - Two sets of agents in one root would share one roster and one Bot Mode
   switch, and the live gateway serves a new home within 30 seconds, so the new
   team is tried in its own root and switched over in one step that can be

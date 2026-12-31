@@ -104,8 +104,9 @@ tracked inbound routes, [`ops/webhook.md`](ops/webhook.md)),
 `.no-bundled-skills` (`mcp.json` when present). `cron/` and the root home's
 `webhook_subscriptions.json` are never linked or tracked — Hermes owns them
 machine-local, derived from `cron.d/` and `webhook.d/`. Everything outside
-the symlink set stays untracked (inert `~/.hermes/kanban.db`, `kanban/`,
-`workspace/`, `auth.json`, `.env`, `memories/`, `sessions/`, `state.db*`);
+the symlink set stays untracked (`~/.hermes/kanban.db` and `kanban/`, the
+board's ([`ops/kanban.md`](ops/kanban.md)), `workspace/`, `auth.json`, `.env`,
+`memories/`, `sessions/`, `state.db*`);
 adoption steps are in [`ops/tracking.md`](ops/tracking.md) "Tracking a profile".
 
 Routing quality depends on `profile.yaml` descriptions — create workers with
