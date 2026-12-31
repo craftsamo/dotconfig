@@ -22,9 +22,9 @@ A number a day can take the approval's place, each set by an integer of at least
 ``image_generate`` and ``clips_per_day`` ``video_generate``, whose results come out of a subscription, and
 ``listens_per_day`` holds ``audio_analyze`` and ``watches_per_day`` ``video_analyze``, a call of which costs about a
 cent. The request is then the approval, and the call goes through in a turn the person,
-``message_agent``, a group chat or a scheduled job started, with or without a person present, until the local day's
-calls reach the number. Calls are counted before they run, in ``plugin-data/media-spend/`` under the agent's Hermes
-home. A setting that cannot be used blocks its own tool alone.
+``message_agent``, a group chat, a Kanban run or a scheduled job started, with or without a person present, until
+the local day's calls reach the number. Calls are counted before they run, in ``plugin-data/media-spend/`` under the
+agent's Hermes home. A setting that cannot be used blocks its own tool alone.
 
 Free local work goes on in every turn. The guard registers no tool, so it has no progress line to preview.
 It is enabled only by the team configs under ``hermes/agents/``. The hook never raises: where it cannot check
@@ -101,7 +101,7 @@ human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 daily_count = _load("hermes_daily_count", PLUGINS / "_shared" / "daily_count.py")
 
 # The automatic doors that what a number a day holds may be asked through.
-DAILY_DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON})
+DAILY_DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.KANBAN, human_gate.CRON})
 
 
 def _agent() -> str:
@@ -192,7 +192,8 @@ def _check_daily(tool: str, limit: int, call_id: str):
     reason = human_gate.automatic_turn(allow=DAILY_DOORS)
     if reason:
         return _block(f"{tool}: not run, so {daily.nothing}, because {reason}. {daily.made} only in a turn the person, "
-                      f"another agent's request, a group chat or a scheduled job started; {daily.without} can go on.")
+                      f"another agent's request, a group chat, a Kanban run or a scheduled job started; "
+                      f"{daily.without} can go on.")
     used = _count(daily.counted_in, limit, call_id)
     if used is None:
         return None

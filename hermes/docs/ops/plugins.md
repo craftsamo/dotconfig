@@ -361,17 +361,18 @@ user keys.
   ([decision](../decisions/questions-stand-alone.md)). It looks for the line and
   judges no wording. Enabled in every agent.
 - **guards/media-spend** refuses what costs money or sends the person's file
-  out (`image_generate`, `video_generate`, `audio_analyze`, `video_analyze`) in a
-  turn a group chat, a Kanban run, a card's report, cron, a webhook or inbound
-  A2A started, or where no person is present (`human_gate.no_human`). A turn
-  another agent's `message_agent` started goes through (`allow={BOT_AUTHOR}`):
-  its request carries the cap the person approved in the asker's chat, which the
-  agent's prompt keeps and the guard cannot read. Free local generation goes on.
-  With `settings.pictures_per_day` an `image_generate` is held by that number a
-  day instead, since a picture out of a subscription costs
-  nothing by itself: a turn the person, a teammate, a group chat, a Kanban run, a
-  card's report or a scheduled job started may ask for one until the local day's
-  calls reach it
+  out (`image_generate`, `video_generate`, a fal `sfx_generate` or
+  `music_generate` job, `audio_analyze`, `video_analyze`) in a turn a group
+  chat, a Kanban run, cron, a webhook or inbound A2A started, or where no person
+  is present (`human_gate.no_human`). A turn another agent's `message_agent`
+  started goes through (`allow={BOT_AUTHOR}`): its request carries the cap the
+  person approved in the asker's chat, which the agent's prompt keeps and the
+  guard cannot read. A job's `next` follows the engine frozen in its
+  `state.json` (an unreadable one counts as a spend); free local generation
+  and `resume` go on. With `settings.pictures_per_day` an `image_generate` is
+  held by that number a day instead, since a picture out of a subscription costs
+  nothing by itself: a turn the person, a teammate, a group chat, a Kanban run or
+  a scheduled job started may ask for one until the local day's calls reach it
   (counted in `plugin-data/media-spend/` of the agent's home).
   `settings.clips_per_day` holds `video_generate` in the same way, and
   `settings.listens_per_day` and `settings.watches_per_day` hold `audio_analyze`
