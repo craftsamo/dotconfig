@@ -391,7 +391,11 @@ user keys.
   file that runs later would be a way around it. The tool lists do not close that
   way: another agent's message runs in the agent's own chat, on that chat's list,
   and a scheduled job may name toolsets of its own (`enabled_toolsets`). The turns
-  Hermes starts by itself in the person's chat keep the tools. It takes no
+  Hermes starts by itself in the person's chat keep the tools. In a Kanban run
+  that no other door started, `write_file` and `patch` also act below a job
+  folder, where a card leaves its result: every place the call names lies below
+  one (the folders `guards/file-scope` takes), a link itself is neither deleted
+  nor moved, and a call that cannot be checked is refused. The guard takes no
   setting and asks nobody. Enabled by the Assistant, whose browser is signed in
   as the person, and by the root home, whose agent has a terminal and a browser
   and can be written to by every other agent.
