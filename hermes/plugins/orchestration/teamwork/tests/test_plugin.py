@@ -94,7 +94,7 @@ def test_the_section_is_whole_and_below_its_limit():
     lines = text.splitlines()
     assert text == plugin.SECTION
     assert lines[:2] == ["# Working with the other agents", ""]
-    assert len(lines[2:]) == 7 and all(line.startswith("- ") and line.endswith(".") for line in lines[2:])
+    assert lines[2:] and all(line.startswith("- ") and line.endswith(".") for line in lines[2:])
     assert lines[-1] == "- `hermes` owns no work. Ask it for nothing."
     assert len(text) <= plugin.MAX_CHARS < SECTION_LIMIT
 

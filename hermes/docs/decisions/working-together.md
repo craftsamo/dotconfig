@@ -9,6 +9,9 @@ Owner doc: [agents/README.md](../../agents/README.md) "Working together"
   reason to ask another agent.
 - **A teammate is asked for one thing** that only it can make or reach, and that
   comes back within 30 minutes.
+- **A question for several agents goes to a group chat**, which the person opens
+  ([rooms.md](../ops/rooms.md)). The agent says who should be in it. Work is not
+  handed out there.
 - **The person's yes is asked in the owner's own chat.** The asker says which
   agent that is, and what to ask it for.
 - **Nothing is passed on from a teammate's turn.** The answer would come back in
@@ -18,8 +21,7 @@ Owner doc: [agents/README.md](../../agents/README.md) "Working together"
 - **The `teamwork` plugin holds this**: one section in the prompt of every agent,
   and a guard that refuses a call from a teammate's turn or to the root agent.
 
-How work that runs longer, group chats and Kanban serve is in
-[agent-team.md](agent-team.md).
+How work that runs longer and Kanban serve is in [agent-team.md](agent-team.md).
 
 ## Why
 
