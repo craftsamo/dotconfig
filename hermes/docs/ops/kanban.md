@@ -6,9 +6,12 @@ Agents hand each other long work as cards on the board, so the chat that asked
 stays free and several cards run side by side
 ([decision](../decisions/working-together.md)). A card's run is the agent it
 names, with its own model, memory, tools and guards. Nobody watches it, so it
-does nothing that needs an approval, but for what you allowed beforehand: a new
-draft on note, once you answered "always" on the approval of such a save in the
-owner's own chat ([note-access.md](../note-access.md#where-a-write-may-run)).
+does nothing that needs an approval, but for what you allowed beforehand:
+[a few saves](../access-common.md#approval-gate) of something new and private,
+once you answered "always" on the approval of such a save in the owner's own
+chat. An "always" on one of these approvals counts for cards too, wherever you
+gave it: answer "once" where a card must not make that save. Removing the entry
+from the agent's `command_allowlist` takes it back.
 Who may make a card and what a card says: [plugins.md "Guards"](plugins.md#guards).
 
 ## Limits

@@ -116,13 +116,23 @@ was changed.
   (`plugins/_shared/mandate_store.py`) and its MAC key is the keystow item
   `hermes/<folder>/<key_prefix><PROFILE>` (the folder is the plugin's own),
   exposure `explicit`, which no launch receives.
-- **One save runs in a Kanban run**: a new draft on note, in a run that no other
-  door started and by the agent itself, where the profile's `command_allowlist`
-  holds its key already, as an "always" on the approval of such a save wrote it
-  (`plugins/_shared/card_saves.py`). Its table is code and no setting, and holds
-  only what makes something new and private. There the plugin refuses the save
-  itself without that answer, under yolo and `approvals.mode: off` too; the key
-  names the account, so the plan is built before it can refuse.
+- **A few saves run in a Kanban run**, in one that no other door started and by
+  the agent itself, where the profile's `command_allowlist` already holds an
+  answer for that tool and target, as an "always" on the approval of such a save
+  wrote it (`plugins/_shared/card_saves.py`). The table is code and no setting,
+  and holds only what makes something new and private:
+
+  | Save                    | Agent  | The answer covers |
+  | ----------------------- | ------ | ----------------- |
+  | a new draft on note     | Writer | the account       |
+  | a new draft on Substack | Writer | the publication   |
+
+  Without the answer the save is refused, also where yolo or approvals that are
+  off would let it pass. A plugin of this repository checks its exact key itself.
+  A package's guard lets the call on where an answer for the tool is kept and the
+  runtime's gate would refuse any other target; under yolo, with approvals off or
+  where `single_query_mode` approves it would not, so there the save is refused
+  with an answer too.
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.

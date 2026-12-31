@@ -32,10 +32,10 @@ tried and switched over: [`build.md`](build.md).
   automatic turn uses it. Engineer sends a branch of its own with its pull
   request to the person's own repositories whoever asked, a number of times a
   day: nothing lands by it
-  ([decision](../docs/decisions/engineer-works-itself.md)). And Writer saves a
-  new draft on note in a Kanban run where the person answered "always" for one
-  in Writer's chat beforehand
-  ([decision](../docs/decisions/agent-team.md)). What Creator makes is
+  ([decision](../docs/decisions/engineer-works-itself.md)). And a Kanban run
+  makes [a few saves](../docs/access-common.md#approval-gate) of something new
+  and private, where the person answered "always" for one in that agent's chat
+  beforehand ([decision](../docs/decisions/agent-team.md)). What Creator makes is
   no external write, whoever
   asked for it: pictures and clips come out of subscriptions, sounds and films
   are made on this Mac, and a number a day holds the generations and what a

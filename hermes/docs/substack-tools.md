@@ -151,7 +151,12 @@ audience of a draft that is not scheduled, and cancelling a release name the
 publication as their target, so a kept answer covers later calls of that tool
 on that publication. A new body, a draft's local image, any change to a
 scheduled draft, a release and a Note ask every time. There are no grants: a
-write needs a person who can answer the card.
+write needs a person who can answer the card, but for a new draft
+(`substack_draft_create`) in a Kanban run, on an answer kept for new drafts of
+that publication ([approval gate](access-common.md#approval-gate)). A draft with
+a local image is asked every time, so it is refused there; so is every other
+write, with or without a kept answer. A draft made there counts against the
+day's writes like any other.
 `plugins/_shared/approval_tier.py` holds no rule for these tools.
 
 What a write needs, and what is refused before anything is sent (none counts
@@ -183,7 +188,10 @@ records each unsettled write (tool, publication, draft) for 30 days, and
   is refused under YOLO, `approvals.mode: off`, cron, a single query and the
   unattended platforms (`plugins/_shared/human_gate.py`), for an inbound A2A
   request and in a delegated child, which sees none of its parent's rules. A new
-  tool fails closed as a write.
+  tool fails closed as a write. A Kanban run is refused too, but for
+  `substack_draft_create` where an answer for it is kept and the runtime's gate
+  would refuse any other publication (`plugins/_shared/card_saves.py`); that
+  gate then compares the target.
 - **Inbound A2A reads only through the Marketer.** The profile is the folder of
   the turn's home under `profiles/`, read at each call, because one multiplex
   gateway serves every profile; any other profile, the root home or a home that
