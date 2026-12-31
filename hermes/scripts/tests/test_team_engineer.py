@@ -304,6 +304,13 @@ def test_the_shell_is_the_sandbox_and_starts_with_nothing_of_the_persons() -> No
     assert config["command_allowlist"] == []
 
 
+def test_only_this_agent_writes_an_instruction_file_unasked() -> None:
+    """Its shell writes one without asking anyway, and a change to a repository lands by the person's merge."""
+    unasked = [path.parent.name for path in sorted(TREE.parent.glob("*/config.example.yaml"))
+               if read_config(path).get("security", {}).get("protected_instruction_files", True) is not True]
+    assert unasked == [AGENT]
+
+
 def test_a_number_a_day_holds_what_goes_out_without_a_card() -> None:
     assert plugin_entry(read_config(CONFIG), "repo-shell") == {
         "settings": {"owners": [EXAMPLE_OWNER], "deliveries_per_day": DELIVERIES_PER_DAY}
