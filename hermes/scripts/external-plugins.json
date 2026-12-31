@@ -37,8 +37,8 @@
   },
   "discord-tools": {
     "repo": "craft-agent/discord-tools",
-    "version": "1.5.0",
-    "commit": "218aef011fdedc220e63faeaccb314b9941247c6",
+    "version": "1.6.0",
+    "commit": "eba30fdade33718b3ad3dc8eafad7ea02084e447",
     "npm": "@craftsamo/discord-tools",
     "skills": ["account", "sync", "chats", "search", "inbox", "people", "sends", "history", "files", "actions", "threads", "roles"],
     "requires": ["discord-tools-guard"],

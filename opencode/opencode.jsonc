@@ -30,7 +30,7 @@
     // the same release Hermes runs. Default toolsets only (history, files,
     // actions, threads and roles stay off); the permission rules below cover
     // every tool, so turning one on later needs no new rule.
-    { "package": "@craftsamo/discord-tools@1.5.0", "options": { "language": "ja" } },
+    { "package": "@craftsamo/discord-tools@1.6.0", "options": { "language": "ja" } },
     // WhatsApp as a linked device (craft-agent/whatsapp-tools): reads and,
     // after an approval that shows what the call carries, sends. The account,
     // its sync service and mirror are shared with Hermes, so pin the same
