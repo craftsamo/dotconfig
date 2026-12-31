@@ -19,15 +19,18 @@ dotconfig plugin google-access. The person's OpenCode loads the same release fro
   asks every time. The per-spreadsheet standing rule and the My Drive upload
   rule of the old plugin no longer apply.
 - **No mandates, no grants.** The gcloud mandates are retired, and no scheduled job writes to Google, so the `grants` toolset stays
-  off. A write needs a person who can answer the card.
+  off. A write needs a person who can answer the card, but for a new Gmail draft
+  in a Kanban run on an answer that person kept
+  ([approval gate](../access-common.md#approval-gate)).
 - **Cloud Run only; the general `gcloud` tool is retired.** Cloud Run goes
   through `google_run_*`; other Google Cloud work is the user's own or an
   OpenCode engineering task.
 - **The guard is ours.** `plugins/guards/google-tools-guard` refuses writes
-  where no person can answer and for an inbound A2A request, blocks the ways
-  around the tools and draws the progress lines. It names the reads explicitly,
-  so a tool the package adds later counts as a write. The pin `requires` the
-  guard, and the package's `require_plugins` setting names it.
+  where no person can answer (but for that draft) and for an inbound A2A
+  request, blocks the ways around the tools and draws the progress lines. It
+  names the reads explicitly, so a tool the package adds later counts as a
+  write. The pin `requires` the guard, and the package's `require_plugins`
+  setting names it.
 - **The sensitive-file checks are the guard's.** The package encrypts an upload
   only under `encrypt_dirs` and never a mail attachment, while the old plugin
   judged sensitivity from the Workspaces layout itself. So the guard refuses an

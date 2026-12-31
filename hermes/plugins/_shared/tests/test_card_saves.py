@@ -31,7 +31,10 @@ PERSONS_GATE = "what the person's gate says"
 # The tables again, written out: an entry lets a run nobody watches make that save, so adding one to the module means
 # adding it here on purpose.
 TABLE = {"note": frozenset({"create_draft"})}
-PACKAGE_TOOLS = {"substack_draft_create": "substack-tools"}
+PACKAGE_TOOLS = {"substack_draft_create": "substack-tools", "google_gmail_draft_create": "google-tools"}
+# Two targets of each package tool, as its package writes them.
+TARGETS = {"substack_draft_create": ("default/example.substack.com", "default/other.substack.com"),
+           "google_gmail_draft_create": ("work/drafts/new", "personal/drafts/new")}
 
 
 def stand_in(monkeypatch, *doors, card=CARD, child=False, broken=None):
@@ -265,24 +268,27 @@ def in_a_cards_process(home, probe, *args, extra_env=None):
 # A card's call of a package's tool: what its guard says, then what the runtime's gate alone says of each target.
 PACKAGE_PROBE = ("from approval.gate import request_tool_approval\n"
                  "from gateway.session_finite import finite_turn_scope\n"
-                 "config, keys = Path(sys.argv[1]), sys.argv[2:]\n"
+                 "config, tool, keys = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]\n"
                  "def seen():\n"
-                 "    return [card_saves.write_refusal('substack_draft_create'),\n"
-                 "            [request_tool_approval('substack_draft_create', 'a save', rule_key=key)['approved']\n"
-                 "             for key in keys]]\n"
+                 "    return [card_saves.write_refusal(tool),\n"
+                 "            [request_tool_approval(tool, 'a save', rule_key=key)['approved'] for key in keys]]\n"
                  "with finite_turn_scope(True, False, True):\n")
 
 
-def test_the_runtimes_gate_compares_the_target_of_a_packages_tool(tmp_path):
+@pytest.mark.parametrize("tool", sorted(PACKAGE_TOOLS))
+def test_the_runtimes_gate_compares_the_target_of_a_packages_tool(tmp_path, tool):
     """The guard lets the tool on where an answer is kept, and the runtime's own gate passes that target alone."""
+    start = f"{PACKAGE_TOOLS[tool]}:{tool}:"
+    kept_key, other_key = (f'{start}["{target}"]' for target in TARGETS[tool])
+    once_key = f'{start}["*"]:once-0123456789abcdef0123456789abcdef'
     config = tmp_path / "config.yaml"
-    config.write_text(f"command_allowlist:\n- '{card_saves.KEY_PREFIX}{KEPT_DRAFT}'\n")
+    config.write_text(f"command_allowlist:\n- '{card_saves.KEY_PREFIX}{kept_key}'\n")
     probe = PACKAGE_PROBE + ("    before = seen()\n"
                              "    config.write_text('command_allowlist: []\\n')\n"
                              "    print(json.dumps([before, seen()]))")
-    before, after = in_a_cards_process(tmp_path, probe, str(config), KEPT_DRAFT, OTHER_DRAFT, ONCE_DRAFT)
+    before, after = in_a_cards_process(tmp_path, probe, str(config), tool, kept_key, other_key, once_key)
     assert before == [None, [True, False, False]]
-    assert after[0].startswith(f"{TOOL}: not saved.") and after[1] == [False, False, False]
+    assert after[0].startswith(f"{tool}: not saved.") and after[1] == [False, False, False]
 
 
 @pytest.mark.parametrize("approvals, extra_env, reason", [
@@ -296,7 +302,7 @@ def test_a_gate_that_passes_any_target_opens_no_package_tool(tmp_path, approvals
     config = tmp_path / "config.yaml"
     config.write_text(f"{approvals}command_allowlist:\n- '{card_saves.KEY_PREFIX}{KEPT_DRAFT}'\n")
     message, approved = in_a_cards_process(tmp_path, PACKAGE_PROBE + "    print(json.dumps(seen()))", str(config),
-                                           OTHER_DRAFT, extra_env=extra_env)
+                                           TOOL, OTHER_DRAFT, extra_env=extra_env)
     assert approved == [True]
     assert message.startswith(f"{TOOL}: not done.") and reason in message
 

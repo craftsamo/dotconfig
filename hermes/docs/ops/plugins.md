@@ -398,10 +398,12 @@ user keys.
   Kanban run, a card's report, cron, a webhook or inbound A2A started
   (`human_gate.automatic_turn`; a turn that cannot be read is refused too), so
   there the agent reads and answers. The guard of an account's tools refuses
-  their writes in such a turn; a shell, a signed-in browser or a file that runs
-  later would be a way around it. The tool lists do not close that
-  way: another agent's message runs in the agent's own chat, on that chat's list,
-  and a scheduled job may name toolsets of its own (`enabled_toolsets`). The turns
+  their writes in such a turn, but for
+  [the few saves](../access-common.md#approval-gate) of a Kanban run; a shell, a
+  signed-in browser or a file that runs later would be a way around it. The tool
+  lists do not close that way: another agent's message runs in the agent's own
+  chat, on that chat's list, and a scheduled job may name toolsets of its own
+  (`enabled_toolsets`). The turns
   Hermes starts by itself in the person's chat keep the tools, save the one a
   card's report starts, whose text another agent wrote. In a Kanban run
   that no other door started, `write_file` and `patch` also act below a job

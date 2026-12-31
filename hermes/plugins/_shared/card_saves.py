@@ -25,7 +25,8 @@ import sys
 # Tool -> the actions of it that a card may make.
 TABLE: dict[str, frozenset[str]] = {"note": frozenset({"create_draft"})}
 # A package's tool that a card may call -> the package whose own hook asks its approval.
-PACKAGE_TOOLS: dict[str, str] = {"substack_draft_create": "substack-tools"}
+PACKAGE_TOOLS: dict[str, str] = {"substack_draft_create": "substack-tools",
+                                 "google_gmail_draft_create": "google-tools"}
 # What the runtime's approval gate puts before the rule key of a plugin's ``approve`` directive.
 KEY_PREFIX = "plugin_rule:"
 # What a kept answer for a package's tool never covers, since the package asks about each such call.
