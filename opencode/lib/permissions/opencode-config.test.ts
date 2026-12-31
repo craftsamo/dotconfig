@@ -813,8 +813,8 @@ describe("agent rules over a project's catch-all", () => {
 
   test("desk-tools is loaded at the release of its command line, with projects, the inbox open and people off", async () => {
     const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/desk-tools@"))
-    const mise = Bun.TOML.parse(await Bun.file(join(import.meta.dir, "../../../mise/config.toml")).text()) as { tools: Record<string, string> }
-    expect(typeof plugin === "object" && plugin.package).toBe(`@craftsamo/desk-tools@${mise.tools["npm:@craftsamo/desk-tools"]}`)
+    const mise = Bun.TOML.parse(await Bun.file(join(import.meta.dir, "../../../mise/config.toml")).text()) as { tools: Record<string, { version?: string }> }
+    expect(typeof plugin === "object" && plugin.package).toBe(`@craftsamo/desk-tools@${mise.tools["npm:@craftsamo/desk-tools"]?.version}`)
     expect(typeof plugin === "object" && plugin.options).toEqual({
       toolsets: ["work", "filing", "trash", "projects"],
       open_places: [".inbox"],
