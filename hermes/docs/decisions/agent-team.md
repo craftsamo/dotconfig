@@ -16,8 +16,8 @@ Owner doc: agents/README.md
   there.
 - Agents work together through upstream's own mechanisms: `message_agent`
   between Bot Chats for a request answered within 30 minutes, a card of the
-  Kanban board for longer work that needs no approval, and group chats for short
-  discussions ([working-together.md](working-together.md)).
+  Kanban board for longer work that waits for no approval, and group chats for
+  short discussions ([working-together.md](working-together.md)).
   `specialist-call`, its resident runner and the Assistant's commissioning and
   mirror workflows are not carried over.
 - The Assistant is the secretary: the person's own communication, records and
@@ -59,13 +59,18 @@ Owner doc: agents/README.md
   `/goal`, a heartbeat) a write still raises its card, which the person answers
   in that chat, or runs on an answer they kept for its target
   ([approval-tiers.md](approval-tiers.md), and a package's own rule, such as
-  [Substack's](../substack-tools.md#writes-approval-and-standing-answers)). Two
+  [Substack's](../substack-tools.md#writes-approval-and-standing-answers)). Three
   exceptions to the rule. A write inside a mandate the person approved on its own card
   runs in the scheduled job it was made for (a scheduled reduce too), and no other
-  automatic turn uses it. And Engineer sends a branch of its own with its pull request
+  automatic turn uses it. Engineer sends a branch of its own with its pull request
   to the person's own repositories whoever asked: nothing lands by it, the tool reads
   what leaves, and a number a day holds it
-  ([engineer-works-itself.md](engineer-works-itself.md)).
+  ([engineer-works-itself.md](engineer-works-itself.md)). And the owner of note's
+  writes saves a new draft in a Kanban run that no other door started, itself and not
+  through a delegated child, where the person answered "always" for new drafts of that
+  account on the approval of such a save in their own chat with it: a draft is new and
+  private, and the person goes on with it (`plugins/_shared/card_saves.py`, a table in
+  code, since an agent may edit its own settings).
 - `message_agent` waits 30 minutes for the answer; after that the sender stops
   waiting and the reply stays in the recipient's chat. A production that runs
   longer is a card, whose report starts a turn in the chat that made it.

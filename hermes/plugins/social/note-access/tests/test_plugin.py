@@ -1,6 +1,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import sys
+import types
 
 import pytest
 
@@ -9,6 +11,8 @@ spec = importlib.util.spec_from_file_location("note_access_plugin_test", ROOT / 
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
 na = plugin.na
+CHILD_REFUSAL = plugin.human_gate.child_refusal   # the real one: ``isolated`` stands in for it
+NEW_DRAFT_KEY = "note-access:new-draft:writer"
 
 DRAFT = {"id": 5, "key": "n0000000000a1", "status": "draft", "is_my_note": True, "is_published": False,
          "separator": None, "user": {"urlname": "writer"}, "name": "T",
@@ -29,6 +33,10 @@ def isolated(monkeypatch, tmp_path):
             return {"ok": True, "data": json.loads(json.dumps(DRAFT)), "fingerprint": "f", "requests": 1}
         if op == "save":
             return {"ok": True, "data": {"updated_at": "t2"}, "fingerprint": "f", "requests": 1}
+        if op == "me":
+            return {"ok": True, "data": {"id": 1, "urlname": "writer"}, "fingerprint": "f", "requests": 1}
+        if op == "create":
+            return {"ok": True, "data": {"id": DRAFT["id"], "key": DRAFT["key"]}, "fingerprint": "f", "requests": 1}
         return {"ok": False, "kind": "error", "error": f"unexpected {op}", "requests": 0}
     monkeypatch.setattr(na, "bridge", fake_bridge)
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
@@ -335,6 +343,94 @@ def test_the_genuine_check_refuses_a_write_in_this_headless_test_run(isolated, m
     assert gate(tool_name="note", args=args, tool_call_id="c1")["action"] == "block"
     assert json.loads(handler(dict(args)))["ok"] is False
     assert "save" not in isolated
+
+
+def card_run(monkeypatch, doors=None, card="t_1", child=False, kept=()):
+    """A turn as the runtime would tell it: the doors it carries (a card's run where none are given, the person's turn
+    where they are empty), the card it owns, whether a delegated child calls, and the rule keys the person kept an
+    answer for."""
+    doors = (plugin.human_gate.KANBAN,) if doors is None else doors
+    agent = types.ModuleType("agent")
+    agent.__path__ = []
+    context = types.ModuleType("agent.delegation_context")
+    context.owned_kanban_task = lambda: card
+    context.is_delegated_child_context = lambda: child
+    tools = types.ModuleType("tools")
+    tools.__path__ = []
+    approval = types.ModuleType("tools.approval")
+    approval.permanently_covers = lambda keys: set(keys) <= {f"plugin_rule:{key}" for key in kept}
+    for module in (agent, context, tools, approval):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: [(door, f"the {door} door") for door in doors])
+    monkeypatch.setattr(plugin.human_gate, "child_refusal", CHILD_REFUSAL)
+    monkeypatch.setattr(plugin.human_gate, "no_human", plugin.human_gate.automatic_turn)
+    monkeypatch.setattr(plugin, "_unattended", lambda: plugin.human_gate.KANBAN in doors)   # a card is a single query
+
+
+def saved_in(monkeypatch, args):
+    """The gate's answer to ``args`` and the handler's to the same call, whatever the gate said."""
+    handler, gate = handler_and_gate("assistant")
+    directive = gate(tool_name="note", args=args, tool_call_id="c1")
+    monkeypatch.setattr(plugin, "_call_id", lambda: "c1")
+    return directive, json.loads(handler(dict(args)))
+
+
+def test_a_card_saves_a_new_draft_on_the_kept_answer(isolated, monkeypatch):
+    card_run(monkeypatch, kept=[NEW_DRAFT_KEY])
+    directive, result = saved_in(monkeypatch, WRITE_CALLS["create_draft"])
+    assert directive["action"] == "approve" and directive["rule_key"] == NEW_DRAFT_KEY
+    assert result["ok"] is True and result["action"] == "create_draft"
+    assert isolated.count("create") == 1 and isolated.count("save") == 1
+
+
+@pytest.mark.parametrize("kept", [(), ("note-access:new-draft:someone",)], ids=repr)
+def test_a_card_without_the_kept_answer_is_told_how_to_allow_it(isolated, monkeypatch, kept):
+    card_run(monkeypatch, kept=kept)
+    directive, result = saved_in(monkeypatch, WRITE_CALLS["create_draft"])
+    assert directive["action"] == "block" and 'answering "always"' in directive["message"]
+    assert result["ok"] is False and "approval card" in result["error"]
+    assert na._approved == {} and not {"create", "save"} & set(isolated)
+
+
+def test_a_card_never_changes_a_draft(isolated, monkeypatch):
+    _, gate = handler_and_gate("assistant")
+    key = gate(tool_name="note", args=WRITE_CALLS["update_draft"], tool_call_id="p")["rule_key"]
+    for kept in ((), (key, NEW_DRAFT_KEY)):
+        card_run(monkeypatch, kept=kept)
+        directive, result = saved_in(monkeypatch, WRITE_CALLS["update_draft"])
+        assert directive == {"action": "block", "message": f"note: {plugin.UNATTENDED}"}
+        assert result == {"ok": False, "error": plugin.UNATTENDED}
+    assert "save" not in isolated
+
+
+NOT_A_CARDS_RUN = {
+    "a message_agent turn": {"doors": ("bot_author",), "card": ""},
+    "a group chat": {"doors": ("bot_room",), "card": ""},
+    "a cron run": {"doors": ("cron",), "card": ""},
+    "a webhook": {"doors": ("webhook",), "card": ""},
+    "the report of a card": {"doors": ("kanban_wake",), "card": ""},
+    "a card another agent's request also started": {"doors": ("kanban", "bot_author")},
+    "a delegated child of a card": {"child": True},
+    "a delegated child of the person's turn": {"doors": (), "card": "", "child": True},
+}
+
+
+@pytest.mark.parametrize("where", sorted(NOT_A_CARDS_RUN))
+def test_no_other_turn_saves_on_the_kept_answer(isolated, monkeypatch, where):
+    card_run(monkeypatch, kept=[NEW_DRAFT_KEY], **NOT_A_CARDS_RUN[where])
+    directive, result = saved_in(monkeypatch, WRITE_CALLS["create_draft"])
+    assert directive["action"] == "block" and result["ok"] is False
+    assert not {"create", "save"} & set(isolated)
+
+
+def test_a_bad_image_is_refused_in_a_card_too(isolated, monkeypatch, tmp_path_factory):
+    root = tmp_path_factory.mktemp("files")   # apart from the engine's state folder, which is never uploaded from
+    monkeypatch.setattr(na, "DEFAULT_ATTACH_ROOT", root)
+    (root / "x.png").write_text("not an image")
+    card_run(monkeypatch, kept=[NEW_DRAFT_KEY])
+    directive, result = saved_in(monkeypatch, {"action": "create_draft", "title": "T", "body": "![a](x.png)"})
+    assert directive["action"] == "block" and "not a JPEG" in directive["message"]
+    assert result["ok"] is False and not {"create", "save"} & set(isolated)
 
 
 def test_marketer_can_neither_save_nor_preview_even_with_a_person(isolated, monkeypatch):

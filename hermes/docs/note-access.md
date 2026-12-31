@@ -60,7 +60,8 @@ That list, `check` for Writer and the reads too for Marketer, serves the old tre
 Where no person can answer the card, and in a delegated child, the plugin
 refuses the save and tells the agent to hand over the finished draft: the user
 asks for the save in the owner's own chat. No approval is relayed or inferred
-across sessions.
+across sessions; a Kanban run alone saves a new draft on an answer the user
+kept ([where a write may run](#where-a-write-may-run)).
 
 ## Session and state
 
@@ -160,7 +161,10 @@ The card has the [shared shape](access-common.md#card-shape): `note · Save a
 new draft` with ✅ (nothing is published), or `note · Replace draft …` with ⚠️
 (the whole draft is replaced). It names the account, the draft as it is now,
 the new title, the new and kept images (each new image with its SHA-256 in a
-`New images` block), the cover and the start of the Markdown under `Body`.
+`New images` block), the cover and the start of the Markdown under `Body`. The
+card of a new draft whose account is known also says
+`Always: new drafts, Kanban cards too`, since that answer
+[lets a Kanban run save them](#where-a-write-may-run).
 Long titles and the current text are shortened first, then the images are
 counted under one combined fingerprint. A save whose facts still cannot fit is
 refused, so a cover or an image is never cut off the card.
@@ -210,6 +214,17 @@ A save is refused wherever no person can answer its card
 which sees none of its parent's rules; the hook and the handler each refuse,
 before a card or a save is built, and the answer names the reason. Reads,
 `check` and `preview=true` are unaffected.
+
+The exception is `create_draft` in a Kanban run that no other door started, made
+by the agent itself and not a delegated child (`card_saves.open_to`). It saves
+where the profile's `command_allowlist` holds the account's
+`note-access:new-draft:<account>` key, which an "always" on the card of a new
+draft in the owner's own chat writes. The hook first builds the save's plan with
+its checks, then either hands the gate its usual card, which the kept answer
+approves, or blocks and says how to allow it (`card_saves.refusal`); yolo and
+`approvals.mode: off` are no kept answer. `update_draft` is refused there with
+or without a kept answer. Removing the entry from `command_allowlist` withdraws
+the allowance.
 
 ## Ways around the tool
 

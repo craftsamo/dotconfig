@@ -679,6 +679,10 @@ Commands: [README "Commands"](README.md#commands).
   runs with no card, so the mandate's own bounds, re-checked and counted at the write,
   are the control — never let anything but such a card widen them
   ([Hyperliquid](docs/decisions/hyperliquid-mandates.md)).
+  Of the first case, what a Kanban run may write too, with nobody there, is the table
+  in `plugins/_shared/card_saves.py` and nothing else: an entry added there runs
+  unattended at once where such an answer is kept already, so it takes only what makes
+  something new and private ([agent team](docs/decisions/agent-team.md)).
 
 ## Commits
 

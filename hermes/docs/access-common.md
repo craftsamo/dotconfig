@@ -7,7 +7,8 @@ first when changing or adding an
 access plugin. Web3 follows the same approval and bypass-guard rules in its own
 doc ([web3.md](web3.md)). One kind of write skips its card, and only inside a
 mandate the user approved on a card of its own: a Hyperliquid order
-([hyperliquid.md](hyperliquid.md)).
+([hyperliquid.md](hyperliquid.md)). A few saves of a Kanban run also go out with
+nobody there, on an answer the user kept ([approval gate](#approval-gate)).
 Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
@@ -115,6 +116,13 @@ was changed.
   (`plugins/_shared/mandate_store.py`) and its MAC key is the keystow item
   `hermes/<folder>/<key_prefix><PROFILE>` (the folder is the plugin's own),
   exposure `explicit`, which no launch receives.
+- **One save runs in a Kanban run**: a new draft on note, in a run that no other
+  door started and by the agent itself, where the profile's `command_allowlist`
+  holds its key already, as an "always" on the approval of such a save wrote it
+  (`plugins/_shared/card_saves.py`). Its table is code and no setting, and holds
+  only what makes something new and private. There the plugin refuses the save
+  itself without that answer, under yolo and `approvals.mode: off` too; the key
+  names the account, so the plan is built before it can refuse.
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.

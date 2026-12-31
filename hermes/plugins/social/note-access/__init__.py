@@ -6,9 +6,10 @@ out without any cookie; signed-in calls run through ``bridge.py``, the only proc
 user's note session from the Keychain. ``check`` contacts nothing. A ``pre_tool_call`` hook holds
 every draft write for Hermes' human approval gate (the card names the draft, the title, every new
 image and the start of the Markdown); a run with no person to answer it (another agent's request, a
-group chat, cron, a webhook, a single query) and a delegated child cannot save. Inbound A2A gets only
-what ``A2A`` lists for the profile, and never a save. The hook also blocks terminal and file calls that
-would go around the tool. Nothing publishes.
+group chat, cron, a webhook, a single query) and a delegated child cannot save. The one exception is a
+new draft in a Kanban run, saved on the answer the person kept for new drafts of the account
+(``_shared/card_saves.py``). Inbound A2A gets only what ``A2A`` lists for the profile, and never a save.
+The hook also blocks terminal and file calls that would go around the tool. Nothing publishes.
 The plugin also ships read-only skills (``skills/``), registered as ``note-access:<skill>`` for the
 profiles whose actions need them: reading, the offline format check, and saving drafts.
 Contract: docs/note-access.md.
@@ -41,6 +42,7 @@ na = _load("hermes_note_access_engine", Path(__file__).resolve().parent / "na.py
 human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
 tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] / "_shared" / "tool_preview.py")
 owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
+card_saves = _load("hermes_card_saves", Path(__file__).resolve().parents[2] / "_shared" / "card_saves.py")
 
 # The actions each profile's schema offers (checked again by the gate, the handler and the engine),
 # and the ones an inbound A2A request may run there. The Assistant never serves a peer; Marketer
@@ -145,7 +147,8 @@ WRITE_DESCRIPTION = READ_DESCRIPTION.replace(
     "fingerprint) and the start of the text; that card is the one approval, so ask for none before it, and never "
     "retry a denied save unchanged. A run with no person to answer the card (one that another agent, a group or a "
     "schedule started, a single query) and a delegated child cannot save: hand over the finished draft and say that "
-    "the user asks for the save in this agent's own chat. 'not saved' means nothing "
+    "the user asks for the save in this agent's own chat. Only create_draft in a Kanban run saves there, where the "
+    "user answered \"always\" to a new draft beforehand. 'not saved' means nothing "
     "changed; 'stopped part way' lists what was done; 'UNCERTAIN' means read the draft before anything else. "
     "Check a body with check before preview. Nothing is published, deleted, liked, followed or commented: "
     "the user publishes in the browser." + CHECK_TEXT)
@@ -306,9 +309,9 @@ def make_handler(profile: str, profiles: dict | None = None):
             refusal = _refusal(profile, args, profiles)
             if refusal:
                 raise na.NoteError(refusal)
-            if _is_write(args) and _unattended():
-                return json.dumps({"ok": False, "error": UNATTENDED})
-            if _is_write(args):
+            if _is_write(args) and not card_saves.open_to(TOOL, args["action"]):
+                if _unattended():
+                    return json.dumps({"ok": False, "error": UNATTENDED})
                 refused = human_gate.write_refusal(TOOL)
                 if refused:
                     return json.dumps({"ok": False, "error": refused})
@@ -337,18 +340,23 @@ def make_gate(profile: str, profiles: dict | None = None):
                 return {"action": "block", "message": refusal if refusal.startswith(TOOL) else f"{TOOL}: {refusal}"}
             if not _is_write(args):
                 return None
-            if _unattended():
-                return {"action": "block", "message": f"{TOOL}: {UNATTENDED}"}
-            refused = human_gate.write_refusal(TOOL)
-            if refused:
-                return {"action": "block", "message": refused}
+            in_card = card_saves.open_to(TOOL, args["action"])
+            if not in_card:
+                if _unattended():
+                    return {"action": "block", "message": f"{TOOL}: {UNATTENDED}"}
+                refused = human_gate.write_refusal(TOOL)
+                if refused:
+                    return {"action": "block", "message": refused}
+            call_id = str(kwargs.get("tool_call_id") or "")
             try:
-                request = na.approval_request(args, home=_home(), call_id=str(kwargs.get("tool_call_id") or ""),
-                                              can_write=True)
+                request = na.approval_request(args, home=_home(), call_id=call_id, can_write=True)
             except Exception as exc:
                 return {"action": "block", "message": f"{TOOL}: {exc}"}
             if request:
                 reason, rule_key = request
+                if in_card and (refused := card_saves.refusal(TOOL, rule_key)):
+                    na.withdraw(args, call_id)
+                    return {"action": "block", "message": refused}
                 return {"action": "approve", "message": reason, "rule_key": rule_key}
             return None
         message = na.bypass(tool, args)
