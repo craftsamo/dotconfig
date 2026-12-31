@@ -31,7 +31,6 @@ REFUSED = {
     "other plugin": "another plugin's message started this turn",
     "loop-tick": "a /loop tick started this turn",
     "goal-continuation": "a /goal continuation started this turn",
-    "kanban-wake": "a Kanban event started this turn",
     "heartbeat": "a heartbeat started this turn",
     "background process":
         "a background process's notification, which is also how a teammate's reply arrives, started this turn",
@@ -49,6 +48,8 @@ BUILT = {
     "left over": UNBOUND,
 }
 KEPT = ("kept_card_first", "kept_guard_first")
+# A card's report is a door ``human_gate`` names, so its turn gets that gate's refusal.
+CARD_REPORT = "kanban-wake"
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +89,7 @@ def test_the_probe_tried_no_write_outside_its_home_and_no_connection(seen):
 
 def test_a_turn_of_every_kind_listed_here_ran(seen):
     """The kinds are the guard's own list, not every way the gateway can start a turn."""
-    assert set(seen["steps"]) == {*PASS, *REFUSED, *BUILT, "hidden prompt"}
+    assert set(seen["steps"]) == {*PASS, *REFUSED, *BUILT, "hidden prompt", CARD_REPORT}
 
 
 def test_every_approval_looked_up_belongs_to_a_known_write(seen):
@@ -121,6 +122,13 @@ def test_a_write_with_no_kept_approval_still_needs_one(seen):
 @pytest.mark.parametrize("step", sorted({**REFUSED, **BUILT}))
 def test_the_guards_block_wins_before_any_approval_is_looked_up(seen, step):
     assert_refused(one_turn(seen, step), {**REFUSED, **BUILT}[step])
+
+
+def test_the_turn_a_cards_report_starts_is_refused_as_an_automatic_doors(seen):
+    writes = one_turn(seen, CARD_REPORT)
+    for case in (*KEPT, "not_kept"):
+        assert "this turn offers none (the report of a card started this turn)" in writes[case]["result"]
+        assert (writes[case]["ran"], writes[case]["looked_up"]) == (False, 0)
 
 
 def test_a_turn_a_hidden_prompt_started_is_refused_and_the_typed_ones_around_it_write(seen):

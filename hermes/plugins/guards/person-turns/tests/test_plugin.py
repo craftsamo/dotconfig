@@ -25,7 +25,7 @@ REASONS = {**gate_doors.AUTOMATIC_LABELS,
            gate_doors.BOT_AUTHOR: "another agent's message_agent request started this turn"}
 KANBAN = gate_doors.KANBAN
 OTHER_DOORS = (gate_doors.BOT_AUTHOR, gate_doors.BOT_ROOM, gate_doors.CRON, "webhook", "msgraph_webhook",
-               "api_server", gate_doors.A2A)
+               "api_server", gate_doors.A2A, gate_doors.KANBAN_WAKE)
 UNREADABLE = "unreadable"
 NO_CARD = (*((door,) for door in OTHER_DOORS), *((KANBAN, door) for door in OTHER_DOORS),
            *((door, KANBAN) for door in OTHER_DOORS), (UNREADABLE,))
@@ -173,7 +173,7 @@ def test_a_turn_the_person_started_writes_anywhere(base, monkeypatch, form):
 
 
 @pytest.mark.parametrize("doors", [
-    (gate_doors.BOT_AUTHOR,), (gate_doors.BOT_ROOM,), (gate_doors.CRON,), (UNREADABLE,)])
+    (gate_doors.BOT_AUTHOR,), (gate_doors.BOT_ROOM,), (gate_doors.CRON,), (gate_doors.KANBAN_WAKE,), (UNREADABLE,)])
 @pytest.mark.parametrize("tool", HANDS)
 def test_a_turn_another_party_started_has_no_hands(monkeypatch, tool, doors):
     started_by(monkeypatch, *doors)
@@ -191,7 +191,7 @@ def test_a_turn_a_command_of_another_turn_started_has_no_hands_even_in_a_job_fol
     assert blocked(result) and reason in result["message"]
 
 
-@pytest.mark.parametrize("doors", [(gate_doors.CRON,), (KANBAN,)])
+@pytest.mark.parametrize("doors", [(gate_doors.CRON,), (KANBAN,), (gate_doors.KANBAN_WAKE,)])
 @pytest.mark.parametrize("tool", OTHERS)
 def test_every_other_tool_goes_on_there(monkeypatch, tool, doors):
     started_by(monkeypatch, *doors)
@@ -422,6 +422,35 @@ def test_the_environment_of_a_cards_worker_opens_the_job_folder(base):
         capture_output=True, text=True, env=env, cwd=str(base), timeout=PROBE_DEADLINE)
     assert done.returncode == 0, done.stderr[-2000:]
     assert json.loads(done.stdout.splitlines()[-1]) == [[True, True, False, False]] * 3 + [[False] * 4]
+
+
+def test_a_cards_report_opens_no_hand_in_the_persons_chat(base):
+    """The runtime's own event for the turn a card's report starts, bound as the gateway binds it, in a process of its
+    own: every hand is refused, a write into a job folder included, and the reads go on."""
+    probe = ("import importlib.util, json, sys\n"
+             "from gateway.platforms.event import MessageEvent\n"
+             "from gateway.session_context import set_session_vars\n"
+             "spec = importlib.util.spec_from_file_location('person_turns_probe', sys.argv[1])\n"
+             "plugin = importlib.util.module_from_spec(spec)\n"
+             "spec.loader.exec_module(plugin)\n"
+             "event = MessageEvent(text='card done', internal=True)\n"
+             "event.set_turn_origin('kanban_wake')\n"
+             "set_session_vars(platform='local', turn_event=event)\n"
+             "print(json.dumps({tool: (plugin.gate(tool_name=tool, args={'path': sys.argv[2]}) or {}).get('message')\n"
+             "                  for tool in sys.argv[3].split(',')}))")
+    pytest.importorskip("hermes_constants", reason="needs the Hermes runtime")
+    env = {name: value for name, value in os.environ.items()
+           if name not in ("HERMES_SESSION_SOURCE", "HERMES_SESSION_PLATFORM", "HERMES_CRON_SESSION",
+                           "HERMES_KANBAN_TASK")}
+    done = subprocess.run(
+        [sys.executable, "-c", probe, str(ROOT / "__init__.py"), str(base / JOB / "x.md"),
+         ",".join((*HANDS, *FILE_READS))],
+        capture_output=True, text=True, env=env, cwd=str(base), timeout=PROBE_DEADLINE)
+    assert done.returncode == 0, done.stderr[-2000:]
+    refused = json.loads(done.stdout.splitlines()[-1])
+    assert [refused.pop(tool) for tool in FILE_READS] == [None] * len(FILE_READS)
+    assert set(refused) == set(HANDS)
+    assert all("the report of a card started this turn" in message for message in refused.values())
 
 
 def test_a_call_without_a_name_goes_on(monkeypatch):

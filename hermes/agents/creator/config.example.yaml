@@ -849,6 +849,7 @@ platform_toolsets:
   - session_search
   - clarify
   - cronjob
+  - kanban
   - no_mcp
   cron:
   - terminal
@@ -922,6 +923,7 @@ plugins:
   - clarify-context
   - tracked-memory
   - teamwork
+  - kanban-cards
   - vision-window
   - cascade
   - hermes-mobile-app-connector

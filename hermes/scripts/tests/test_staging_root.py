@@ -410,7 +410,7 @@ def test_the_root_configuration_serves_the_webapp_on_loopback_and_nothing_else(i
     assert config["webapp"] == {"enabled": True, "host": "127.0.0.1", "port": 9220, "public_url": URL}
     assert config["gateway"]["multiplex_profiles"] is True
     assert config["platforms"] == {"webhook": {"enabled": False}, "a2a": {"enabled": False}}
-    assert config["kanban"]["dispatch_in_gateway"] is False
+    assert config["kanban"] == {"dispatch_in_gateway": False}
     assert config["cron"]["provider"] == ""
     assert "hooks" not in config and "telegram" not in config and "discord" not in config
     example = load_yaml(HERMES / "config.example.yaml")

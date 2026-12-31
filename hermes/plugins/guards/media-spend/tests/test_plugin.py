@@ -128,7 +128,8 @@ def test_a_bot_authored_turn_may_run_the_paid_job_actions(runtime, tmp_path):
         assert gate(tool, **args) is None
 
 
-@pytest.mark.parametrize("door", ("bot_room", "kanban", "cron", "webhook", "msgraph_webhook", "api_server", "a2a"))
+@pytest.mark.parametrize("door", ("bot_room", "kanban", "kanban_wake", "cron", "webhook", "msgraph_webhook",
+                                  "api_server", "a2a"))
 @pytest.mark.parametrize("tool", SPENDS_AND_UPLOADS)
 def test_every_other_automatic_door_still_blocks(runtime, tool, door):
     runtime.append((door, plugin.human_gate.AUTOMATIC_LABELS[door]))
@@ -362,7 +363,7 @@ def test_a_new_day_starts_at_zero(runtime, home, today):
     assert counted(home) == {"day": "2030-01-02", "calls": ["chat:two"]}
 
 
-@pytest.mark.parametrize("door", (None, "bot_author", "bot_room", "kanban", "cron"))
+@pytest.mark.parametrize("door", (None, "bot_author", "bot_room", "kanban", "kanban_wake", "cron"))
 def test_an_allowed_door_may_ask_for_a_picture_with_nobody_present(runtime, home, today, monkeypatch, door):
     if door:
         runtime.append((door, "a reason"))
@@ -488,7 +489,8 @@ def test_listens_have_a_number_and_a_count_of_their_own(runtime, home, today):
 
 
 @pytest.mark.parametrize("door, heard", (
-    ("bot_author", True), ("bot_room", True), ("cron", True), ("kanban", True), ("webhook", False), ("a2a", False)))
+    ("bot_author", True), ("bot_room", True), ("cron", True), ("kanban", True), ("kanban_wake", True),
+    ("webhook", False), ("a2a", False)))
 def test_the_doors_a_listen_goes_through(runtime, home, today, monkeypatch, door, heard):
     runtime.append((door, plugin.human_gate.AUTOMATIC_LABELS.get(door, "a reason")))
     monkeypatch.setattr(sys.modules["tools"].approval, "_presence", lambda: (None, False, False, False))

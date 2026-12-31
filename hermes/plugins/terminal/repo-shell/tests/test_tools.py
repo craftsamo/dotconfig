@@ -533,7 +533,7 @@ def test_an_empty_repository_gets_its_first_branch(world, agent):
 # Who may deliver
 
 
-@pytest.mark.parametrize("door", ("bot_author", "bot_room", "cron", "kanban", "webhook"))
+@pytest.mark.parametrize("door", ("bot_author", "bot_room", "cron", "kanban", "kanban_wake", "webhook"))
 def test_a_job_and_a_teammate_deliver_to_the_persons_own_within_the_days_number(world, agent, turn, door):
     turn.door = door
     engineer = agent(deliveries_per_day=1)

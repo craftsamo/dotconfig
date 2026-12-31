@@ -137,6 +137,7 @@ support:
   - clarify-context
   - tracked-memory
   - teamwork
+  - kanban-cards
   - cron-manifests
   - media-spend
   - person-turns

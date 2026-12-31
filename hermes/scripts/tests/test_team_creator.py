@@ -68,7 +68,7 @@ ENABLED_PLUGINS = (
     "video-fallback", "image-fallback", "character-voice", "sound-gen", "video-analyze-mimo", "audio-analyze",
     "image-fetch", "job-shell", "youtube-access", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback",
     "media-spend", "skill-topology", "keystow-interactive", "cron-manifests", "clarify-context", "tracked-memory",
-    "teamwork", "vision-window", "cascade", "hermes-mobile-app-connector",
+    "teamwork", "kanban-cards", "vision-window", "cascade", "hermes-mobile-app-connector",
 )
 TOOLSETS = (
     "terminal", "file", "vision", "image_gen", "video_gen", "character_voice", "sound_gen", "video", "audio_analyze",
@@ -509,8 +509,8 @@ def test_each_platform_has_its_toolsets_and_a_job_has_no_interactive_or_saving_o
     config = read_config(CONFIG)
     platforms = config["platform_toolsets"]
     assert set(platforms) == {"cli", "cron", "api_server", "telegram", "discord"}
-    assert set(platforms["cli"]) == set(config["toolsets"]) | {"no_mcp"}
-    assert len(platforms["cli"]) == len(config["toolsets"]) + 1
+    assert set(platforms["cli"]) == set(config["toolsets"]) | {"kanban", "no_mcp"}
+    assert len(platforms["cli"]) == len(config["toolsets"]) + 2
     assert platforms["cron"] == [name for name in platforms["cli"] if name not in TOOLSETS_A_JOB_LACKS]
     assert platforms["api_server"] == platforms["cron"]
     assert platforms["telegram"] == []

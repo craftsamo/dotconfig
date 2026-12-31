@@ -146,7 +146,8 @@ def test_the_adapter_lane_and_the_forwarded_lane_are_both_an_inbound_peer(monkey
 
 
 @pytest.mark.parametrize("reason", ["another agent's message_agent request started this turn",
-                                    "this is a group-chat turn", "this is a Kanban run", "this is a cron run",
+                                    "this is a group-chat turn", "this is a Kanban run",
+                                    "the report of a card started this turn", "this is a cron run",
                                     "a webhook started this turn"])
 @pytest.mark.parametrize("tool", WRITES)
 def test_a_write_in_a_turn_an_automatic_door_started_is_blocked_with_a_card_available(monkeypatch, tool, reason):

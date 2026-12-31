@@ -33,6 +33,7 @@ import importlib.util, json, sys
 from types import SimpleNamespace
 from agent.turn_author import bot_author_id, parse_turn_author
 from gateway.config import Platform
+from gateway.platforms.event import MessageEvent
 from gateway.hosted_room_execution_policy import (
     RoomExecutionPolicy, bind_room_execution_policy, reset_room_execution_policy)
 from gateway.run_notifications import _watch_notification_metadata
@@ -55,7 +56,10 @@ found['teammate'] = seen()
 admission_author.reset(token)
 with finite_turn_scope(True, False, True):
     found['launched'] = seen()
-for name, fields in (('kanban', {'source': 'kanban'}), ('cron', {'cron_session': '1'})):
+report = MessageEvent(text='card done', internal=True)
+report.set_turn_origin('kanban_wake')
+for name, fields in (('kanban', {'source': 'kanban'}), ('cron', {'cron_session': '1'}),
+                     ('card_report', {'turn_event': report})):
     tokens = set_session_vars(**fields)
     found[name] = seen()
     for token in reversed(tokens):
@@ -190,6 +194,7 @@ def test_only_a_teammates_turn_is_told_apart_by_the_real_signals(root):
         "launched": ["a command another Hermes turn ran started this turn", False],
         "kanban": [None, True],
         "cron": [None, True],
+        "card_report": [None, True],
         "room": [None, True],
         "completion_names_an_author": False,
     }

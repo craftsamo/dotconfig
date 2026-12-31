@@ -299,9 +299,10 @@ user keys.
   - **`repository_deliver`** takes the branch into that repository, reads its commits
     there and sends it with its pull request. For the owners in `settings.owners` it
     needs no card, `settings.deliveries_per_day` times a day, whether the person, a
-    teammate, a group chat, a schedule, a webhook or a Kanban run asked; for any other
-    owner it shows one. An empty repository gets its first branch, which can have no
-    pull request; from then on it refuses the default branch. It also refuses a secret
+    teammate, a group chat, a schedule, a webhook, a Kanban run or a card's report
+    asked; for any other owner it shows one. An empty repository gets its first
+    branch, which can have no pull request; from then on it refuses the default
+    branch. It also refuses a secret
     in a commit or in the words, an update by which somebody else's commits would go,
     and a repository that has another name or owner by now. In a turn no person started
     it also refuses a change to a workflow, and a branch that was on GitHub before and
@@ -373,16 +374,17 @@ user keys.
 - **guards/media-spend** refuses what costs money or sends the person's file
   out (`image_generate`, `video_generate`, a fal `sfx_generate` or
   `music_generate` job, `audio_analyze`, `video_analyze`) in a turn a group
-  chat, a Kanban run, cron, a webhook or inbound A2A started, or where no person
-  is present (`human_gate.no_human`). A turn another agent's `message_agent`
-  started goes through (`allow={BOT_AUTHOR}`): its request carries the cap the
+  chat, a Kanban run, a card's report, cron, a webhook or inbound A2A started, or
+  where no person is present (`human_gate.no_human`). A turn another agent's
+  `message_agent` started goes through (`allow={BOT_AUTHOR}`): its request carries the cap the
   person approved in the asker's chat, which the agent's prompt keeps and the
   guard cannot read. A job's `next` follows the engine frozen in its
   `state.json` (an unreadable one counts as a spend); free local generation
   and `resume` go on. With `settings.pictures_per_day` an `image_generate` is
   held by that number a day instead, since a picture out of a subscription costs
-  nothing by itself: a turn the person, a teammate, a group chat, a Kanban run or
-  a scheduled job started may ask for one until the local day's calls reach it
+  nothing by itself: a turn the person, a teammate, a group chat, a Kanban run, a
+  card's report or a scheduled job started may ask for one until the local day's
+  calls reach it
   (counted in `plugin-data/media-spend/` of the agent's home).
   `settings.clips_per_day` holds `video_generate` in the same way, and
   `settings.listens_per_day` and `settings.watches_per_day` hold `audio_analyze`
@@ -393,14 +395,15 @@ user keys.
   started: the terminal, code execution, the browser, computer use,
   `screen_listen` and the writes of the file tools. It refuses them in a turn
   another agent's `message_agent`, a command of another turn, a group chat, a
-  Kanban run, cron, a webhook or inbound A2A started
+  Kanban run, a card's report, cron, a webhook or inbound A2A started
   (`human_gate.automatic_turn`; a turn that cannot be read is refused too), so
   there the agent reads and answers. The guard of an account's tools refuses
   their writes in such a turn; a shell, a signed-in browser or a file that runs
   later would be a way around it. The tool lists do not close that
   way: another agent's message runs in the agent's own chat, on that chat's list,
   and a scheduled job may name toolsets of its own (`enabled_toolsets`). The turns
-  Hermes starts by itself in the person's chat keep the tools. In a Kanban run
+  Hermes starts by itself in the person's chat keep the tools, save the one a
+  card's report starts, whose text another agent wrote. In a Kanban run
   that no other door started, `write_file` and `patch` also act below a job
   folder, where a card leaves its result: every place the call names lies below
   one (the folders `guards/file-scope` takes), a link itself is neither deleted
@@ -457,3 +460,19 @@ true` is required, or Hermes keeps its own tool) so a job the agent creates
   typed: what can run a command could make the job itself. Enabled where the
   `cronjob` toolset is. Contract:
   [`cron.md`](./cron.md).
+- **guards/kanban-cards** holds the cards agents hand each other on the Kanban
+  board, in the runtime's `kanban_*` tools. The reads are open in every turn. A
+  card's run completes, blocks, comments on and keeps alive its own card and
+  makes none. A chat makes and changes cards in a turn the person typed or
+  spoke, one a card's report started, and one that brings a teammate's answer, a
+  finished command or a delegation's result, and no delegated child does. The
+  tools that attach a file or ask for a review are closed, an unknown `kanban_`
+  tool is refused, and so is a board other than `default`. A new card names an
+  agent in the root home's `kanban.dispatch_profiles`, a `dir` workspace below a
+  job folder and a `max_runtime_seconds` of 3 hours at most, and none of the
+  fields that change its model, place or way of running; an agent makes 20 a day
+  (counted in `plugin-data/kanban-cards/` of its home). A call that cannot be
+  checked is refused. It also puts a short section in the system prompt on how
+  to work with cards, for a chat and for a card's run. It takes no setting and
+  registers no tool. Enabled in the seven core agents, not in the root home
+  ([`kanban.md`](./kanban.md)).

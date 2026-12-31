@@ -30,6 +30,12 @@ class Refused(Exception):
     """Why nothing was saved, as the sentence the model is told."""
 
 
+def holder(resolved: Path) -> Path:
+    """The folder that holds the outermost job directory of a resolved path in a job folder: the root or a Group, and
+    neither is made by what writes there."""
+    return [parent for parent in resolved.parents if parent.name.casefold() == workspace_layout.JOB_DIR][-1].parent
+
+
 def target(path) -> Path:
     """Where a new file at ``path`` lies once its links are followed. Refused where that is no job folder."""
     expanded = os.path.expanduser(path) if isinstance(path, str) else ""
@@ -40,10 +46,9 @@ def target(path) -> Path:
     if not layout.in_job_folder(resolved):
         raise Refused(f"files are saved only in a job folder, {layout.root}/{workspace_layout.JOB_DIR}/"
                       f"<YYYYMMDD>-<job>/, and {path} is outside one.")
-    # The outermost job directory: what holds it is the root or a Group, and neither is made here.
-    holder = [parent for parent in resolved.parents if parent.name.casefold() == workspace_layout.JOB_DIR][-1].parent
-    if not holder.is_dir():
-        raise Refused(f"there is no folder {holder}: check the name.")
+    holds = holder(resolved)
+    if not holds.is_dir():
+        raise Refused(f"there is no folder {holds}: check the name.")
     return resolved
 
 

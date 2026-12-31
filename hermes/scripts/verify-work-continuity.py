@@ -114,6 +114,10 @@ PUBLIC_PYTEST_FILES = (
     # it refuses goes out, or a question that follows an answer is refused.
     "hermes/plugins/orchestration/teamwork/tests/test_plugin.py",
     "hermes/plugins/orchestration/teamwork/tests/test_runtime.py",
+    # The board must keep the tools and a card's fields as the guard on cards knows them, and mark the turn a card's
+    # report starts, or a card is refused that should be made, or made with what the guard never read.
+    "hermes/plugins/guards/kanban-cards/tests/test_plugin.py",
+    "hermes/plugins/guards/kanban-cards/tests/test_runtime.py",
     # The runtime must keep sending an agent's file tools, local pictures and recordings through the shell's sandbox, or
     # an agent that makes files reads, writes and sends the whole disk.
     "hermes/plugins/terminal/job-shell/tests/test_plugin.py",

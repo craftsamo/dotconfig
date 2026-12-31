@@ -241,8 +241,9 @@ send behind it read the Hermes wallets alone: the own check and the MAC need
 nothing else, and a watch-only secret is never loaded there.
 
 - **Only a person's turn:** in a turn an automatic door started (another
-  agent's request, a group chat, Kanban, cron, a webhook, A2A) every transfer
-  is blocked before the quote is read (`_automatic_turn` in `access.py`).
+  agent's request, a group chat, Kanban, a card's report, cron, a webhook, A2A)
+  every transfer is blocked before the quote is read (`_automatic_turn` in
+  `access.py`).
 - **Own recipient:** runs without asking, mainnets included (the funds stay the
   user's; only the fee is spent). The signer refuses a send approved this way
   unless it re-derives the recipient as own.

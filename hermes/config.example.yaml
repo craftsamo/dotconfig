@@ -142,8 +142,19 @@ compression:
   abort_on_summary_failure: false
   codex_gpt55_autoraise: true
 kanban:
-  dispatch_in_gateway: false
+  dispatch_in_gateway: true
   dispatch_interval_seconds: 15
+  dispatch_profiles:
+    - assistant
+    - creator
+    - engineer
+    - marketer
+    - researcher
+    - searcher
+    - writer
+  max_in_progress: 3
+  max_in_progress_per_profile: 1
+  review_dispatch: false
   failure_limit: 2
   worker_log_rotate_bytes: 2097152
   worker_log_backup_count: 1

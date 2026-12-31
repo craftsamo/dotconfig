@@ -299,13 +299,15 @@ The guard (`opencode-tools-guard`) adds:
   `/loop`, a `/goal` continuation, a heartbeat, a Kanban event, a background
   process's notification, which is also how a teammate's reply to
   `message_agent` arrives, a delegation's result, another plugin's message,
-  and a turn the gateway resumes after a restart. It also refuses a turn
-  started by a prompt an app sends without showing it, and a spoken request: a
-  voice turn, or a task live voice hands over, whichever client heard it. Such
-  a request can be a transcript or the voice model's restatement, and no card
-  is left to read it on. The package's own notice goes through, hidden or not:
-  its run was started in a turn that passed this check. Engineer reads what
-  arrived, reports, and goes on at the person's next typed message.
+  and a turn the gateway resumes after a restart. A card's report, the Kanban
+  event, is also an automatic door, so `human_gate` refuses it first. It also
+  refuses a turn started by a prompt an app sends without showing it, and a
+  spoken request: a voice turn, or a task live voice hands over, whichever
+  client heard it. Such a request can be a transcript or the voice model's
+  restatement, and no card is left to read it on. The package's own notice goes
+  through, hidden or not: its run was started in a turn that passed this check.
+  Engineer reads what arrived, reports, and goes on at the person's next typed
+  message.
   - **Also refused, though the person asked for it:** a task typed as `/bg`, a
     click in an app that sends a prompt without showing it, the rest of a
     typed turn the gateway resumes after a restart, and a message that comes

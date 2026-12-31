@@ -39,7 +39,8 @@ PLUGIN = "repo-shell"
 TOOLSET = "repo_shell"
 OPEN, DELIVER, OUTSIDE = "repository_open", "repository_deliver", "run_outside"
 # The ways in, besides the person's own turn, on which a branch of their own repository goes out without a card.
-DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON, human_gate.KANBAN, "webhook"})
+DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON, human_gate.KANBAN,
+                   human_gate.KANBAN_WAKE, "webhook"})
 IDLE_SECONDS = 30 * 24 * 3600
 OUTSIDE_SECONDS, OUTSIDE_MOST = 180, 900
 WIDE_ROOM = re.compile(r"[^\S\n]{9,}")

@@ -14,7 +14,8 @@ spec.loader.exec_module(plugin)
 doors = plugin.human_gate
 TEAMMATE = doors.BOT_AUTHOR
 UNREADABLE = "unreadable"
-OTHER_DOORS = (doors.BOT_ROOM, doors.CRON, doors.KANBAN, doors.A2A, "webhook", "msgraph_webhook", "api_server")
+OTHER_DOORS = (doors.BOT_ROOM, doors.CRON, doors.KANBAN, doors.KANBAN_WAKE, doors.A2A, "webhook", "msgraph_webhook",
+               "api_server")
 REASONS = {**doors.AUTOMATIC_LABELS, TEAMMATE: "another agent's message_agent request started this turn"}
 # The most the section may ever grow to.
 SECTION_LIMIT = 1_200

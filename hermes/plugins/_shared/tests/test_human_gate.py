@@ -24,7 +24,7 @@ LAUNCHED = "a command another Hermes turn ran started this turn"
 
 
 def turn(monkeypatch, *, author=None, source="", policy_platform=None, platform="", env=None, room=None, cron=None,
-         kanban="", child=False, forward=False, launched=False, without=None, broken=None):
+         kanban="", origin=None, child=False, forward=False, launched=False, without=None, broken=None):
     """A stand-in for the runtime's signals of who started the turn; the defaults are a plain CLI turn.
     ``without`` removes one accessor (a re-pin renamed it), ``broken`` makes one raise."""
     env = env or {}
@@ -36,6 +36,7 @@ def turn(monkeypatch, *, author=None, source="", policy_platform=None, platform=
         "gateway.session_a2a": {"is_forward_policy": lambda candidate: forward and candidate is policy},
         "gateway.session_context": {
             "bound_session_env": lambda name: platform if name == "HERMES_SESSION_PLATFORM" else "",
+            "bound_turn_origin": lambda: origin,
             "get_session_env": lambda name, default="": env.get(name, default)},
         "gateway.session_finite": {"hermes_launched_turn": lambda: launched},
         "gateway.session_ingress": {"admission_author": types.SimpleNamespace(get=lambda: author)},
@@ -177,6 +178,7 @@ def test_a_turn_the_person_started_is_not_automatic(monkeypatch, where):
     ("an A2A session source", {"source": "a2a", "policy_platform": "a2a"}, AUTOMATIC["a2a"]),
     ("a forwarded A2A request", {"source": "cli", "policy_platform": "local", "forward": True}, AUTOMATIC["a2a"]),
     ("a command another turn ran", {"source": "cli", "policy_platform": "cli", "launched": True}, LAUNCHED),
+    ("a card's report", {"source": "cli", "policy_platform": "cli", "origin": "kanban_wake"}, AUTOMATIC["kanban_wake"]),
 ])
 def test_each_automatic_door_is_named(monkeypatch, door, signals, reason):
     turn(monkeypatch, **signals)
@@ -187,6 +189,7 @@ OTHER_DOORS = [
     {"author": BOT_AUTHOR}, {"source": "bot_room", "policy_platform": "bot_room"}, {"room": object()},
     {"source": "kanban"}, {"kanban": "t_1"}, {"platform": "webhook"}, {"platform": "msgraph_webhook"},
     {"platform": "api_server"}, {"platform": "a2a"}, {"forward": True, "policy_platform": "local"}, {"launched": True},
+    {"origin": "kanban_wake"},
 ]
 
 
@@ -214,7 +217,7 @@ def test_a_cron_run_another_door_also_started_is_still_refused(monkeypatch, sign
 
 def test_an_unreadable_turn_is_never_let_through(monkeypatch):
     turn(monkeypatch, cron=object(), broken=("gateway.session_policy", "active_policy"))
-    every_door = {hg.CRON, hg.A2A, hg.BOT_ROOM, hg.KANBAN, hg.BOT_AUTHOR, *AUTOMATIC}
+    every_door = {hg.CRON, hg.A2A, hg.BOT_ROOM, hg.KANBAN, hg.KANBAN_WAKE, hg.BOT_AUTHOR, *AUTOMATIC}
     assert hg.automatic_turn(allow=every_door) == hg.UNREADABLE_TURN
 
 
@@ -222,6 +225,20 @@ def test_no_human_refuses_a_cron_run_as_it_does_every_door(monkeypatch):
     hermes(monkeypatch)
     turn(monkeypatch, cron=object())
     assert hg.no_human() == AUTOMATIC["cron"]
+
+
+def test_a_caller_may_let_a_cards_report_through_and_nothing_with_it(monkeypatch):
+    turn(monkeypatch, origin="kanban_wake")
+    assert hg.automatic_turn(allow={hg.KANBAN_WAKE}) is None
+    assert hg.automatic_turn(allow={hg.KANBAN, hg.CRON}) == AUTOMATIC["kanban_wake"]
+    turn(monkeypatch, origin="kanban_wake", author=BOT_AUTHOR)
+    assert hg.automatic_turn(allow={hg.KANBAN_WAKE}) == MESSAGE_AGENT
+
+
+@pytest.mark.parametrize("origin", ["process_notification", "delegation_result", "a_new_origin"])
+def test_another_turn_the_runtime_marks_is_no_door(monkeypatch, origin):
+    turn(monkeypatch, origin=origin)
+    assert hg.automatic_turn() is None
 
 
 def test_a_cron_flag_that_is_off_is_not_cron(monkeypatch):
@@ -233,7 +250,8 @@ def test_a_cron_flag_that_is_off_is_not_cron(monkeypatch):
     ("agent.delegation_context", "owned_kanban_task"), ("cron.execution_identity", "current_cron_execution"),
     ("gateway.hosted_room_execution_policy", "current_room_execution_policy"),
     ("gateway.session_a2a", "is_forward_policy"), ("gateway.session_context", "bound_session_env"),
-    ("gateway.session_context", "get_session_env"), ("gateway.session_ingress", "admission_author"),
+    ("gateway.session_context", "get_session_env"), ("gateway.session_context", "bound_turn_origin"),
+    ("gateway.session_ingress", "admission_author"),
     ("gateway.session_finite", "hermes_launched_turn"),
     ("gateway.session_policy", "active_policy"), ("hermes_cli.plugin_session", "session_source"),
 ])
