@@ -21,6 +21,9 @@ operating contract (`agent.system_prompt` in
   and a bare repository that no command can write stands between the copy and GitHub.
   So no hook and no setting that a command left in a copy runs with the person's
   rights.
+- **A change to access, money, stored data or concurrency is read by a model of
+  another maker before it leaves.** A `delegate_task` child on the `review` route gets
+  the request, the diff and the copy, and Engineer judges what it finds.
 - **What it made leaves through one tool.** `repository_deliver` sends a branch and
   opens or updates its pull request, and never sends the default branch.
   - On the person's own repositories (`settings.owners`) it needs no card, whoever
@@ -57,6 +60,9 @@ operating contract (`agent.system_prompt` in
   better.
 - The number a day is for a turn that goes wrong. An issue, an alert or a page can
   talk an agent into sending one branch after another, in a turn nobody reads.
+- Two models of one maker share a blind spot: what the lead overlooked writing a
+  change, it is likely to overlook reading it. The reviewer sees the request and the
+  diff, not the maker's reasoning, which would carry the same oversight over.
 - A checkout of the person's is live: this configuration works from one, and an
   editor or another agent may be at work in it.
 - An open shell with a card for each command holds nothing, and in a turn that
@@ -64,6 +70,8 @@ operating contract (`agent.system_prompt` in
 
 ## Limits
 
+- Engineer's own chain reaches the reviewer's model when its Claude limits are spent
+  (Opus and Fable; Sonnet stands after it), and then maker and reviewer are one.
 - A workflow runs the repository's scripts and tests, and any branch may change those.
   A repository whose pull requests run with secrets of weight should give them to its
   default branch alone.
