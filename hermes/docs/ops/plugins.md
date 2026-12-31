@@ -298,14 +298,16 @@ user keys.
     builds.
   - **`repository_deliver`** takes the branch into that repository, reads its commits
     there and sends it with its pull request. For the owners in `settings.owners` it
-    needs no card, `settings.deliveries_per_day` times a day, on every way in; for any
-    other it shows one. It refuses the default branch, a secret in a commit or in the
-    words, an update by which somebody else's commits would go, and a repository that has
-    another name or owner by now. In a turn no person started it also refuses a change to
-    a workflow, and a branch that was on GitHub before and has no open pull request,
-    since something may be served from it. `settings.checks` names a program of the
-    person's for a repository, which gets the commits and the words first and can turn
-    them down.
+    needs no card, `settings.deliveries_per_day` times a day, whether the person, a
+    teammate, a group chat, a schedule, a webhook or a Kanban run asked; for any other
+    owner it shows one. An empty repository gets its first branch, which can have no
+    pull request; from then on it refuses the default branch. It also refuses a secret
+    in a commit or in the words, an update by which somebody else's commits would go,
+    and a repository that has another name or owner by now. In a turn no person started
+    it also refuses a change to a workflow, and a branch that was on GitHub before and
+    has no open pull request, since something may be served from it. `settings.checks`
+    names a program of the person's for a repository, which gets the commits and the
+    words first and can turn them down.
   - **`run_outside`** runs one command with the person's rights, on a card that shows
     the whole of it, in the person's turns alone.
 

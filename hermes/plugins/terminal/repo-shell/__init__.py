@@ -1,9 +1,9 @@
 """repo-shell: the workplace of an agent that develops in repositories, inside macOS's own sandbox.
 
 An agent that changes code has to run it: the checks, the build, the install steps of a hundred packages. Its requests
-come from a teammate, a group chat and a schedule as well as from the person, with nobody there to read a command, and a
-card that shows ``pnpm test`` says nothing of what runs. So macOS holds every command, the same on every way in, and
-none needs an approval (``shell.py``, ``seatbelt.py``):
+come from a teammate, a group chat, a schedule and a Kanban run as well as from the person, with nobody there to read a
+command, and a card that shows ``pnpm test`` says nothing of what runs. So macOS holds every command, the same on every
+way in, and none needs an approval (``shell.py``, ``seatbelt.py``):
 
 - It reads the person's checkouts, their workspace outside its sensitive areas and what a chat was given, without the
   files that hold a secret by their name. It has the person's tools and a home folder of its own, with none of their

@@ -120,7 +120,7 @@ def settings(world, **changed):
 def turn(monkeypatch):
     """Who started the turn, which the test sets: a person, one of the automatic doors, or Hermes itself, with nobody
     there."""
-    current = types.SimpleNamespace(door=None, alone=False, child=False, number=0)
+    current = types.SimpleNamespace(door=None, alone=False, child=False, session="chat", number=0)
 
     def automatic_turn(allow=()):
         return f"a {current.door} started this turn" if current.door and current.door not in allow else None
@@ -141,6 +141,7 @@ class Agent:
         self.doors, self.turn = tools.Doors(settings(world, **changed)), turn
         self.cards = []
         monkeypatch.setattr(tools, "_call_id", lambda: f"call-{turn.number}")
+        monkeypatch.setattr(tools, "_session_id", lambda: turn.session)
 
     def call(self, name, before=lambda: None, **args):
         self.turn.number += 1
@@ -532,7 +533,7 @@ def test_an_empty_repository_gets_its_first_branch(world, agent):
 # Who may deliver
 
 
-@pytest.mark.parametrize("door", sorted(tools.DOORS))
+@pytest.mark.parametrize("door", ("bot_author", "bot_room", "cron", "kanban", "webhook"))
 def test_a_job_and_a_teammate_deliver_to_the_persons_own_within_the_days_number(world, agent, turn, door):
     turn.door = door
     engineer = agent(deliveries_per_day=1)
@@ -541,6 +542,31 @@ def test_a_job_and_a_teammate_deliver_to_the_persons_own_within_the_days_number(
     commit(folder, "more.txt")
     assert "1 of today's 1 deliveries" in engineer.call(tools.DELIVER, path=folder)["error"]
     assert not engineer.cards
+
+
+def test_a_call_counts_once_and_two_runs_that_name_theirs_alike_count_twice(world, agent, turn):
+    turn.door = "kanban"
+    engineer = agent(deliveries_per_day=2)
+    folder, _ = ready(engineer)
+
+    def deliver(session, name):
+        commit(folder, name)
+        turn.session, turn.number = session, 0
+        return engineer.call(tools.DELIVER, path=folder, **WORDS)
+
+    assert deliver("one", "a.txt")["result"] == "opened"
+    assert deliver("one", "b.txt")["result"] == "updated"
+    assert deliver("two", "c.txt")["result"] == "updated"
+    assert "2 of today's 2 deliveries" in deliver("three", "d.txt")["error"]
+
+
+def test_the_runtime_names_the_call_and_its_session():
+    context = pytest.importorskip("tools.approval_context", reason="needs the Hermes runtime")
+    tokens = context.set_current_observability_context(tool_call_id="a-call", session_id="a-session")
+    try:
+        assert (tools._call_id(), tools._session_id()) == ("a-call", "a-session")
+    finally:
+        context.reset_current_observability_context(tokens)
 
 
 def test_past_the_days_number_the_person_is_asked(world, agent):
@@ -553,7 +579,7 @@ def test_past_the_days_number_the_person_is_asked(world, agent):
     assert "- Say more" in card["message"] and on_github(world, OWN, "fix/hello") == second
 
 
-@pytest.mark.parametrize("door", ("a2a", "kanban", "api_server"))
+@pytest.mark.parametrize("door", ("a2a", "api_server"))
 def test_no_other_door_delivers(world, agent, turn, door):
     engineer = agent()
     folder, _ = ready(engineer)
@@ -565,7 +591,7 @@ def test_no_other_door_delivers(world, agent, turn, door):
 def test_what_runs_in_ci_goes_out_only_in_the_persons_turn(world, agent, turn):
     engineer = agent()
     folder, head = ready(engineer, name=".github/workflows/ci.yml")
-    for turn.door, turn.alone in (("cron", False), (None, True)):
+    for turn.door, turn.alone in (("cron", False), ("kanban", True), (None, True)):
         assert "a workflow of this repository's CI" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
     turn.alone = False
     engineer.call(tools.DELIVER, path=folder, **WORDS)
@@ -590,9 +616,9 @@ def test_a_branch_that_was_there_before_is_gone_on_with_in_the_persons_turn_or_i
 def test_anothers_repository_is_behind_a_card_that_shows_the_words(world, agent, turn):
     engineer = agent()
     folder, _ = ready(engineer, OTHER)
-    turn.door = "cron"
-    assert "approval card" in engineer.call(tools.DELIVER, path=folder, **WORDS)["blocked"]
-    turn.door = None
+    for turn.door, turn.alone in (("cron", False), ("kanban", True)):
+        assert "approval card" in engineer.call(tools.DELIVER, path=folder, **WORDS)["blocked"]
+    turn.door, turn.alone = None, False
     assert engineer.call(tools.DELIVER, path=folder, **WORDS)["result"] == "opened"
     [card] = engineer.cards
     for shown in (OTHER, "fix/hello → main", WORDS["title"], WORDS["body"], "- Say hello"):
@@ -645,9 +671,9 @@ def test_no_part_of_a_command_is_pushed_out_of_the_cards_sight(world, agent):
 def test_no_command_outside_without_the_persons_yes(world, agent, turn):
     engineer = agent()
     call = {"command": "touch ran", "folder": str(world.base), "purpose": "To see"}
-    turn.door = "cron"
-    assert "approval card" in engineer.call(tools.OUTSIDE, **call)["blocked"]
-    turn.door = None
+    for turn.door, turn.alone in (("cron", False), ("kanban", True)):
+        assert "approval card" in engineer.call(tools.OUTSIDE, **call)["blocked"]
+    turn.door, turn.alone = None, False
     too_long = {**call, "command": "touch ran; true " + "x" * 600}
     assert "cannot show all of this" in engineer.call(tools.OUTSIDE, **too_long)["blocked"]
     assert "a folder that is there" in engineer.call(tools.OUTSIDE, **{**call, "folder": "/nowhere"})["blocked"]

@@ -38,8 +38,8 @@ Failed = gates.Failed
 PLUGIN = "repo-shell"
 TOOLSET = "repo_shell"
 OPEN, DELIVER, OUTSIDE = "repository_open", "repository_deliver", "run_outside"
-# Whose request may send a branch of the person's own repository without a card, besides the person's.
-DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON, "webhook"})
+# The ways in, besides the person's own turn, on which a branch of their own repository goes out without a card.
+DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON, human_gate.KANBAN, "webhook"})
 IDLE_SECONDS = 30 * 24 * 3600
 OUTSIDE_SECONDS, OUTSIDE_MOST = 180, 900
 WIDE_ROOM = re.compile(r"[^\S\n]{9,}")
@@ -121,6 +121,12 @@ def _call_id() -> str:
     """The id of the tool call being executed, the same that ``pre_tool_call`` got."""
     from tools.approval_context import _approval_tool_call_id
     return _approval_tool_call_id.get() or ""
+
+
+def _session_id() -> str:
+    """The id of the chat or the run the call belongs to: a call's own id is unique there alone."""
+    from tools.approval_context import _approval_session_id
+    return _approval_session_id.get() or ""
 
 
 def _text(args: dict, key: str) -> str:
@@ -273,7 +279,7 @@ class Doors:
         with self._guard:
             shown = self._asked.pop(call, None)
         if shown is None:
-            self._count_without_card(ground, found, daily_count.call_id("", call))
+            self._count_without_card(ground, found, daily_count.call_id(_session_id(), call))
         elif shown != delivery.digest_of(found):
             raise Failed("the branch or GitHub changed after the card was shown. Call it again for a new one.")
         with found.gate.held():
