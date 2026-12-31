@@ -156,7 +156,7 @@ CONTRACT_SECTIONS = {
         "for a reader who has only the repository",
         "One goal is one pull request",
         "Wait for its checks and mend what fails",
-        "Name no agent, tool, local path or account",
+        "Name no agent, tool, local path or account in a commit, a branch, a pull request, an issue or a comment",
     ),
     "What stays the person's": (
         "Go to the card, in the turn they asked for that very thing, for a merge, a release, a deploy",

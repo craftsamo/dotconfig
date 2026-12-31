@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("substack_tools_guard_test", ROOT / "__init__.py")
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
+card_spec = importlib.util.spec_from_file_location("card_run", ROOT.parents[1] / "_shared" / "tests" / "card_run.py")
+cards = importlib.util.module_from_spec(card_spec)
+card_spec.loader.exec_module(cards)
 
 human_gate = plugin.card_saves.human_gate
 REAL_CHILD_REFUSAL = human_gate.child_refusal     # ``isolated`` stands in for it
@@ -127,28 +130,9 @@ def test_writes_pass_with_a_human(tool):
 
 
 def card_run(monkeypatch, *kept, child=False):
-    """A card's run as the runtime would tell it, its gate one that refuses an uncovered call, with an answer kept for
-    each tool named."""
-    agent = types.ModuleType("agent")
-    agent.__path__ = []
-    context = types.ModuleType("agent.delegation_context")
-    context.owned_kanban_task = lambda: "t_1"
-    context.is_delegated_child_context = lambda: child
-    tools = types.ModuleType("tools")
-    tools.__path__ = []
-    approval = types.ModuleType("tools.approval")
-    approval._yolo_active = lambda: False
-    approval._unattended_scan = lambda: ([], "a denial")
-    approval.load_permanent_allowlist = lambda: {
-        f'plugin_rule:substack-tools:{tool}:["default/example.substack.com"]' for tool in kept}
-    approval_context = types.ModuleType("tools.approval_context")
-    approval_context._get_approval_mode = lambda: "manual"
-    tools.approval, tools.approval_context = approval, approval_context
-    for module in (agent, context, tools, approval, approval_context):
-        monkeypatch.setitem(sys.modules, module.__name__, module)
-    monkeypatch.setattr(human_gate, "_read_doors", lambda: [(human_gate.KANBAN, "this is a Kanban run")])
-    monkeypatch.setattr(human_gate, "no_human", human_gate.automatic_turn)
-    monkeypatch.setattr(human_gate, "child_refusal", REAL_CHILD_REFUSAL)
+    """A card's run with an answer kept for each tool named."""
+    keys = [f'substack-tools:{tool}:["default/example.substack.com"]' for tool in kept]
+    cards.card_run(monkeypatch, human_gate, REAL_CHILD_REFUSAL, keys, child)
 
 
 def test_a_card_makes_a_new_draft_on_a_kept_answer(monkeypatch):

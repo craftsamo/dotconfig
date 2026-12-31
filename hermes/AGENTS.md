@@ -682,7 +682,8 @@ Commands: [README "Commands"](README.md#commands).
   Of the first case, what a Kanban run may write too, with nobody there, is the table
   in `plugins/_shared/card_saves.py` and nothing else: an entry added there runs
   unattended at once where such an answer is kept already, so it takes only what makes
-  something new and private ([agent team](docs/decisions/agent-team.md)).
+  something new that the person goes on with, a private draft or a note in their own
+  tracker ([agent team](docs/decisions/agent-team.md)).
 
 ## Commits
 

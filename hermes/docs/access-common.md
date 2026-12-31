@@ -120,20 +120,24 @@ was changed.
   the agent itself, where the profile's `command_allowlist` already holds an
   answer for that tool and target, as an "always" on the approval of such a save
   wrote it (`plugins/_shared/card_saves.py`). The table is code and no setting,
-  and holds only what makes something new and private:
+  and holds only what makes something new that the person goes on with, a private
+  draft or a note in their own tracker:
 
-  | Save                    | Agent     | The answer covers                    |
-  | ----------------------- | --------- | ------------------------------------ |
-  | a new draft on note     | Writer    | the account                          |
-  | a new draft on Substack | Writer    | the publication                      |
-  | a new draft in Gmail    | Assistant | the account, whoever the mail is for |
+  | Save                          | Agent     | The answer covers                       |
+  | ----------------------------- | --------- | --------------------------------------- |
+  | a new draft on note           | Writer    | the account                             |
+  | a new draft on Substack       | Writer    | the publication                         |
+  | a new draft in Gmail          | Assistant | the account, whoever the mail is for    |
+  | an issue, or a comment on one | Engineer  | the repository, one of the person's own |
 
   Without the answer the save is refused, also where yolo or approvals that are
   off would let it pass. A plugin of this repository checks its exact key itself.
   A package's guard lets the call on where an answer for the tool is kept and the
   runtime's gate would refuse any other target; under yolo, with approvals off or
   where `single_query_mode` approves it would not, so there the save is refused
-  with an answer too.
+  with an answer too. An issue is public at once where its repository is, so the
+  GitHub guard also
+  [looks at the call itself](github-tools.md#what-a-card-may-file).
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.

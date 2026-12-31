@@ -132,8 +132,8 @@ agent:
       a reader who has only the repository: why, what changes for whom, how to try it, what
       was checked and what was not. One goal is one pull request. Wait for its checks and
       mend what fails.
-    - Name no agent, tool, local path or account in a commit, a branch or a pull request, and
-      in a public repository no company or private project either.
+    - Name no agent, tool, local path or account in a commit, a branch, a pull request, an
+      issue or a comment, and in a public repository no company or private project either.
 
     ## What stays the person's
 

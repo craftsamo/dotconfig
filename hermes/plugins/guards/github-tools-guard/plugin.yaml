@@ -2,8 +2,10 @@ name: github-tools-guard
 version: 1.0.0
 description: >-
   Guard for the third-party github-tools plugin. Blocks its writes where no
-  person can answer an approval card and for a delegated child, blocks every
-  call of an inbound A2A request, and blocks the terminal and file tools from
+  person can answer an approval card (but for an issue, or a comment on one,
+  that a Kanban run files in the person's own repository on a kept answer, its
+  text judged first) and for a delegated child, blocks every call of an inbound
+  A2A request, and blocks the terminal and file tools from
   writing to GitHub around its tools (gh writes, the package's CLI and MCP
   server, its installed directory).
 kind: standalone

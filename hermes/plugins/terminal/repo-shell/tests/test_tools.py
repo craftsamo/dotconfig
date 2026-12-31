@@ -482,6 +482,20 @@ def test_a_heading_does_not_get_past_the_persons_check(world, agent, words):
     assert not on_github(world, OWN, "fix/hello")
 
 
+def test_a_limit_holds_all_that_is_started_inside_it_together(tmp_path):
+    wait = tmp_path / "wait"
+    wait.write_text("#!/bin/sh\nsleep 1.2; true\n")
+    wait.chmod(0o755)
+    gate = gates.Gate(tmp_path, f"https://github.com/{OWN}.git")
+    with gates.within(2):
+        gate.check(str(wait))
+        with pytest.raises(gates.Failed, match="wait did not answer within"):
+            gate.check(str(wait))
+        with pytest.raises(gates.Failed, match="wait was not started"):
+            gate.check(str(wait))
+    gate.check(str(wait))
+
+
 @pytest.mark.parametrize("put", (lambda head: head.symlink_to("/dev/zero"), os.mkfifo), ids=("link", "pipe"))
 def test_what_stands_for_a_copys_head_holds_nothing_up(world, agent, put):
     engineer = agent()

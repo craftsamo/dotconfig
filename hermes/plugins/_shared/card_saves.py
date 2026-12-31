@@ -2,9 +2,10 @@
 
 A card's run reaches nobody, so a write that waits for an approval is refused there. A call in ``TABLE`` or
 ``PACKAGE_TOOLS`` is the exception, where the person answered "always" on the approval of such a call in their own chat
-with the agent. Each entry makes something new and private that the person goes on with. Rewriting, deleting,
-publishing, scheduling and sending are never in either. Both are code and no setting, since an agent may edit its own
-settings.
+with the agent. Each entry makes something new that the person goes on with, a private draft or a note in their own
+tracker. Nothing that rewrites, deletes, releases a draft, schedules or sends is in either. An issue or a comment is
+public where its repository is, so its guard judges the call as well. Both tables are code and no setting, since an
+agent may edit its own settings.
 
 There are two kinds. A plugin of this repository knows its rule key and asks ``open_to`` and ``refusal``. A package
 alone knows its key, so its guard asks ``write_refusal``, which lets the call on where an answer for the tool is kept,
@@ -26,7 +27,9 @@ import sys
 TABLE: dict[str, frozenset[str]] = {"note": frozenset({"create_draft"})}
 # A package's tool that a card may call -> the package whose own hook asks its approval.
 PACKAGE_TOOLS: dict[str, str] = {"substack_draft_create": "substack-tools",
-                                 "google_gmail_draft_create": "google-tools"}
+                                 "google_gmail_draft_create": "google-tools",
+                                 "github_issue_create": "github-tools",
+                                 "github_issue_comment": "github-tools"}
 # What the runtime's approval gate puts before the rule key of a plugin's ``approve`` directive.
 KEY_PREFIX = "plugin_rule:"
 # What a kept answer for a package's tool never covers, since the package asks about each such call.
@@ -47,7 +50,7 @@ def _load(name: str, path: Path):
 human_gate = _load("hermes_human_gate", Path(__file__).resolve().parent / "human_gate.py")
 
 
-def _in_card(tool: str) -> bool:
+def in_card(tool: str) -> bool:
     """Whether the agent itself calls ``tool`` in the run of a card no other door started."""
     try:
         from agent.delegation_context import owned_kanban_task
@@ -62,7 +65,7 @@ def _in_card(tool: str) -> bool:
 
 def open_to(tool: str, action: str) -> bool:
     """Whether this call is one of ``TABLE`` that the agent itself makes in the run of a card no other door started."""
-    return isinstance(action, str) and action in TABLE.get(tool, ()) and _in_card(tool)
+    return isinstance(action, str) and action in TABLE.get(tool, ()) and in_card(tool)
 
 
 def _not_allowed(tool: str) -> str:
@@ -117,6 +120,6 @@ def write_refusal(tool: str) -> str | None:
     """``human_gate.write_refusal`` for the guard of a package, which also lets a tool of ``PACKAGE_TOOLS`` on in a
     card where the person kept an answer for it. The runtime's gate then compares the call's target with the answer, so
     this holds only where that gate would refuse a call no answer covers."""
-    if tool not in PACKAGE_TOOLS or not _in_card(tool) or not _gate_refuses_uncovered():
+    if tool not in PACKAGE_TOOLS or not in_card(tool) or not _gate_refuses_uncovered():
         return human_gate.write_refusal(tool)
     return None if _kept_for(tool) else _not_allowed(tool)

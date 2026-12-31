@@ -31,10 +31,13 @@ PERSONS_GATE = "what the person's gate says"
 # The tables again, written out: an entry lets a run nobody watches make that save, so adding one to the module means
 # adding it here on purpose.
 TABLE = {"note": frozenset({"create_draft"})}
-PACKAGE_TOOLS = {"substack_draft_create": "substack-tools", "google_gmail_draft_create": "google-tools"}
+PACKAGE_TOOLS = {"substack_draft_create": "substack-tools", "google_gmail_draft_create": "google-tools",
+                 "github_issue_create": "github-tools", "github_issue_comment": "github-tools"}
 # Two targets of each package tool, as its package writes them.
 TARGETS = {"substack_draft_create": ("default/example.substack.com", "default/other.substack.com"),
-           "google_gmail_draft_create": ("work/drafts/new", "personal/drafts/new")}
+           "google_gmail_draft_create": ("work/drafts/new", "personal/drafts/new"),
+           "github_issue_create": ("example/project", "example/other"),
+           "github_issue_comment": ("example/project", "example/other")}
 
 
 def stand_in(monkeypatch, *doors, card=CARD, child=False, broken=None):

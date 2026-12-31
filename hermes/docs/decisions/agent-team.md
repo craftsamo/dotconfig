@@ -69,8 +69,9 @@ Owner doc: agents/README.md
   [a few saves](../access-common.md#approval-gate) in a Kanban run that no other door
   started, itself and not through a delegated child, where the person answered "always"
   for such a save on its approval in their own chat with it: each makes something new
-  and private that the person goes on with (`plugins/_shared/card_saves.py`, a table in
-  code, since an agent may edit its own settings).
+  that the person goes on with, a private draft or a note in their own tracker
+  (`plugins/_shared/card_saves.py`, a table in code, since an agent may edit its own
+  settings).
 - `message_agent` waits 30 minutes for the answer; after that the sender stops
   waiting and the reply stays in the recipient's chat. A production that runs
   longer is a card, whose report starts a turn in the chat that made it.

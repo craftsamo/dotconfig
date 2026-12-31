@@ -5,7 +5,7 @@ Owner doc: docs/github-tools.md
 
 ## Decision
 
-The Assistant reaches GitHub through the third-party package
+Engineer reaches GitHub through the third-party package
 craft-agent/github-tools, pinned to a release commit, instead of a dotconfig
 plugin of its own. The person's OpenCode loads the same release from npm.
 
@@ -25,7 +25,9 @@ plugin of its own. The person's OpenCode loads the same release from npm.
   updates, replaces them. The bound mandates gave by tier is now the user's
   choice of answer plus the guard's refusals.
 - **The guard is ours.** `plugins/guards/github-tools-guard` refuses writes
-  where no person can answer and every call from an inbound A2A request,
+  where no person can answer (but for
+  [what a Kanban card may file](../github-tools.md#what-a-card-may-file)) and
+  every call from an inbound A2A request,
   blocks the terminal's `gh` writes and the ways around the tools, and draws
   the progress lines. A block from any plugin wins over the package's
   approve, so the guard holds whatever the package does, as long as it is
@@ -40,13 +42,14 @@ plugin of its own. The person's OpenCode loads the same release from npm.
   validator refuse a config that does not name the guard there.
 - **Grants stay off on both sides.** Hermes leaves the `grants` toolset and
   `unattended` unset, and OpenCode lists its toolsets instead of `all`, so no
-  GitHub write runs where no person can answer.
+  grant lets a GitHub write run where no person can answer.
 - **A branch of Engineer's and its pull request go out by another tool.**
   `repository_deliver` sends the two together, without a card on the person's own
   repositories ([engineer-works-itself.md](engineer-works-itself.md)). Everything else
   on GitHub is this package's, on its cards: an issue, a review, a merge, a release.
-- **Its skills arrive whole.** The package registers every skill it ships;
-  the Assistant's conventions are its own technics, which point to them.
+- **Its skills arrive whole.** The package registers every skill it ships; in
+  the old tree (`profiles/`) the Assistant's technics hold the conventions and
+  point to them.
 
 ## Why
 
