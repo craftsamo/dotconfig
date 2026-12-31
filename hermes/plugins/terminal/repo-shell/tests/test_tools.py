@@ -465,6 +465,23 @@ def test_the_persons_own_check_has_the_last_word(world, agent):
     assert not on_github(world, OWN, "fix/hello")
 
 
+@pytest.mark.parametrize("words", (
+    {"title": "Say hello", "body": "## For private-name\n\nIt said nothing before."},
+    {"title": "# private-name says hello", "body": "It said nothing before."},
+    {"title": "Say hello", "body": "It said nothing.\r# private-name"},
+), ids=("a heading of the text", "a heading as the title", "after a lone carriage return"))
+def test_a_heading_does_not_get_past_the_persons_check(world, agent, words):
+    """A program made for commit messages leaves out a line that begins with ``#``; in a pull request it is published."""
+    check = world.base / "check"
+    check.write_text('#!/bin/sh\n[ "$1" = message ] || exit 0\n'
+                     'grep -v "^#" "$2" | grep -q private-name && { echo "a private name" >&2; exit 1; }; exit 0\n')
+    check.chmod(0o755)
+    engineer = agent(checks={OWN: str(check)})
+    folder, _ = ready(engineer)
+    assert "a private name" in engineer.call(tools.DELIVER, path=folder, **words)["error"]
+    assert not on_github(world, OWN, "fix/hello")
+
+
 @pytest.mark.parametrize("put", (lambda head: head.symlink_to("/dev/zero"), os.mkfifo), ids=("link", "pipe"))
 def test_what_stands_for_a_copys_head_holds_nothing_up(world, agent, put):
     engineer = agent()

@@ -308,7 +308,8 @@ user keys.
     it also refuses a change to a workflow, and a branch that was on GitHub before and
     has no open pull request, since something may be served from it. `settings.checks`
     names a program of the person's for a repository, which gets the commits and the
-    words first and can turn them down.
+    words first and can turn them down. It takes the words as a commit message, so a
+    line of theirs that begins with `#`, a heading, reaches it one space in.
   - **`run_outside`** runs one command with the person's rights, on a card that shows
     the whole of it, in the person's turns alone.
 

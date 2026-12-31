@@ -208,6 +208,14 @@ class Gate:
         if done.returncode:
             raise Failed(f"{Path(program).name} refuses it: {_words(done)}")
 
+    def check_words(self, program: str, words: str) -> None:
+        """Ask that program about ``words`` that GitHub would publish. It takes them as a commit message and leaves out
+        a line that begins with ``#``, which in Markdown is a heading and is published: such a line goes one space in."""
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md") as file:
+            file.write("".join(f" {line}\n" if line.startswith("#") else f"{line}\n" for line in words.splitlines()))
+            file.flush()
+            self.check(program, "message", file.name)
+
     def push(self, commit: str, branch: str, expected: str | None) -> None:
         """Put ``branch`` on GitHub at ``commit``, where it still is what was looked at: ``expected``, or not there."""
         self._git("push", "--quiet", "--no-verify", f"--force-with-lease={HEADS}{branch}:{expected or ''}", "origin",
