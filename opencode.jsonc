@@ -39,6 +39,10 @@
       "repository": "craft-agent/cloudflare-tools",
       "description": "Source of @craftsamo/cloudflare-tools (Cloudflare zones, DNS, analytics, Workers, Pages, storage, tunnels). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
     },
+    "craft-agent-desk-tools": {
+      "repository": "craft-agent/desk-tools",
+      "description": "Source of @craftsamo/desk-tools (the ~/Workspaces desk: drafts, inbox, trash, projects and links to their clones). OpenCode runs a pinned release. A cached clone of main: read only.",
+    },
     "craft-agent-discord-tools": {
       "repository": "craft-agent/discord-tools",
       "description": "Source of @craftsamo/discord-tools (Discord chats, messages, search, inbox, files, sends, roles). OpenCode and Hermes run pinned releases. A cached clone of main: read only.",
