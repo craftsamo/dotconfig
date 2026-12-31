@@ -1,0 +1,9 @@
+name: kanban-cards
+version: 1.0.0
+description: >-
+  Guard for the cards agents hand each other on the Kanban board: which turn may
+  make or change one, what the run of a card may do, and what a new card says
+  (an agent the dispatcher takes cards for, a folder below a job folder, a time
+  limit), at most twenty an agent a day. A short section of the system prompt
+  says how to work with cards. Takes no setting and registers no tool.
+kind: standalone

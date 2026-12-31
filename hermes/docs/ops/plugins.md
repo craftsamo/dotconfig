@@ -460,3 +460,18 @@ true` is required, or Hermes keeps its own tool) so a job the agent creates
   typed: what can run a command could make the job itself. Enabled where the
   `cronjob` toolset is. Contract:
   [`cron.md`](./cron.md).
+- **guards/kanban-cards** holds the cards agents hand each other on the Kanban
+  board, in the runtime's `kanban_*` tools. The reads are open in every turn. A
+  card's run completes, blocks, comments on and keeps alive its own card and
+  makes none. A chat makes and changes cards in a turn the person typed or
+  spoke, one a card's report started, and one that brings a teammate's answer, a
+  finished command or a delegation's result, and no delegated child does. The
+  tools that attach a file or ask for a review are closed, an unknown `kanban_`
+  tool is refused, and so is a board other than `default`. A new card names an
+  agent in the root home's `kanban.dispatch_profiles`, a `dir` workspace below a
+  job folder and a `max_runtime_seconds` of 3 hours at most, and none of the
+  fields that change its model, place or way of running; an agent makes 20 a day
+  (counted in `plugin-data/kanban-cards/` of its home). A call that cannot be
+  checked is refused. It also puts a short section in the system prompt on how
+  to work with cards, for a chat and for a card's run. It takes no setting and
+  registers no tool. Enabled nowhere yet.
