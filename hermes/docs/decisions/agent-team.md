@@ -46,14 +46,15 @@ Owner doc: agents/README.md
   CLI), where they read what they approve. The guards refuse a write in a turn
   an automatic door started (`human_gate.automatic_turn`: a bot-authored
   delivery or a `hermes chat -q` that a command of another turn ran, a
-  group-chat member, a Kanban or cron run, a webhook or API-server run, inbound
-  A2A). Known gap: a door the runtime adds later is not
+  group-chat member, a Kanban or cron run, the report of a card, a webhook or
+  API-server run, inbound A2A). Known gap: a door the runtime adds later is not
   recognized and passes as a person's turn; the re-pin checklist
   ([AGENTS.md](../../AGENTS.md) "After `hermes update`") covers it, and every
   agent's operating contract carries the rule.
-  The turns Hermes starts by itself in the agent's own chat are no door that
-  check names. In the three the runtime marks (`kanban_wake`,
-  `process_notification`, `delegation_result`) it finds nobody present, and a
+  Of the turns Hermes starts by itself in the agent's own chat, one is a door
+  that check names: a card's report (`kanban_wake`), whose text another agent
+  wrote. The rest are none. In the two others the runtime marks
+  (`process_notification`, `delegation_result`) it finds nobody present, and a
   guarded write is refused; in the others (a delivered cron report, `/loop`,
   `/goal`, a heartbeat) a write still raises its card, which the person answers
   in that chat, or runs on an answer they kept for its target

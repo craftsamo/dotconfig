@@ -8,7 +8,8 @@ message runs in the agent's own chat, on the tools of that chat, and a scheduled
 In a profile that enables this guard a call of one of these tools is refused in every turn that
 ``plugins/_shared/human_gate.py`` ``automatic_turn`` names, one it cannot read included: there the agent reads and
 answers. The turns Hermes starts by itself in the person's chat (a command that finished, a teammate's answer to the
-agent) carry on what the person asked for, and the tools stay there.
+agent) carry on what the person asked for, and the tools stay there. Not so in the turn a card's report starts:
+another agent wrote its text, so ``automatic_turn`` names it.
 
 A Kanban run that no other door started is the one exception: there ``write_file`` and ``patch`` act where every place
 the call names (``plugins/_shared/file_targets.py``) lies below a job folder (``plugins/_shared/workspace_layout.py``

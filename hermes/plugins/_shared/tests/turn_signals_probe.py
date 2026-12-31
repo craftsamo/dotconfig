@@ -17,8 +17,9 @@ from agent.turn_author import bot_author_id, parse_turn_author
 from cron.execution_identity import current_cron_execution
 from gateway.hosted_room_execution_policy import (
     RoomExecutionPolicy, bind_room_execution_policy, current_room_execution_policy, reset_room_execution_policy)
+from gateway.platforms.event import MessageEvent
 from gateway.session_a2a import forward_author, is_forward_policy
-from gateway.session_context import bound_session_env, get_session_env, set_session_vars
+from gateway.session_context import bound_session_env, bound_turn_origin, get_session_env, set_session_vars
 from gateway.session_finite import finite_turn_scope, hermes_launched_turn
 from gateway.session_ingress import admission_author
 from gateway.session_policy import active_policy
@@ -41,7 +42,7 @@ seen = {
     "outside_accessors": [active_policy(), session_source(), current_room_execution_policy(),
                           current_cron_execution(), owned_kanban_task(), bound_session_env("HERMES_SESSION_PLATFORM"),
                           get_session_env("HERMES_SESSION_SOURCE", ""), get_session_env("HERMES_CRON_SESSION", ""),
-                          is_forward_policy(None), hermes_launched_turn()],
+                          is_forward_policy(None), hermes_launched_turn(), bound_turn_origin()],
     "bot_author": parse_turn_author({"id": bot_author_id("writer"), "name": "writer", "is_bot": True}),
     "peer_bot_id": bot_author_id("writer", "host"),
     "person_author": parse_turn_author({"id": "42", "name": "A person", "is_bot": False}),
@@ -89,6 +90,17 @@ with finite_turn_scope(True, False, True):
 seen["after_launched"] = hg.automatic_turn()
 with finite_turn_scope(True, False, False):
     seen["typed_query_turn"] = hg.automatic_turn()
+
+for origin in ("kanban_wake", "process_notification", "delegation_result"):
+    event = MessageEvent(text=origin, internal=True)
+    event.set_turn_origin(origin)
+    tokens = set_session_vars(turn_event=event)
+    seen[f"{origin}_turn"] = hg.automatic_turn()
+    seen[f"{origin}_turn_allowed"] = hg.automatic_turn(allow={hg.KANBAN_WAKE})
+    with delegated_child_context("child"):
+        seen[f"{origin}_childs_turn"] = hg.automatic_turn()
+    for token in reversed(tokens):
+        token.var.reset(token)
 
 os.environ["HERMES_SESSION_SOURCE"] = "kanban"
 seen["kanban_process"] = hg.automatic_turn()

@@ -10,14 +10,15 @@ approves a card unasked under YOLO, ``approvals.mode: off``, cron and ``hermes -
 separate so that a plugin update never touches the policy, and it adds what that plugin does not do:
 
 - an ``opencode-tools`` write is refused where nobody can answer a card or a turn an automatic door started
-  (``human_gate``: another agent's delivery, a group chat, Kanban, cron, a webhook) and to an inbound A2A
-  request, forwarded ones included; the reads stay open to all of them. The reads are named one by one, and any other ``opencode_*``
-  tool counts as a write, so a tool the plugin adds later fails closed.
+  (``human_gate``: another agent's delivery, a group chat, Kanban, a card's report, cron, a webhook) and to an
+  inbound A2A request, forwarded ones included; the reads stay open to all of them. The reads are named one by one,
+  and any other ``opencode_*`` tool counts as a write, so a tool the plugin adds later fails closed.
 - a write is refused in a turn Hermes started by itself in the agent's own chat (``wakes.py``: a delivered
   cron report, ``/loop``, ``/goal``, a heartbeat, a Kanban event, a background process's notification and with
   it a teammate's reply, a delegation's result), and in one a hidden prompt or a spoken request started.
-  ``human_gate`` names no such turn, since a card raised there can still be answered; an approval kept for these
-  tools in ``command_allowlist`` raises none. Only a turn the person typed and one a run's own notice started write.
+  ``human_gate`` names none of these but a card's report, since a card raised there can still be answered; an
+  approval kept for these tools in ``command_allowlist`` raises none. Only a turn the person typed and one a run's
+  own notice started write.
 - a write in a resident reconcile-only turn is refused, except ``opencode_run_interrupt``: the turn may read
   its runs and stop any that still run, never start, steer, fork, answer or change one. The turn kind is
   ``RESIDENT_TURN_KIND``, which ``specialist-call`` sets for a reconcile turn and this guard reads through

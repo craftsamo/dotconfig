@@ -10,14 +10,14 @@ before any card is built: the same checks as the web3 tools' ``_no_human``.
 A card is not enough on its own: a write also needs a turn a person started in a conversation with the
 agent (its Bot Chat, another app chat or the CLI). ``automatic_turn`` names the turns an automatic door
 started instead (another agent's ``message_agent`` delivery or any bot-authored one, a ``hermes chat -q`` that
-a command of another Hermes turn ran, counted as that same door, a group-chat member, a Kanban run, cron, a
-webhook or API-server run, inbound A2A), where the runtime could still show a card; ``no_human`` includes it,
-so every caller refuses those turns too unless it passes ``allow``. A door a
-caller lets through is named there: web3's Hyperliquid submit alone, for its no-card write in a cron run (a
+a command of another Hermes turn ran, counted as that same door, a group-chat member, a Kanban run, the report
+of a card, whose text another agent wrote, cron, a webhook or API-server run, inbound A2A), where the runtime could
+still show a card; ``no_human`` includes it, so every caller refuses those turns too unless it passes ``allow``. A
+door a caller lets through is named there: web3's Hyperliquid submit alone, for its no-card write in a cron run (a
 reduce or a mandate order the strategy gate listed), passes ``allow={CRON}``, media-spend lets a
 ``message_agent`` turn spend within the cap its request carries (``allow={BOT_AUTHOR}``), and where a number a
-day holds the pictures it lets a group chat, a Kanban run and a cron run ask for one as well; no other door and no
-unreadable signal is let through. A door the runtime adds later is not recognized and
+day holds the pictures it lets a group chat, a Kanban run, a card's report and a cron run ask for one as well; no
+other door and no unreadable signal is let through. A door the runtime adds later is not recognized and
 passes as a person's turn: after a Hermes re-pin, teach ``automatic_turn`` the new one (hermes/AGENTS.md "After
 `hermes update`").
 
@@ -39,12 +39,14 @@ UNATTENDED = {"webhook", "msgraph_webhook", "api_server"}
 
 # The automatic doors, by the code ``automatic_turn(allow=...)`` takes.
 A2A, BOT_ROOM, KANBAN, CRON, BOT_AUTHOR = "a2a", "bot_room", "kanban", "cron", "bot_author"
+KANBAN_WAKE = "kanban_wake"  # the runtime's name for the turn a card's report starts
 
 # A session source or platform a turn carries when an automatic door started it, with what to tell.
 AUTOMATIC_LABELS = {
     A2A: "inbound A2A started this turn",
     BOT_ROOM: "this is a group-chat turn",
     KANBAN: "this is a Kanban run",
+    KANBAN_WAKE: "the report of a card started this turn",
     CRON: "this is a cron run",
     "webhook": "a webhook started this turn",
     "msgraph_webhook": "a webhook started this turn",
@@ -81,7 +83,7 @@ def _read_doors() -> list[tuple[str, str]]:
     from cron.execution_identity import current_cron_execution
     from gateway.hosted_room_execution_policy import current_room_execution_policy
     from gateway.session_a2a import is_forward_policy
-    from gateway.session_context import bound_session_env, get_session_env
+    from gateway.session_context import bound_session_env, bound_turn_origin, get_session_env
     from gateway.session_finite import hermes_launched_turn
     from gateway.session_ingress import admission_author
     from gateway.session_policy import active_policy
@@ -99,6 +101,8 @@ def _read_doors() -> list[tuple[str, str]]:
         doors.append((CRON, AUTOMATIC_LABELS[CRON]))
     if owned_kanban_task():
         doors.append((KANBAN, AUTOMATIC_LABELS[KANBAN]))
+    if bound_turn_origin() == KANBAN_WAKE:
+        doors.append((KANBAN_WAKE, AUTOMATIC_LABELS[KANBAN_WAKE]))
     if _bot_authored(admission_author.get()):
         doors.append((BOT_AUTHOR, "another agent's message_agent request started this turn"))
     # The runtime marks a Kanban card's worker the same way, and that turn is the KANBAN door alone.
@@ -109,11 +113,11 @@ def _read_doors() -> list[tuple[str, str]]:
 
 def automatic_turn(allow: Collection[str] = ()) -> str | None:
     """Why this turn was started by an automatic door rather than by a person, or None for a person's turn
-    (typed by the person in an app chat, a Bot Chat or the CLI, not run there by another turn's command).
-    ``allow`` names doors the caller lets through (``CRON`` for a write that runs with no card in a scheduled
-    job); a turn that carries any other door, say a cron run another agent's delivery also started, is still
-    named. Fails closed, and never allowed: a signal that cannot be read names the turn automatic, since the
-    runtime lets a call go on when a hook raises."""
+    (typed by the person in an app chat, a Bot Chat or the CLI, not run there by another turn's command). A card's
+    report starts its turn in that same chat and is a door too (``KANBAN_WAKE``). ``allow`` names doors the caller
+    lets through (``CRON`` for a write that runs with no card in a scheduled job); a turn that carries any other door,
+    say a cron run another agent's delivery also started, is still named. Fails closed, and never allowed: a signal that
+    cannot be read names the turn automatic, since the runtime lets a call go on when a hook raises."""
     try:
         return next((reason for door, reason in _read_doors() if door not in allow), None)
     except Exception:  # noqa: BLE001 - fail closed on any doubt

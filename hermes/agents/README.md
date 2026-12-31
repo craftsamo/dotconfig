@@ -21,11 +21,12 @@ tried and switched over: [`build.md`](build.md).
 - **The owner writes in a direct turn with the person.** An external write,
   through a tool or a browser, is made in a turn the person started in a
   conversation with the owner (its Bot Chat, another app chat or the CLI). A
-  turn that another agent's `message_agent` started, a group-chat turn and a
-  Kanban run make no external write, even where the runtime could show a
-  card: the agent says what it would do and asks the person to approve it in
-  its own chat. The guards refuse such a turn's writes where the runtime tells
-  the turn apart; every agent's operating contract carries the rule everywhere.
+  turn that another agent's `message_agent` started, a group-chat turn, a
+  Kanban run and the turn a card's report starts make no external write, even
+  where the runtime could show a card: the agent says what it would do and asks
+  the person to approve it in its own chat. The guards refuse such a turn's
+  writes where the runtime tells the turn apart; every agent's operating
+  contract carries the rule everywhere.
   Two exceptions. A write inside a mandate the person approved on its own
   card (and a reduce) runs in the scheduled job it was made for, and no other
   automatic turn uses it. And Engineer sends a branch of its own with its pull

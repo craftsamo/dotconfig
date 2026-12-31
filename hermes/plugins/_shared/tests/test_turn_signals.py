@@ -43,7 +43,7 @@ def test_a_cli_turn_outside_any_gateway_turn_is_a_persons_turn(seen):
 
 def test_every_accessor_the_gate_reads_exists_and_answers_outside_a_turn(seen):
     assert seen["author_default"] is True
-    assert seen["outside_accessors"] == [None, "", None, None, "", "", "", "", False, False]
+    assert seen["outside_accessors"] == [None, "", None, None, "", "", "", "", False, False, None]
 
 
 def test_a_bot_author_is_what_the_gate_looks_for(seen):
@@ -90,6 +90,17 @@ def test_only_a_cron_run_can_be_let_through(seen):
 
 def test_a_messaging_chat_is_not_a_door(seen):
     assert seen["telegram_turn"] is None
+
+
+def test_the_turn_a_cards_report_starts_is_a_door_its_child_is_in_too(seen):
+    report = "the report of a card started this turn"
+    assert seen["kanban_wake_turn"] == seen["kanban_wake_childs_turn"] == report
+    assert seen["kanban_wake_turn_allowed"] is None
+
+
+@pytest.mark.parametrize("origin", ["process_notification", "delegation_result"])
+def test_the_other_turns_the_runtime_marks_are_no_door(seen, origin):
+    assert seen[f"{origin}_turn"] is None and seen[f"{origin}_childs_turn"] is None
 
 
 def test_the_environment_of_a_kanban_worker_process_is_automatic(seen):
