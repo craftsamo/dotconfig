@@ -61,6 +61,8 @@ permissions:
   - { action: "substack_*_read", resource: "*", effect: allow }
   - { action: "writing_*", resource: "*", effect: deny }
   - { action: "writing_*_read", resource: "*", effect: allow }
+  - { action: "desk_*", resource: "*", effect: deny }
+  - { action: "desk_*_read", resource: "*", effect: allow }
   - { action: edit, resource: "*", effect: deny }
   - { action: external_directory, resource: "*", effect: allow }
   - { action: subagent, resource: "*", effect: deny }
