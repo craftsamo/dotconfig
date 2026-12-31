@@ -747,6 +747,7 @@ personalities: {}
 security:
   allow_private_urls: false
   redact_secrets: true
+  protected_instruction_files: false
   website_blocklist:
     enabled: false
     domains: []

@@ -16,6 +16,11 @@ operating contract (`agent.system_prompt` in
   repositories and in job folders, and has no network. A command line that begins
   with `online` reaches the hosts packages come from, and then reads only the folder
   it works in.
+- **A repository's instruction files are files like any other to it.** The runtime
+  asks before the file tools write an `AGENTS.md` and its like, since a later run
+  follows it. That is off here (`security.protected_instruction_files`): the shell
+  writes the same places without asking, and a change to a repository lands by the
+  person's merge.
 - **It never changes a checkout of the person's.** It works in a copy that
   `repository_open` brings from GitHub. Git runs in a copy inside the sandbox alone,
   and a bare repository that no command can write stands between the copy and GitHub.
