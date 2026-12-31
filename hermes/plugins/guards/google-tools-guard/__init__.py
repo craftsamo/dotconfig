@@ -10,9 +10,10 @@ that plugin does not do:
 
 - a ``google_*`` write is refused where nobody can answer a card (``human_gate``), to an inbound A2A
   request and to a delegated child; the reads stay open in all three (a profile's ``platform_toolsets`` decide
-  whether a specialist serves them over A2A), bar the YouTube read below. The reads are named one by one, never
-  by a ``_read`` suffix, and a ``google_*`` tool that is not a named read counts as a write, so a tool the
-  plugin adds later fails closed.
+  whether a specialist serves them over A2A), bar the YouTube read below. A new Gmail draft in a Kanban run is
+  let on where the person kept an answer for one (``card_saves``). The reads are named one by one, never by a
+  ``_read`` suffix, and a ``google_*`` tool that is not a named read counts as a write, so a tool the plugin adds
+  later fails closed.
 - ``google_youtube_read`` is judged per profile, by the turn's home (the folder under ``profiles/``, read at each
   call, since a multiplex gateway serves every profile in one process). The Assistant and the Marketer read
   every method; the Searcher, the Researcher and any other profile, the root home and one whose home cannot be
@@ -314,7 +315,7 @@ def _load(name: str, path: Path):
     return sys.modules[name]
 
 
-human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
+card_saves = _load("hermes_card_saves", PLUGINS / "_shared" / "card_saves.py")
 tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.py")
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
 project_place = _load("hermes_project_place", PLUGINS / "_shared" / "project_place.py")
@@ -768,7 +769,7 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if _is_write(tool):
         if _inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
-        refused = human_gate.write_refusal(tool)
+        refused = card_saves.write_refusal(tool)
         if refused:
             return _block(refused)
         message = _local_files(tool, args, task_id, session_id)

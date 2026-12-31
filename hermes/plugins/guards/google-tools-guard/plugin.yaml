@@ -3,7 +3,8 @@ version: 1.0.0
 description: >-
   Guard for the third-party google-tools plugin. Blocks its writes (Sheets,
   Gmail, Drive, comments, Cloud Run, YouTube, grants) where no person can answer
-  an approval card, for inbound A2A requests and for a delegated child, limits
+  an approval card (but for a new Gmail draft a Kanban run makes on a kept
+  answer), for inbound A2A requests and for a delegated child, limits
   google_youtube_read per profile (the Assistant and the Marketer read every
   method, any other profile public YouTube only, an inbound A2A request only
   through the Marketer in its own home), refuses an upload of a file in a

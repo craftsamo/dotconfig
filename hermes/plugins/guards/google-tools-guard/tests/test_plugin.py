@@ -1,6 +1,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import sys
+import types
 import unicodedata
 
 import hermes_yaml as yaml
@@ -11,7 +13,12 @@ spec = importlib.util.spec_from_file_location("google_tools_guard_test", ROOT / 
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
 
+human_gate = plugin.card_saves.human_gate
+REAL_CHILD_REFUSAL = human_gate.child_refusal     # ``isolated`` stands in for it
 REAL_TRACKED_CWD = plugin._tracked_cwd
+CARD_DRAFT = "google_gmail_draft_create"
+# Every other write the guard labels: none of them is a card's to make.
+NOT_A_CARDS_WRITES = tuple(tool for tool in plugin.LABELS if plugin._is_write(tool) and tool != CARD_DRAFT)
 READ_TOOLS = {
     "google_account_read", "google_sheets_read", "google_gmail_read", "google_drive_read", "google_comments_read",
     "google_run_read", "google_grant_read", "google_youtube_read",
@@ -68,8 +75,8 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin, "_hermes_home", lambda: tmp_path / "home" / ".hermes")
     monkeypatch.setattr(plugin, "_SNAPSHOTS", {})                        # no profile has registered yet
-    monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
-    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
+    monkeypatch.setattr(human_gate, "no_human", lambda: None)     # a person is there to answer cards
+    monkeypatch.setattr(human_gate, "child_refusal", lambda tool: None)        # the agent's own call
     return tmp_path
 
 
@@ -86,7 +93,7 @@ def block_with(message):
 
 
 def no_human(monkeypatch, reason="yolo mode is on"):
-    monkeypatch.setattr(plugin.human_gate, "no_human", lambda: reason)
+    monkeypatch.setattr(human_gate, "no_human", lambda: reason)
 
 
 def as_profile(monkeypatch, isolated, name):
@@ -134,7 +141,7 @@ def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch, isolated):
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_with_no_human(monkeypatch, tool):
     no_human(monkeypatch)
-    assert gate(tool, spreadsheet="abc") == block_with(plugin.human_gate.refusal(tool, "yolo mode is on"))
+    assert gate(tool, spreadsheet="abc") == block_with(human_gate.refusal(tool, "yolo mode is on"))
 
 
 @pytest.mark.parametrize("tool", WRITES)
@@ -146,7 +153,7 @@ def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, tool):
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_a_delegated_child(monkeypatch, isolated, tool):
     as_profile(monkeypatch, isolated, "marketer")                   # it may make every YouTube read
-    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
+    monkeypatch.setattr(human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
     assert gate(tool, spreadsheet="abc") == block_with(f"{tool}: a delegated child")
     for read in sorted(plugin.READS):
         assert gate(read, method="search" if read == YOUTUBE_READ else "list") is None
@@ -339,7 +346,7 @@ def test_a_bare_google_tool_name_counts_as_a_write(monkeypatch, tool):
     assert gate(tool, action="send", to=["a@example.com"]) is None          # with a person there
     no_human(monkeypatch)
     assert gate(tool, action="send", to=["a@example.com"]) == block_with(
-        plugin.human_gate.refusal(tool, "yolo mode is on"))
+        human_gate.refusal(tool, "yolo mode is on"))
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
     assert gate(tool, action="send") == block_with(f"{tool} is not available to inbound A2A requests")
 
@@ -1029,7 +1036,7 @@ def test_the_upload_check_runs_after_the_human_and_peer_checks(workspaces, isola
     _, files = workspaces
     configure(isolated)
     no_human(monkeypatch)
-    assert upload(files["personal"]) == block_with(plugin.human_gate.refusal("google_drive_upload", "yolo mode is on"))
+    assert upload(files["personal"]) == block_with(human_gate.refusal("google_drive_upload", "yolo mode is on"))
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
     assert upload(files["personal"]) == block_with("google_drive_upload is not available to inbound A2A requests")
 
@@ -1257,7 +1264,7 @@ def test_the_youtube_file_check_runs_after_the_human_and_peer_checks(workspaces,
     _, files = workspaces
     configure(isolated)
     no_human(monkeypatch)
-    assert send_to_youtube(tool, files["personal"]) == block_with(plugin.human_gate.refusal(tool, "yolo mode is on"))
+    assert send_to_youtube(tool, files["personal"]) == block_with(human_gate.refusal(tool, "yolo mode is on"))
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
     assert send_to_youtube(tool, files["personal"]) == block_with(f"{tool} is not available to inbound A2A requests")
 
@@ -1284,6 +1291,69 @@ def test_an_unresolvable_youtube_path_blocks_the_call(workspaces):
     assert gate("google_youtube_thumbnail_set", video="abc", path="/a\0b") == block_with(plugin.UNCHECKED_MESSAGE)
 
 
+# --- a Kanban card's run ----------------------------------------------------------------------------
+
+
+def card_run(monkeypatch, *kept, child=False):
+    """A card's run as the runtime would tell it, its gate one that refuses an uncovered call, with an answer kept for
+    each tool named."""
+    agent = types.ModuleType("agent")
+    agent.__path__ = []
+    context = types.ModuleType("agent.delegation_context")
+    context.owned_kanban_task = lambda: "t_1"
+    context.is_delegated_child_context = lambda: child
+    tools = types.ModuleType("tools")
+    tools.__path__ = []
+    approval = types.ModuleType("tools.approval")
+    approval._yolo_active = lambda: False
+    approval._unattended_scan = lambda: ([], "a denial")
+    approval.load_permanent_allowlist = lambda: {
+        f'plugin_rule:google-tools:{tool}:["work/drafts/new"]' for tool in kept}
+    approval_context = types.ModuleType("tools.approval_context")
+    approval_context._get_approval_mode = lambda: "manual"
+    tools.approval, tools.approval_context = approval, approval_context
+    for module in (agent, context, tools, approval, approval_context):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(human_gate, "_read_doors", lambda: [(human_gate.KANBAN, "this is a Kanban run")])
+    monkeypatch.setattr(human_gate, "no_human", human_gate.automatic_turn)
+    monkeypatch.setattr(human_gate, "child_refusal", REAL_CHILD_REFUSAL)
+
+
+@pytest.mark.parametrize("thread", ({}, {"reply_to": "18c2f0a9b7d1e4f3"}), ids=("a new mail", "a reply"))
+def test_a_card_makes_a_new_draft_on_a_kept_answer(monkeypatch, thread):
+    card_run(monkeypatch, CARD_DRAFT)
+    assert gate(CARD_DRAFT, to=["a@example.com"], body="hello", **thread) is None
+
+
+def test_a_card_without_the_kept_answer_is_told_how_to_allow_the_draft(monkeypatch):
+    card_run(monkeypatch)
+    directive = gate(CARD_DRAFT, to=["a@example.com"], body="hello")
+    assert blocked(directive) and directive["message"].startswith(f"{CARD_DRAFT}: not saved.")
+    assert 'answering "always"' in directive["message"]
+
+
+def test_a_card_attaches_no_file_of_a_sensitive_area_whatever_is_kept(workspaces, monkeypatch):
+    _, files = workspaces
+    card_run(monkeypatch, CARD_DRAFT)
+    args = {"to": ["a@example.com"], "body": "hello"}
+    assert gate(CARD_DRAFT, **args, attachments=[str(files["personal"])]) == block_with(plugin.ATTACHMENT_MESSAGE)
+    assert gate(CARD_DRAFT, **args, attachments=[str(files["projects"])]) is None
+
+
+@pytest.mark.parametrize("tool", NOT_A_CARDS_WRITES)
+def test_a_card_makes_no_other_google_write_whatever_is_kept(monkeypatch, tool):
+    card_run(monkeypatch, CARD_DRAFT, tool)
+    assert gate(tool, spreadsheet="abc") == block_with(human_gate.refusal(tool, "this is a Kanban run"))
+
+
+def test_a_child_and_a_peer_make_no_draft_in_a_card_whatever_is_kept(monkeypatch):
+    card_run(monkeypatch, CARD_DRAFT, child=True)
+    assert blocked(gate(CARD_DRAFT, body="hello"))
+    card_run(monkeypatch, CARD_DRAFT)
+    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    assert gate(CARD_DRAFT, body="hello") == block_with(f"{CARD_DRAFT} is not available to inbound A2A requests")
+
+
 # --- the hook itself --------------------------------------------------------------------------------
 
 
@@ -1295,7 +1365,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert gate("terminal", command="ls") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("read_file", path="a.txt") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("web_search", query="x") is None
-    monkeypatch.setattr(plugin.human_gate, "no_human", boom)
+    monkeypatch.setattr(human_gate, "no_human", boom)
     assert gate("google_sheets_edit", spreadsheet="abc") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("google_grant_create", reason="a reason") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("google_future_write") == block_with(plugin.UNCHECKED_MESSAGE)

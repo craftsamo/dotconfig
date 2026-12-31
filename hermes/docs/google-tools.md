@@ -123,8 +123,14 @@ the call will do and fitted to the surface; what the card showed is pinned into
 the call. A "session" or "always" answer covers that tool on the same target (a
 tab, a recipient, a folder); a call whose target the package cannot tell asks
 once, and a Gmail send asks every time. There are no grants: a write needs a
-person who can answer the card. `plugins/_shared/approval_tier.py` holds no
-rule for these tools.
+person who can answer the card, but for a new Gmail draft
+(`google_gmail_draft_create`) in a Kanban run, on an answer kept for new drafts
+of that account ([approval gate](access-common.md#approval-gate)). That one
+answer covers a draft to anybody from the account, a reply in a thread
+included. Sending, changing and deleting a draft and every other write stay
+refused there, with or without a kept answer, and the check on
+[sensitive attachments](#sensitive-files-and-encryption) holds there too.
+`plugins/_shared/approval_tier.py` holds no rule for these tools.
 
 ## Sensitive files and encryption
 
@@ -156,7 +162,11 @@ are not covered ([decision](decisions/drive-upload-encryption.md)).
   `google_youtube_read`, `google_grant_read`) is refused under YOLO, `approvals.mode: off`, cron, a
   single query and the unattended platforms (`plugins/_shared/human_gate.py`),
   for an inbound A2A request and in a delegated child, which sees none of its
-  parent's rules. A new tool fails closed as a write.
+  parent's rules. A new tool fails closed as a write. A Kanban run is refused
+  too, but for `google_gmail_draft_create` where an answer for it is kept and
+  the runtime's gate would refuse any other account
+  (`plugins/_shared/card_saves.py`); that gate then compares the target, and the
+  sensitive-file checks run as anywhere.
 - **`google_youtube_read` by profile.** The reads above stay open, but this one
   is judged by the profile of the turn's home (the folder under `profiles/`,
   read at each call, because one multiplex gateway serves every profile). The

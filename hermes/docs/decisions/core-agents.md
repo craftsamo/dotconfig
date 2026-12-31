@@ -48,9 +48,11 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   The agent goes to the card in the turn the person asked for the write, and
   shows a text before it only where the card would cut it. What a release settles
   for good, who is mailed and when it goes out, stays the person's to say. In a
-  turn another party or a schedule started the agent writes to no service, and a
-  delegated child never does. One write goes without a card, whoever asked: a branch of
-  Engineer's with its pull request on the person's own repositories
+  turn another party or a schedule started the agent writes to no service, but
+  for [the few saves](../access-common.md#approval-gate) of a Kanban run on an
+  answer the person kept, and a delegated child never does. One write goes
+  without a card, whoever asked: a branch of Engineer's with its pull request on
+  the person's own repositories
   ([engineer-works-itself.md](engineer-works-itself.md)).
 - **What acts on the machine works in the person's own turns.** The Assistant
   keeps the terminal, computer use and a browser signed in as the person, since

@@ -119,6 +119,8 @@ agent:
     - In a turn a teammate, a group or a schedule started, read and answer, and
       change nothing but a registry entry a teammate asks for. Hand over the text or
       the values of the rest, and say the person asks for it in your own chat.
+    - In a Kanban card's run, save a new Gmail draft as well, where the person allowed
+      it, and report which mail has one, never its text.
 
     ## Work with the others
 

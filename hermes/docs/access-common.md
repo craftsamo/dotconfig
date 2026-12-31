@@ -122,10 +122,11 @@ was changed.
   wrote it (`plugins/_shared/card_saves.py`). The table is code and no setting,
   and holds only what makes something new and private:
 
-  | Save                    | Agent  | The answer covers |
-  | ----------------------- | ------ | ----------------- |
-  | a new draft on note     | Writer | the account       |
-  | a new draft on Substack | Writer | the publication   |
+  | Save                    | Agent     | The answer covers                    |
+  | ----------------------- | --------- | ------------------------------------ |
+  | a new draft on note     | Writer    | the account                          |
+  | a new draft on Substack | Writer    | the publication                      |
+  | a new draft in Gmail    | Assistant | the account, whoever the mail is for |
 
   Without the answer the save is refused, also where yolo or approvals that are
   off would let it pass. A plugin of this repository checks its exact key itself.
