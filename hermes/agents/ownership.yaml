@@ -151,6 +151,7 @@ support:
   - image-fallback
   - video-fallback
   - google # a model provider, enabled where a model chain names it
+  - advanced-delegation # routes for the helpers of an agent that has some
 
 dropped:
   - specialist-call
