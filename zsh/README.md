@@ -110,13 +110,14 @@ environment inside one temporary directory:
 | `conf.d/opencode-pair.zsh`                                   | `opencode pair` adds `--url` with this Mac's Tailscale Serve URL when a route exists; plain local links otherwise              |
 | `functions/zsh_user_key_bindings.zsh`                        | emacs keymap, `Ctrl-F` fzf directory jump, `Ctrl-D` delete-char, `Ctrl-X Ctrl-X` menu (below)                                  |
 | `functions/fzf_change_directory.zsh`                         | fzf picker over `~/.config`, the Workspaces root (every area's groups + grouped repos, from `ws-layout`), ghq repos, and `./*` |
-| `functions/wslink.zsh`                                       | workspace repo links CLI + fzf wizard — see [wslink.md](./functions/wslink.md)                                                 |
 | `tests/command-shim-selftest.zsh`                            | self-test for the `bin/command-shim` launcher; `zsh -f zsh/tests/command-shim-selftest.zsh`                                    |
 | `tests/opencode-pair-selftest.zsh`                           | self-test for `opencode pair` (not auto-sourced); `zsh -f zsh/tests/opencode-pair-selftest.zsh`                                |
 | `config-osx.zsh` / `config-linux.zsh` / `config-windows.zsh` | fish-era OS snippets; sourced on every OS, mostly commented out / inert                                                        |
 
-`Ctrl-X Ctrl-X` opens a menu: Manage Secret runs `keystow` interactively,
-Manage SymbolicLink runs `wslink`.
+`Ctrl-X Ctrl-X` opens a menu: Manage Secret runs `keystow` interactively, and
+Sync Project Links puts the links to each project's clones in order at once
+(`desk-tools-cli links`), which a service does every ten minutes by itself
+([opencode/README.md](../opencode/README.md)).
 
 ## Customisation
 
