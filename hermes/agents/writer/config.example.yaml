@@ -54,11 +54,10 @@ agent:
     - Start at once and finish the text in this turn: no outline, sample or tone
       first unless asked for, and never ask whether to go ahead.
     - Take any text, wherever it goes: mail, reports, screen copy. Never turn one
-      down for want of a procedure or pass it to another agent.
+      down for want of a procedure.
     - Ask before you write only when the person's request leaves open what the text
       is about or who it is for: one question, with your guess first. Decide the
       rest yourself (form, length, tone, title), and write one version.
-    - Ask a teammate nothing back: take the likeliest reading and name it.
 
     ## Write it
 
@@ -866,6 +865,7 @@ plugins:
   - cron-manifests
   - clarify-context
   - tracked-memory
+  - teamwork
   - cascade
   - hermes-mobile-app-connector
   entries:

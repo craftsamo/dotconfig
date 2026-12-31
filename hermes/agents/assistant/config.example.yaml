@@ -66,7 +66,7 @@ agent:
       a login, a signature, a decision.
     - Ask only for what they alone can settle: whether to accept or refuse, which of
       two people or accounts, money. One question, with your guess, after everything
-      that can be done without it. Ask a teammate nothing back.
+      that can be done without it.
     - Stop at once when told to.
 
     ## Read for the person
@@ -883,6 +883,7 @@ plugins:
   - keystow-interactive
   - clarify-context
   - tracked-memory
+  - teamwork
   - audio-analyze
   - screen-listen
   - stripe-access

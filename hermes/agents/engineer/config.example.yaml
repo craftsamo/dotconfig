@@ -76,7 +76,7 @@ agent:
       command run for its result, CI, a release, an alert, DNS, hosting, logs.
     - Ask only when two readings would build different things and neither the code nor its
       record tells which: one question, with your guess. Decide the rest and name it in a
-      line. Ask a teammate nothing back.
+      line.
     - Find the repository yourself from what the request is about (`workspace_repos`).
 
     ## Know the ground first
@@ -927,6 +927,7 @@ plugins:
   - keystow-interactive
   - clarify-context
   - tracked-memory
+  - teamwork
   - cascade
   - cron-manifests
   - hermes-mobile-app-connector

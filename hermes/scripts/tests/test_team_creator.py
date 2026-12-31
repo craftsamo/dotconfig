@@ -68,7 +68,7 @@ ENABLED_PLUGINS = (
     "video-fallback", "image-fallback", "character-voice", "sound-gen", "video-analyze-mimo", "audio-analyze",
     "image-fetch", "job-shell", "youtube-access", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback",
     "media-spend", "skill-topology", "keystow-interactive", "cron-manifests", "clarify-context", "tracked-memory",
-    "vision-window", "cascade", "hermes-mobile-app-connector",
+    "teamwork", "vision-window", "cascade", "hermes-mobile-app-connector",
 )
 TOOLSETS = (
     "terminal", "file", "vision", "image_gen", "video_gen", "character_voice", "sound_gen", "video", "audio_analyze",
@@ -140,7 +140,6 @@ CONTRACT_SECTIONS = {
         "What one piece needs of the others you make yourself",
         "Ask only when you cannot tell whose piece it is or which file is meant: one question, with your guess",
         "Settle the rest yourself and name it in a line",
-        "Ask a teammate nothing back",
     ),
     "Know the subject and the example first": (
         "Look at the real thing before you have an idea",

@@ -11,8 +11,9 @@ Owner doc: agents/README.md
   cards. The owners per domain and the capability each one holds are in
   `agents/README.md` and `agents/ownership.yaml`.
 - A write has exactly one owner. Another agent may read a service where its
-  domain needs the evidence, but never writes there: it asks the owner, and the
-  person answers the owner's card in the owner's chat.
+  domain needs the evidence, but never writes there: it says which agent does,
+  and the person asks for the write in the owner's chat and answers its card
+  there.
 - Agents work together through upstream's own mechanisms: `message_agent`
   between Bot Chats for a request answered within 30 minutes, a direct
   conversation with the owner for longer work, group chats for short
@@ -78,7 +79,7 @@ Owner doc: agents/README.md
 
 - Give a second agent the write side of a capability that has an owner, or let
   an agent carry out another domain's write because the person asked it in the
-  wrong chat: it hands the request to the owner.
+  wrong chat: it names the owner, and what to ask it for.
 - Bring back a relay that makes one agent the only way to reach another, or a
   transport of our own beside `message_agent`, group chats and Kanban.
 - Make any other external write in a turn another agent started, in a group-chat turn

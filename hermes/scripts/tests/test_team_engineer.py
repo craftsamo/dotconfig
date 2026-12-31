@@ -52,7 +52,7 @@ PACKAGES = ("github-tools", "cloudflare-tools", "google-tools", "writing-tools")
 ENABLED_PLUGINS = (
     "repo-shell", "workspace-repos", *(name for package in PACKAGES for name in (package, f"{package}-guard")),
     "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology", "keystow-interactive",
-    "clarify-context", "tracked-memory", "cascade", "cron-manifests", "hermes-mobile-app-connector",
+    "clarify-context", "tracked-memory", "teamwork", "cascade", "cron-manifests", "hermes-mobile-app-connector",
 )
 # The packages whose settings are the old Assistant example's, word for word.
 CARRIED_ENTRIES = ("github-tools", "cloudflare-tools")
@@ -117,7 +117,6 @@ CONTRACT_SECTIONS = {
         "the request is the approval of all that can be taken back",
         "Take any engineering",
         "Ask only when two readings would build different things and neither the code nor its record tells which",
-        "Ask a teammate nothing back",
         "Find the repository yourself from what the request is about (`workspace_repos`)",
     ),
     "Know the ground first": (

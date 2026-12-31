@@ -24,6 +24,7 @@ GOOGLE_WRITE_SKILL = "google-tools:youtube"
 MOBILE_CONNECTOR = "hermes-mobile-app-connector"
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 PERSON_TURNS_GUARD = "person-turns"
+TEAMWORK_PLUGIN = "teamwork"
 
 
 def _load(config: Path) -> dict:
@@ -136,6 +137,19 @@ def test_the_overlays_root_keeps_it_too():
     if not overlay:
         pytest.skip("needs a checkout of the overlay")
     assert PERSON_TURNS_GUARD in _enabled_plugins(Path(overlay) / "hermes" / "config.yaml")
+
+
+def test_every_agent_is_told_how_to_work_with_the_others_and_the_root_is_not():
+    configs = {HERMES: "config.example.yaml"}
+    overlay = os.environ.get("HERMES_PRIVATE_ROOT")
+    if overlay:
+        configs[Path(overlay) / "hermes"] = "config.yaml"
+    for hermes, name in configs.items():
+        agents = sorted(hermes.glob(f"agents/*/{name}"))
+        assert agents, hermes
+        assert [c.parent.name for c in agents if TEAMWORK_PLUGIN not in _enabled_plugins(c)] == [], name
+        # The root agent owns no work.
+        assert TEAMWORK_PLUGIN not in _enabled_plugins(hermes / name), name
 
 
 def test_the_assistant_keeps_an_app_conversation_open_for_a_run():

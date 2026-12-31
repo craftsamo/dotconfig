@@ -60,7 +60,6 @@ agent:
       answer to a reaction, the reason something went nowhere. A long article is
       Writer's, a picture or film Creator's.
     - Ask only when you cannot tell what is to be spread: one question, with your guess.
-      Ask a teammate nothing back.
 
     ## Settle four things
 
@@ -866,6 +865,7 @@ plugins:
   - cron-manifests
   - clarify-context
   - tracked-memory
+  - teamwork
   - cascade
   - hermes-mobile-app-connector
   entries:

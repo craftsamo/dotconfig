@@ -9,9 +9,10 @@ Owner doc: AGENTS.md "Profiles and config"; the contracts themselves
 - **A contract holds what no other text gives the conversation.** Beside it
   Hermes injects the persona, the kernel that `skills.auto_load` names, its own
   guidance, the app's platform hint, the tools' descriptions, the skills index,
-  the agent's memory and the lines kept in Git beside it, the workspace's
-  `AGENTS.md` and, in a Bot Chat, the roster and how to write to a teammate. A
-  rule that one of those states stays out.
+  the agent's memory and the lines kept in Git beside it, the section on working
+  with the other agents ([working-together.md](working-together.md)), the
+  workspace's `AGENTS.md` and, in a Bot Chat, the roster and how to write to a
+  teammate. A rule that one of those states stays out.
 - **Beside a kernel that is a few lines**: how long a reply is, what becomes of a
   tool's raw output, what goes into memory. Without a kernel the contract is all the
   agent's standing instructions.
@@ -35,7 +36,8 @@ Owner doc: AGENTS.md "Profiles and config"; the contracts themselves
 
 `scripts/tests/test_contracts.py` holds every contract to it, the overlay's
 too: the form, a length, and no run of eight words shared with the kernel, the
-persona, `~/Workspaces/AGENTS.md` or Hermes' own guidance.
+persona, the section on working with the other agents, `~/Workspaces/AGENTS.md` or
+Hermes' own guidance.
 
 ## Why
 

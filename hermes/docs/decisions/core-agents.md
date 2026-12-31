@@ -24,9 +24,10 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   ([approvals-by-reversibility.md](approvals-by-reversibility.md)), and it asks
   only when a person's own request does not say what is wanted.
 - **It reaches every source it needs by itself.** Another agent can be asked
-  only in the Bot Chat, in a turn the person started, and answers in a later
-  one: a step that waits for it leaves the job undone in every other chat, and
-  for a teammate, a group and a schedule. So two core agents may hold the same
+  only in the Bot Chat, not in a turn a teammate started
+  ([working-together.md](working-together.md)), and answers in a later one: a
+  step that waits for it leaves the job undone in every other chat, and for a
+  teammate, a group and a schedule. So two core agents may hold the same
   read-only access, and stay apart by what they are asked for.
 - **It stops on the evidence**, not at a number it sets itself. Its contract may
   say how much most questions take. A cap on what a service is read for belongs

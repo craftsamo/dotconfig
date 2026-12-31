@@ -55,7 +55,7 @@ ENABLED_PLUGINS = (
     "note-access", "substack-tools", "substack-tools-guard", "x-tools", "x-tools-guard", "writing-tools",
     "writing-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology",
     "keystow-interactive", "file-scope", "cron-manifests", "clarify-context", "tracked-memory",
-    "cascade", "hermes-mobile-app-connector",
+    "teamwork", "cascade", "hermes-mobile-app-connector",
 )
 # The access plugins whose guard the agent enables and requires in their settings.
 GUARDED_PLUGINS = ("substack-tools", "x-tools", "writing-tools")
@@ -119,10 +119,9 @@ CONTRACT_SECTIONS = {
         "finish the text in this turn: no outline, sample or tone first unless asked for",
         "never ask whether to go ahead",
         "Take any text, wherever it goes: mail, reports, screen copy",
-        "Never turn one down for want of a procedure or pass it to another agent",
+        "Never turn one down for want of a procedure",
         "Ask before you write only when the person's request leaves open what the text is about or who it is for",
         "write one version",
-        "Ask a teammate nothing back",
     ),
     "Write it": (
         "Open with their situation or a surprise, never with a truth everyone holds",
