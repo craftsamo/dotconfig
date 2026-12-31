@@ -16,8 +16,9 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   and says only what nothing else does
   ([contracts-say-once.md](contracts-say-once.md)). No kernel is loaded and no
   request is routed through a workflow. Hermes gives it to a conversation only:
-  a delegated child and a scheduled run do not see it, so the agent writes what
-  they must know into their context or prompt.
+  a delegated child and a scheduled run do not see it, so what they must know
+  stands in the child's route or the agent writes it into their context or
+  prompt.
 - **It finishes by itself, whichever way the request comes in**: an app chat,
   another agent's `message_agent`, a group chat or a scheduled job. The request
   is the approval
@@ -34,6 +35,12 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   to the tool's package, where every agent shares it.
 - **The agent that judges or writes reads for itself.** Children are for a list
   or a source too long to read alone.
+- **The children of the Assistant, Researcher, Searcher and Writer only read, on a
+  route** (`delegation.backend: model_map`). The route says their rules once,
+  rather than the agent copying them into every task, and leaves them only the
+  toolsets the agent reads with: a child that meets a hostile page holds no
+  terminal, browser or scheduler. A toolset is not split, so a write it still
+  names is the guards' to refuse.
 - **Its domain is a kind of work, wherever the result goes.** An agent that
   writes takes every text, not the destinations somebody foresaw. Who sends or
   publishes the result is another matter.
