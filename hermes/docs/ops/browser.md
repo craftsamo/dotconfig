@@ -27,7 +27,7 @@ name) and `real_profile_binary:` (the clone, `scripts/brave-agent-sync.sh
 path`). Everyone else gets upstream's on-demand packaged Chromium in a throwaway
 profile. To sign an agent in, log in to services in its pinned profile in the
 everyday Brave; cookies/logins are merged into the profile's ignored
-`browser-profile/brave/` on every cold clone launch. There is no separate
+`browser-profile/brave@<profile directory>/` on every cold clone launch. There is no separate
 headful login step.
 
 - **One Brave profile per consenting Hermes profile, never shared** — Google
@@ -60,13 +60,15 @@ clash returns.
 until the Hermes process that launched it exits (only the atexit hook reaps it),
 so one headless Brave stays resident per profile that has browsed.
 Each Hermes home gets its own real-profile browser (the launcher keys it per
-home). `browser_exec` drives the clone through Browser Use harness
-daemons, which upstream keeps per Hermes home; a call without `session` gets a
-daemon of its own task, with its own tab and its own private-URL sidecar, so
-concurrent conversations of one profile never drive the same tab (local
-patch). The browser janitor stops a task daemon once nothing has used it for
-ten minutes (or the browser inactivity timeout, if longer), and a later call of
-the task starts a fresh one; the clone stays, and stopping a daemon never
+home). `browser_exec` drives a browser through Browser Use harness daemons, which
+upstream keeps per Hermes home. On a shared browser, the clone included, calls
+without `session` share one daemon, where each conversation keeps a tab of its
+own. A daemon stays on the browser it started on and refuses a call for another,
+so a task with a packaged Chromium of its own gets its own daemon and its own
+private-URL sidecar (local patch); without it, the second of two such tasks
+cannot browse. The browser janitor stops a task daemon once nothing has used it
+for ten minutes (or the browser inactivity timeout, if longer), and a later call
+of the task starts a fresh one; the clone stays, and stopping a daemon never
 refreshes cookies.
 
 **Cookies mirror only on a cold launch.** `_mirror_profile_auth` runs only on the

@@ -83,6 +83,9 @@ def test_registers_the_runtime_tool_as_an_override():
     assert schema["parameters"]["properties"]["action"]["enum"] == list(manage.ACTIONS)
     assert schema["description"].startswith(upstream.CRONJOB_SCHEMA["description"])
     assert "cron.d/<name>/" in schema["description"]
+    # The runtime asks the person before it saves a job, and gives one that names no toolsets the read-only ones; a
+    # manifest's job goes through neither, so the text says so after the runtime's own.
+    assert "no approval shown to the user" in schema["description"] and "never a read-only set" in schema["description"]
 
 
 def handler_with(monkeypatch, home, automatic, by_hermes=None, **settings):
@@ -394,6 +397,37 @@ def test_pause_and_resume_keep_the_manifest_in_step_so_a_sync_does_not_undo_them
     assert spec_of(home, "held")["paused"] is True and not jobs(home)[0]["enabled"]
     S.sync_home(home, check=False, prune=False)
     assert not jobs(home)[0]["enabled"]
+
+
+@pytest.mark.parametrize("action,paused", (("resume", True), ("pause", False)))
+def test_what_the_runtime_did_not_do_leaves_the_manifest_and_the_job(home: Path, monkeypatch, action, paused):
+    """The person says no on the runtime's card: neither the manifest nor a later sync does it instead."""
+    out = call({"action": "create", "schedule": "1h", "name": "held", "prompt": "p", "paused": paused}, home)
+    before = spec_of(home, "held")
+    declined = {"error": "The user declined.", "success": False, "declined": True}
+
+    def ask(args, **kw):
+        assert spec_of(home, "held") == before  # unchanged while the card is open, so a sync then changes nothing
+        S.sync_home(home, check=False, prune=False)
+        return json.dumps(declined)
+
+    monkeypatch.setattr(upstream, "_cronjob_handler", ask)
+    assert call({"action": action, "job_id": out["job_id"]}, home) == declined
+    S.sync_home(home, check=False, prune=False)
+    assert spec_of(home, "held") == before and jobs(home)[0]["enabled"] is not paused
+
+
+def test_a_job_whose_manifest_is_gone_is_not_resumed(home: Path):
+    """The sync paused it for that reason and would again, so a run in between is one nobody can explain."""
+    out = call({"action": "create", "schedule": "1h", "name": "gone", "prompt": "p"}, home)
+    S.shutil.rmtree(home / S.MANIFEST_DIR / "gone")
+    S.sync_home(home, check=False, prune=False)
+    assert not jobs(home)[0]["enabled"]
+    refused = call({"action": "resume", "job_id": out["job_id"]}, home)
+    assert not refused["success"] and "lost its manifest" in refused["error"] and not jobs(home)[0]["enabled"]
+    # What the refusal tells the agent to do.
+    again = call({"action": "create", "schedule": "1h", "name": "gone", "prompt": "p"}, home)
+    assert again["success"] and [(job["id"], job["enabled"]) for job in jobs(home)] == [(out["job_id"], True)]
 
 
 def test_a_relative_one_shot_is_stored_as_its_instant(home: Path):

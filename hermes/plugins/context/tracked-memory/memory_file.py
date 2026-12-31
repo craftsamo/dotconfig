@@ -35,7 +35,7 @@ OVERLAY_DIR = Path("plugin-data", PLUGIN)
 # In place of the list of agents: every agent.
 ALL = "all"
 FIELDS = {"text", "agents"}
-# The most characters the runtime takes for one section of a prompt. It leaves a longer one out whole.
+# The most characters this section asks the runtime for. In place of a longer one a prompt gets a pointer to a file.
 MAX_CHARS = 4_000
 
 HEAD = (

@@ -330,8 +330,9 @@ The guard (`opencode-tools-guard`) adds:
     among them until the guard is taught it. It runs with the continuity
     check.
   - **Limit:** some prompts sent without the person typing them pass as typed,
-    since nothing marks them: a terminal client's own prompts; a `/loop` in a
-    messaging chat whose text is itself a command (some of them pass, a plain
+    since nothing on their turn marks them: a terminal client's own prompts
+    (the client marks them, and the gateway keeps the mark from the turn); a
+    `/loop` in a messaging chat whose text is itself a command (some of them pass, a plain
     one is refused); the first turn of a `/goal` that such a loop starts; and a
     desktop plugin's prompts. Words spoken to a terminal client can pass the
     same way. All of this is accepted. Look at each again when Engineer gets a

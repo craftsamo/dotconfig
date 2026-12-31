@@ -50,7 +50,9 @@ ADDENDUM = (
     "runs a script); `name` becomes that directory, so give one. A job tracked in a repository "
     "cannot be updated, paused or removed here — say so to the user; one made before manifests "
     "existed can be removed but not updated. A relative one-shot (`in 30m`) is stored as the "
-    "instant it means. Model pins are never set from a chat.")
+    "instant it means. Model pins are never set from a chat. A new job or an update is saved at once, "
+    "with no approval shown to the user first: make only what they asked for. A job without "
+    "`enabled_toolsets` gets the cron platform's configured toolsets, never a read-only set.")
 
 
 def schema():

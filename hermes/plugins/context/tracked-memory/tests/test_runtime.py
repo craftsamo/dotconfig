@@ -75,9 +75,6 @@ def test_the_runtime_gets_nothing_for_a_delegated_child(manager):
 
 
 def test_the_longest_section_the_plugin_makes_is_not_skipped(manager, public):
-    from hermes_cli.plugins_dispatch import MAX_SYSTEM_PROMPT_SECTION_CHARS
-
-    assert memory_file.MAX_CHARS == MAX_SYSTEM_PROMPT_SECTION_CHARS
     text = "x" * (memory_file.MAX_CHARS - len(memory_file.section({"memory": ["x"]})) + 1)
     public.write_text(f"- text: {text}\n  agents: all\n")
     (section,) = manager.render_system_prompt_sections(session())
