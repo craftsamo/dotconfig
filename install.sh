@@ -477,21 +477,11 @@ team_profile_meta() {
   fi
 }
 
-# The profile.yaml of every team agent except `default`, which is the root home: its file is left to
-# it. The Webapp's agent editor writes profile.yaml, so it is a real file of each home, written from
-# the ownership table only where absent.
+# The profile.yaml of every team agent, `default` (the root home) included. The Webapp's agent editor
+# writes profile.yaml, so it is a real file of each home: written where absent, else given the
+# ownership table's title and description with every other key kept.
 write_team_profiles() {
-  local agents agent
-  agents="$(team_profile_meta --list)" || return 1
-  set --
-  while IFS= read -r agent; do
-    case "$agent" in
-      '' | default) ;;
-      *) set -- "$@" "$agent" ;;
-    esac
-  done <<<"$agents"
-  # With no agent named, --root would write every home, the root's included.
-  [ $# -eq 0 ] || team_profile_meta --root "$HOME/.hermes" "$@"
+  team_profile_meta --root "$HOME/.hermes"
 }
 
 echo "[config]"

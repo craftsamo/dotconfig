@@ -257,10 +257,34 @@ def test_agents_builds_the_team_homes(machine: Machine):
     assert gate.is_file() and not gate.is_symlink()
     assert 'title: "Engineer"' in (machine.hermes / "profiles/engineer/profile.yaml").read_text()
     assert 'title: "Extra"' in (machine.hermes / "profiles/extra/profile.yaml").read_text()
-    assert not (machine.hermes / "profile.yaml").exists()
+    assert 'title: "Default"' in (machine.hermes / "profile.yaml").read_text()
     assert (machine.hermes / "skills").is_dir() and not (machine.hermes / "skills/pipeline").exists()
-    assert (machine.home / "meta-env.log").read_text().splitlines() == [f"overlay={machine.overlay}"] * 2
+    assert (machine.home / "meta-env.log").read_text().splitlines() == [f"overlay={machine.overlay}"]
     assert "[profile.yaml]" in result.stdout
+
+
+def test_a_changed_role_reaches_every_installed_home_the_roots_included(machine: Machine):
+    machine.set_tree("agents")
+    ok(machine.install())
+    root_profile = machine.hermes / "profile.yaml"
+    root_profile.write_text(
+        root_profile.read_text() + "    hidden: true\n_ui_meta_revisions:\n  hermes-bots: 1\n", encoding="utf-8")
+    write(machine.repo / "hermes/agents/ownership.yaml", json.dumps({"agents": {
+        name: {"title": f"New {name}", "domain": f"Changed work of {name}."}
+        for name in ("assistant", "engineer", "default")
+    }}))
+    result = ok(machine.install())
+    homes = {
+        "default": machine.hermes,
+        "assistant": machine.hermes / "profiles/assistant",
+        "engineer": machine.hermes / "profiles/engineer",
+    }
+    for name, home in homes.items():
+        assert f"updated {home / 'profile.yaml'}" in result.stdout
+        text = (home / "profile.yaml").read_text()
+        assert f"New {name}" in text and f"Changed work of {name}." in text
+    assert "hidden: true" in root_profile.read_text() and "hermes-bots: 2" in root_profile.read_text()
+    assert f"kept {machine.hermes / 'profiles/extra/profile.yaml'} (up to date)" in result.stdout
 
 
 def test_agents_runs_the_overlay_then_profile_metadata_then_the_syncs(machine: Machine):
@@ -270,12 +294,11 @@ def test_agents_runs_the_overlay_then_profile_metadata_then_the_syncs(machine: M
     assert calls == [
         "overlay",
         "hermes-python team-profile-meta.py",
-        "hermes-python team-profile-meta.py",
         "hermes-python cron-sync.py",
         "hermes-python webhook-sync.py",
     ]
     logged = (machine.home / "calls.log").read_text().splitlines()
-    assert logged[2].endswith(f"--root {machine.hermes} assistant engineer extra")
+    assert logged[1].endswith(f"--root {machine.hermes}")
 
 
 @pytest.mark.parametrize("setting", ["profiles", "agents"])

@@ -565,12 +565,16 @@ def test_a_second_install_changes_nothing_that_hermes_or_the_person_owns(home: P
     staging = staging_of(home)
     config, profile = staging / "config.yaml", staging / "profiles" / "writer" / "profile.yaml"
     config.write_text(config.read_text() + "edited: true\n")
-    profile.write_text("description: edited in the Webapp\n")
+    profile.write_text("description: edited in the Webapp\nedited: true\n")
     before = {path: path.read_bytes() for path, is_link in tree_entries(staging) if not is_link and path.is_file()}
+    del before[profile]
     done = run(home, "install")
     assert done.returncode == 0, done.stderr
     assert {path: path.read_bytes() for path in before} == before
-    assert f"kept {config}" in done.stdout and f"kept {profile}" in done.stdout
+    assert f"kept {config}" in done.stdout and f"updated {profile}" in done.stdout
+    data = load_yaml(profile)
+    row = load_yaml(HERMES / "agents" / "ownership.yaml")["agents"]["writer"]
+    assert data["edited"] is True and data["description"] == " ".join(row["domain"].split())
 
 
 def test_a_second_install_points_the_secrets_helper_at_the_tree_in_use(home: Path):
