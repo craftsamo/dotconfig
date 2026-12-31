@@ -9,6 +9,7 @@ provider+model pair, so a duplicate is a silently dead tier.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import hermes_yaml as yaml
@@ -22,6 +23,7 @@ RETIRED_PROVIDERS = {"anthropic-oauth"}
 GOOGLE_WRITE_SKILL = "google-tools:youtube"
 MOBILE_CONNECTOR = "hermes-mobile-app-connector"
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+PERSON_TURNS_GUARD = "person-turns"
 
 
 def _load(config: Path) -> dict:
@@ -122,6 +124,18 @@ def test_mobile_connector_pairs_the_root_and_the_assistant():
     # profile that enables the connector gets push without being a front door.
     enabled = {_id(c) for c in CONFIGS if MOBILE_CONNECTOR in _enabled_plugins(c)}
     assert enabled == {"default", "assistant"}, f"{MOBILE_CONNECTOR} belongs to default and assistant, not {sorted(enabled)}"
+
+
+def test_the_root_keeps_what_acts_on_the_machine_to_the_persons_turns():
+    # Every agent can write to the root agent, and it has a terminal and a browser.
+    assert PERSON_TURNS_GUARD in _enabled_plugins(HERMES / "config.example.yaml")
+
+
+def test_the_overlays_root_keeps_it_too():
+    overlay = os.environ.get("HERMES_PRIVATE_ROOT")
+    if not overlay:
+        pytest.skip("needs a checkout of the overlay")
+    assert PERSON_TURNS_GUARD in _enabled_plugins(Path(overlay) / "hermes" / "config.yaml")
 
 
 def test_the_assistant_keeps_an_app_conversation_open_for_a_run():

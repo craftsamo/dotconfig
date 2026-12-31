@@ -390,7 +390,8 @@ user keys.
   and a scheduled job may name toolsets of its own (`enabled_toolsets`). The turns
   Hermes starts by itself in the person's chat keep the tools. It takes no
   setting and asks nobody. Enabled by the Assistant, whose browser is signed in
-  as the person.
+  as the person, and by the root home, whose agent has a terminal and a browser
+  and can be written to by every other agent.
 - **guards/file-scope** keeps the runtime's file tools inside the workspace. It
   refuses a `write_file` or `patch` outside a job folder
   (`<root>/.agent/<job>/`, or `<root>/<area>/<Group>/.agent/<job>/` in an area

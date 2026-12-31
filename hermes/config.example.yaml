@@ -697,6 +697,7 @@ plugins:
     - tts-fallback
     - skill-topology
     - keystow-interactive
+    - person-turns
     - hermes-mobile-app-connector
   disabled:
     - qqbot
