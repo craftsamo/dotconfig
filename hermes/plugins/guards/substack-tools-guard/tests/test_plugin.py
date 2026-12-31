@@ -10,6 +10,8 @@ spec = importlib.util.spec_from_file_location("substack_tools_guard_test", ROOT 
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
 
+human_gate = plugin.card_saves.human_gate
+REAL_CHILD_REFUSAL = human_gate.child_refusal     # ``isolated`` stands in for it
 REAL_TRACKED_CWD = plugin._tracked_cwd
 REAL_INBOUND_PEER = plugin._inbound_peer
 SESSION_READER = "gateway.session_context"
@@ -46,8 +48,8 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin, "_hermes_home", lambda: tmp_path / "home" / ".hermes")
-    monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
-    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
+    monkeypatch.setattr(human_gate, "no_human", lambda: None)     # a person is there to answer cards
+    monkeypatch.setattr(human_gate, "child_refusal", lambda tool: None)        # the agent's own call
     return tmp_path
 
 
@@ -64,7 +66,7 @@ def block_with(message):
 
 
 def no_human(monkeypatch, reason="yolo mode is on"):
-    monkeypatch.setattr(plugin.human_gate, "no_human", lambda: reason)
+    monkeypatch.setattr(human_gate, "no_human", lambda: reason)
 
 
 def inbound(monkeypatch):
@@ -100,7 +102,7 @@ def test_every_read_passes_with_no_human(monkeypatch):
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_with_no_human(monkeypatch, tool):
     no_human(monkeypatch)
-    assert gate(tool, title="a title") == block_with(plugin.human_gate.refusal(tool, "yolo mode is on"))
+    assert gate(tool, title="a title") == block_with(human_gate.refusal(tool, "yolo mode is on"))
 
 
 @pytest.mark.parametrize("tool", WRITES)
@@ -113,7 +115,7 @@ def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, isolated, tool):
 
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_a_delegated_child(monkeypatch, tool):
-    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
+    monkeypatch.setattr(human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
     assert gate(tool, title="a title") == block_with(f"{tool}: a delegated child")
     for read in sorted(plugin.READS):
         assert gate(read, method="view") is None
@@ -122,6 +124,61 @@ def test_writes_are_blocked_for_a_delegated_child(monkeypatch, tool):
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_pass_with_a_human(tool):
     assert gate(tool, title="a title") is None
+
+
+def card_run(monkeypatch, *kept, child=False):
+    """A card's run as the runtime would tell it, its gate one that refuses an uncovered call, with an answer kept for
+    each tool named."""
+    agent = types.ModuleType("agent")
+    agent.__path__ = []
+    context = types.ModuleType("agent.delegation_context")
+    context.owned_kanban_task = lambda: "t_1"
+    context.is_delegated_child_context = lambda: child
+    tools = types.ModuleType("tools")
+    tools.__path__ = []
+    approval = types.ModuleType("tools.approval")
+    approval._yolo_active = lambda: False
+    approval._unattended_scan = lambda: ([], "a denial")
+    approval.load_permanent_allowlist = lambda: {
+        f'plugin_rule:substack-tools:{tool}:["default/example.substack.com"]' for tool in kept}
+    approval_context = types.ModuleType("tools.approval_context")
+    approval_context._get_approval_mode = lambda: "manual"
+    tools.approval, tools.approval_context = approval, approval_context
+    for module in (agent, context, tools, approval, approval_context):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(human_gate, "_read_doors", lambda: [(human_gate.KANBAN, "this is a Kanban run")])
+    monkeypatch.setattr(human_gate, "no_human", human_gate.automatic_turn)
+    monkeypatch.setattr(human_gate, "child_refusal", REAL_CHILD_REFUSAL)
+
+
+def test_a_card_makes_a_new_draft_on_a_kept_answer(monkeypatch):
+    card_run(monkeypatch, "substack_draft_create")
+    assert gate("substack_draft_create", title="a title") is None
+
+
+def test_a_card_without_the_kept_answer_is_told_how_to_allow_it(monkeypatch):
+    card_run(monkeypatch)
+    directive = gate("substack_draft_create", title="a title")
+    assert blocked(directive) and directive["message"].startswith("substack_draft_create: not saved.")
+    assert 'answering "always"' in directive["message"]
+
+
+@pytest.mark.parametrize("tool", (
+    "substack_draft_update", "substack_draft_publish", "substack_draft_schedule", "substack_draft_unschedule",
+    "substack_note_create",
+))
+def test_a_card_makes_no_other_write_whatever_is_kept(monkeypatch, tool):
+    card_run(monkeypatch, "substack_draft_create", tool)
+    assert gate(tool, title="a title") == block_with(human_gate.refusal(tool, "this is a Kanban run"))
+
+
+def test_a_child_and_a_peer_make_no_draft_in_a_card_whatever_is_kept(monkeypatch):
+    card_run(monkeypatch, "substack_draft_create", child=True)
+    assert blocked(gate("substack_draft_create", title="a title"))
+    card_run(monkeypatch, "substack_draft_create")
+    inbound(monkeypatch)
+    assert gate("substack_draft_create", title="a title") == block_with(
+        "substack_draft_create is not available to inbound A2A requests")
 
 
 def test_a_tool_added_later_fails_closed(monkeypatch):
@@ -661,7 +718,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert gate("terminal", command="ls") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("read_file", path="a.txt") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("web_search", query="x") is None
-    monkeypatch.setattr(plugin.human_gate, "no_human", boom)
+    monkeypatch.setattr(human_gate, "no_human", boom)
     assert gate("substack_draft_create", title="a title") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("substack_grant_create", reason="a reason") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("substack_future_write") == block_with(plugin.UNCHECKED_MESSAGE)

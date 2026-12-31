@@ -9,8 +9,9 @@ to answer the card" to Hermes, which approves a card unasked under YOLO, ``appro
 that plugin does not do:
 
 - a ``substack-tools`` write is refused where nobody can answer a card (``human_gate``), to an inbound A2A
-  request and to a delegated child. The reads are named one by one, never by a ``_read`` suffix, and a
-  ``substack_*`` tool that is not a named read counts as a write, so a tool the plugin adds later fails closed.
+  request and to a delegated child. A new draft in a Kanban run is let on where the person kept an answer for one
+  (``card_saves``). The reads are named one by one, never by a ``_read`` suffix, and a ``substack_*`` tool that is
+  not a named read counts as a write, so a tool the plugin adds later fails closed.
 - a read stays open wherever a person is not needed, but an inbound A2A request may read only through the
   profile ``A2A_READER`` (the Marketer, in its own home): the reads go through the user's own session, so a paid
   post, the inbox, the drafts and the statistics come back as the user sees them, and only the Marketer
@@ -160,7 +161,7 @@ def _load(name: str, path: Path):
     return sys.modules[name]
 
 
-human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
+card_saves = _load("hermes_card_saves", PLUGINS / "_shared" / "card_saves.py")
 tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.py")
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
 
@@ -436,7 +437,7 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
             if _profile_name() != A2A_READER:
                 return _block(A2A_MESSAGE.format(tool=tool))
         if write:
-            refused = human_gate.write_refusal(tool)
+            refused = card_saves.write_refusal(tool)
             if refused:
                 return _block(refused)
         return None

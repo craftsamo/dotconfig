@@ -65,11 +65,11 @@ Owner doc: agents/README.md
   automatic turn uses it. Engineer sends a branch of its own with its pull request
   to the person's own repositories whoever asked: nothing lands by it, the tool reads
   what leaves, and a number a day holds it
-  ([engineer-works-itself.md](engineer-works-itself.md)). And the owner of note's
-  writes saves a new draft in a Kanban run that no other door started, itself and not
-  through a delegated child, where the person answered "always" for new drafts of that
-  account on the approval of such a save in their own chat with it: a draft is new and
-  private, and the person goes on with it (`plugins/_shared/card_saves.py`, a table in
+  ([engineer-works-itself.md](engineer-works-itself.md)). And an agent makes
+  [a few saves](../access-common.md#approval-gate) in a Kanban run that no other door
+  started, itself and not through a delegated child, where the person answered "always"
+  for such a save on its approval in their own chat with it: each makes something new
+  and private that the person goes on with (`plugins/_shared/card_saves.py`, a table in
   code, since an agent may edit its own settings).
 - `message_agent` waits 30 minutes for the answer; after that the sender stops
   waiting and the reply stays in the recipient's chat. A production that runs

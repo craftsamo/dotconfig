@@ -113,8 +113,9 @@ WORKER_SECTION = "\n".join((
     "- Where only the person can decide, leave what you have in the workspace and call `kanban_block` with `kind`"
     " `needs_input` and one question, your guess beside it.",
     "- Make no card and change no other. Name in the summary what should follow, and whose work it is.",
-    "- No approval card reaches the person here. Of what needs one only a new draft on note goes through, where they"
-    " allowed it beforehand. Leave everything else ready, and say in the summary which agent's chat to ask in.",
+    "- No approval card reaches the person here. Of what needs one only a new draft on note or Substack goes through,"
+    " where they allowed it beforehand. Leave everything else ready, and say in the summary which agent's chat to ask"
+    " in.",
 ))
 # The most characters either text asks the runtime for. In place of a longer one a prompt gets a pointer to a file.
 MAX_CHARS = 1_500

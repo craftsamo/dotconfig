@@ -16,12 +16,15 @@ from npm.
   release name the publication as their target; a new body, a local image, a
   release and a Note ask every time.
 - **No grants.** No scheduled job writes to Substack, so the `grants` toolset
-  stays off and `unattended` unset: a write needs a person who can answer.
+  stays off and `unattended` unset: a write needs a person who can answer, but
+  for a new draft in a Kanban run on an answer that person kept
+  ([approval gate](../access-common.md#approval-gate)).
 - **The guard is ours.** `plugins/guards/substack-tools-guard` refuses every
-  tool not named as a read where no person can answer and for an inbound A2A
-  request, lets inbound A2A read only through the Marketer in its own home,
-  blocks the ways around the tools and draws the progress lines. The pin
-  `requires` the guard, and the package's `require_plugins` setting names it.
+  tool not named as a read where no person can answer (but for that draft) and
+  for an inbound A2A request, lets inbound A2A read only through the Marketer in
+  its own home, blocks the ways around the tools and draws the progress lines.
+  The pin `requires` the guard, and the package's `require_plugins` setting names
+  it.
 - **One profile writes, by toolset selection.** Writer has all seven toolsets;
   the others have reads alone, with `read_only`, which registers no write tool
   and no write skill

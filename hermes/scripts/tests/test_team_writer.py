@@ -174,7 +174,7 @@ CONTRACT_SECTIONS = {
         "on a text the person has seen",
         "Ask when it goes out and whether it is mailed, unless they said",
         "In a turn a teammate, a group or a schedule started, write nothing to a service",
-        "In a Kanban card's run, save a new note draft where the person allowed it, and nothing else",
+        "In a Kanban card's run, save only a new note or Substack draft, where the person allowed it",
     ),
     "Memory, skills and jobs": (
         "Save to memory only what helps writing of any kind",
