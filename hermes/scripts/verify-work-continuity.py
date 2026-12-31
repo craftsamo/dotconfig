@@ -110,6 +110,10 @@ PUBLIC_PYTEST_FILES = (
     # The runtime must still take the section that shows the memory kept in Git, or it is left out without a word.
     "hermes/plugins/context/tracked-memory/tests/test_plugin.py",
     "hermes/plugins/context/tracked-memory/tests/test_runtime.py",
+    # The runtime must still read a target and name a teammate's turn as the guard on `message_agent` does, or a call
+    # it refuses goes out, or a question that follows an answer is refused.
+    "hermes/plugins/orchestration/teamwork/tests/test_plugin.py",
+    "hermes/plugins/orchestration/teamwork/tests/test_runtime.py",
     # The runtime must keep sending an agent's file tools, local pictures and recordings through the shell's sandbox, or
     # an agent that makes files reads, writes and sends the whole disk.
     "hermes/plugins/terminal/job-shell/tests/test_plugin.py",
