@@ -13,19 +13,19 @@ bindkey -M emacs '^F' fzf_change_directory
 
 # manage — unified launcher (C-x C-x): pick a tool, then run it as a normal
 # command. The selection is pushed to BUFFER and accepted as a normal command,
-# so the interactive keystow UI and wslink's prompts have the tty (calling them
-# inline in a widget would not).
+# so the interactive keystow UI has the tty (calling it inline in a widget would
+# not).
 #
 # Bound to a C-x C-x double-tap: C-x alone is undefined in the emacs keymap, so
 # using it as the prefix adds no keytimeout penalty to any useful single key.
 manage_widget() {
   local choice
-  choice=$(printf '%s\n' 'Manage Secret' 'Manage SymbolicLink' \
+  choice=$(printf '%s\n' 'Manage Secret' 'Sync Project Links' \
     | fzf --height=40% --reverse --prompt='manage> ' --header='manage › choose a tool') \
     || { zle reset-prompt; return 0; }
   case "$choice" in
-    'Manage Secret')       BUFFER='keystow' ;;
-    'Manage SymbolicLink') BUFFER='wslink' ;;
+    'Manage Secret')      BUFFER='keystow' ;;
+    'Sync Project Links') BUFFER='desk-tools-cli links --clearance restricted' ;;
     *) zle reset-prompt; return 0 ;;
   esac
   zle accept-line
