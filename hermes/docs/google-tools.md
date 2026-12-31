@@ -41,7 +41,8 @@ Each agent's settings turn on its own toolsets: `account`, `sheets`, `gmail`,
 Engineer, `account` and `youtube` for the Marketer, the Searcher and the
 Researcher. `grants` stays off: no job writes to Google unattended. The toolsets
 sit in the agent's `cli` list (which a Hermes app chat uses) and in its list for a
-scheduled run, the Assistant's in the one for a group chat too; there the guard leaves
+scheduled run, the Assistant's in its `api_server` list too; there, and in a group
+chat ([rooms.md](ops/rooms.md#what-a-member-can-do)), the guard leaves
 only their reads. Never in `a2a`. What each tool
 does, and the scopes each toolset asks for, is the package's README. Two limits to
 know here: Drive writes reach only files the tools created or opened

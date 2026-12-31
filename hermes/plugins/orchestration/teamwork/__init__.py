@@ -41,6 +41,8 @@ SECTION = "\n".join((
     "- Ask a teammate for one thing that only it can make or reach and that comes back within 30 minutes. Say what the"
     " answer must respect and what you need back.",
     "- Where you can write to no teammate, say in your answer what is missing and whose work it is.",
+    "- A question that several of you should weigh is for a group chat, which the person opens: say so, and name who"
+    " should be in it.",
     "- When a file changes hands, name the job's folder and the file, and leave it there.",
     "- What needs the person's yes is asked for in the chat of the agent that does it. Say which agent that is, and what"
     " to ask it for.",

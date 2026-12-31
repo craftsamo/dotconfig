@@ -152,6 +152,25 @@ def test_every_agent_is_told_how_to_work_with_the_others_and_the_root_is_not():
         assert TEAMWORK_PLUGIN not in _enabled_plugins(hermes / name), name
 
 
+def _assert_names_a_router(config: Path) -> None:
+    # On the runtime's `auto` the call that picks who answers in a room takes the main model.
+    router = (_load(config).get("auxiliary") or {}).get("group_router") or {}
+    assert router.get("provider") not in (None, "", "auto"), "name auxiliary.group_router.provider"
+    assert router.get("model"), "name auxiliary.group_router.model"
+    assert router.get("fallback_chain"), "give auxiliary.group_router a fallback_chain"
+
+
+def test_the_root_names_the_group_router():
+    _assert_names_a_router(HERMES / "config.example.yaml")
+
+
+def test_the_overlays_root_names_it_too():
+    overlay = os.environ.get("HERMES_PRIVATE_ROOT")
+    if not overlay:
+        pytest.skip("needs a checkout of the overlay")
+    _assert_names_a_router(Path(overlay) / "hermes" / "config.yaml")
+
+
 def test_the_assistant_keeps_an_app_conversation_open_for_a_run():
     # Hermes closes an app conversation this long after its last viewer left, then refuses the
     # notice opencode-tools hands it at a run's stop; the default 300 s ends before most runs.

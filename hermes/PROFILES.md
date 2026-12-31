@@ -68,6 +68,7 @@ Each doc then holds only its own deltas.
 | [Cron](./docs/ops/cron.md)                     | tracked jobs as `cron.d/<name>/` directories, cron-sync, orphans and adoption, local jobs |
 | [Webhooks](./docs/ops/webhook.md)              | tracked inbound routes as `webhook.d/<name>/` directories, the listener, webhook-sync     |
 | [Hermes Mobile](./docs/ops/mobile.md)          | the gateway Webapp over Tailscale Serve, sign-in, app sessions' tools, push pairing       |
+| [Group Chat rooms](./docs/ops/rooms.md)        | setting a room up and using it, routing, what a member can do, limits                     |
 | [Skills](./docs/ops/skills.md)                 | skill placement, skills, worker terminal approvals                                        |
 | [Memory](./docs/ops/memory.md)                 | what the agents remember: the lines kept in Git, what an agent learns, reviewing it       |
 | [Plugins](./docs/ops/plugins.md)               | enabling plugins, groups, media-stack configuration                                       |

@@ -283,6 +283,17 @@ auxiliary:
         model: deepseek/deepseek-v4-flash
         base_url: https://openrouter.ai/api/v1
         api_mode: chat_completions
+  group_router:
+    provider: anthropic
+    model: claude-sonnet-5-6
+    base_url: https://api.anthropic.com
+    api_key: ''
+    timeout: 20
+    fallback_chain:
+      - provider: openrouter
+        model: deepseek/deepseek-v4-flash
+        base_url: https://openrouter.ai/api/v1
+        api_mode: chat_completions
   curator:
     provider: anthropic
     model: claude-sonnet-5-6

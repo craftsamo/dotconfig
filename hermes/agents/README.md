@@ -176,7 +176,7 @@ references that hold acceptance or evidence rules go with them.
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | An answer or a small piece from another agent                  | `message_agent` from the Bot Chat, with what the answer must respect and what is needed back; the sender waits up to 30 minutes                        |
 | Work that runs longer (a video, a large survey)                | the person talks to the owner directly, or the asker tells the person that the owner continues in its own chat; the reply reaches the phone from there |
-| Several agents deciding together                               | a group chat; each member turn stops after about 30 minutes and nobody can `clarify`; a write it decides waits for the owner's own chat                |
+| Several agents deciding together                               | a group chat ([rooms](../docs/ops/rooms.md)); nobody can `clarify` there, and a write it decides waits for the owner's own chat                        |
 | Preparation that outlasts a conversation and needs no approval | Kanban, with the result handed back on the board                                                                                                       |
 | A write in another domain                                      | the owner's own chat, where the person answers its card                                                                                                |
 
@@ -193,7 +193,8 @@ references that hold acceptance or evidence rules go with them.
   ([decision](../docs/decisions/working-together.md)).
 - The Assistant splits a request that spans domains into one request per owner
   and reports the combined result. It leads a group chat when the person wants
-  one lead; otherwise everyone in the room answers.
+  one lead; who answers otherwise is the room's routing
+  ([rooms](../docs/ops/rooms.md#setting-one-up)).
 - Each owner checks what it made against its own acceptance rules. An agent
   that receives a piece checks only that it fits its own work; there is no
   second acceptance by the Assistant.
