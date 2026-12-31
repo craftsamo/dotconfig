@@ -443,6 +443,14 @@ def test_a_helper_gets_its_rules_from_the_route_and_not_from_the_agent(agent: st
 
 
 @pytest.mark.parametrize("agent", ROUTED)
+def test_an_agent_with_a_terminal_is_told_that_its_helper_has_none(agent: str) -> None:
+    """The description is all an agent reads of a route. Without it the agent hands its helper a command to run."""
+    for config in running_configs(agent):
+        if "terminal" in config["platform_toolsets"]["cli"]:
+            assert "no terminal" in route_of(config)["description"]
+
+
+@pytest.mark.parametrize("agent", ROUTED)
 def test_the_runtime_gives_a_helper_the_routes_toolsets_and_no_other(agent: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """A toolset the parent's turn lacks, as a job's shorter list does, is left out and is no error."""
     provider = pytest.importorskip("agent.delegation_provider", reason="needs the Hermes runtime")
