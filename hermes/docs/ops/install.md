@@ -39,6 +39,16 @@ Requires `ghq` (from `./install.sh --deps`).
   dependencies run through [`hermes-python`](../../../bin/hermes-python)
   (`hermes-python <script.py>`, `hermes-python -m <module>`; `--test` selects
   the checkout's test interpreter, `HERMES_AGENT_DIR` overrides the checkout).
+- **Never start the live runtime's CLI (`hermes`, `python -m hermes_cli.main`)
+  on a throwaway `HERMES_HOME`.** It first installs a dependency set into that
+  home; with `HOME` replaced too, it no longer finds the home that owns the
+  checkout, takes the launch for an unfinished source update and can build the
+  frontends inside the live checkout. Use `hermes-python --test` with
+  `HERMES_DISABLE_LAZY_INSTALLS=1`, which skips both
+  ([`conftest.py`](../../conftest.py) sets it for the tests), and set the homes
+  inside the process: the wrapper starts Hermes' own Python to find the test
+  interpreter. The variable alone does not help `hermes`, which has no packages
+  on such a home.
 - **The full upstream installer is deliberately avoided:** it edits shell rc
   files (`~/.zshrc` is a symlink into this repo), seeds bundled skills and runs
   interactive stages.
