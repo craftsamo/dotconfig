@@ -38,8 +38,9 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   [agent-team.md](agent-team.md) holds for all but such a proposal: in a turn a
   cron job, a webhook route, a teammate's message, a group chat or Kanban started,
   an agent does all up to the card and says what waits for it. A Kanban run alone
-  also makes [a few saves](../access-common.md#approval-gate) of something new and
-  private, where the person kept an answer for one beforehand.
+  also makes [a few saves](../access-common.md#approval-gate) of something new, a
+  private draft or a note in the person's own tracker, where the person kept an
+  answer for one beforehand.
 
 ## Why
 

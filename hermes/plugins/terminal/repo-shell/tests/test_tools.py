@@ -465,6 +465,37 @@ def test_the_persons_own_check_has_the_last_word(world, agent):
     assert not on_github(world, OWN, "fix/hello")
 
 
+@pytest.mark.parametrize("words", (
+    {"title": "Say hello", "body": "## For private-name\n\nIt said nothing before."},
+    {"title": "# private-name says hello", "body": "It said nothing before."},
+    {"title": "Say hello", "body": "It said nothing.\r# private-name"},
+), ids=("a heading of the text", "a heading as the title", "after a lone carriage return"))
+def test_a_heading_does_not_get_past_the_persons_check(world, agent, words):
+    """A program made for commit messages leaves out a line that begins with ``#``; in a pull request it is published."""
+    check = world.base / "check"
+    check.write_text('#!/bin/sh\n[ "$1" = message ] || exit 0\n'
+                     'grep -v "^#" "$2" | grep -q private-name && { echo "a private name" >&2; exit 1; }; exit 0\n')
+    check.chmod(0o755)
+    engineer = agent(checks={OWN: str(check)})
+    folder, _ = ready(engineer)
+    assert "a private name" in engineer.call(tools.DELIVER, path=folder, **words)["error"]
+    assert not on_github(world, OWN, "fix/hello")
+
+
+def test_a_limit_holds_all_that_is_started_inside_it_together(tmp_path):
+    wait = tmp_path / "wait"
+    wait.write_text("#!/bin/sh\nsleep 1.2; true\n")
+    wait.chmod(0o755)
+    gate = gates.Gate(tmp_path, f"https://github.com/{OWN}.git")
+    with gates.within(2):
+        gate.check(str(wait))
+        with pytest.raises(gates.Failed, match="wait did not answer within"):
+            gate.check(str(wait))
+        with pytest.raises(gates.Failed, match="wait was not started"):
+            gate.check(str(wait))
+    gate.check(str(wait))
+
+
 @pytest.mark.parametrize("put", (lambda head: head.symlink_to("/dev/zero"), os.mkfifo), ids=("link", "pipe"))
 def test_what_stands_for_a_copys_head_holds_nothing_up(world, agent, put):
     engineer = agent()

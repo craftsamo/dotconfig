@@ -9,6 +9,8 @@ update never touches the policy, and it adds what that plugin does not do:
 - a ``github_*`` write is refused where nobody can answer a card (``human_gate``) and to a delegated
   child, and every ``github_*`` tool is refused to an inbound A2A request. A tool that is not a known
   read counts as a write, so a tool the plugin adds later fails closed.
+- the one exception: a Kanban run files an issue, or a comment on one, in the person's own repository where the
+  person kept an answer for the tool (``card_saves``) and the call holds only what a card may file (``card_calls``).
 - the terminal and file tools may not write to GitHub around the tools' cards: a ``gh`` command other
   than a read is refused (``gh_terminal``), and so are the package's own entry points
   (``github-tools-cli``, the ``github-tools`` MCP server, ``@craftsamo/github-tools``, its
@@ -156,10 +158,11 @@ def _load(name: str, path: Path):
     return sys.modules[name]
 
 
-human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
+card_saves = _load("hermes_card_saves", PLUGINS / "_shared" / "card_saves.py")
 tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.py")
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
 gh_terminal = _load("hermes_github_tools_gh_terminal", HERE / "gh_terminal.py")
+card_calls = _load("hermes_github_tools_card_calls", HERE / "card_calls.py")
 
 
 def _inbound_peer() -> bool:
@@ -349,12 +352,29 @@ def _block(message: str) -> dict[str, str]:
     return {"action": "block", "message": message}
 
 
-def _check(tool: str, args, task_id: str = "", session_id: str = ""):
+def _write_refusal(tool: str, args, session_id: str, tool_call_id) -> str | None:
+    """Why this write is not made here, or None. What a card's run files is judged by the call itself as well
+    (``card_calls``): what has to be asked outside only once the kept answer let it on, and the day's number last, so
+    that a call refused here takes none."""
+    if tool not in card_saves.PACKAGE_TOOLS or not card_saves.in_card(tool):
+        return card_saves.write_refusal(tool)
+    try:
+        call = card_calls.look(tool, args)
+        if refused := card_saves.write_refusal(tool):
+            return refused
+        card_calls.ask(call)
+        card_calls.take(call, session_id, tool_call_id)
+    except card_calls.Refused as exc:
+        return str(exc)
+    return None
+
+
+def _check(tool: str, args, task_id: str = "", session_id: str = "", tool_call_id=None):
     if _is_tool(tool):
         if _inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
         if tool not in READS:
-            refused = human_gate.write_refusal(tool)
+            refused = _write_refusal(tool, args, session_id, tool_call_id)
             if refused:
                 return _block(refused)
         return None
@@ -370,11 +390,13 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 def gate(tool_name="", args=None, **kwargs):
     """pre_tool_call: a block for a github_* write nobody can answer, for a write of a delegated child, for
-    an inbound A2A request, and for ways around the tools. Where the check itself fails, a write, the
-    terminal and the file tools are blocked and every other call goes on."""
+    an issue or a comment of a card's run that holds more than it may or is over the day's number, for an inbound A2A
+    request, and for ways around the tools. Where the check itself fails, a write, the terminal and the file tools are
+    blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
-        return _check(tool, args, str(kwargs.get("task_id") or ""), str(kwargs.get("session_id") or ""))
+        return _check(tool, args, str(kwargs.get("task_id") or ""), str(kwargs.get("session_id") or ""),
+                      kwargs.get("tool_call_id"))
     except Exception as exc:  # noqa: BLE001 - fail closed for what the guard protects
         logger.warning("github-tools-guard could not check %s: %s", tool, exc)
         guarded = _is_write(tool) or tool == "terminal" or tool in FILE_TOOLS

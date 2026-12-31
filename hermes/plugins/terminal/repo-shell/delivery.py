@@ -8,7 +8,6 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
-import tempfile
 from typing import NamedTuple
 from urllib.parse import quote
 
@@ -130,10 +129,7 @@ def refuse(delivery: Delivery, sent: str | None, check: str | None) -> None:
     if check and delivery.commits:
         delivery.gate.check(check, "range", commit, *gates.UNPUBLISHED)
     if check and (words.title or words.body):
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md") as file:
-            file.write(f"{words.title}\n\n{words.body}\n")
-            file.flush()
-            delivery.gate.check(check, "message", file.name)
+        delivery.gate.check_words(check, f"{words.title}\n\n{words.body}")
 
 
 def send(delivery: Delivery) -> dict:

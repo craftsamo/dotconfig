@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
 import contextlib
+from contextvars import ContextVar
 import fcntl
 import hashlib
 import json
@@ -21,9 +22,11 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 from typing import NamedTuple
 
 GIT = "/usr/bin/git"
+ENV = "/usr/bin/env"  # finds the program named after it on the path
 GH_FOLDERS = "/opt/homebrew/bin:/usr/local/bin"
 SYSTEM_FOLDERS = "/usr/bin:/bin"
 FETCH_SECONDS = 900  # a first one brings the whole history
@@ -38,21 +41,45 @@ SETTINGS = ("core.hooksPath=/dev/null", "gc.pruneExpire=never", "protocol.allow=
 UNPUBLISHED = ("--not", f"--glob={HEADS}*")  # a gate has every branch that is on GitHub
 PUSHED_BY = "repository_deliver sends it"  # no place, and what git names where a copy is pushed by hand
 BRANCH = re.compile(r"(?!-)(?!.*(?:\.\.|//|@\{|\.lock(?:/|$)|/\.|\.$|/$))[A-Za-z0-9._/@+#-]{1,200}")
+KNOWN_NAME = "@github"  # an account that exists, so GitHub's renderer links it
+# A mention as that renderer writes it: a link of one of two classes, its text the name.
+_ATTRIBUTES = r'(?:\s+[^\s="<>]+(?:="[^"]*")?)*'
+_MENTION_LINK = re.compile(rf'<a{_ATTRIBUTES}\s+class="(?:[^"]*\s)?(?:user|team)-mention(?:\s[^"]*)?"'
+                           rf'{_ATTRIBUTES}\s*>([^<]*)</a>')
 
 
 class Failed(Exception):
     """Git or GitHub refused, in their own words."""
 
 
-def _run(argv: Sequence[str], seconds: int, **more) -> subprocess.CompletedProcess:
+# The ``time.monotonic`` by which all that is started inside ``within`` is done.
+_deadline: ContextVar[float | None] = ContextVar("repo_shell_deadline", default=None)
+
+
+@contextlib.contextmanager
+def within(seconds: float) -> Iterator[None]:
+    """Hold what is started inside to ``seconds`` together: each program gets what is left of them."""
+    token = _deadline.set(time.monotonic() + seconds)
+    try:
+        yield
+    finally:
+        _deadline.reset(token)
+
+
+def _run(argv: Sequence[str], seconds: float, **more) -> subprocess.CompletedProcess:
     environment = {"HOME": str(Path.home()), "PATH": f"{GH_FOLDERS}:{SYSTEM_FOLDERS}", "LANG": "en_US.UTF-8",
                    "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
                    "GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "NO_COLOR": "1"}
+    program = Path(argv[1] if argv[0] == ENV else argv[0]).name
+    if (deadline := _deadline.get()) is not None:
+        seconds = min(seconds, deadline - time.monotonic())
+        if seconds <= 0:
+            raise Failed(f"{program} was not started: the time for this is used up.")
     try:
         return subprocess.run(argv, capture_output=True, text=True, errors="replace", timeout=seconds, env=environment,
                               **more)
     except subprocess.TimeoutExpired:
-        raise Failed(f"{Path(argv[0]).name} did not answer within {seconds} seconds.") from None
+        raise Failed(f"{program} did not answer within {seconds:.0f} seconds.") from None
 
 
 def _words(done: subprocess.CompletedProcess) -> str:
@@ -60,14 +87,31 @@ def _words(done: subprocess.CompletedProcess) -> str:
     return "\n".join((done.stderr or done.stdout).strip().splitlines()[-6:]) or f"exit status {done.returncode}"
 
 
-def github(method: str, path: str, **fields) -> dict | list:
-    """One call of GitHub's API, with the person's own login."""
+def _api(method: str, path: str, **fields) -> str:
+    """What GitHub's API answers to one call, made with the person's own login."""
     sent = {"input": json.dumps(fields)} if fields else {}
-    done = _run(["/usr/bin/env", "gh", "api", "--method", method, path, *(["--input", "-"] if fields else [])],
+    done = _run([ENV, "gh", "api", "--method", method, path, *(["--input", "-"] if fields else [])],
                 LOCAL_SECONDS, **sent)
     if done.returncode:
         raise Failed(f"GitHub: {_words(done)}")
-    return json.loads(done.stdout) if done.stdout.strip() else {}
+    return done.stdout
+
+
+def github(method: str, path: str, **fields) -> dict | list:
+    """One call of GitHub's API that answers in JSON."""
+    answer = _api(method, path, **fields)
+    return json.loads(answer) if answer.strip() else {}
+
+
+def mentioned(repository, markdown: str) -> list[str]:
+    """The ``@name`` and ``@org/team`` GitHub would notify of ``markdown`` written in that repository: those its
+    renderer, which posts nothing, links as mentions. A known name goes in front; an answer that does not link that one
+    first cannot be read, and raises."""
+    page = _api("POST", "markdown", text=f"{KNOWN_NAME}\n\n{markdown}", mode="gfm", context=str(repository))
+    names = _MENTION_LINK.findall(page)
+    if names[:1] != [KNOWN_NAME]:
+        raise Failed("GitHub: its rendering of the text does not show whom it would notify.")
+    return list(dict.fromkeys(names[1:]))
 
 
 def check_name(repository) -> None:
@@ -113,13 +157,17 @@ class Gate:
             fcntl.flock(lock, fcntl.LOCK_EX)
             yield
 
-    def refresh(self) -> None:
-        """Bring the gate to what GitHub has now."""
-        new = not (self.folder / "HEAD").is_file()
-        if new:
+    def make(self) -> None:
+        """Make the bare repository with its ``origin`` where it is not there yet; nothing is fetched."""
+        if not (self.folder / "HEAD").is_file():
             self.folder.mkdir(parents=True, exist_ok=True)
             self._git("init", "--quiet", "--bare", "--initial-branch=main")  # as GitHub names it in an empty one
             self._git("remote", "add", "origin", self.address)
+
+    def refresh(self) -> None:
+        """Bring the gate to what GitHub has now."""
+        new = not (self.folder / "HEAD").is_file()
+        self.make()
         try:
             self._git("fetch", "--quiet", "--prune", "--no-write-fetch-head", "origin", *MIRRORED,
                       seconds=FETCH_SECONDS)
@@ -207,6 +255,14 @@ class Gate:
         done = _run([program, *words], LOCAL_SECONDS, cwd=self.folder)
         if done.returncode:
             raise Failed(f"{Path(program).name} refuses it: {_words(done)}")
+
+    def check_words(self, program: str, words: str) -> None:
+        """Ask that program about ``words`` that GitHub would publish. It takes them as a commit message and leaves out
+        a line that begins with ``#``, which in Markdown is a heading and is published: such a line goes one space in."""
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".md") as file:
+            file.write("".join(f" {line}\n" if line.startswith("#") else f"{line}\n" for line in words.splitlines()))
+            file.flush()
+            self.check(program, "message", file.name)
 
     def push(self, commit: str, branch: str, expected: str | None) -> None:
         """Put ``branch`` on GitHub at ``commit``, where it still is what was looked at: ``expected``, or not there."""

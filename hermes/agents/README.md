@@ -33,13 +33,14 @@ tried and switched over: [`build.md`](build.md).
   request to the person's own repositories whoever asked, a number of times a
   day: nothing lands by it
   ([decision](../docs/decisions/engineer-works-itself.md)). And a Kanban run
-  makes [a few saves](../docs/access-common.md#approval-gate) of something new
-  and private, where the person answered "always" for one in that agent's chat
-  beforehand ([decision](../docs/decisions/agent-team.md)). What Creator makes is
-  no external write, whoever
-  asked for it: pictures and clips come out of subscriptions, sounds and films
-  are made on this Mac, and a number a day holds the generations and what a
-  model hears or watches of the work (`guards/media-spend`).
+  makes [a few saves](../docs/access-common.md#approval-gate) of something new,
+  a private draft or a note in the person's own tracker, where the person
+  answered "always" for one in that agent's chat beforehand
+  ([decision](../docs/decisions/agent-team.md)). What Creator makes is no
+  external write, whoever asked for it: pictures and clips come out of
+  subscriptions, sounds and films are made on this Mac, and a number a day holds
+  the generations and what a model hears or watches of the work
+  (`guards/media-spend`).
 - **Asked for another domain's write**, an agent hands the request to the
   owner and tells the person where to approve it.
 - **Reads are shared, approvals are not.** A grant, mandate or standing rule

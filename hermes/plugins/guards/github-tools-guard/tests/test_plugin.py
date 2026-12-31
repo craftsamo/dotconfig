@@ -7,7 +7,12 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("github_tools_guard_test", ROOT / "__init__.py")
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
+card_spec = importlib.util.spec_from_file_location("card_run", ROOT.parents[1] / "_shared" / "tests" / "card_run.py")
+cards = importlib.util.module_from_spec(card_spec)
+card_spec.loader.exec_module(cards)
 
+human_gate = plugin.card_saves.human_gate
+REAL_CHILD_REFUSAL = human_gate.child_refusal     # ``isolated`` stands in for it
 REAL_TRACKED_CWD = plugin._tracked_cwd
 CHECKOUT = "~/ghq/github.com/craft-agent/github-tools"
 # The `provides_tools` list of the github-tools package's plugin.yaml, written out so this runs without
@@ -53,8 +58,8 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.delenv("HERMES_HOME", raising=False)
     monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
-    monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
-    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
+    monkeypatch.setattr(human_gate, "no_human", lambda: None)     # a person is there to answer cards
+    monkeypatch.setattr(human_gate, "child_refusal", lambda tool: None)        # the agent's own call
     return tmp_path
 
 
@@ -75,7 +80,7 @@ def blocked(directive):
 
 
 def no_human(monkeypatch, reason="yolo mode is on"):
-    monkeypatch.setattr(plugin.human_gate, "no_human", lambda: reason)
+    monkeypatch.setattr(human_gate, "no_human", lambda: reason)
 
 
 def tracked(monkeypatch, cwd):
@@ -99,7 +104,7 @@ def test_reads_pass_with_no_human(monkeypatch):
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_with_no_human(monkeypatch, tool):
     no_human(monkeypatch)
-    assert gate(tool, repo="a/b", body="hi") == block(plugin.human_gate.refusal(tool, "yolo mode is on"))
+    assert gate(tool, repo="a/b", body="hi") == block(human_gate.refusal(tool, "yolo mode is on"))
 
 
 @pytest.mark.parametrize("reason", [
@@ -108,7 +113,7 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
 ])
 def test_every_reason_nobody_can_answer_blocks_a_write(monkeypatch, reason):
     no_human(monkeypatch, reason)
-    assert gate("github_pr_merge", pr="1") == block(plugin.human_gate.refusal("github_pr_merge", reason))
+    assert gate("github_pr_merge", pr="1") == block(human_gate.refusal("github_pr_merge", reason))
     assert gate("github_pr_read", method="view") is None
 
 
@@ -117,14 +122,14 @@ def test_the_genuine_check_refuses_a_write_in_this_headless_test_run(monkeypatch
                                                   ROOT.parent.parent / "_shared" / "human_gate.py")
     genuine = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(genuine)
-    monkeypatch.setattr(plugin.human_gate, "no_human", genuine.no_human)
+    monkeypatch.setattr(human_gate, "no_human", genuine.no_human)
     assert gate("github_issue_create", title="x")["action"] == "block"
     assert gate("github_issue_read", method="list") is None
 
 
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_a_delegated_child_whatever_answer_is_kept(monkeypatch, tool):
-    monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
+    monkeypatch.setattr(human_gate, "child_refusal", lambda name: f"{name}: a delegated child")
     assert gate(tool, repo="a/b", body="hi") == block(f"{tool}: a delegated child")
     for read in READS:
         assert gate(read, method="view") is None
@@ -138,7 +143,7 @@ def test_writes_pass_with_a_human(tool):
 def test_a_tool_a_later_release_adds_counts_as_a_write(monkeypatch):
     assert plugin._is_write("github_foo_bar") and plugin._is_write("github_issue_read_all")
     no_human(monkeypatch)
-    assert gate("github_foo_bar") == block(plugin.human_gate.refusal("github_foo_bar", "yolo mode is on"))
+    assert gate("github_foo_bar") == block(human_gate.refusal("github_foo_bar", "yolo mode is on"))
 
 
 def test_inbound_a2a_blocks_reads_and_writes(monkeypatch):
@@ -514,7 +519,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert terminal("ls") == block(plugin.UNCHECKED_MESSAGE)
     assert gate("read_file", path="a.txt") == block(plugin.UNCHECKED_MESSAGE)
     assert gate("web_search", query="x") is None
-    monkeypatch.setattr(plugin.human_gate, "no_human", boom)
+    monkeypatch.setattr(human_gate, "no_human", boom)
     assert gate("github_issue_create", title="x") == block(plugin.UNCHECKED_MESSAGE)
     assert gate("github_foo_bar") == block(plugin.UNCHECKED_MESSAGE)
     assert gate("github_issue_read", method="list") is None
