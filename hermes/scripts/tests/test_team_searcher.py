@@ -52,7 +52,7 @@ ENABLED_PLUGINS = (
     "note-access", "youtube-access", "x-tools", "x-tools-guard", "substack-tools", "substack-tools-guard",
     "google-tools", "google-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback",
     "skill-topology", "keystow-interactive", "file-scope", "cron-manifests", "clarify-context", "tracked-memory",
-    "teamwork", "advanced-delegation", "cascade", "hermes-mobile-app-connector",
+    "teamwork", "kanban-cards", "advanced-delegation", "cascade", "hermes-mobile-app-connector",
 )
 # The access plugins whose guard the agent enables and requires in their settings.
 GUARDED_PLUGINS = ("x-tools", "substack-tools", "google-tools")
@@ -69,8 +69,8 @@ TOOLSETS = (
     *(f"substack-tools-{name}" for name in SUBSTACK_TOOLSETS),
     *(f"google-tools-{name}" for name in GOOGLE_TOOLSETS),
 )
-# A scheduled run has nobody to ask, makes no further job, writes no memory and searches no conversation.
-TOOLSETS_A_JOB_LACKS = ("clarify", "cronjob", "memory", "session_search")
+# A scheduled run has nobody to ask, makes no further job and no card, writes no memory and searches no conversation.
+TOOLSETS_A_JOB_LACKS = ("clarify", "cronjob", "memory", "session_search", "kanban")
 # What belongs to another agent's domain, or to a write: none of it is the Searcher's.
 FOREIGN_TOOLSETS = (
     "terminal", "browser", "vision", "stripe_access", "computer_use", "audio_analyze", "screen_listen",
@@ -355,8 +355,8 @@ def test_each_platform_has_its_toolsets_and_a_job_has_no_interactive_one() -> No
     config = read_config(CONFIG)
     platforms = config["platform_toolsets"]
     assert set(platforms) == {"cli", "cron", "telegram", "discord"}
-    assert set(platforms["cli"]) == set(config["toolsets"]) | {"no_mcp"}
-    assert len(platforms["cli"]) == len(config["toolsets"]) + 1
+    assert set(platforms["cli"]) == set(config["toolsets"]) | {"kanban", "no_mcp"}
+    assert len(platforms["cli"]) == len(config["toolsets"]) + 2
     assert platforms["cron"] == [name for name in platforms["cli"] if name not in TOOLSETS_A_JOB_LACKS]
     assert platforms["telegram"] == []
     assert platforms["discord"] == []

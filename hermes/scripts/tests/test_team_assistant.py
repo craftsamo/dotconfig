@@ -53,11 +53,11 @@ TOOLSETS = (
 # The lists for ways in nobody watches: a scheduled run, and the API server's, which also serves a seat in another
 # gateway's group chat.
 UNWATCHED = ("cron", "api_server")
-# There the agent reads and answers. It has nobody to ask, makes no job, remembers and searches no conversation, keeps
-# off the registry, and holds neither the machine nor what sends a recording out.
+# There the agent reads and answers. It has nobody to ask, makes no job and no card, remembers and searches no
+# conversation, keeps off the registry, and holds neither the machine nor what sends a recording out.
 TOOLSETS_UNWATCHED_LACK = (
     "browser", "terminal", "computer_use", "screen_listen", "audio_analyze", "workspace_registry", "memory",
-    "session_search", "clarify", "cronjob",
+    "session_search", "clarify", "cronjob", "kanban",
 )
 # Running code, making media, connecting apps and driving the app's own panes: on no way in.
 DISABLED_TOOLSETS = (
@@ -77,6 +77,7 @@ ENABLED_PLUGINS = (
     "workspace-registry", "workspace-drafts", "session-history", "google-tools", "google-tools-guard",
     "writing-tools", "writing-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback",
     "skill-topology", "keystow-interactive", "file-scope", "clarify-context", "tracked-memory", "teamwork",
+    "kanban-cards",
     "advanced-delegation", "audio-analyze", "screen-listen", "stripe-access", "cascade", "person-turns",
     "cron-manifests", "hermes-mobile-app-connector",
 )
@@ -309,8 +310,8 @@ def test_the_ways_in_nobody_watches_read_and_nothing_else() -> None:
     config = read_config(CONFIG)
     lists = config["platform_toolsets"]
     assert set(lists) == {"cli", *UNWATCHED, "telegram", "discord"}
-    assert set(lists["cli"]) == set(config["toolsets"]) | {"no_mcp"}
-    assert len(lists["cli"]) == len(config["toolsets"]) + 1
+    assert set(lists["cli"]) == set(config["toolsets"]) | {"kanban", "no_mcp"}
+    assert len(lists["cli"]) == len(config["toolsets"]) + 2
     for platform in UNWATCHED:
         assert lists[platform] == [name for name in lists["cli"] if name not in TOOLSETS_UNWATCHED_LACK], platform
     assert lists["telegram"] == lists["discord"] == []

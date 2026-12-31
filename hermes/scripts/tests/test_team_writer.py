@@ -55,7 +55,7 @@ ENABLED_PLUGINS = (
     "note-access", "substack-tools", "substack-tools-guard", "x-tools", "x-tools-guard", "writing-tools",
     "writing-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology",
     "keystow-interactive", "file-scope", "cron-manifests", "clarify-context", "tracked-memory",
-    "teamwork", "advanced-delegation", "cascade", "hermes-mobile-app-connector",
+    "teamwork", "kanban-cards", "advanced-delegation", "cascade", "hermes-mobile-app-connector",
 )
 # The access plugins whose guard the agent enables and requires in their settings.
 GUARDED_PLUGINS = ("substack-tools", "x-tools", "writing-tools")
@@ -65,10 +65,10 @@ TOOLSETS = (
     "cronjob", "note_access", "writing-tools-text",
     *(f"substack-tools-{name}" for name in SUBSTACK_TOOLSETS), "x-tools-posts",
 )
-# A scheduled run has nobody to ask, makes no further job, writes no memory, searches no conversation and saves or
-# releases nothing on Substack.
+# A scheduled run has nobody to ask, makes no further job and no card, writes no memory, searches no conversation and
+# saves or releases nothing on Substack.
 TOOLSETS_A_JOB_LACKS = (
-    "clarify", "cronjob", "memory", "session_search", "substack-tools-publishing", "substack-tools-notes",
+    "clarify", "cronjob", "memory", "session_search", "substack-tools-publishing", "substack-tools-notes", "kanban",
 )
 # What belongs to another agent's domain: none of it is the Writer's.
 FOREIGN_TOOLSETS = (
@@ -367,8 +367,8 @@ def test_each_platform_has_its_toolsets_and_a_job_has_no_interactive_or_saving_o
     config = read_config(CONFIG)
     platforms = config["platform_toolsets"]
     assert set(platforms) == {"cli", "cron", "telegram", "discord"}
-    assert set(platforms["cli"]) == set(config["toolsets"]) | {"no_mcp"}
-    assert len(platforms["cli"]) == len(config["toolsets"]) + 1
+    assert set(platforms["cli"]) == set(config["toolsets"]) | {"kanban", "no_mcp"}
+    assert len(platforms["cli"]) == len(config["toolsets"]) + 2
     assert platforms["cron"] == [name for name in platforms["cli"] if name not in TOOLSETS_A_JOB_LACKS]
     assert platforms["telegram"] == []
     assert platforms["discord"] == []

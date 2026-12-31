@@ -52,7 +52,8 @@ PACKAGES = ("github-tools", "cloudflare-tools", "google-tools", "writing-tools")
 ENABLED_PLUGINS = (
     "repo-shell", "workspace-repos", *(name for package in PACKAGES for name in (package, f"{package}-guard")),
     "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology", "keystow-interactive",
-    "clarify-context", "tracked-memory", "teamwork", "cascade", "cron-manifests", "hermes-mobile-app-connector",
+    "clarify-context", "tracked-memory", "teamwork", "kanban-cards", "cascade", "cron-manifests",
+    "hermes-mobile-app-connector",
 )
 # The packages whose settings are the old Assistant example's, word for word.
 CARRIED_ENTRIES = ("github-tools", "cloudflare-tools")
@@ -67,8 +68,8 @@ TOOLSETS = (
     *(f"cloudflare-tools-{name}" for name in CLOUDFLARE_TOOLSETS),
     "google-tools-account", "google-tools-run", "writing-tools-text",
 )
-# A scheduled run has nobody to ask, makes no further job, writes no memory and searches no conversation.
-TOOLSETS_A_JOB_LACKS = ("memory", "session_search", "clarify", "cronjob")
+# A scheduled run has nobody to ask, makes no further job and no card, writes no memory and searches no conversation.
+TOOLSETS_A_JOB_LACKS = ("memory", "session_search", "clarify", "cronjob", "kanban")
 # What belongs to another agent's domain, and the two packages whose work the agent's own shell does: OpenCode, and git
 # in a working tree of the person's.
 FOREIGN_TOOLSETS = (
@@ -324,7 +325,7 @@ def test_each_platform_has_its_toolsets_and_a_job_has_no_interactive_one() -> No
     config = read_config(CONFIG)
     platforms = config["platform_toolsets"]
     assert set(platforms) == {"cli", "cron", "api_server", "telegram", "discord"}
-    assert platforms["cli"] == [*TOOLSETS, "no_mcp"]
+    assert platforms["cli"] == [*TOOLSETS, "kanban", "no_mcp"]
     assert platforms["cron"] == [name for name in platforms["cli"] if name not in TOOLSETS_A_JOB_LACKS]
     assert platforms["api_server"] == platforms["cron"]
     assert platforms["telegram"] == platforms["discord"] == []
