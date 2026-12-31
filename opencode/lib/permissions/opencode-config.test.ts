@@ -799,6 +799,73 @@ describe("agent rules over a project's catch-all", () => {
     }
   })
 
+  const deskWrites = [
+    "desk_draft_ensure",
+    "desk_draft_promote",
+    "desk_inbox_move",
+    "desk_trash_add",
+    "desk_trash_restore",
+    "desk_project_ensure",
+    "desk_project_edit",
+    "desk_future_write",
+  ]
+  const deskReads = ["desk_layout_read", "desk_draft_read", "desk_inbox_read", "desk_trash_read", "desk_project_read"]
+
+  test("desk-tools is loaded at the release of its command line, with projects, the inbox open and people off", async () => {
+    const plugin = config.plugins.find((plugin) => typeof plugin !== "string" && plugin.package.startsWith("@craftsamo/desk-tools@"))
+    const mise = Bun.TOML.parse(await Bun.file(join(import.meta.dir, "../../../mise/config.toml")).text()) as { tools: Record<string, string> }
+    expect(typeof plugin === "object" && plugin.package).toBe(`@craftsamo/desk-tools@${mise.tools["npm:@craftsamo/desk-tools"]}`)
+    expect(typeof plugin === "object" && plugin.options).toEqual({
+      toolsets: ["work", "filing", "trash", "projects"],
+      open_places: [".inbox"],
+      draft_idle_days: 14,
+      inbox_wait_days: 7,
+      language: "ja",
+    })
+  })
+
+  test("a desk write asks in build and is denied in plan, where reads stay open; the links follow unasked", () => {
+    for (const tool of deskWrites) {
+      expect([tool, decide("build", tool, "*")]).toEqual([tool, "ask"])
+      expect([tool, decide("plan", tool, "*")]).toEqual([tool, "deny"])
+    }
+    for (const tool of deskReads) expect([tool, decide("plan", tool, "*")]).toEqual([tool, "allow"])
+    expect(decide("build", "desk_project_link", "*")).toBe("allow")
+    expect(decide("plan", "desk_project_link", "*")).toBe("deny")
+    for (const id of ["desk-work", "desk-filing", "desk-trash", "desk-projects", "desk-backlog", "desk-guides"]) {
+      expect([id, decide("build", "skill", id)]).toEqual([id, "allow"])
+      expect([id, decide("plan", "skill", id)]).toEqual([id, "allow"])
+    }
+  })
+
+  test("read-only primaries read the desk but never change it, its links included", async () => {
+    for (const agent of ["design", "review", "debug"]) {
+      const text = await Bun.file(join(import.meta.dir, `../../agents/${agent}.md`)).text()
+      const own = (Bun.YAML.parse(text.split("---")[1]) as { permissions: Rule[] }).permissions
+      const effect = (tool: string) => {
+        let result = "ask"
+        for (const r of [...rules, ...own]) if (matches(r.action, tool, false) && matches(r.resource, "*", false)) result = r.effect
+        return result
+      }
+      for (const tool of deskReads) expect([agent, tool, effect(tool)]).toEqual([agent, tool, "allow"])
+      for (const tool of [...deskWrites, "desk_project_link"]) expect([agent, tool, effect(tool)]).toEqual([agent, tool, "deny"])
+    }
+  })
+
+  test("no agent empties the desk's trash from a shell, however the command is started", () => {
+    const policies = (config as unknown as { policies: Rule[] }).policies
+    const refused = (command: string) => policies.some((p) => p.resource.startsWith("shell:") && matches(p.resource.slice(6), command, true))
+    for (const command of [
+      "desk-tools-cli trash empty",
+      "desk-tools-cli trash empty --older-than 30",
+      "npx -y -p @craftsamo/desk-tools desk-tools-cli trash empty",
+      "script -q /dev/null desk-tools-cli trash empty",
+    ])
+      expect([command, shell(command), refused(command)]).toEqual([command, "deny", true])
+    for (const command of ["desk-tools-cli links --check", "desk-tools-cli init --check"])
+      expect([command, shell(command), refused(command)]).toEqual([command, "ask", false])
+  })
+
   for (const agent of ["plan", "explore"]) {
     test(`${agent} denies Git writes and allows reads`, () => {
       for (const tool of ["git_commit_stage", "git_commit_create", "git_commit_amend", "git_commit_verify", "git_rebase_start", "git_rebase_resume", "git_rebase_split", "git_worktree_add", "git_worktree_remove", "git_push_send", "git_future_write"])

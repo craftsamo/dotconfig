@@ -85,6 +85,27 @@ ask; the two `webui_screenshot_*` tools save under `~/Downloads/web-ui-tools`
 and ask through the `webui_*` rule. `install.sh --deps` installs its browser
 engine (`web-ui-tools-cli engine install`).
 
+The desk (`~/Workspaces`) comes from `@craftsamo/desk-tools`: its projects,
+drafts and inbox, and a trash that things come back from. `opencode.jsonc`
+pins the plugin and `mise/config.toml` its command line, `desk-tools-cli`, at
+one release (a test holds them together). What the desk is stands in
+`~/.config/desk-tools/layout.json`. Reads never ask and leave out what the
+layout marks restricted. Writes ask through the `desk_*` rule, all but
+`desk_project_link`: it puts the links to a project's clones in order, which
+are derived and can lose nothing. A person alone empties the trash, in a
+terminal (`desk-tools-cli trash empty`; `--check` shows what would go); the
+shell rules and a policy refuse it to every agent.
+
+A service of the package keeps those links in order without anybody asking:
+`desk-tools-cli service install --clearance restricted` registers a LaunchAgent
+that runs at logon and every ten minutes, as the chat packages do for their
+sync. So a repository that `ghq get` has just cloned appears in
+`~/Workspaces/<area>/<project>/github` by itself, once the project's record
+names its owner (`desk_project_edit`). `desk-tools-cli links --clearance
+restricted` does it at once, `--check` says what it would do, and
+`desk-tools-cli service status` tells how the last run ended. Install the
+service again after a new release or a new Node: it records both paths.
+
 All global instructions live in `AGENTS.md`, by choice: this config uses no
 `instructions` array, so there is one place that V1 and V2 both read (V2 loads
 such an array since 2.0.30).
