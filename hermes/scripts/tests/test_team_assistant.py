@@ -50,7 +50,8 @@ TOOLSETS = (
     "workspace_drafts", "session_history", "google-tools-account", "google-tools-sheets", "google-tools-gmail",
     "google-tools-drive", "google-tools-comments", "writing-tools-text", "stripe_access",
 )
-# The ways in nobody watches: a scheduled run, and a group chat, which the runtime gives the API server's list.
+# The lists for ways in nobody watches: a scheduled run, and the API server's, which also serves a seat in another
+# gateway's group chat.
 UNWATCHED = ("cron", "api_server")
 # There the agent reads and answers. It has nobody to ask, makes no job, remembers and searches no conversation, keeps
 # off the registry, and holds neither the machine nor what sends a recording out.
