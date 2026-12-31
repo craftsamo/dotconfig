@@ -411,23 +411,14 @@ What a landing of two or more layers leaves on the trunk:
 
 | Landing | Commits on the trunk | Message |
 | --- | --- | --- |
-| GitHub's merge with the merge-commit method: the stack merge page, `github_pr_merge`, `gh stack merge`, the merge API | one merge commit per PR, bottom-up | a given title and body label the named PR's commit only; each lower one gets the repository's default (`Merge pull request #n from …`); `gh stack merge` takes none at all |
-| GitHub's merge, squash | one squash commit per PR | each PR's own, from the repository's squash settings |
-| GitHub's merge, rebase | every commit replayed | each commit's own subject |
-| `git merge --no-ff` of the top layer into the trunk, pushed as a fast-forward | one merge commit | the one written |
-
-A trunk push lands a stack only where GitHub can mark every layer merged.
-The bottom PR is marked merged once its head is on the trunk; the repository
-then deletes its head branch (the "Automatically delete head branches"
-setting), which moves the PR above onto the trunk, where its head already
-is, and so on up the stack. The top PR records the landing commit, and a
-closing keyword on any layer fires. Without that setting every layer above
-the bottom stays open for good: deleting a lower branch by hand closes the PR
-above unmerged, a stacked PR's base cannot be changed, and once unlinked
-GitHub refuses a base that already holds its commits.
+| `github_pr_merge` on the top layer, `method: "merge"`, `with_lower_layers: true` | one merge commit, every layer's commits in one line under it | the one written |
+| `github_pr_merge` with `stack_commits: "per_layer"`, one call a layer from the bottom | one merge commit per PR, each layer rebased onto the one before | each call's own |
+| GitHub's own stack merge with the merge-commit method: the stack merge page, the mobile app, `gh stack merge`, the merge API | one merge commit per PR, each layer merged as it was, so the branches cross in the history | a given title and body label the named PR's commit only; each lower one gets the repository's default (`Merge pull request #n from …`); `gh stack merge` takes none at all |
+| Squash, by the tool or GitHub | one squash commit per PR | each PR's own, from the repository's squash settings |
+| Rebase, by the tool or GitHub | every commit replayed | each commit's own subject |
 
 GitHub has changed what a stack merge leaves before. After a landing, read
-the trunk (`git log --first-parent`), not the reference.
+the trunk (`git log --graph`), not the reference.
 
 Landing plan for a stack whose layers serve one goal:
 
@@ -444,90 +435,73 @@ Landing plan for a stack whose layers serve one goal:
   message drops. Always write the message: repositories differ in their
   defaults (`Merge pull request #n from …`, a PR body, a blank body), so
   leaving it to them lands a different message per repository.
-- **Landed from a clone, not through GitHub's merge.** GitHub's merge makes
-  one merge commit per layer, so two or more layers land as a local
-  `--no-ff` merge of the top layer and a fast-forward push of the trunk.
-  Before handing it over, check that the repository lets that land:
-  - `github_repo_read` `view`: `merge.delete_branch_on_merge` is true;
-  - `github_ruleset_read` `list`, then `view` for each active branch
-    ruleset, its conditions applied to the trunk and the layer branches: none
-    puts a `pull_request`, `required_status_checks`,
-    `required_linear_history`, `merge_queue` or `update` rule on the trunk,
-    or a `deletion` rule on the layer branches;
-  - the classic protection rules the same `list` returns (`classic`): none
-    whose pattern matches the trunk requires approvals or checks or sets
-    `linear_history`, and none matching a layer branch has
-    `allows_deletions` false. `classic: null` means they could not be read,
-    which fails the check;
-  - the stack is whole: each layer's head is in the top layer's history
-    (`git merge-base --is-ancestor <layer head> <top layer head>`).
+- **Through `github_pr_merge`, from the top layer.** It takes the stack apart,
+  moves every layer onto the trunk and merges the top one alone, so the
+  trunk's rules hold and nothing is pushed by hand; the mechanics, and what
+  to do when a call fails or is cut off, are in `github-pull-requests`
+  "Merging a stack". Before handing it over, read what would stop it, since
+  each layer has to be ready, not only the top one:
+  - `github_repo_read` `view`: the repository allows merge commits;
+  - `github_stack_read` `view`: the top layer the plan names is the stack's
+    top open one;
+  - `github_pr_read` `view` for each layer: not a draft, no conflict, checks
+    passed, no unresolved thread, no auto-merge, and not behind the trunk. A
+    stack that is behind is rebased (`git_rebase_start`), pushed and checked
+    again first.
 
-  When a check fails, the plan says which, holds the commands back, and asks
-  the user: fix it, or land through GitHub's merge with one merge commit per
-  layer, the stack's title and body on the top layer's. That merge is only
-  ever the user's choice.
-- **The commands**, for whoever lands it, with every placeholder filled in:
-  the trunk, the top layer's branch, its head commit whose checks passed,
-  and the message file's path, quoted. Whoever lands it first writes the
-  title block, a blank line and the body block into that file. They run in
-  a clean checkout of the repository; the top layer's worktree will do once
-  it is pushed:
-
-  ```sh
-  git fetch origin &&
-    git switch --detach origin/<trunk> &&
-    test "$(git rev-parse origin/<top layer branch>)" = <top layer head> &&
-    git merge --no-ff -F <message file> <top layer head> &&
-    git push origin HEAD:refs/heads/<trunk>
-  ```
-
-  A stop at the `test` means the top layer moved since its checks were read:
-  re-read the stack and its checks. A conflict means the stack is behind the
-  trunk: abort, rebase the stack (`git_rebase_start`), push it, wait for its
-  checks, then land. A push refused as not a fast-forward means the trunk
-  moved: fetch and merge again, never force; any other refusal (a hook, a
-  rule, a permission) is reported as it is.
+  When one of them fails, the plan says which and holds the call back until it
+  is fixed.
+- **The call**, for whoever lands it, with every value filled in: `pr` (the
+  top layer), `method: "merge"`, `with_lower_layers: true`, `head_sha` (the
+  top layer's head whose checks were read), `subject` (the title) and `body`.
+  `stale` means a layer moved since: re-read the stack and its checks.
 - **After it lands:** every layer's PR reads merged (`github_pr_read`
   `view`), and the trunk's first-parent tip is the landing commit with the
-  top layer's head as its second parent. A layer still open means a check
-  above was wrong: report it, and do not close it, which would mark its
-  landed work unmerged.
-- **Whoever lands it runs the commands as written**, an agent the user asks
-  to land it included: the merge commit passes the commit hooks (never
-  `--no-verify`), and the push goes through the gated shell `git push`, since
-  `git_push_send` refuses the default branch. GitHub's merge or its API is no
-  substitute.
+  top layer's head as its second parent. The stack itself is gone from
+  GitHub; the message is what names its PRs. A layer that still reads open is
+  read again, then reported; do not close it, which would mark its landed work
+  unmerged.
+- **An agent the user asks to land it makes that call**, on its own approval,
+  and no other: GitHub's API, `gh pr merge` and a push of the trunk are no
+  substitute. A user who lands it by hand cannot get the one commit from
+  GitHub's pages; what keeps the history straight there is merging the bottom
+  layer alone, waiting for GitHub to rebase the next one and for its checks,
+  and going on from there.
+- **Layer by layer, when the user asks for one merge commit per PR:**
+  `stack_commits: "per_layer"`, one call a layer from the bottom, each on its
+  own approval, with the PR title and ` (#n)` as `subject`. Each call returns
+  the `next` layer; wait for its checks before calling again. GitHub rewrites
+  the branches of the layers above each time, so local ones are behind
+  afterwards.
 - **No merge commits allowed, or the user asks for squash:** squash lands one
   commit per layer with that layer's own default message, so there is nothing
-  to write; a `commit_title` sent with it renames only the top layer's commit.
+  to write; a `subject` sent with it renames only the top layer's commit.
   Rebase replays every commit and leaves no line for the goal.
 - **A lower part first** is an exception the user names, for example when
-  other work needs that base now. That landing takes the layers up to the PR
-  it names: one layer follows the repository's single-PR habit through
-  GitHub's merge, several follow the rules above with that PR as the top.
+  other work needs that base now. One merge commit takes in a whole stack
+  only, so a lower part lands layer by layer as above, up to the PR it names.
   Then read the next layer up (`github_pr_read` `view`): its base should be
   the trunk and its commits only its own.
 - **A stack that carries several goals** (work stacked on an unrelated
-  unmerged PR) lands each goal's layers as a landing of their own, bottom-up.
+  unmerged PR) lands the lower goal's layers layer by layer, then the rest as
+  one merge commit with that goal's title and layers.
 
-The plan names the layers it lands, what the two checks found, the title and
-body, and the commands. Write the title and body out in full, ready to paste,
-in the language of the repository's merged PR titles: the title in one fenced
-block and the body in another, never only the rule they follow; the commands
-follow in a third, filled in. Re-read the stack right before handing it over:
-a layer added since changes the range. A later, separately authorized landing
+The plan names the layers it lands, what the reads found, the title and body,
+and the call. Write the title and body out in full, ready to paste, in the
+language of the repository's merged PR titles: the title in one fenced block
+and the body in another, never only the rule they follow; the call's other
+values follow in a list. Re-read the stack right before handing it over: a
+layer added since changes the range. A later, separately authorized landing
 re-reads it again and takes the message from the range it actually lands,
 never from a stale summary or a copied top-layer title. PR creation settles
 none of this in advance.
 
-This is a handoff rule, not merge execution. The commands are written for
-whoever lands the stack; this skill runs none of them. Do not add other merge
-commands, API fallbacks or repository-setting mutations to this workflow, and
-do not claim a PR rename sets the merge subject.
+This is a handoff rule, not merge execution. The call is written for whoever
+lands the stack; publishing never runs it. Do not add other merge commands,
+API fallbacks or repository-setting mutations to this workflow, and do not
+claim a PR rename sets the merge subject.
 
-Sources: [native stack merge methods](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests#merge-methods),
-[pull requests merged outside GitHub](https://docs.github.com/en/pull-requests/reference/pull-request-merges),
-[automatic deletion of head branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches)
+Sources: [native stack merge methods](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests#merge-methods)
 and [squash-message settings](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/configuring-commit-squashing-for-pull-requests).
 
 </MergeMessageHandoff>
@@ -733,8 +707,7 @@ the organisation's state, the caller's words.
   not retry `git_push_send` with a rebuilt `send` to get past a refusal or a
   changed branch without showing the new preview.
 - Do not push with the shell what `git_push_send` can push; the shell push is
-  for forks, non-GitHub remotes and a stack's landing on the trunk
-  (<MergeMessageHandoff>) only.
+  for forks and non-GitHub remotes only, never for the trunk.
 - Do not run a bare `gh stack link`: it retargets existing PRs. Use
   `github_stack_link`. Preserve existing draft state during metadata-only
   updates.
@@ -760,8 +733,8 @@ the organisation's state, the caller's words.
 - Do not treat a PR title as a guaranteed merge subject or a PR-creation
   request as authorization to choose or execute a later stack merge.
 - Do not plan a goal's stack to land layer by layer unless the user names that
-  exception, and do not hand two or more layers to GitHub's merge for a
-  merge-commit landing unless the user chose it: it makes one merge commit
-  per layer, the lower ones under the repository's default message.
+  exception, and never land two or more layers with merge commits from
+  GitHub's stack merge page, `gh stack merge` or the merge API: each layer is
+  merged as it was, so the branches cross in the history.
 
 </AntiPatterns>

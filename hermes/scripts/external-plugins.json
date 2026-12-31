@@ -10,8 +10,8 @@
   },
   "github-tools": {
     "repo": "craft-agent/github-tools",
-    "version": "0.20.0",
-    "commit": "c68cf1ad173ecd3da790c0336b333520dd402a83",
+    "version": "0.21.0",
+    "commit": "19489be21ea7b499d35015428031a4cc369e1608",
     "npm": "@craftsamo/github-tools",
     "skills": ["issues", "pull-requests", "projects", "repos", "releases", "actions", "planning", "delivery"],
     "requires": ["github-tools-guard"],
