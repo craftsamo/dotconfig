@@ -17,4 +17,5 @@ java = "temurin-21"
 # desk-tools-cli: the service that keeps the links to a project's clones, and
 # emptying the desk's trash. The release that opencode/opencode.jsonc loads; run
 # `desk-tools-cli service install --clearance restricted` again after a change.
-"npm:@craftsamo/desk-tools" = "0.4.0"
+# mise refuses a package whose name is younger than 30 days: this one is our own.
+"npm:@craftsamo/desk-tools" = { version = "0.4.0", allow_low_downloads = true }
