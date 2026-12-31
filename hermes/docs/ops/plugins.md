@@ -308,8 +308,9 @@ user keys.
     typed nor spoke (`human_gate.no_human`, and `wakes.py` of the `opencode-tools-guard`
     for one Hermes starts by itself in the agent's own chat, such as a `/goal`
     continuation) it also refuses, where they answered no card for it, a change to a
-    workflow, and a branch that was on GitHub before and has no open pull request, since
-    something may be served from it. `settings.checks`
+    workflow, a branch that was on GitHub before and has no open pull request, since
+    something may be served from it, and a title or a body that mentions somebody, by the
+    rule for [a Kanban card's issue](../github-tools.md#what-a-card-may-file). `settings.checks`
     names a program of the person's for a repository, which gets the commits and the
     words first and can turn them down. It takes the words as a commit message, so a
     line of theirs that begins with `#`, a heading, reaches it one space in.

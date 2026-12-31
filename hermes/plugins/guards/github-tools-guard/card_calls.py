@@ -213,11 +213,8 @@ def ask(call: Call) -> None:
                     gate = gates.Gate(Path(folder, "gate.git"), call.repository.address)
                     gate.make()         # the program tells the repository by its origin
                     gate.check_words(call.program, f"{call.title}\n\n{call.body}")
-            # Last, since the text leaves for GitHub here. Each part is rendered by itself: a block one leaves open
-            # would hide the names of the other.
-            names = [name for part in (call.title.strip(), call.body) if part
-                     for name in gates.mentioned(call.repository, part)]
-            if names := list(dict.fromkeys(name for name in names if name[1:].lower() not in call.owners)):
+            # Last, since the text leaves for GitHub here.
+            if names := gates.others_mentioned(call.repository, (call.title.strip(), call.body), call.owners):
                 raise Refused(call.tool, f"GitHub would notify {', '.join(names[:NAMES_SHOWN])} in the person's name",
                               "Leave such a name out, or put it in code marks, and make the call again.")
     except gates.Failed as exc:

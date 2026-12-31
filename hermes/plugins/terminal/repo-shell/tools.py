@@ -77,8 +77,8 @@ DELIVER_SCHEMA = {
         "Send a copy's branch to GitHub and open its pull request, or bring the open one up to date with new commits, "
         "a new title or body. Commit first: what is not committed stays. On the person's own repositories this needs "
         "no approval; on any other one a card shows the person the words. A branch rewritten by a rebase goes out if "
-        "you made it. Never sends the default branch, never merges. Refused: a secret in any commit. Returns the pull "
-        "request's address."),
+        "you made it. Never sends the default branch, never merges. Refused: a secret in any commit, and in a turn the "
+        "person did not start a mention of somebody in the title or the body. Returns the pull request's address."),
     "parameters": {
         "type": "object",
         "properties": {
@@ -268,9 +268,16 @@ class Doors:
             raise Failed(human_gate.refusal(DELIVER, reason))
         if found.copy.repository.owner.lower() not in self.settings.owners or not a_day:
             raise Failed("it needs the person's yes on a card, and none was shown. Call it again.")
-        if (waits := self._waits_for_the_person(found)) and (unattended := _unattended()):
-            raise Failed(f"{waits}, so it goes out only in a turn the person started ({unattended}). Say in your "
-                         "answer what waits, and in which folder.")
+        if unattended := _unattended():
+            if waits := self._waits_for_the_person(found):
+                raise Failed(f"{waits}, so it goes out only in a turn the person started ({unattended}). Say in your "
+                             "answer what waits, and in which folder.")
+            names = gates.others_mentioned(found.copy.repository, (found.words.title, found.words.body),
+                                           self.settings.owners)
+            if names:
+                raise Failed(f"GitHub would notify {', '.join(names[:delivery.LISTED])} in the person's name, and "
+                             f"nobody reads the words first in this turn ({unattended}). Leave such a name out, or put "
+                             "it in code marks, and call it again.")
         used = daily_count.add(ground.places.own, "deliveries", a_day, call)
         if used is not None:
             raise Failed(f"{used} of today's {a_day} deliveries without a card are used, and the next ones open at "
