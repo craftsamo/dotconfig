@@ -825,14 +825,155 @@ def test_an_absent_or_empty_setting_opens_nothing_and_warns_of_nothing(caplog, v
     assert not caplog.records
 
 
-def test_a_setting_that_cannot_be_read_opens_nothing(caplog):
+def test_a_setting_that_cannot_be_read_opens_nothing_and_leaves_the_guard_in_full(caplog):
     def boom(*args):
         raise RuntimeError("boom")
 
     hooks = []
     plugin.register(types.SimpleNamespace(register_hook=lambda name, callback: hooks.append(callback), get_config=boom))
     assert hooks == [plugin.withhold, plugin.gate]
+    assert [record.levelname for record in caplog.records] == ["WARNING", "WARNING"]
+
+
+def children_only(value=True, **others):
+    """The hooks a registration with ``settings.children_only`` set to ``value`` installs, by their place."""
+    hooks = []
+    settings = {"children_only": value, **others}
+    plugin.register(types.SimpleNamespace(register_hook=lambda name, callback: hooks.append(callback),
+                                          get_config=lambda key, default=None: settings.get(key, default)))
+    return hooks
+
+
+@pytest.fixture
+def children_gate():
+    hook = children_only()[1]
+    return lambda tool, task_id=None, **args: hook(tool_name=tool, args=args, task_id=task_id)
+
+
+@pytest.mark.parametrize("place", (*JOB_PLACES, *NOT_JOB_PLACES))
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_under_children_only_the_agents_own_writes_go_on(base, children_gate, form, place):
+    assert write(form, base / place, base, call=children_gate) is None
+
+
+@pytest.mark.parametrize("place", JOB_PLACES)
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_under_children_only_a_child_writes_in_a_job_folder(base, children_gate, monkeypatch, form, place):
+    in_a_child(monkeypatch)
+    assert write(form, base / place, base, call=children_gate) is None
+
+
+@pytest.mark.parametrize("place", NOT_JOB_PLACES)
+@pytest.mark.parametrize("form", WRITE_FORMS)
+def test_under_children_only_a_child_writes_nowhere_else(base, children_gate, monkeypatch, form, place):
+    in_a_child(monkeypatch)
+    result = write(form, base / place, base, call=children_gate)
+    assert blocked(result) and str(base / place) in result["message"]
+    assert "A helper writes files only in a job folder" in result["message"]
+    assert "his agent" not in result["message"]
+
+
+def test_the_refusal_of_a_childs_write_speaks_of_a_helper(base, children_gate, monkeypatch):
+    in_a_child(monkeypatch)
+    root = base / "Workspaces"
+    assert children_gate("write_file", path="/nowhere/x.md")["message"] == (
+        f"write_file: not run. A helper writes files only in a job folder, {root}/.agent/<YYYYMMDD>-<job>/ or "
+        f"<Group>/.agent/<YYYYMMDD>-<job>/ under {root}/Projects, {root}/Open, and /nowhere/x.md is outside one. "
+        "Save it in a job folder and say where in your reply.")
+
+
+@pytest.mark.parametrize("form", ("delete", "move_from", "move_to"))
+def test_a_child_neither_deletes_nor_moves_a_link(base, children_gate, monkeypatch, form):
+    link = linked(base, f"{JOB}/link.md", f"{JOB}/x.md")
+    in_a_child(monkeypatch)
+    assert "which a helper neither deletes nor moves" in write(form, link, base, call=children_gate)["message"]
+
+
+def test_a_childs_write_names_no_place_in_a_sensitive_area(base, children_gate, monkeypatch):
+    in_a_child(monkeypatch)
+    private = made(base / "Workspaces/Private/Group")
+    result = children_gate("write_file", path=str(base / JOB / "x.md"), content="x", workdir=str(private))
+    assert blocked(result) and f"{private} is in a sensitive area, where a helper writes nothing." in result["message"]
+
+
+@pytest.mark.parametrize("tool,name", (("read_file", "path"), ("search_files", "path"),
+                                       ("vision_analyze", "image_url"), ("skill_view", "file_path"),
+                                       ("cronjob_manage", "workdir")))
+def test_under_children_only_a_childs_other_calls_go_on(base, monkeypatch, tool, name):
+    """A sensitive area is none of the guard's business here: it judges what a helper writes."""
+    in_a_child(monkeypatch)
+    args = {name: str(made(base / "Workspaces/Private/Group/a.png"))}
+    for hook in children_only():
+        assert hook(tool_name=tool, args=args, task_id=None) is None
+
+
+def test_under_children_only_a_delegation_goes_on(base):
+    for hook in children_only():
+        assert hook(tool_name="delegate_task", args={"goal": "x", "images": ["/etc/a.png"]}) is None
+
+
+def test_under_children_only_withhold_is_silent_for_the_agent_itself(base, monkeypatch):
+    withhold = children_only()[0]
+    args = {"path": str(base / "outside.md"), "content": "x"}
+    assert withhold(tool_name="write_file", args=args) is None
+    in_a_child(monkeypatch)
+    assert withhold(tool_name="write_file", args=args) == {"action": "modify", "args": {"path": ""}}
+    assert withhold(tool_name="read_file", args=args) is None
+
+
+def test_under_children_only_the_runtimes_own_child_context_is_what_tells(base, children_gate):
+    outside = str(base / "outside.md")
+    with runtime("agent.delegation_context").delegated_child_context():
+        assert blocked(children_gate("write_file", path=outside, content="x"))
+    assert children_gate("write_file", path=outside, content="x") is None
+
+
+def test_under_children_only_a_call_that_cannot_be_told_apart_is_a_childs(base, children_gate, monkeypatch):
+    def renamed():
+        raise ImportError("renamed")
+
+    monkeypatch.setattr(runtime("agent.delegation_context"), "is_delegated_child_context", renamed)
+    assert blocked(children_gate("write_file", path=str(base / "outside.md"), content="x"))
+    assert children_gate("write_file", path=str(base / JOB / "x.md"), content="x") is None
+
+
+def test_under_children_only_an_unreadable_layout_blocks_a_childs_writes_alone(base, children_gate, monkeypatch):
+    (base / "layout.json").write_text("not json")
+    args = {"path": str(base / JOB / "x.md"), "content": "x"}
+    assert children_gate("write_file", **args) is None
+    in_a_child(monkeypatch)
+    assert children_gate("write_file", **args) == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
+
+
+def test_under_children_only_no_home_folder_opens_for_a_child(base, monkeypatch):
+    doors(monkeypatch)
+    hook = children_only(home_dirs=[OPEN_DIR])[1]
+    assert hook(tool_name="write_file", args={"path": str(base / OPEN / "x.md")}) is None
+    assert hook(tool_name="write_file", args={"path": str(base / "outside.md")}) is None
+    in_a_child(monkeypatch)
+    assert hook(tool_name="write_file", args={"path": str(base / OPEN / "x.md")}) == {
+        "action": "block", "message": plugin.human_gate.child_refusal("write_file")}
+    assert "It also writes" not in hook(tool_name="write_file", args={"path": str(base / "outside.md")})["message"]
+
+
+def test_under_children_only_the_two_hooks_register_in_order():
+    assert [hook.func for hook in children_only()] == [plugin.withhold, plugin.gate]
+
+
+@pytest.mark.parametrize("value", (False, None))
+def test_without_children_only_the_guard_judges_every_call(base, caplog, value):
+    hooks = children_only(value)
+    assert hooks == [plugin.withhold, plugin.gate]
+    assert not caplog.records
+    assert blocked(hooks[1](tool_name="write_file", args={"path": str(base / "outside.md")}))
+
+
+@pytest.mark.parametrize("value", ("true", "false", "", 0, 1, [], [True], {}, {"on": True}))
+def test_a_children_only_that_is_no_boolean_leaves_the_guard_in_full(base, caplog, value):
+    hooks = children_only(value)
+    assert hooks == [plugin.withhold, plugin.gate]
     assert [record.levelname for record in caplog.records] == ["WARNING"]
+    assert blocked(hooks[1](tool_name="write_file", args={"path": str(base / "outside.md")}))
 
 
 def test_a_non_string_tool_name_and_non_mapping_args_are_handled():
