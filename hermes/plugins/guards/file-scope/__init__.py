@@ -15,6 +15,10 @@ in a container or on a remote host is outside.
   neither a turn another party started (``plugins/_shared/human_gate.py`` ``automatic_turn``) nor one Hermes started
   by itself (``guards/opencode-tools-guard/wakes.py``), and no ``delegate_task`` child (``child_refusal``). A value
   that cannot be used opens none.
+- With ``plugins.entries."guards/file-scope".settings.children_only: true`` it judges only the ``write_file`` and
+  ``patch`` calls of a ``delegate_task`` child (``child_refusal``, so a call that cannot be told apart is a child's).
+  The agent's own calls, and a child's reads, go on unjudged: the rules below that are about them do not apply. A
+  value that is no boolean, or a setting that cannot be read, leaves the guard in full.
 - ``read_file`` and ``search_files`` read only in and below ``<root>/.agent``, the areas that are not sensitive and
   the running profile's own Hermes home (the runtime itself blocks the credential stores there). Each runs only on
   one path that exists, handed to the runtime as resolved: for a missing one a search splits the text into several
@@ -61,6 +65,10 @@ FILE_URL = "file://"
 
 UNCHECKED_MESSAGE = "The file-scope guard could not check this call, so it was not run."
 
+CHILDREN_ONLY = "children_only"
+# Who a refusal speaks of. Under ``children_only`` the agent itself is not held to what it says.
+AGENT = "this agent"
+HELPER = "a helper"
 HOME_DIRS = "home_dirs"
 HOME_DIR_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 # Folders of a Hermes home that Hermes or a plugin reads as code, configuration, credentials or state of its own.
@@ -142,14 +150,18 @@ def _read_places(root: Path, areas: list[Path]) -> str:
     return ", ".join(map(str, (root / JOB_DIR, *areas)))
 
 
-def _outside_refusal(tool: str, path: str, root: Path, areas: list[Path], home_dirs: tuple[str, ...] = ()) -> str:
+def _outside_refusal(tool: str, path: str, root: Path, areas: list[Path], home_dirs: tuple[str, ...] = (),
+                     subject: str = AGENT) -> str:
     if tool not in file_targets.WRITE_TOOLS:
         return (f"{tool}: not run. This agent reads files only in {_read_places(root, areas)} and its own Hermes "
                 f"home, and {path} is outside them.")
     in_groups = f" or <Group>/{JOB_DIR}/<YYYYMMDD>-<job>/ under {', '.join(map(str, areas))}" if areas else ""
     opened = ", ".join(f"{_home() / name}/" for name in home_dirs)
-    in_home = f" It also writes below {opened} in a turn the person started." if home_dirs else ""
-    return (f"{tool}: not run. This agent writes files only in a job folder, {root}/{JOB_DIR}/<YYYYMMDD>-<job>/"
+    # A home folder opens in no child, so the sentence on it is not true for a helper.
+    in_home = (f" It also writes below {opened} in a turn the person started."
+               if home_dirs and subject != HELPER else "")
+    return (f"{tool}: not run. {subject.capitalize()} writes files only in a job folder, "
+            f"{root}/{JOB_DIR}/<YYYYMMDD>-<job>/"
             f"{in_groups}, and {path} is outside one.{in_home} Save it in a job folder and say where in your reply.")
 
 
@@ -253,7 +265,7 @@ def _names_a_file_or_place(tool: str, args: Mapping) -> bool:
     return bool(tool in FILE_TOOLS or _place_texts(args) or _local_images(tool, args))
 
 
-def _check(tool: str, args: Mapping, task_id, home_dirs: tuple[str, ...]):
+def _check(tool: str, args: Mapping, task_id, home_dirs: tuple[str, ...], subject: str):
     layout = workspace_layout.load()
     root = layout.root.resolve()
     areas = [root / area.name for area in layout.areas if not area.sensitive]
@@ -265,11 +277,11 @@ def _check(tool: str, args: Mapping, task_id, home_dirs: tuple[str, ...]):
     for target in targets:
         if not _allowed(tool, target, layout, root, areas):
             if tool not in file_targets.WRITE_TOOLS or not _in_home_dir(target.path, home_dirs):
-                return _block(_outside_refusal(tool, target.text, root, areas, home_dirs))
+                return _block(_outside_refusal(tool, target.text, root, areas, home_dirs, subject))
             if refused := _home_write_refusal(tool, target.text):
                 return _block(refused)
         if target.path.is_symlink():  # a write's path is resolved: only a delete and a move keep the link
-            return _block(f"{tool}: not run. {target.text} is a link, which this agent neither deletes nor moves.")
+            return _block(f"{tool}: not run. {target.text} is a link, which {subject} neither deletes nor moves.")
     for image in _local_images(tool, args) if tool == DELEGATE_TOOL else []:
         path = Path(image)  # opened as written: neither ``~`` nor the task's directory is put in front
         if not path.is_absolute() or not _readable(path.resolve(), root, areas):
@@ -277,28 +289,31 @@ def _check(tool: str, args: Mapping, task_id, home_dirs: tuple[str, ...]):
     for text in _place_texts(args):
         for place in file_targets.targets("read_file", {"path": text}, task_id):
             if place.path is not None and any(_below(place.path, area) is not None for area in sensitive):
-                return _block(f"{tool}: not run. {text} is in a sensitive area, which this agent does not enter.")
+                closed = "where a helper writes nothing" if subject == HELPER else "which this agent does not enter"
+                return _block(f"{tool}: not run. {text} is in a sensitive area, {closed}.")
     reads = tool in file_targets.READ_TOOLS or tool == VISION_TOOL
     return _hand_over(tool, args, targets, root, areas) if reads else None
 
 
-def gate(tool_name="", args=None, task_id=None, *, home_dirs=(), **kwargs):
+def gate(tool_name="", args=None, task_id=None, *, home_dirs=(), children_only=False, **kwargs):
     """pre_tool_call: a block for a call that reaches outside its place or cannot be checked, and for a read the
-    resolved path instead of the one given."""
+    resolved path instead of the one given. ``children_only`` leaves every call but a child's write unjudged."""
     tool = tool_name if isinstance(tool_name, str) else ""
     if not isinstance(args, Mapping) or not _names_a_file_or_place(tool, args):
         return None
+    if children_only and (tool not in file_targets.WRITE_TOOLS or human_gate.child_refusal(tool) is None):
+        return None
     try:
-        return _check(tool, args, task_id, home_dirs)
+        return _check(tool, args, task_id, home_dirs, HELPER if children_only else AGENT)
     except Exception as exc:  # noqa: BLE001 - fail closed for what the guard protects
         logger.warning("file-scope could not check %s: %s", tool, exc)
         return _block(UNCHECKED_MESSAGE)
 
 
-def withhold(tool_name="", args=None, task_id=None, *, home_dirs=(), **kwargs):
+def withhold(tool_name="", args=None, task_id=None, *, home_dirs=(), children_only=False, **kwargs):
     """pre_tool_call: empties the place arguments of a call that ``gate`` blocks. The runtime applies a hook's change
     to a blocked call too, when that hook comes before the block, and then finds no folder to add to the result."""
-    verdict = gate(tool_name, args, task_id, home_dirs=home_dirs)
+    verdict = gate(tool_name, args, task_id, home_dirs=home_dirs, children_only=children_only)
     if not verdict or verdict["action"] != "block":
         return None
     return {"action": "modify", "args": {name: "" for name in PLACE_ARGS if name in args}}
@@ -326,7 +341,28 @@ def _read_home_dirs(ctx) -> tuple[str, ...]:
     return ()
 
 
+def _read_children_only(ctx) -> bool:
+    """``settings.children_only``: off where it is absent or cannot be used, which leaves the guard in full. It never
+    raises, as ``_read_home_dirs``."""
+    get_config = getattr(ctx, "get_config", None)
+    if get_config is None:
+        return False
+    try:
+        value = get_config(CHILDREN_ONLY, None)
+    except Exception as exc:  # noqa: BLE001 - fail closed on any doubt
+        logger.warning("file-scope could not read settings.%s, so it judges every call: %s", CHILDREN_ONLY, exc)
+        return False
+    if value is None or isinstance(value, bool):
+        return bool(value)
+    logger.warning("file-scope: settings.%s must be true or false, not %r, so it judges every call",
+                   CHILDREN_ONLY, value)
+    return False
+
+
 def register(ctx):
     home_dirs = _read_home_dirs(ctx)
+    settings = {"home_dirs": home_dirs} if home_dirs else {}
+    if _read_children_only(ctx):
+        settings["children_only"] = True
     for hook in (withhold, gate):
-        ctx.register_hook("pre_tool_call", functools.partial(hook, home_dirs=home_dirs) if home_dirs else hook)
+        ctx.register_hook("pre_tool_call", functools.partial(hook, **settings) if settings else hook)

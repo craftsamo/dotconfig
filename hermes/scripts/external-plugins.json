@@ -105,5 +105,12 @@
     "skills": ["service", "brief", "run", "request", "instruction", "worktree", "history"],
     "requires": ["opencode-tools-guard"],
     "requires_setting": "require_plugins"
+  },
+  "advanced-delegation": {
+    "repo": "NousResearch/hermes-official-plugins",
+    "version": "1.4.0",
+    "commit": "94a700a16def7531a5f92044072a291b80978129",
+    "subdir": "advanced-delegation",
+    "skills": ["model-routing"]
   }
 }

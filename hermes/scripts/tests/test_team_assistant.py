@@ -76,8 +76,9 @@ FILE_WRITES = {"write_file", "patch"}
 ENABLED_PLUGINS = (
     "workspace-registry", "workspace-drafts", "session-history", "google-tools", "google-tools-guard",
     "writing-tools", "writing-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback",
-    "skill-topology", "keystow-interactive", "clarify-context", "tracked-memory", "teamwork", "audio-analyze",
-    "screen-listen", "stripe-access", "cascade", "person-turns", "cron-manifests", "hermes-mobile-app-connector",
+    "skill-topology", "keystow-interactive", "file-scope", "clarify-context", "tracked-memory", "teamwork",
+    "advanced-delegation", "audio-analyze", "screen-listen", "stripe-access", "cascade", "person-turns",
+    "cron-manifests", "hermes-mobile-app-connector",
 )
 # The plugins whose write owner the configuration names (`settings.owner`, plugins/_shared/owner.py).
 OWNED_PLUGINS = ("session-history", "screen-listen", "stripe-access")
@@ -295,7 +296,7 @@ def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> 
     skills = read_config(CONFIG)["skills"]
     assert skills["external_dirs"] == []
     assert "auto_load" not in skills
-    assert skills["disabled"] == []
+    assert skills["disabled"] == ["advanced-delegation:model-routing"]
     assert skills["create_dir"] == "skills/learned"
     assert skills["write_approval"] is True
 
@@ -325,6 +326,11 @@ def test_the_agent_enables_exactly_its_plugins() -> None:
     entry = config["plugins"]["entries"]["guards/cron-manifests"]
     assert entry == searcher["plugins"]["entries"]["guards/cron-manifests"]
     assert entry == {"allow_tool_override": True, "settings": {"person_only": True}}
+
+
+def test_the_file_guard_holds_the_assistants_helpers_and_not_the_assistant() -> None:
+    entry = read_config(CONFIG)["plugins"]["entries"]["guards/file-scope"]
+    assert entry == {"settings": {"children_only": True}}
 
 
 @pytest.mark.parametrize("package", ACCOUNT_PACKAGES)

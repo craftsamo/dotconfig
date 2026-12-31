@@ -433,11 +433,16 @@ user keys.
   `delegate_task` child (`human_gate.child_refusal`). The folder itself is
   neither deleted nor moved. A name Hermes uses itself, or any other value that
   cannot be used, opens no folder.
-  What another tool reaches otherwise is not judged, so it is for an agent
-  without a terminal. A file attached in the desktop app from inside the
+  `settings.children_only: true` keeps the guard to the `write_file` and `patch`
+  of a `delegate_task` child (`human_gate.child_refusal`, so a call that cannot
+  be told apart counts as a child's): the agent's own calls and a child's reads
+  go on unjudged. A value that is no boolean leaves the guard in full.
+  What another tool reaches otherwise is not judged, so in full it is for an
+  agent without a terminal. A file attached in the desktop app from inside the
   workspace is read where it lies, so one outside these places is refused; from
   anywhere else it is copied into the home first. Enabled by Searcher,
-  Researcher, Writer and Marketer.
+  Researcher, Writer and Marketer, and by the Assistant for its helpers
+  (`children_only`).
 - **guards/cron-manifests** replaces the built-in `cronjob_manage` (same name
   and schema; `plugins.entries."guards/cron-manifests".allow_tool_override:
 true` is required, or Hermes keeps its own tool) so a job the agent creates

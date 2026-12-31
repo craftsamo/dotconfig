@@ -55,7 +55,7 @@ ENABLED_PLUGINS = (
     "note-access", "substack-tools", "substack-tools-guard", "x-tools", "x-tools-guard", "writing-tools",
     "writing-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology",
     "keystow-interactive", "file-scope", "cron-manifests", "clarify-context", "tracked-memory",
-    "teamwork", "cascade", "hermes-mobile-app-connector",
+    "teamwork", "advanced-delegation", "cascade", "hermes-mobile-app-connector",
 )
 # The access plugins whose guard the agent enables and requires in their settings.
 GUARDED_PLUGINS = ("substack-tools", "x-tools", "writing-tools")
@@ -354,7 +354,7 @@ def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> 
     skills = read_config(CONFIG)["skills"]
     assert skills["external_dirs"] == []
     assert "auto_load" not in skills
-    assert skills["disabled"] == []
+    assert skills["disabled"] == ["advanced-delegation:model-routing"]
     assert skills["create_dir"] == "skills/learned"
     assert skills["write_approval"] is True
 

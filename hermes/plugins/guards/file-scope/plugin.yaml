@@ -6,5 +6,6 @@ description: >-
   areas that are not sensitive and the agent's own Hermes home, and any call
   that names a place in a sensitive area. `settings.home_dirs` opens folders of
   the agent's own home to writes in a turn the person started, and in no child.
+  `settings.children_only` keeps it to the writes of a `delegate_task` child.
   Asks nobody.
 kind: standalone
