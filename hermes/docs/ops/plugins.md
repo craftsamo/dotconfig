@@ -392,11 +392,12 @@ user keys.
 - **guards/person-turns** keeps what acts on the machine to the turns the person
   started: the terminal, code execution, the browser, computer use,
   `screen_listen` and the writes of the file tools. It refuses them in a turn
-  another agent's `message_agent`, a group chat, a Kanban run, cron, a webhook or
-  inbound A2A started (`human_gate.automatic_turn`; a turn that cannot be read is
-  refused too), so there the agent reads and answers. The guard of an account's
-  tools refuses their writes in such a turn; a shell, a signed-in browser or a
-  file that runs later would be a way around it. The tool lists do not close that
+  another agent's `message_agent`, a command of another turn, a group chat, a
+  Kanban run, cron, a webhook or inbound A2A started
+  (`human_gate.automatic_turn`; a turn that cannot be read is refused too), so
+  there the agent reads and answers. The guard of an account's tools refuses
+  their writes in such a turn; a shell, a signed-in browser or a file that runs
+  later would be a way around it. The tool lists do not close that
   way: another agent's message runs in the agent's own chat, on that chat's list,
   and a scheduled job may name toolsets of its own (`enabled_toolsets`). The turns
   Hermes starts by itself in the person's chat keep the tools. In a Kanban run

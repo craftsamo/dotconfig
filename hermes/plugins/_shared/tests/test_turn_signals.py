@@ -21,6 +21,7 @@ SIGNAL_ENV = ("HERMES_SESSION_SOURCE", "HERMES_SESSION_PLATFORM", "HERMES_CRON_S
 PROBE_DEADLINE = 120
 
 MESSAGE_AGENT = "another agent's message_agent request started this turn"
+LAUNCHED = "a command another Hermes turn ran started this turn"
 LABELS = {"a2a": "inbound A2A started this turn", "bot_room": "this is a group-chat turn",
           "kanban": "this is a Kanban run", "cron": "this is a cron run", "webhook": "a webhook started this turn",
           "api_server": "an API-server request started this turn"}
@@ -42,7 +43,7 @@ def test_a_cli_turn_outside_any_gateway_turn_is_a_persons_turn(seen):
 
 def test_every_accessor_the_gate_reads_exists_and_answers_outside_a_turn(seen):
     assert seen["author_default"] is True
-    assert seen["outside_accessors"] == [None, "", None, None, "", "", "", "", False]
+    assert seen["outside_accessors"] == [None, "", None, None, "", "", "", "", False, False]
 
 
 def test_a_bot_author_is_what_the_gate_looks_for(seen):
@@ -93,3 +94,36 @@ def test_a_messaging_chat_is_not_a_door(seen):
 
 def test_the_environment_of_a_kanban_worker_process_is_automatic(seen):
     assert seen["kanban_process"] == LABELS["kanban"] and seen["kanban_task"] == LABELS["kanban"]
+
+
+def test_a_turn_a_command_of_another_turn_started_is_a_teammates(seen):
+    assert seen["launched_turn"] == seen["launched_childs_turn"] == LAUNCHED
+    assert seen["launched_turn_bot_allowed"] is None
+    assert seen["launched_turn_kanban_allowed"] == LAUNCHED
+    assert seen["after_launched"] is None
+
+
+def test_the_same_command_typed_by_the_person_is_the_persons_turn(seen):
+    assert seen["typed_query_turn"] is None
+
+
+def test_a_launched_turn_with_a_kanban_source_is_a_kanban_run_alone(seen):
+    assert seen["launched_card_turn"] == LABELS["kanban"]
+    assert seen["launched_card_turn_kanban_allowed"] is None
+
+
+def test_the_marker_of_a_turns_command_is_the_one_the_runtime_reads(monkeypatch):
+    """The terminal stamps it on every command, and a ``chat -q`` run there reads it to say it was launched. A re-pin
+    that drops either half would leave that turn looking like the person's."""
+    pytest.importorskip("hermes_constants", reason="needs the Hermes runtime")
+    from agent import turn_lineage
+    from terminal_backends import local
+
+    marker = turn_lineage.TURN_LINEAGE_ENV
+    stamped = local._make_run_env({})[marker]
+    assert stamped == local._terminal_env({"PATH": os.defpath})[marker] == "1"
+    for name in turn_lineage._LINEAGE_MARKERS:
+        monkeypatch.delenv(name, raising=False)
+    assert turn_lineage.launched_by_hermes_turn() is False
+    monkeypatch.setenv(marker, stamped)
+    assert turn_lineage.launched_by_hermes_turn() is True

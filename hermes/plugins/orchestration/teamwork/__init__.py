@@ -3,8 +3,8 @@
 A short section of the system prompt says it, and two kinds of ``message_agent`` calls are refused, each with what to
 do instead:
 
-- in a turn a teammate's message started, every call but the one that takes back the agent's own request, since the
-  answer goes back to the asker by itself. A turn that cannot be read counts as such a turn;
+- in a turn a teammate's message or another turn's command started, every call but the one that takes back the agent's
+  own request, since the answer goes back to the asker by itself. A turn that cannot be read counts as such a turn;
 - a call that names the root agent, which owns no work.
 
 The turn that brings a teammate's answer carries no author, so a question can follow it. The turn a finished background
@@ -117,7 +117,8 @@ def _refusal(args) -> str | None:
     # Stripped as the runtime strips it: with a blank ``cancel`` it sends the message.
     if isinstance(cancel, str) and cancel.strip():
         return None
-    # Every labelled door is let through, so what is left is a teammate's message or a turn that cannot be read.
+    # Every labelled door is let through, so what is left is a teammate's message, a turn another turn's command
+    # started or a turn that cannot be read.
     started = human_gate.automatic_turn(allow=human_gate.AUTOMATIC_LABELS)
     if started:
         return (f"In this turn nothing goes to another agent, since {started}. Your answer goes back to the asker by"

@@ -37,6 +37,7 @@ from gateway.hosted_room_execution_policy import (
     RoomExecutionPolicy, bind_room_execution_policy, reset_room_execution_policy)
 from gateway.run_notifications import _watch_notification_metadata
 from gateway.session_context import set_session_vars
+from gateway.session_finite import finite_turn_scope
 from gateway.session_ingress import admission_author
 
 spec = importlib.util.spec_from_file_location('teamwork_probe', sys.argv[1])
@@ -52,6 +53,8 @@ author = parse_turn_author({'id': bot_author_id('writer'), 'name': 'writer', 'is
 token = admission_author.set(author)
 found['teammate'] = seen()
 admission_author.reset(token)
+with finite_turn_scope(True, False, True):
+    found['launched'] = seen()
 for name, fields in (('kanban', {'source': 'kanban'}), ('cron', {'cron_session': '1'})):
     tokens = set_session_vars(**fields)
     found[name] = seen()
@@ -173,8 +176,9 @@ def test_the_runtimes_message_agent_takes_what_the_guard_reads():
 
 
 def test_only_a_teammates_turn_is_told_apart_by_the_real_signals(root):
-    """The guard lets every labelled door through, so a teammate's author must be no labelled door. The turn that
-    brings a finished command's output, a teammate's answer among them, must name no author."""
+    """The guard lets every labelled door through, so a teammate's author must be no labelled door, nor a turn that
+    another turn's command started, which counts as a teammate's. The turn that brings a finished command's output,
+    a teammate's answer among them, must name no author."""
     assert plugin.human_gate.BOT_AUTHOR not in plugin.human_gate.AUTOMATIC_LABELS
     env = {name: value for name, value in os.environ.items() if name not in SIGNAL_ENV}
     done = subprocess.run([sys.executable, "-c", PROBE, str(ROOT / "__init__.py")], capture_output=True, text=True,
@@ -183,6 +187,7 @@ def test_only_a_teammates_turn_is_told_apart_by_the_real_signals(root):
     assert json.loads(done.stdout.splitlines()[-1]) == {
         "person": [None, True],
         "teammate": [TEAMMATE_REASON, False],
+        "launched": ["a command another Hermes turn ran started this turn", False],
         "kanban": [None, True],
         "cron": [None, True],
         "room": [None, True],

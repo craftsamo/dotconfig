@@ -20,10 +20,11 @@ PERSON_AUTHOR = {"id": "42", "name": "A person", "is_bot": False}
 BOT_AUTHOR = {"id": "bot:writer", "name": "writer", "is_bot": True}
 AUTOMATIC = hg.AUTOMATIC_LABELS
 MESSAGE_AGENT = "another agent's message_agent request started this turn"
+LAUNCHED = "a command another Hermes turn ran started this turn"
 
 
 def turn(monkeypatch, *, author=None, source="", policy_platform=None, platform="", env=None, room=None, cron=None,
-         kanban="", child=False, forward=False, without=None, broken=None):
+         kanban="", child=False, forward=False, launched=False, without=None, broken=None):
     """A stand-in for the runtime's signals of who started the turn; the defaults are a plain CLI turn.
     ``without`` removes one accessor (a re-pin renamed it), ``broken`` makes one raise."""
     env = env or {}
@@ -36,6 +37,7 @@ def turn(monkeypatch, *, author=None, source="", policy_platform=None, platform=
         "gateway.session_context": {
             "bound_session_env": lambda name: platform if name == "HERMES_SESSION_PLATFORM" else "",
             "get_session_env": lambda name, default="": env.get(name, default)},
+        "gateway.session_finite": {"hermes_launched_turn": lambda: launched},
         "gateway.session_ingress": {"admission_author": types.SimpleNamespace(get=lambda: author)},
         "gateway.session_policy": {"active_policy": lambda: policy},
         "hermes_cli.plugin_session": {"session_source": lambda: source},
@@ -174,6 +176,7 @@ def test_a_turn_the_person_started_is_not_automatic(monkeypatch, where):
     ("the A2A adapter", {"platform": "a2a"}, AUTOMATIC["a2a"]),
     ("an A2A session source", {"source": "a2a", "policy_platform": "a2a"}, AUTOMATIC["a2a"]),
     ("a forwarded A2A request", {"source": "cli", "policy_platform": "local", "forward": True}, AUTOMATIC["a2a"]),
+    ("a command another turn ran", {"source": "cli", "policy_platform": "cli", "launched": True}, LAUNCHED),
 ])
 def test_each_automatic_door_is_named(monkeypatch, door, signals, reason):
     turn(monkeypatch, **signals)
@@ -183,7 +186,7 @@ def test_each_automatic_door_is_named(monkeypatch, door, signals, reason):
 OTHER_DOORS = [
     {"author": BOT_AUTHOR}, {"source": "bot_room", "policy_platform": "bot_room"}, {"room": object()},
     {"source": "kanban"}, {"kanban": "t_1"}, {"platform": "webhook"}, {"platform": "msgraph_webhook"},
-    {"platform": "api_server"}, {"platform": "a2a"}, {"forward": True, "policy_platform": "local"},
+    {"platform": "api_server"}, {"platform": "a2a"}, {"forward": True, "policy_platform": "local"}, {"launched": True},
 ]
 
 
@@ -231,6 +234,7 @@ def test_a_cron_flag_that_is_off_is_not_cron(monkeypatch):
     ("gateway.hosted_room_execution_policy", "current_room_execution_policy"),
     ("gateway.session_a2a", "is_forward_policy"), ("gateway.session_context", "bound_session_env"),
     ("gateway.session_context", "get_session_env"), ("gateway.session_ingress", "admission_author"),
+    ("gateway.session_finite", "hermes_launched_turn"),
     ("gateway.session_policy", "active_policy"), ("hermes_cli.plugin_session", "session_source"),
 ])
 def test_a_signal_that_cannot_be_read_fails_closed(monkeypatch, accessor):
@@ -265,6 +269,19 @@ def test_no_human_lets_a_caller_allow_a_bot_authored_turn(monkeypatch):
     assert hg.no_human() == MESSAGE_AGENT
     assert hg.no_human(allow={hg.BOT_AUTHOR}) is None
     assert hg.no_human(allow=[hg.CRON]) == MESSAGE_AGENT
+
+
+@pytest.mark.parametrize("kanban", [{"kanban": "t_1"}, {"source": "kanban"}])
+def test_a_cards_worker_the_runtime_marks_as_launched_is_a_kanban_run_alone(monkeypatch, kanban):
+    turn(monkeypatch, launched=True, **kanban)
+    assert hg.automatic_turn() == AUTOMATIC["kanban"]
+    assert hg.automatic_turn(allow={hg.KANBAN}) is None
+
+
+def test_a_bot_authored_launched_turn_keeps_the_authors_reason(monkeypatch):
+    turn(monkeypatch, author=BOT_AUTHOR, launched=True)
+    assert hg.automatic_turn() == MESSAGE_AGENT
+    assert hg.automatic_turn(allow={hg.BOT_AUTHOR}) is None
 
 
 @pytest.mark.parametrize("signals, reason", [
