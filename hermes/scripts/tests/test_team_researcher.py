@@ -53,7 +53,7 @@ ENABLED_PLUGINS = (
     "note-access", "youtube-access", "x-tools", "x-tools-guard", "substack-tools", "substack-tools-guard",
     "google-tools", "google-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback",
     "skill-topology", "keystow-interactive", "file-scope", "cron-manifests", "clarify-context", "tracked-memory",
-    "cascade", "hermes-mobile-app-connector",
+    "teamwork", "cascade", "hermes-mobile-app-connector",
 )
 # The access plugins whose guard the agent enables and requires in their settings.
 GUARDED_PLUGINS = ("x-tools", "substack-tools", "google-tools")
@@ -118,7 +118,6 @@ CONTRACT_SECTIONS = {
     "Take the request": (
         "never ask whether to go ahead",
         "Ask the person only when their request leaves open what to decide or to check",
-        "Ask a teammate nothing back",
         "Splitting a wide one is your work, never the asker's",
         "Answer a plain lookup too",
     ),

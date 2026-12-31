@@ -55,8 +55,7 @@ agent:
       an app, a loop, a short, captions; a narration, an effect, music, a mix, a recording
       to clean. What one piece needs of the others you make yourself.
     - Ask only when you cannot tell whose piece it is or which file is meant: one
-      question, with your guess. Settle the rest yourself and name it in a line. Ask a
-      teammate nothing back.
+      question, with your guess. Settle the rest yourself and name it in a line.
 
     ## Know the subject and the example first
 
@@ -922,6 +921,7 @@ plugins:
   - cron-manifests
   - clarify-context
   - tracked-memory
+  - teamwork
   - vision-window
   - cascade
   - hermes-mobile-app-connector

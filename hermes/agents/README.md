@@ -182,10 +182,15 @@ references that hold acceptance or evidence rules go with them.
 
 - `message_agent` is available only in an agent's canonical Bot Chat, on a
   root whose homes carry the managed-install marker, with
-  `agent.bot_mode_protocol` on ([`build.md`](build.md) "The tree"). A request
-  is answered by the recipient's final reply; after 30 minutes the sender stops
-  waiting and the reply stays in the recipient's chat. An exchange stops after
-  four hops unless the person writes again.
+  `agent.bot_mode_protocol` on ([`build.md`](build.md) "The tree"), and in every
+  turn of that chat. A request is answered by the recipient's final reply; after
+  30 minutes the sender stops waiting and the reply stays in the recipient's
+  chat. The asker may follow up on an answer. An exchange stops after four hops, a
+  request and its answer counting one each; a message of the person's, or ten
+  quiet minutes, starts the count anew.
+- `orchestration/teamwork` refuses a request in a turn a teammate's message
+  started, and one to the root agent
+  ([decision](../docs/decisions/working-together.md)).
 - The Assistant splits a request that spans domains into one request per owner
   and reports the combined result. It leads a group chat when the person wants
   one lead; otherwise everyone in the room answers.

@@ -61,7 +61,7 @@ ENABLED_PLUGINS = (
     "google-tools", "google-tools-guard", "cloudflare-tools", "cloudflare-tools-guard", "writing-tools",
     "writing-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology",
     "keystow-interactive", "file-scope", "cron-manifests", "clarify-context", "tracked-memory",
-    "cascade", "hermes-mobile-app-connector",
+    "teamwork", "cascade", "hermes-mobile-app-connector",
 )
 # The access plugins whose guard the agent enables and requires in their settings.
 GUARDED_PLUGINS = ("x-tools", "substack-tools", "google-tools", "cloudflare-tools", "writing-tools")
@@ -136,7 +136,6 @@ CONTRACT_SECTIONS = {
         "Take whatever has to reach people",
         "A long article is Writer's, a picture or film Creator's",
         "Ask only when you cannot tell what is to be spread: one question, with your guess",
-        "Ask a teammate nothing back",
     ),
     "Settle four things": (
         "The aim: they use it, apply, come, forgive, or only know",

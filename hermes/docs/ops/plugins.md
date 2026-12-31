@@ -329,6 +329,14 @@ user keys.
 - **orchestration/session-history** gives the assistant `hermes_history` (toolset
   `session_history`) and the `/activity` command, and is the code behind
   `bin/ai-history`: [`../session-history.md`](../session-history.md).
+- **orchestration/teamwork** puts a short section in the system prompt on when
+  to ask a teammate and when to finish alone, and refuses two kinds of
+  `message_agent` calls, saying what to do instead: in a turn a teammate's
+  message started, or one that cannot be read, every call but the one that takes
+  back an own request; in every turn, one that names the root agent. It takes no
+  setting and registers no tool. Enabled in every agent, and not in the root
+  home, whose agent owns no work
+  ([decision](../decisions/working-together.md)).
 
 ### Guards
 

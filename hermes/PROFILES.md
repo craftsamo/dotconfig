@@ -110,5 +110,6 @@ look arbitrary:
 [Questions stand alone](./docs/decisions/questions-stand-alone.md) ·
 [Skill writes wait](./docs/decisions/skill-writes-wait.md) ·
 [Memory in two layers](./docs/decisions/memory-in-two-layers.md) ·
+[Working together](./docs/decisions/working-together.md) ·
 [Agent team](./docs/decisions/agent-team.md), whose design is
 [`agents/README.md`](./agents/README.md).

@@ -1,13 +1,14 @@
 """Every operating contract is short instructions under a heading, and says nothing a conversation is given anyway.
 
 Hermes adds ``agent.system_prompt`` whole to every conversation of an agent, beside the persona, the kernel that
-``skills.auto_load`` names, its own guidance, the tools' descriptions and the workspace's ``AGENTS.md``
-(docs/decisions/contracts-say-once.md). The overlay's real configurations are held to the same when
+``skills.auto_load`` names, its own guidance, the section of ``teamwork``, the tools' descriptions and the workspace's
+``AGENTS.md`` (docs/decisions/contracts-say-once.md). The overlay's real configurations are held to the same when
 ``HERMES_PRIVATE_ROOT`` names a checkout of it. What a contract of its own decides is checked by its agent's tests.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import re
 from pathlib import Path
@@ -19,6 +20,9 @@ HERMES = Path(__file__).resolve().parents[2]
 EXAMPLE = "config.example.yaml"
 REAL = "config.yaml"
 EXAMPLES = [HERMES / EXAMPLE, *sorted(HERMES.glob(f"agents/*/{EXAMPLE}"))]
+spec = importlib.util.spec_from_file_location("teamwork_contracts", HERMES / "plugins/orchestration/teamwork/__init__.py")
+teamwork = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(teamwork)
 
 TITLE = "# Operating contract\n"
 # A kernel holds an agent's procedure, so the contract beside one is a few lines; without one it is all there is.
@@ -37,6 +41,7 @@ GIVEN_ELSEWHERE = {
     "[SILENT]": "Hermes says it to every scheduled run",
     "skill_view": "the skills index says how a skill is loaded",
     "-pipeline": "the kernel is injected whole",
+    "teammate nothing": "the section of `teamwork` says how a teammate's request is taken",
 }
 # As many words in a row as the contract and a text beside it may not share: more than an idiom, less than a rule.
 COPY_WORDS = 8
@@ -107,7 +112,10 @@ def given_beside(config: Path) -> dict[str, str]:
         files["the kernel"] = kernel(config)
     if overlay():
         files["~/Workspaces/AGENTS.md"] = overlay().parent / "workspaces" / "AGENTS.md"
-    return {name: path.read_text(encoding="utf-8") for name, path in files.items()}
+    texts = {name: path.read_text(encoding="utf-8") for name, path in files.items()}
+    if is_agent(config):
+        texts["the section of teamwork"] = teamwork.SECTION
+    return texts
 
 
 def word_runs(text: str) -> set[str]:

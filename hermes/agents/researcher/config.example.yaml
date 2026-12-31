@@ -55,7 +55,6 @@ agent:
       one question, once, with your guess as the first option. Decide the rest
       yourself (the options, the criteria, how deep) and say it in a line with the
       answer.
-    - Ask a teammate nothing back: take the likeliest reading and name it.
     - Take the request whole. Splitting a wide one is your work, never the asker's.
       Answer a plain lookup too.
     - Leave the wording of a piece, its looks, code and every change to a service to
@@ -845,6 +844,7 @@ plugins:
   - cron-manifests
   - clarify-context
   - tracked-memory
+  - teamwork
   - cascade
   - hermes-mobile-app-connector
   entries:

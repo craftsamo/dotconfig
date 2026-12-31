@@ -75,8 +75,8 @@ FILE_WRITES = {"write_file", "patch"}
 ENABLED_PLUGINS = (
     "workspace-registry", "workspace-drafts", "session-history", "google-tools", "google-tools-guard",
     "writing-tools", "writing-tools-guard", "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback",
-    "skill-topology", "keystow-interactive", "clarify-context", "tracked-memory", "audio-analyze", "screen-listen",
-    "stripe-access", "cascade", "person-turns", "cron-manifests", "hermes-mobile-app-connector",
+    "skill-topology", "keystow-interactive", "clarify-context", "tracked-memory", "teamwork", "audio-analyze",
+    "screen-listen", "stripe-access", "cascade", "person-turns", "cron-manifests", "hermes-mobile-app-connector",
 )
 # The plugins whose write owner the configuration names (`settings.owner`, plugins/_shared/owner.py).
 OWNED_PLUGINS = ("session-history", "screen-listen", "stripe-access")
@@ -106,7 +106,6 @@ CONTRACT_SECTIONS = {
         "Leave them only what is theirs alone: a login, a signature, a decision",
         "Ask only for what they alone can settle",
         "One question, with your guess, after everything that can be done without it",
-        "Ask a teammate nothing back",
         "Stop at once when told to",
     ),
     "Read for the person": (

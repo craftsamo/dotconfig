@@ -49,7 +49,6 @@ agent:
       question, once, with your guess as the first option. Decide the rest yourself
       (how wide, how recent, how many, which fields) and say it in a line with the
       answer.
-    - Ask a teammate nothing back: take the likeliest reading and name it.
     - Do what can be looked up, and say whose the rest is. Which option suits the
       person, whether an argument holds, and advice are Researcher's.
 
@@ -758,6 +757,7 @@ plugins:
   - cron-manifests
   - clarify-context
   - tracked-memory
+  - teamwork
   - cascade
   - hermes-mobile-app-connector
   entries:
