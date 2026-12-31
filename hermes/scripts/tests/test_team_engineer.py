@@ -52,8 +52,8 @@ PACKAGES = ("github-tools", "cloudflare-tools", "google-tools", "writing-tools")
 ENABLED_PLUGINS = (
     "repo-shell", "workspace-repos", *(name for package in PACKAGES for name in (package, f"{package}-guard")),
     "irodori-tts", "qwen3-tts", "stt-fallback", "tts-fallback", "skill-topology", "keystow-interactive",
-    "clarify-context", "tracked-memory", "teamwork", "kanban-cards", "cascade", "cron-manifests",
-    "hermes-mobile-app-connector",
+    "clarify-context", "tracked-memory", "teamwork", "kanban-cards", "advanced-delegation", "cascade",
+    "cron-manifests", "hermes-mobile-app-connector",
 )
 # The packages whose settings are the old Assistant example's, word for word.
 CARRIED_ENTRIES = ("github-tools", "cloudflare-tools")
@@ -147,7 +147,8 @@ CONTRACT_SECTIONS = {
     ),
     "Look again": (
         "Read your whole diff as somebody who did not write it",
-        "Give a change to access, money, stored data or concurrency to a child with the request and the diff alone",
+        "Give a change to access, money, stored data or concurrency to a child on the `review` route",
+        "with the request, the diff and the copy alone, and judge what it finds",
         "Look at what a person will see, on a phone and on a desktop",
     ),
     "Hand over": (
@@ -311,7 +312,8 @@ def test_a_number_a_day_holds_what_goes_out_without_a_card() -> None:
 
 def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> None:
     skills = read_config(CONFIG)["skills"]
-    assert skills["external_dirs"] == skills["disabled"] == []
+    assert skills["external_dirs"] == []
+    assert skills["disabled"] == ["advanced-delegation:model-routing"]
     assert "auto_load" not in skills
     assert skills["create_dir"] == "skills/learned"
     assert skills["write_approval"] is True

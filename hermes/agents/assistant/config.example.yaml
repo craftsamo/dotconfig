@@ -589,7 +589,7 @@ delegation:
     model_map:
       options:
       - name: reading
-        description: Reads one long history, list or file and reports what was asked of it.
+        description: Reads one long history, list or file and reports what was asked of it. It has no terminal and no browser, so name the page or the file and not a command.
         provider: anthropic
         model: claude-sonnet-5-6
         instructions: |
