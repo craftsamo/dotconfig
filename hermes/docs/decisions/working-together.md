@@ -46,7 +46,9 @@ does not see that a teammate stands behind it, and only the text covers it.
 - Run a helper as another agent: it would get that agent's logins without its
   contract or memory, and only the tools both have.
 - Build a transport of our own beside `message_agent`.
-- Put on a card what needs an approval: nobody watches its run.
+- Put on a card what needs an approval, but for
+  [the few saves](../access-common.md#approval-gate) the person allowed
+  beforehand: nobody watches its run.
 - Give the root agent a card.
 - Use the runtime's review and attachments: a review is a card of its own, and a
   file lies in the card's folder, since most agents cannot open the board's.

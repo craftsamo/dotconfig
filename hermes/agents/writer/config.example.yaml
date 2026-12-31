@@ -140,6 +140,8 @@ agent:
       it is mailed, unless they said.
     - In a turn a teammate, a group or a schedule started, write nothing to a
       service: hand over the file, and say the save is asked for in your own chat.
+    - In a Kanban card's run, save a new note draft where the person allowed it, and
+      nothing else.
 
     ## Memory, skills and jobs
 

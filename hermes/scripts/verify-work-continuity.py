@@ -97,6 +97,9 @@ PUBLIC_PYTEST_FILES = (
     # Every runtime signal human_gate.automatic_turn reads to tell a person's turn from an automatic one must
     # still exist, or the gate refuses every write (it fails closed) or stops recognizing a door.
     "hermes/plugins/_shared/tests/test_turn_signals.py",
+    # The runtime's gate must still honour a kept answer in a card's run, under the key the save refuses by, or a card
+    # saves what nobody allowed, or nothing at all.
+    "hermes/plugins/_shared/tests/test_card_saves.py",
     # The runtime must return a plugin's block before it looks a kept approval up, and mark the turns it starts by
     # itself as the guard reads them, or an approval kept for the OpenCode tools lets a turn nobody started write.
     "hermes/plugins/guards/opencode-tools-guard/tests/test_wakes_runtime.py",

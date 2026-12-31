@@ -67,3 +67,16 @@ A run where nobody answers a card (one that another agent, a group or a
 schedule started, a single query) and a delegated child cannot save: the tool
 refuses and says why. Hand over the finished draft, say that the user asks for
 the save in this agent's own chat, and look for no other route.
+
+The one exception is a Kanban run: there `create_draft` saves where the user
+answered "always" to a new draft of the account beforehand. `update_draft` is
+refused there always.
+
+- A card may run again: look in its folder first, and save no draft twice.
+- Before a save, note its title there; right after it, its `key` and
+  `edit_url` (the `key` alone where it stopped part way).
+- Where only the title stands, look among the drafts in note before saving.
+- Where the tool refuses, leave the finished draft in the card's folder. Only
+  where it says that the save has not been allowed does the summary say how the
+  user allows it; report another refusal (an image, the day's requests, the
+  login) as what it is.

@@ -1149,10 +1149,13 @@ def _card_at(plan: dict, title_limit: int, now_limits: tuple[int, int], list_fil
         kept += [f"{kept_blocks} embed/file block{'s' if kept_blocks != 1 else ''}"] if kept_blocks else []
         parts.append("keeps " + " and ".join(kept))
     cover = plan["cover"]
+    # Only a new draft with a known account gets the standing key that "always" keeps.
+    standing = plan["action"] == "create_draft" and plan.get("account")
     facts = [("Account", f"@{plan['account']}" if plan.get("account") else None), ("Now", now),
              ("Title", _short(plan["title"], title_limit)), ("Body", ", ".join(parts)),
              ("Cover", f"{_short(cover['name'], 32)} {cover['width']}×{cover['height']} {_human(cover['size'])} "
-                       f"(fitted to 1280:670), sha256 {cover['sha256'][:12]}" if cover else None)]
+                       f"(fitted to 1280:670), sha256 {cover['sha256'][:12]}" if cover else None),
+             ("Always", "new drafts, Kanban cards too" if standing else None)]
     if files and list_files:
         images = [_file_line(f) for f in files]
     elif files:
@@ -1175,6 +1178,7 @@ def card(plan: dict) -> str:
         Title: <title>
         Body: 1234 characters, 2 new images (1.3 MB), keeps 1 image and 1 embed/file block
         Cover: cover.png 1280×670 300.0 KB (fitted to 1280:670), sha256 …
+        Always: new drafts, Kanban cards too     |  (a new draft only)
 
         --- New images ---
         - photo.jpg 1200×800 1.0 MB in trip, sha256 1a2b3c4d5e6f
@@ -1233,6 +1237,11 @@ def _approved_write(args: dict, call_id: str) -> str | None:
     if not entry or time.monotonic() - entry[0] > APPROVAL_TTL:
         return None
     return entry[1]
+
+
+def withdraw(args: dict, call_id: str) -> None:
+    """Drop what ``approval_request`` recorded for a call that is blocked after all, so it cannot save."""
+    _approved_write(args, call_id)
 
 
 # --- write --------------------------------------------------------------------------------------

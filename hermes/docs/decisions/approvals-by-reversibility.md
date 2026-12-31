@@ -19,7 +19,7 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   | A read                                                                                                                                                                                                                                                                                         | never                                                                           |
   | Work on the job's own ground: a copy of a repository and its commits, a command in a sandboxed shell, the job's draft files                                                                                                                                                                    | never                                                                           |
   | A proposal on the person's own repositories, which lands nowhere until it is merged: a branch and its update after a rebase, a pull request and its updates                                                                                                                                    | nothing: the tool that sends it checks what leaves, and a number a day holds it |
-  | A note in the person's own tracker or account: an issue, a comment, a board item, a draft                                                                                                                                                                                                      | its package's card, in the turn the person asked for it                         |
+  | A note in the person's own tracker or account: an issue, a comment, a board item, a draft                                                                                                                                                                                                      | its package's card in the person's turn, a kept answer in a Kanban run          |
   | What lands, reaches other people or costs money: a merge, a release, a deploy, a rewrite of history that has landed or that others hold, a repository's creation or visibility, a production change in Cloudflare or Cloud Run, a paid service, any write to a repository not the person's own | its card, every time                                                            |
 
 - **Engineer works up to the pull request by itself**, whoever asked
@@ -37,7 +37,9 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
 - **A turn no person started makes no other write.** The rule of
   [agent-team.md](agent-team.md) holds for all but such a proposal: in a turn a
   cron job, a webhook route, a teammate's message, a group chat or Kanban started,
-  an agent does all up to the card and says what waits for it.
+  an agent does all up to the card and says what waits for it. A Kanban run alone
+  also saves a new draft on note, where the person kept an answer for it
+  beforehand.
 
 ## Why
 

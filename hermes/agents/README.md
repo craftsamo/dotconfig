@@ -27,12 +27,15 @@ tried and switched over: [`build.md`](build.md).
   the person to approve it in its own chat. The guards refuse such a turn's
   writes where the runtime tells the turn apart; every agent's operating
   contract carries the rule everywhere.
-  Two exceptions. A write inside a mandate the person approved on its own
+  Three exceptions. A write inside a mandate the person approved on its own
   card (and a reduce) runs in the scheduled job it was made for, and no other
-  automatic turn uses it. And Engineer sends a branch of its own with its pull
+  automatic turn uses it. Engineer sends a branch of its own with its pull
   request to the person's own repositories whoever asked, a number of times a
   day: nothing lands by it
-  ([decision](../docs/decisions/engineer-works-itself.md)). What Creator makes is
+  ([decision](../docs/decisions/engineer-works-itself.md)). And Writer saves a
+  new draft on note in a Kanban run where the person answered "always" for one
+  in Writer's chat beforehand
+  ([decision](../docs/decisions/agent-team.md)). What Creator makes is
   no external write, whoever
   asked for it: pictures and clips come out of subscriptions, sounds and films
   are made on this Mac, and a number a day holds the generations and what a
