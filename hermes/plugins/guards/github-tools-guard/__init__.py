@@ -6,9 +6,9 @@ not a read and leaves "is a person there to answer the card" to Hermes, which ap
 under YOLO, ``approvals.mode: off``, cron and ``hermes -z``. This plugin stays separate so that a plugin
 update never touches the policy, and it adds what that plugin does not do:
 
-- a ``github_*`` write is refused where nobody can answer a card (``human_gate``), and every
-  ``github_*`` tool is refused to an inbound A2A request. A tool that is not a known read counts as a
-  write, so a tool the plugin adds later fails closed.
+- a ``github_*`` write is refused where nobody can answer a card (``human_gate``) and to a delegated
+  child, and every ``github_*`` tool is refused to an inbound A2A request. A tool that is not a known
+  read counts as a write, so a tool the plugin adds later fails closed.
 - the terminal and file tools may not write to GitHub around the tools' cards: a ``gh`` command other
   than a read is refused (``gh_terminal``), and so are the package's own entry points
   (``github-tools-cli``, the ``github-tools`` MCP server, ``@craftsamo/github-tools``, its
@@ -354,9 +354,9 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
         if _inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
         if tool not in READS:
-            reason = human_gate.no_human()
-            if reason:
-                return _block(human_gate.refusal(tool, reason))
+            refused = human_gate.write_refusal(tool)
+            if refused:
+                return _block(refused)
         return None
     if tool == "terminal" or tool in FILE_TOOLS:
         cwd = None
@@ -369,9 +369,9 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for a github_* write nobody can answer, for an inbound A2A request, and
-    for ways around the tools. Where the check itself fails, a write, the terminal and the file tools
-    are blocked and every other call goes on."""
+    """pre_tool_call: a block for a github_* write nobody can answer, for a write of a delegated child, for
+    an inbound A2A request, and for ways around the tools. Where the check itself fails, a write, the
+    terminal and the file tools are blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool, args, str(kwargs.get("task_id") or ""), str(kwargs.get("session_id") or ""))

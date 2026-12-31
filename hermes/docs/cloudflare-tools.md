@@ -103,9 +103,10 @@ The guard (`cloudflare-tools-guard`) adds, for every `cloudflare_*` tool:
 
 - **No card where no person can answer.** Every tool not explicitly named as
   a read is refused under YOLO, `approvals.mode: off`, cron, a single query
-  and the unattended platforms (`plugins/_shared/human_gate.py`). A tool the
-  package adds later is held too. A block from any plugin beats an approve,
-  so the package's card is never drawn there.
+  and the unattended platforms (`plugins/_shared/human_gate.py`), and in a
+  delegated child, which sees none of its parent's rules. A tool the package
+  adds later is held too. A block from any plugin beats an approve, so the
+  package's card is never drawn there.
 - **Reads only for inbound A2A.** Every write is refused for an inbound A2A
   request; the reads stay open for the Researcher and the Marketer of the old tree
   (`profiles/`), which answer peers.

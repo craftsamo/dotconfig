@@ -6,10 +6,10 @@ leaves "is a person there to answer the card" to Hermes, which approves a card u
 ``approvals.mode: off``, cron and ``hermes -z``. This plugin stays separate so that a plugin update
 never touches the policy, and it adds what that plugin does not do:
 
-- a ``cloudflare_*`` write is refused where nobody can answer a card (``human_gate``) and to an inbound A2A
-  request; the reads stay open to both (a specialist serves them over A2A). The reads are named one by one,
-  never by a ``_read`` suffix, and a tool that is not a named read counts as a write, so a tool the plugin
-  adds later fails closed.
+- a ``cloudflare_*`` write is refused where nobody can answer a card (``human_gate``), to an inbound A2A
+  request and to a delegated child; the reads stay open to all three (a specialist serves them over A2A). The
+  reads are named one by one, never by a ``_read`` suffix, and a tool that is not a named read counts as a
+  write, so a tool the plugin adds later fails closed.
 - the terminal and file tools may not reach Cloudflare around its tools: the Cloudflare CLIs (``wrangler``,
   ``cloudflared``, ``flarectl``; a project's own ``wrangler`` through its package manager stays allowed, as
   ``project_place`` defines it), the API by hand or through an SDK, the plugin's CLI, install and state (its
@@ -536,9 +536,9 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
             return None
         if _inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
-        reason = human_gate.no_human()
-        if reason:
-            return _block(human_gate.refusal(tool, reason))
+        refused = human_gate.write_refusal(tool)
+        if refused:
+            return _block(refused)
         return None
     if tool == "terminal" or tool in FILE_TOOLS:
         cwd = _terminal_cwd(args, task_id, session_id) if tool == "terminal" and isinstance(args, dict) else None
@@ -550,8 +550,8 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 def gate(tool_name="", args=None, **kwargs):
     """pre_tool_call: a block for a cloudflare_* write nobody can answer, for a write of an inbound A2A
-    request, and for ways around the tools. Where the check itself fails, a write, the terminal and the
-    file tools are blocked and every other call goes on."""
+    request or a delegated child, and for ways around the tools. Where the check itself fails, a write, the
+    terminal and the file tools are blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool, args, str(kwargs.get("task_id") or ""), str(kwargs.get("session_id") or ""))
