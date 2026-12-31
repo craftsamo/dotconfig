@@ -9,9 +9,10 @@ before any card is built: the same checks as the web3 tools' ``_no_human``.
 
 A card is not enough on its own: a write also needs a turn a person started in a conversation with the
 agent (its Bot Chat, another app chat or the CLI). ``automatic_turn`` names the turns an automatic door
-started instead (another agent's ``message_agent`` delivery or any bot-authored one, a group-chat member,
-a Kanban run, cron, a webhook or API-server run, inbound A2A), where the runtime could still show a
-card; ``no_human`` includes it, so every caller refuses those turns too unless it passes ``allow``. A door a
+started instead (another agent's ``message_agent`` delivery or any bot-authored one, a ``hermes chat -q`` that
+a command of another Hermes turn ran, counted as that same door, a group-chat member, a Kanban run, cron, a
+webhook or API-server run, inbound A2A), where the runtime could still show a card; ``no_human`` includes it,
+so every caller refuses those turns too unless it passes ``allow``. A door a
 caller lets through is named there: web3's Hyperliquid submit alone, for its no-card write in a cron run (a
 reduce or a mandate order the strategy gate listed), passes ``allow={CRON}``, media-spend lets a
 ``message_agent`` turn spend within the cap its request carries (``allow={BOT_AUTHOR}``), and where a number a
@@ -81,6 +82,7 @@ def _read_doors() -> list[tuple[str, str]]:
     from gateway.hosted_room_execution_policy import current_room_execution_policy
     from gateway.session_a2a import is_forward_policy
     from gateway.session_context import bound_session_env, get_session_env
+    from gateway.session_finite import hermes_launched_turn
     from gateway.session_ingress import admission_author
     from gateway.session_policy import active_policy
     from hermes_cli.plugin_session import session_source
@@ -99,15 +101,19 @@ def _read_doors() -> list[tuple[str, str]]:
         doors.append((KANBAN, AUTOMATIC_LABELS[KANBAN]))
     if _bot_authored(admission_author.get()):
         doors.append((BOT_AUTHOR, "another agent's message_agent request started this turn"))
+    # The runtime marks a Kanban card's worker the same way, and that turn is the KANBAN door alone.
+    if hermes_launched_turn() and all(door != KANBAN for door, _ in doors):
+        doors.append((BOT_AUTHOR, "a command another Hermes turn ran started this turn"))
     return doors
 
 
 def automatic_turn(allow: Collection[str] = ()) -> str | None:
     """Why this turn was started by an automatic door rather than by a person, or None for a person's turn
-    (typed in an app chat, a Bot Chat or the CLI). ``allow`` names doors the caller lets through (``CRON``
-    for a write that runs with no card in a scheduled job); a turn that carries any other door, say a cron
-    run another agent's delivery also started, is still named. Fails closed, and never allowed: a signal that
-    cannot be read names the turn automatic, since the runtime lets a call go on when a hook raises."""
+    (typed by the person in an app chat, a Bot Chat or the CLI, not run there by another turn's command).
+    ``allow`` names doors the caller lets through (``CRON`` for a write that runs with no card in a scheduled
+    job); a turn that carries any other door, say a cron run another agent's delivery also started, is still
+    named. Fails closed, and never allowed: a signal that cannot be read names the turn automatic, since the
+    runtime lets a call go on when a hook raises."""
     try:
         return next((reason for door, reason in _read_doors() if door not in allow), None)
     except Exception:  # noqa: BLE001 - fail closed on any doubt
@@ -118,7 +124,8 @@ def no_human(allow: Collection[str] = ()) -> str | None:
     """Why no person can answer an approval card here or started this turn, or None when one can. ``allow``
     names automatic doors the caller lets through, as ``automatic_turn`` takes them (``BOT_AUTHOR`` for a spend
     another agent's request carries the person's cap for); it defaults to none, so every other caller refuses
-    every door as before, and the approval-mode, presence and unreadable-signal checks are never let through."""
+    every door as before, and the approval-mode, presence and unreadable-signal checks are never let through.
+    A command another turn ran is a single-query run, so it is refused as one whatever ``allow`` names."""
     try:
         from tools import approval, approval_context
         if approval._yolo_active():

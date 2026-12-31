@@ -183,6 +183,14 @@ def test_a_turn_another_party_started_has_no_hands(monkeypatch, tool, doors):
     assert "Nothing was done" in directive["message"]
 
 
+@pytest.mark.parametrize("tool", HANDS)
+def test_a_turn_a_command_of_another_turn_started_has_no_hands_even_in_a_job_folder(base, monkeypatch, tool):
+    reason = "a command another Hermes turn ran started this turn"
+    monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: [(gate_doors.BOT_AUTHOR, reason)])
+    result = call(tool, path=str(base / JOB / "x.md"), command="ls")
+    assert blocked(result) and reason in result["message"]
+
+
 @pytest.mark.parametrize("doors", [(gate_doors.CRON,), (KANBAN,)])
 @pytest.mark.parametrize("tool", OTHERS)
 def test_every_other_tool_goes_on_there(monkeypatch, tool, doors):
@@ -384,9 +392,12 @@ def test_the_runtimes_file_tools_write_only_what_a_card_may(base, monkeypatch, t
 
 def test_the_environment_of_a_cards_worker_opens_the_job_folder(base):
     """The runtime's own signals, read in a process with the two variables that ``gateway/session_kanban.py``
-    ``bind_worker_context`` sets, for the agent and for its delegated child. No dispatcher runs here."""
-    probe = ("import importlib.util, json, sys\n"
+    ``bind_worker_context`` sets, for the agent, for its delegated child and for its turn marked as launched, which the
+    runtime does to a card's. A turn that a command run there started has neither variable and is no card. No
+    dispatcher runs here."""
+    probe = ("import importlib.util, json, os, sys\n"
              "from agent.delegation_context import delegated_child_context\n"
+             "from gateway.session_finite import finite_turn_scope\n"
              "spec = importlib.util.spec_from_file_location('person_turns_probe', sys.argv[1])\n"
              "plugin = importlib.util.module_from_spec(spec)\n"
              "spec.loader.exec_module(plugin)\n"
@@ -397,7 +408,11 @@ def test_the_environment_of_a_cards_worker_opens_the_job_folder(base):
              "own = seen()\n"
              "with delegated_child_context('child'):\n"
              "    child = seen()\n"
-             "print(json.dumps([own, child]))")
+             "with finite_turn_scope(True, False, True):\n"
+             "    worker = seen()\n"
+             "    del os.environ['HERMES_SESSION_SOURCE'], os.environ['HERMES_KANBAN_TASK']\n"
+             "    launched = seen()\n"
+             "print(json.dumps([own, child, worker, launched]))")
     pytest.importorskip("hermes_constants", reason="needs the Hermes runtime")
     env = {name: value for name, value in os.environ.items()
            if name not in ("HERMES_SESSION_PLATFORM", "HERMES_CRON_SESSION")}
@@ -406,7 +421,7 @@ def test_the_environment_of_a_cards_worker_opens_the_job_folder(base):
         [sys.executable, "-c", probe, str(ROOT / "__init__.py"), str(base / JOB / "x.md"), str(base / "outside.md")],
         capture_output=True, text=True, env=env, cwd=str(base), timeout=PROBE_DEADLINE)
     assert done.returncode == 0, done.stderr[-2000:]
-    assert json.loads(done.stdout.splitlines()[-1]) == [[True, True, False, False]] * 2
+    assert json.loads(done.stdout.splitlines()[-1]) == [[True, True, False, False]] * 3 + [[False] * 4]
 
 
 def test_a_call_without_a_name_goes_on(monkeypatch):

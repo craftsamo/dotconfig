@@ -45,8 +45,9 @@ Owner doc: agents/README.md
   started in a conversation with it (its Bot Chat, another app chat or the
   CLI), where they read what they approve. The guards refuse a write in a turn
   an automatic door started (`human_gate.automatic_turn`: a bot-authored
-  delivery, a group-chat member, a Kanban or cron run, a webhook or API-server
-  run, inbound A2A). Known gap: a door the runtime adds later is not
+  delivery or a `hermes chat -q` that a command of another turn ran, a
+  group-chat member, a Kanban or cron run, a webhook or API-server run, inbound
+  A2A). Known gap: a door the runtime adds later is not
   recognized and passes as a person's turn; the re-pin checklist
   ([AGENTS.md](../../AGENTS.md) "After `hermes update`") covers it, and every
   agent's operating contract carries the rule.

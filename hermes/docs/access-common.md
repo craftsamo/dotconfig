@@ -92,7 +92,8 @@ was changed.
   `plugins/_shared/human_gate.py` (`no_human`), which fails closed when
   Hermes' approval context cannot be read; it also refuses a write in a turn an
   automatic door started (`automatic_turn`: another agent's `message_agent`
-  delivery, a group-chat member, a Kanban run, cron, a webhook or API-server
+  delivery, a `hermes chat -q` that a command of another turn ran (the same
+  door), a group-chat member, a Kanban run, cron, a webhook or API-server
   run, inbound A2A), even where a card could be shown, so a write needs a turn
   the person started in a conversation with the agent. So does the guard of the
   third-party Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X, Google and Substack packages
