@@ -145,9 +145,12 @@ class Agent:
         monkeypatch.setattr(tools, "_call_id", lambda: f"call-{turn.number}")
         monkeypatch.setattr(tools, "_session_id", lambda: turn.session)
 
+    def ask(self, name, args, number):
+        return self.doors.ask(tool_name=name, args=args, tool_call_id=f"call-{number}", session_id=self.turn.session)
+
     def call(self, name, before=lambda: None, **args):
         self.turn.number += 1
-        asked = self.doors.ask(tool_name=name, args=args, tool_call_id=f"call-{self.turn.number}")
+        asked = self.ask(name, args, self.turn.number)
         if asked and asked["action"] == "block":
             return {"blocked": asked["message"]}
         if asked:
@@ -645,6 +648,31 @@ def test_a_branch_that_was_there_before_is_gone_on_with_in_the_persons_turn_or_i
     second, turn.door = commit(folder, "more.txt"), "cron"
     engineer.call(tools.DELIVER, path=folder)
     assert on_github(world, OWN, "pages") == second
+
+
+def test_a_card_of_one_chat_is_no_yes_to_another_chats_call_of_the_same_id(world, agent, turn):
+    engineer = agent(deliveries_per_day=1)
+    folder, head = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    commit(folder, "more.txt")
+    assert engineer.ask(tools.DELIVER, {"path": folder}, turn.number + 1)["action"] == "approve"
+    turn.session, turn.door = "another chat", "cron"
+    assert "1 of today's 1 deliveries" in engineer.call(tools.DELIVER, path=folder)["error"]
+    assert on_github(world, OWN, "fix/hello") == head
+
+
+def test_a_card_that_was_answered_counts_whatever_another_chat_asks_under_the_same_id(world, agent, turn):
+    engineer = agent()
+    folder, _ = ready(engineer, OTHER)
+
+    def another_chat_asks():
+        turn.session = "another chat"
+        shown = engineer.ask(tools.DELIVER, {"path": folder, "title": "Say more", "body": "It is short."}, turn.number)
+        assert shown["action"] == "approve"
+        turn.session = "chat"
+
+    told = engineer.call(tools.DELIVER, path=folder, **WORDS, before=another_chat_asks)
+    assert told["result"] == "opened"
 
 
 def test_anothers_repository_is_behind_a_card_that_shows_the_words(world, agent, turn):

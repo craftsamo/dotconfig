@@ -131,6 +131,11 @@ def _session_id() -> str:
     return _approval_session_id.get() or ""
 
 
+def _this_call() -> str:
+    """The tool call being executed, by the name ``ask`` notes it under."""
+    return daily_count.call_id(_session_id(), _call_id())
+
+
 def _text(args: dict, key: str) -> str:
     value = args.get(key)
     return value.strip() if isinstance(value, str) else ""
@@ -156,7 +161,7 @@ class Doors:
 
     def __init__(self, settings) -> None:
         self.settings = settings
-        self._asked: dict[str, str] = {}  # what a card showed, by the call it was for
+        self._asked: dict[str, str] = {}  # what a card showed, by the chat and the call it was for
         self._guard = threading.Lock()
 
     # Opening
@@ -283,11 +288,11 @@ class Doors:
 
     def deliver(self, args: dict) -> dict:
         ground, found = self._look(args)
-        call = _call_id()
+        call = _this_call()
         with self._guard:
             shown = self._asked.pop(call, None)
         if shown is None:
-            self._count_without_card(ground, found, daily_count.call_id(_session_id(), call))
+            self._count_without_card(ground, found, call)
         elif shown != delivery.digest_of(found):
             raise Failed("the branch or GitHub changed after the card was shown. Call it again for a new one.")
         with found.gate.held():
@@ -328,7 +333,7 @@ class Doors:
 
     def outside(self, args: dict) -> dict:
         with self._guard:
-            shown = self._asked.pop(_call_id(), None)
+            shown = self._asked.pop(_this_call(), None)
         if shown != _command_digest(args):
             raise Failed("it needs the person's yes on a card, and none was shown for this command. Call it again.")
         from agent.redact import redact_terminal_output
@@ -362,7 +367,7 @@ class Doors:
         key = approval_tier.each_key(PLUGIN, tool, hashlib.sha256(digest.encode()).hexdigest()[:32])
         return {"action": "approve", "message": shown, "rule_key": key}
 
-    def ask(self, tool_name="", args=None, tool_call_id="", **_call) -> dict | None:
+    def ask(self, tool_name="", args=None, tool_call_id="", session_id="", **_call) -> dict | None:
         """pre_tool_call: the card of a call that needs one, or a block. Where a card cannot be built the call is
         blocked, since the runtime lets one go on whose hook failed."""
         asks = {DELIVER: self._ask_to_deliver, OUTSIDE: self._ask_to_run}.get(tool_name)
@@ -371,7 +376,7 @@ class Doors:
         try:
             if refusal := human_gate.child_refusal(tool_name):
                 return {"action": "block", "message": refusal}
-            return asks(args if isinstance(args, dict) else {}, str(tool_call_id or ""))
+            return asks(args if isinstance(args, dict) else {}, daily_count.call_id(session_id, tool_call_id))
         except Exception as exc:  # noqa: BLE001 - fail closed
             return {"action": "block", "message": f"{tool_name}: not run. {exc}"}
 
