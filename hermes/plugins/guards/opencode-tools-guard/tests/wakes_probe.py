@@ -114,7 +114,8 @@ def begin_turn():
     asked = []
     for index, case in enumerate(CASES):
         call = f"{len(turns)}-{case}"
-        calls[call] = turn["writes"][case] = {"turn": turn, "ran": False, "looked_up": 0, "result": None}
+        calls[call] = turn["writes"][case] = {
+            "turn": turn, "ran": False, "looked_up": 0, "result": None, "unasked": None}
         asked.append({"index": index, "id": call, "type": "function", "function": {
             "name": TOOL, "arguments": json.dumps({"case": case, "call": call})}})
     return {"role": "assistant", "content": None, "tool_calls": asked}
@@ -201,7 +202,7 @@ class DueHeartbeat:
 
 def run_tool(args, **_):
     """The write itself: reached only where nothing refused the call."""
-    calls[args["call"]]["ran"] = True
+    calls[args["call"]].update(ran=True, unasked=guard.wakes.unasked())
     return json.dumps({"started": True})
 
 
@@ -349,8 +350,9 @@ async def main():
 
 
 def reported(turn):
+    kept = ("ran", "looked_up", "result", "unasked")
     return {"text": turn["text"], "writes": {
-        case: {key: write[key] for key in ("ran", "looked_up", "result")} for case, write in turn["writes"].items()}}
+        case: {key: write[key] for key in kept} for case, write in turn["writes"].items()}}
 
 
 asyncio.run(main())

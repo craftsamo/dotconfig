@@ -99,7 +99,10 @@ def test_every_approval_looked_up_belongs_to_a_known_write(seen):
 
 @pytest.mark.parametrize("step", PASS)
 def test_a_kept_approval_lets_the_persons_turn_and_a_runs_notice_write(seen, step):
-    assert_written(one_turn(seen, step))
+    writes = one_turn(seen, step)
+    assert_written(writes)
+    # A tool that read the person's own turn as nobody's would refuse them silently.
+    assert [writes[case]["unasked"] for case in KEPT] == [None, None]
 
 
 def test_a_terminal_clients_own_prompt_is_marked_for_the_gateway_alone(seen):
