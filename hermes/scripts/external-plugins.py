@@ -233,7 +233,8 @@ def cmd_install(manifest: dict[str, dict[str, Any]], hermes_home: Path, names: l
     for name, status in collect_status(selected, hermes_home).items():
         if status == OK:
             continue
-        print(f"{name}: {status}; installing")
+        # Flushed: the installer writes to the same output itself, and a pipe would show this line after it.
+        print(f"{name}: {status}; installing", flush=True)
         result = subprocess.run(install_command(selected[name]), env=env, stdin=subprocess.DEVNULL)
         if result.returncode != 0:
             print(f"{name}: hermes plugins install exited {result.returncode}", file=sys.stderr)
