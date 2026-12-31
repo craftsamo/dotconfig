@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -240,6 +243,42 @@ def test_install_replaces_an_enabled_plugin_and_never_asks(tmp_path, monkeypatch
     assert argv[4:] == ["--ref", PIN, "--force", "--no-enable"]
     assert kwargs["stdin"] is ep.subprocess.DEVNULL
     assert kwargs["env"]["HERMES_HOME"] == str(tmp_path)
+
+
+INSTALL_DRIVER = """
+import importlib.util, json, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("external_plugins", sys.argv[1])
+ep = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ep)
+ep.is_live_checkout = lambda script: True
+sys.exit(ep.cmd_install(json.loads(sys.argv[2]), Path(sys.argv[3]), []))
+"""
+
+
+def test_install_output_keeps_its_order_through_a_pipe(tmp_path):
+    """The installer writes to the same pipe itself, so a line still in Python's buffer would come after it."""
+    fake = tmp_path / "bin" / "hermes"
+    fake.parent.mkdir()
+    fake.write_text('#!/bin/sh\necho "installer: $*"\n[ "$3" != o/one ] || exit 3\n', encoding="utf-8")
+    fake.chmod(0o755)
+    env = {**os.environ, "PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}"}
+    env.pop("PYTHONUNBUFFERED", None)
+    manifest = {name: {**_entry(), "repo": f"o/{name}"} for name in ("one", "two")}
+    done = subprocess.run(
+        [sys.executable, "-c", INSTALL_DRIVER, str(SCRIPT), json.dumps(manifest), str(tmp_path / "home")],
+        env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60,
+    )
+    assert done.stdout.splitlines() == [
+        "one: missing; installing",
+        f"installer: plugins install o/one --ref {PIN} --force --no-enable",
+        "one: hermes plugins install exited 3",
+        "two: missing; installing",
+        f"installer: plugins install o/two --ref {PIN} --force --no-enable",
+        "one: missing",
+        "two: missing",
+    ]
+    assert done.returncode == 1
 
 
 def test_requires_setting_must_be_a_setting_name():
