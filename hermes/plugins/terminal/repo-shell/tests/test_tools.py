@@ -22,6 +22,7 @@ spec.loader.exec_module(plugin)
 tools, places, gates = plugin.tools, plugin.places, plugin.tools.gates
 
 OWN, OTHER = "person/app", "somebody/app"
+TICK = tools.wakes.PRODUCERS["loop-tick"]
 WORDS = {"title": "Say hello", "body": "It said nothing before."}
 # Answers for the calls that the tools make, from a folder: the pull requests it holds, and a log of what was asked.
 FAKE_GH = '''#!/usr/bin/env python3
@@ -119,8 +120,8 @@ def settings(world, **changed):
 @pytest.fixture
 def turn(monkeypatch):
     """Who started the turn, which the test sets: a person, one of the automatic doors, or Hermes itself, with nobody
-    there."""
-    current = types.SimpleNamespace(door=None, alone=False, child=False, session="chat", number=0)
+    there or in the agent's own chat."""
+    current = types.SimpleNamespace(door=None, alone=False, wake=None, child=False, session="chat", number=0)
 
     def automatic_turn(allow=()):
         return f"a {current.door} started this turn" if current.door and current.door not in allow else None
@@ -130,6 +131,7 @@ def turn(monkeypatch):
 
     monkeypatch.setattr(tools.human_gate, "automatic_turn", automatic_turn)
     monkeypatch.setattr(tools.human_gate, "no_human", no_human)
+    monkeypatch.setattr(tools.wakes, "started_by_hermes", lambda: current.wake)
     monkeypatch.setattr(tools.human_gate, "child_refusal", lambda tool: f"{tool}: a child" if current.child else None)
     return current
 
@@ -622,9 +624,10 @@ def test_no_other_door_delivers(world, agent, turn, door):
 def test_what_runs_in_ci_goes_out_only_in_the_persons_turn(world, agent, turn):
     engineer = agent()
     folder, head = ready(engineer, name=".github/workflows/ci.yml")
-    for turn.door, turn.alone in (("cron", False), ("kanban", True), (None, True)):
+    for turn.door, turn.alone, turn.wake in (("cron", False, None), ("kanban", True, None), (None, True, None),
+                                             (None, False, TICK)):
         assert "a workflow of this repository's CI" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
-    turn.alone = False
+    turn.alone, turn.wake = False, None
     engineer.call(tools.DELIVER, path=folder, **WORDS)
     assert on_github(world, OWN, "fix/hello") == head
 

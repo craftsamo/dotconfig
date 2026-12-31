@@ -33,6 +33,7 @@ approval_tier = _load("hermes_approval_tier", SHARED / "approval_tier.py")
 card = _load("hermes_card", SHARED / "card.py")
 daily_count = _load("hermes_daily_count", SHARED / "daily_count.py")
 human_gate = _load("hermes_human_gate", SHARED / "human_gate.py")
+wakes = _load("hermes_opencode_tools_wakes", HERE.parents[1] / "guards" / "opencode-tools-guard" / "wakes.py")
 Failed = gates.Failed
 
 PLUGIN = "repo-shell"
@@ -133,6 +134,13 @@ def _session_id() -> str:
 def _text(args: dict, key: str) -> str:
     value = args.get(key)
     return value.strip() if isinstance(value, str) else ""
+
+
+def _unattended() -> str | None:
+    """Why nobody reads first what a delivery of this turn publishes, or None in the person's own turn, a spoken one
+    included. A turn that a command in the background woke is nobody's, and so is one Hermes starts by itself in the
+    agent's chat, such as a ``/loop`` tick, though a card could be answered there."""
+    return human_gate.no_human() or wakes.unasked()
 
 
 def folder_name(gate, branch: str) -> str:
@@ -255,8 +263,7 @@ class Doors:
             raise Failed(human_gate.refusal(DELIVER, reason))
         if found.copy.repository.owner.lower() not in self.settings.owners or not a_day:
             raise Failed("it needs the person's yes on a card, and none was shown. Call it again.")
-        # A turn that a command in the background woke is nobody's either, and no door names it.
-        if (waits := self._waits_for_the_person(found)) and (unattended := human_gate.no_human()):
+        if (waits := self._waits_for_the_person(found)) and (unattended := _unattended()):
             raise Failed(f"{waits}, so it goes out only in a turn the person started ({unattended}). Say in your "
                          "answer what waits, and in which folder.")
         used = daily_count.add(ground.places.own, "deliveries", a_day, call)

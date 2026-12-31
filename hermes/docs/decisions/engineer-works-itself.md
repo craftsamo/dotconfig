@@ -38,9 +38,9 @@ operating contract (`agent.system_prompt` in
   - The tool itself refuses a secret in a commit or in the words, an update by which
     somebody else's commits would go, and what the person's own check for a repository
     (`settings.checks`) turns down. What may be more than a proposal goes out only in a
-    turn the person started: a change to a workflow, which works with the repository's
-    secrets, and a branch that was there before and has no open pull request, since
-    something may be served from it.
+    turn the person started, or on a card they answered: a change to a workflow, which
+    works with the repository's secrets, and a branch that was there before and has no
+    open pull request, since something may be served from it.
 - **What lands stays the person's.** A merge, a release, a deploy, a change in
   production, a deletion and a repository's settings keep their package's card, every
   time and only in the person's own turn.
