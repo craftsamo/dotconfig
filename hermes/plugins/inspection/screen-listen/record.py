@@ -127,9 +127,16 @@ def _load(path: Path) -> dict | None:
 
 
 def _save(session: dict) -> None:
+    """Save the record whole or not at all: a write that stops halfway leaves it as it was. Nothing keeps
+    two calls from saving at once, so each writes to a file of its own before it takes the record's place."""
     path = sessions_dir() / f"{session['id']}.json"
-    path.write_text(json.dumps(session, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.chmod(path, 0o600)
+    temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary.write_text(json.dumps(session, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _sessions() -> list[dict]:

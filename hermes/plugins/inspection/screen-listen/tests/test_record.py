@@ -542,6 +542,47 @@ def test_a_failed_pack_keeps_the_wav_for_a_retry(monkeypatch):
     assert call(action="record_stop")["ok"] and not helper.wav.exists()
 
 
+def test_a_save_that_stops_halfway_leaves_the_recording_listed_and_stoppable(monkeypatch):
+    helper, write = FakeHelper(), Path.write_text
+    monkeypatch.setattr(record.subprocess, "run", helper)
+    out = call(action="record_start")
+    before = record._sessions()
+
+    def stop_halfway(path, text, **how):
+        write(path, text[:len(text) // 2], **how)
+        raise OSError("the disk is full")
+
+    with monkeypatch.context() as stopped:
+        stopped.setattr(Path, "write_text", stop_halfway)
+        with pytest.raises(OSError, match="the disk is full"):
+            record._save({**before[0], "status": "ended"})
+    assert record._sessions() == before
+    assert [p.name for p in record.sessions_dir().iterdir() if p.is_file()] == [f"{out['id']}.json"]
+    assert call(action="record_status")["active"]["id"] == out["id"]
+
+    def kill(pid, sig):
+        SIGNALS.append((pid, sig))
+        helper.finish()
+
+    monkeypatch.setattr(record.os, "kill", kill)
+    assert call(action="record_stop")["ok"] and SIGNALS == [(helper.pid, signal.SIGTERM)]
+
+
+def test_two_saves_at_once_do_not_disturb_each_other(monkeypatch):
+    write = Path.write_text
+
+    def write_during_another(path, text, **how):
+        write(path, text, **how)
+        monkeypatch.setattr(Path, "write_text", write)
+        record._save({"id": "one", "status": "recording"})  # a second call saves before the first is in place
+
+    monkeypatch.setattr(Path, "write_text", write_during_another)
+    record._save({"id": "one", "status": "ended"})
+    assert record._sessions() == [{"id": "one", "status": "ended"}]
+    saved = record.sessions_dir() / "one.json"
+    assert list(record.sessions_dir().iterdir()) == [saved] and saved.stat().st_mode & 0o777 == 0o600
+
+
 def test_titles_survive_slugging_and_folders_never_collide(monkeypatch):
     helper = FakeHelper()
     monkeypatch.setattr(record.subprocess, "run", helper)
