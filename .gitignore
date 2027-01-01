@@ -20,6 +20,8 @@ hermes/**/sessions/
 hermes/**/state.db*
 hermes/**/logs/
 hermes/**/workspace/
+# The workspace plugin group is source, not a runtime workspace.
+!hermes/plugins/workspace/
 hermes/**/plans/
 hermes/**/*_cache/
 hermes/**/web3-wallet/
