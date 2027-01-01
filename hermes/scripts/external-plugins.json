@@ -98,6 +98,15 @@
     "requires": ["writing-tools-guard"],
     "requires_setting": "require_plugins"
   },
+  "desk-tools": {
+    "repo": "craft-agent/desk-tools",
+    "version": "0.4.0",
+    "commit": "42159eab560784ca7fd64b5dfebe89f7325cf229",
+    "npm": "@craftsamo/desk-tools",
+    "skills": ["work", "filing", "trash", "projects", "people", "guides", "backlog"],
+    "requires": ["desk-tools-guard"],
+    "requires_setting": "require_plugins"
+  },
   "opencode-tools": {
     "repo": "craft-agent/opencode-tools",
     "version": "0.5.0",

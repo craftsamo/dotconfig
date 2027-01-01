@@ -236,13 +236,13 @@ def test_the_owner_setting_plugins_are_the_plugins_that_load_the_owner_module() 
     assert loading == set(team.OWNER_SETTING_PLUGINS)
 
 
-def test_every_owner_setting_plugin_is_a_capability_and_a_plugin_of_the_tree() -> None:
+def test_every_owner_setting_plugin_is_of_the_tree_and_a_capability_or_dropped() -> None:
     errors: list[str] = []
     table = team.build_table(team.Sources(HERMES, None), errors)
     assert table is not None
     ids = team.plugin_ids(HERMES)
     for name in team.OWNER_SETTING_PLUGINS:
-        assert name in table.rows, name
+        assert name in table.rows or name in table.dropped, name
         assert name in ids, name
 
 

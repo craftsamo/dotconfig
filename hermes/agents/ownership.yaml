@@ -73,8 +73,7 @@ capabilities:
   google-tools/account:
     { owner: null, users: [assistant, engineer, marketer, researcher, searcher] }
   stripe-access: { owner: assistant, users: [] }
-  workspace-registry: { owner: assistant, users: [] }
-  workspace-drafts: { owner: assistant, users: [] }
+  desk-tools: { owner: assistant, users: [] }
   session-history: { owner: assistant, users: [] }
   screen-listen: { owner: assistant, users: [] }
   browser/assistant: { owner: assistant, users: [] }
@@ -162,3 +161,5 @@ dropped:
   - music-gen
   - sfx-gen
   - media-inspect
+  - workspace-registry
+  - workspace-drafts

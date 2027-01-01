@@ -86,6 +86,7 @@ FOREIGN_TOOLSETS = (
     "solana_access", "hyperliquid_access",
 )
 FOREIGN_TOOLSET_PREFIXES = (
+    "desk-tools",
     "google-tools", "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "git-tools",
     "opencode-tools", "cloudflare-tools", "writing-tools", "x-tools", "substack-tools",
 )

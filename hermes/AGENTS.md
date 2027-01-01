@@ -671,6 +671,7 @@ Commands: [README "Commands"](README.md#commands).
   [Google](docs/decisions/google-tools-plugin.md),
   [Substack](docs/decisions/substack-tools-plugin.md),
   [Writing](docs/decisions/writing-tools-plugin.md),
+  [Desk](docs/decisions/desk-tools-plugin.md),
   [OpenCode](docs/decisions/opencode-tools-plugin.md)).
   A write goes without a card in three cases: an answer the person keeps for a
   tool on a target; a branch with its pull request that Engineer sends to the
