@@ -183,7 +183,6 @@ CONTRACT_SECTIONS = {
         "Read it first as the one it is for",
         "Keep to one phone screen, with one reply, to the nastiest reaction",
         "Close on the four in one line, with what else you assumed, and on no question",
-        "Answer a group chat in one short message with the text",
         "Give a teammate the text, its place and the file you saved",
     ),
     "After it went out": (

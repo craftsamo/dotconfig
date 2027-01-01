@@ -1,7 +1,11 @@
-"""teamwork: when an agent asks a teammate, and when it finishes alone.
+"""teamwork: when an agent asks a teammate, when it finishes alone, and how it works in a group chat.
 
-A short section of the system prompt says it, and two kinds of ``message_agent`` calls are refused, each with what to
-do instead:
+A short section of the system prompt says it. In a group chat, where no teammate is written to, another one stands in
+its place: how to lead a request, and how to answer when asked for a part of one. It holds for any request, so it names
+no agent, tool, service or kind of request. Who speaks when is the runtime's (docs/ops/rooms.md), and each turn's
+prompt says who leads; neither is repeated here.
+
+Two kinds of ``message_agent`` calls are refused, each with what to do instead:
 
 - in a turn a teammate's message or another turn's command started, every call but the one that takes back the agent's
   own request, since the answer goes back to the asker by itself. A turn that cannot be read counts as such a turn;
@@ -27,8 +31,9 @@ import sys
 PLUGINS = Path(__file__).resolve().parents[2]
 
 PLUGIN = "teamwork"
-# The platform the runtime gives a delegated child.
+# The platform the runtime gives a delegated child, and the one it gives a member of a group chat.
 CHILD = "subagent"
+GROUP = "bot_room"
 MESSAGE_AGENT = "message_agent"
 # The folder of the root agent, and the names it is known by where no roster can be read.
 ROOT_AGENT = "default"
@@ -51,8 +56,50 @@ SECTION = "\n".join((
     " part, and say what is left and whose work it is. Never pass the request on.",
     "- `hermes` owns no work. Ask it for nothing.",
 ))
-# The most characters this section asks the runtime for. In place of a longer one a prompt gets a pointer to a file.
-MAX_CHARS = 1_000
+# A message is to have some 400 characters, and the agents write more than the number they are given.
+GROUP_SECTION = "\n".join((
+    "# Working in a group chat",
+    "",
+    "Several of you finish one request here. Your turn says whether you lead it or were asked for a part; where it"
+    " names no leader, answer for yourself. That goes before this, and this before what your contract says on taking a"
+    " request and answering it.",
+    "",
+    "- The person follows it all on a phone, what you write to each other too. Keep a message to 300 characters,"
+    " beside a text to paste. Findings, a brief or a review go into a file that it names.",
+    "",
+    "## When you lead",
+    "",
+    "- You answer for what the person ends up with. Start there: what it has to do for them, what decides whether it"
+    " does, and what you lack for it.",
+    "- Open within a few minutes, since the person is watching: say what you take the aim to be, and ask for the first"
+    " thing you lack.",
+    "- Ask first whether what you build on holds, which takes somebody a few minutes, and for no work yet. Settle the"
+    " direction on the answer, and only then ask for what takes long. Read each answer before you ask for what rests on"
+    " it.",
+    "- Direct, and leave the making to the member whose craft it is, the words too, even what you make yourself"
+    " elsewhere: the person chose who sits here. Say what is settled and why, and what you need back, in which form.",
+    "- Send back what does not fit the aim or the other parts, with the reason.",
+    "- Bring it to its end here. For what cannot be had, take the nearest that can, and name it as that. What only the"
+    " person can do comes after the result, never in its place.",
+    "- End with one message that stands by itself: the result with its texts and files, and what you settled for the"
+    " person.",
+    "- Finish alone, at once, what has no part for anybody else, such as a small change to one piece.",
+    "",
+    "## When you were asked",
+    "",
+    "- Give your part whole, on what the leader settled, or the nearest to it that can be made here. Say in a line"
+    " what does not hold, or what you would settle otherwise: the leader decides.",
+    "- Asked for facts, come back within a few minutes with what you know, and say what more time would show.",
+    "",
+    "## In every message",
+    "",
+    "- Keep all files of the request in one job's folder, and give a member the full path of what it needs there.",
+    "- Ask the person only what nobody here can settle: one question, with what you go by until they answer.",
+    "- What needs the person's yes is asked for in the chat of the agent that does it: say which, and what to ask it"
+    " for.",
+))
+# The most characters a section asks the runtime for. In place of a longer one a prompt gets a pointer to a file.
+MAX_CHARS = 2_500
 
 NO_TARGET = "This call names no target that can be read; send it again with `target` as a string of teammate names."
 OWNS_NO_WORK = ("`hermes` owns no work; do it with your own tools, or name in your answer what is missing and whose work"
@@ -76,7 +123,7 @@ human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 
 def render(session: Mapping[str, str]) -> str:
     """The section of the prompt that ``session`` describes, empty for a delegated child."""
-    return "" if session.get("platform") == CHILD else SECTION
+    return {CHILD: "", GROUP: GROUP_SECTION}.get(session.get("platform"), SECTION)
 
 
 def _resolved(target: str) -> list[tuple[str, bool]]:

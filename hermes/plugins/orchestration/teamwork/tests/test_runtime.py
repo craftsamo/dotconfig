@@ -129,6 +129,13 @@ def test_the_runtime_renders_the_section_whole_beside_the_memory(manager, memory
     assert sections[1].content.endswith(memory)
 
 
+def test_the_runtime_renders_the_section_on_group_chats_whole_in_its_place(manager, memory):
+    sections = manager.render_system_prompt_sections(session(plugin.GROUP))
+    assert [section.id for section in sections] == [plugin.PLUGIN, memory_file.PLUGIN]
+    assert sections[0].content == plugin.GROUP_SECTION
+    assert sections[1].content.endswith(memory)
+
+
 def test_the_runtime_gets_no_section_for_a_delegated_child(manager):
     assert manager.render_system_prompt_sections(session(plugin.CHILD)) == []
 
@@ -136,6 +143,11 @@ def test_the_runtime_gets_no_section_for_a_delegated_child(manager):
 def test_the_runtime_builds_a_delegated_child_with_that_platform():
     source = Path(importlib.util.find_spec("agent.subagents.spawn").origin).read_text(encoding="utf-8")
     assert f'platform="{plugin.CHILD}"' in source
+
+
+def test_the_runtime_gives_a_member_of_a_group_chat_that_platform():
+    source = Path(importlib.util.find_spec("gateway.session_hosted_rpc").origin).read_text(encoding="utf-8")
+    assert f"platform='{plugin.GROUP}'" in source
 
 
 def test_the_prompt_holds_both_sections_after_the_memory(tmp_path, monkeypatch, root, manager, memory):

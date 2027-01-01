@@ -219,7 +219,6 @@ CONTRACT_SECTIONS = {
         "Hand nothing back to check that you could settle",
         "No list of checks or generations, no question at the end",
         "Say what is wrong with a piece by its place or second, the gravest first, each with what mends it",
-        "Answer a group chat in one short message with the piece",
         "Give a teammate the file in the folder it named, with its path and its size or length",
     ),
     "Files": (

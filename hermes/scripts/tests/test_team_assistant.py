@@ -166,7 +166,6 @@ CONTRACT_SECTIONS = {
         "name only what would cost them if they missed it, a line each, three at most",
         "Put a text to paste in a block of its own, with nothing of yours inside",
         "Say in a line what you could not see or confirm",
-        "Answer a group chat in one short message",
     ),
     "Memory, skills and jobs": (
         "No secret, no message, nothing of one project or of another person",

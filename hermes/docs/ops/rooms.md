@@ -54,7 +54,9 @@ The order is the runtime's, by a local patch
 `hosted_rooms.discussion.led` switches on, so no prompt has to hold it. Without
 that setting only a message that opens a thread is routed, the members it goes to
 answer in the order they were picked, and whoever a member names gets a turn in
-the next round.
+the next round. How to lead a request and how to answer is told to every agent
+once, by a section of `orchestration/teamwork` for group chats
+([decision](../decisions/working-together.md)).
 
 The call, like the limits below, reads the config of the profile that owns the
 room. The root's config names the router's model.
