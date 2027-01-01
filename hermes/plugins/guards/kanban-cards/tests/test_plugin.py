@@ -22,8 +22,7 @@ OWN_TOOLS = sorted(plugin.WORKER_TOOLS)
 OTHERS_OF_A_RUN = sorted(plugin.CHAT_TOOLS - plugin.WORKER_TOOLS)
 CARD = "t_own"
 JOB = "Workspaces/.agent/20260101-job"
-AREAS = [{"name": "Projects", "role": "projects", "sensitive": False},
-         {"name": "Private", "role": "personal", "sensitive": True}]
+AREAS = [{"name": "Projects"}, {"name": "Private", "audience": "restricted"}]
 TAKERS = ["writer", "Researcher"]
 SECTION_LIMIT = 2_000
 
@@ -52,8 +51,9 @@ def base(tmp_path, monkeypatch):
     (base / JOB).mkdir(parents=True)
     (base / "Workspaces/Projects/Group").mkdir(parents=True)
     layout = base / "layout.json"
-    layout.write_text(json.dumps({"root": str(base / "Workspaces"), "areas": AREAS}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps(
+        {**plugin.workspace_layout.DEFAULT, "root": str(base / "Workspaces"), "areas": AREAS}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.setenv("HOME", str(base / "home"))
     monkeypatch.setenv("HERMES_HOME", str(base / "hermes"))
     for name in ("WORKSPACES_ROOT", "HERMES_KANBAN_TASK", "HERMES_SESSION_SOURCE", "HERMES_SESSION_PLATFORM",

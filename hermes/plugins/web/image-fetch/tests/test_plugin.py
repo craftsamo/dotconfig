@@ -60,10 +60,9 @@ def web(monkeypatch):
 def root(tmp_path, monkeypatch):
     root = tmp_path.resolve() / "Workspaces"
     layout = tmp_path / "layout.json"
-    layout.write_text(json.dumps({"root": str(root), "areas": [
-        {"name": "Projects", "role": "projects", "sensitive": False},
-        {"name": "Personal", "role": "personal", "sensitive": True}]}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps({**MODULE.job_file.workspace_layout.DEFAULT, "root": str(root), "areas": [
+        {"name": "Projects"}, {"name": "Personal", "audience": "restricted"}]}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
     root.mkdir()
     return root

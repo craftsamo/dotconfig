@@ -1,6 +1,6 @@
 """ws-init: a fresh machine gets the skeleton its layout describes (root, areas, .inbox, .agent and an
-empty registry), with the root and sensitive areas private; a second run, and a machine that already
-has it all, change nothing; --check changes nothing; an existing file is never replaced."""
+empty registry), with the root, the sensitive areas, the inbox and the records private; a second run, and a
+machine that already has it all, change nothing; --check changes nothing; an existing file is never replaced."""
 
 import json
 import os
@@ -14,6 +14,9 @@ import pytest
 HERE = Path(__file__).resolve().parent
 INIT = HERE.parent / "workspace_init.py"
 LAUNCHER = HERE.parents[3] / "bin" / "ws-init"
+# The keys every layout file must give.
+REQUIRED = {"version": 1, "root": "~/Workspaces", "drafts": {"folder": ".agent"}, "inbox": {"folder": ".inbox"},
+            "trash": {"folder": ".trash"}, "areas": [{"name": "Projects"}, {"name": "Personal", "audience": "restricted"}]}
 
 
 @pytest.fixture
@@ -32,6 +35,12 @@ def mode(path):
     return stat.S_IMODE(path.stat().st_mode)
 
 
+def write_layout(home, **changed):
+    path = home / ".config" / "desk-tools" / "layout.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({**REQUIRED, **changed}))
+
+
 def test_a_fresh_machine_gets_the_whole_skeleton(home):
     done = run(home, "--json")
     assert done.returncode == 0, done.stderr
@@ -39,7 +48,8 @@ def test_a_fresh_machine_gets_the_whole_skeleton(home):
     for name in ("Projects", "Personal", ".inbox", ".agent", ".registry"):
         assert (ws / name).is_dir(), name
     assert sorted(p.name for p in (ws / ".registry").glob("*.csv"))       # wsreg init's empty tables
-    assert mode(ws) == 0o700 and mode(ws / "Personal") == 0o700 and mode(ws / ".registry") == 0o700
+    for private in (ws, ws / "Personal", ws / ".inbox", ws / ".registry"):
+        assert mode(private) == 0o700, private
     assert not (ws / "AGENTS.md").exists()
     result = json.loads(done.stdout)
     assert result["root"] == str(ws) and result["refused"] == []
@@ -115,15 +125,20 @@ def test_check_reports_and_changes_nothing(home):
 
 
 def test_the_layout_decides_the_root_and_areas(home):
-    cfg = home / ".config" / "workspaces"
-    cfg.mkdir(parents=True)
-    (cfg / "layout.json").write_text(json.dumps({"root": "~/W", "areas": [
-        {"name": "Clients", "role": "projects"}, {"name": "Home", "role": "personal", "sensitive": True},
-        {"name": "Lab", "role": "personal"}]}))
+    write_layout(home, root="~/W", areas=[
+        {"name": "Clients"}, {"name": "Home", "audience": "restricted"}, {"name": "Lab"}])
     assert run(home).returncode == 0
     w = home / "W"
     assert {p.name for p in w.iterdir()} == {"Clients", "Home", "Lab", ".inbox", ".agent", ".registry"}
     assert mode(w / "Home") == 0o700 and not (home / "Workspaces").exists()
+
+
+def test_the_records_the_layout_names_get_private_folders(home):
+    write_layout(home, records={"folder": "records"}, people={"folder": "people"})
+    done = run(home)
+    assert done.returncode == 0, done.stderr
+    ws = home / "Workspaces"
+    assert mode(ws / "records") == mode(ws / "people") == 0o700
 
 
 def test_a_file_in_the_way_is_refused_and_no_registry_is_made(home):
@@ -136,9 +151,7 @@ def test_a_file_in_the_way_is_refused_and_no_registry_is_made(home):
 
 
 def test_an_invalid_layout_creates_nothing(home):
-    cfg = home / ".config" / "workspaces"
-    cfg.mkdir(parents=True)
-    (cfg / "layout.json").write_text(json.dumps({"root": "relative"}))
+    write_layout(home, root="relative")
     done = run(home)
     assert done.returncode == 1 and "absolute" in done.stderr
     assert list(home.iterdir()) == [home / ".config"]

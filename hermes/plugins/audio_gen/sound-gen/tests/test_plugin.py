@@ -45,9 +45,9 @@ def engine(monkeypatch):
 def job(tmp_path, monkeypatch):
     root = tmp_path.resolve() / "Workspaces"
     layout = tmp_path / "layout.json"
-    layout.write_text(json.dumps({"root": str(root), "areas": [
-        {"name": "Projects", "role": "projects", "sensitive": False}]}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps({**MODULE.job_file.workspace_layout.DEFAULT, "root": str(root),
+                                  "areas": [{"name": "Projects"}]}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
     job = root / ".agent" / "20261228-song"
     job.mkdir(parents=True)

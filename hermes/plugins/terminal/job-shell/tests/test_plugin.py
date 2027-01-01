@@ -37,8 +37,8 @@ needs_browser = pytest.mark.skipif(BROWSER is None, reason="needs Playwright's h
 needs_ripgrep = pytest.mark.skipif(not Path("/opt/homebrew/bin/rg").is_file(), reason="needs Homebrew's ripgrep")
 
 AREAS = [
-    {"name": "Projects", "role": "projects", "sensitive": False},
-    {"name": "Personal", "role": "personal", "sensitive": True},
+    {"name": "Projects"},
+    {"name": "Personal", "audience": "restricted"},
 ]
 JOB = ".agent/20260101-job"
 GROUP_JOB = "Projects/Group/.agent/20260101-job"
@@ -84,8 +84,8 @@ def workspace(tmp_path_factory, monkeypatch):
     (root / "Projects/Bare").mkdir()
     (base / "user").mkdir()
     layout = base / "layout.json"
-    layout.write_text(json.dumps({"root": str(root), "areas": AREAS}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps({**plugin.workspace_layout.DEFAULT, "root": str(root), "areas": AREAS}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_LOCAL", str(base / "local"))

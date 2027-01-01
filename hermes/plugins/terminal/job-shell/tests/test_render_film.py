@@ -445,9 +445,9 @@ def sandbox(tmp_path_factory, monkeypatch):
     base = tmp_path_factory.mktemp("workspace").resolve()
     root, job = base / "root", base / "root/.agent/20260101-job"
     job.mkdir(parents=True)
-    (base / "layout.json").write_text(json.dumps({"root": str(root), "areas": [
-        {"name": "Projects", "role": "projects", "sensitive": False}]}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(base / "layout.json"))
+    (base / "layout.json").write_text(json.dumps({**plugin.workspace_layout.DEFAULT, "root": str(root),
+                                                  "areas": [{"name": "Projects"}]}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(base / "layout.json"))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(base / "home"))
     monkeypatch.setenv("HERMES_LOCAL", str(base / "local"))

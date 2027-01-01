@@ -14,9 +14,9 @@ plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
 
 AREAS = [
-    {"name": "Projects", "role": "projects", "sensitive": False},
-    {"name": "Open", "role": "personal", "sensitive": False},
-    {"name": "Private", "role": "personal", "sensitive": True},
+    {"name": "Projects"},
+    {"name": "Open"},
+    {"name": "Private", "audience": "restricted"},
 ]
 READ_TOOLS = ("read_file", "search_files")
 WRITE_FORMS = ("write_file", "patch", "update", "add", "delete", "move_from", "move_to")
@@ -89,8 +89,9 @@ def base(tmp_path, monkeypatch):
     (base / "Workspaces").mkdir()
     (base / HOME).mkdir(parents=True)
     layout = base / "layout.json"
-    layout.write_text(json.dumps({"root": str(base / "Workspaces"), "areas": AREAS}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps(
+        {**plugin.workspace_layout.DEFAULT, "root": str(base / "Workspaces"), "areas": AREAS}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.setenv("HERMES_HOME", str(base / HOME))
     for name in ("WORKSPACES_ROOT", "TERMINAL_ENV", "TERMINAL_CWD", "HERMES_SESSION_KEY"):
         monkeypatch.delenv(name, raising=False)
@@ -256,7 +257,8 @@ def test_the_refusals_name_what_is_allowed(base):
 def test_without_an_open_area_the_refusals_leave_the_areas_out(base):
     root = base / "Workspaces"
     (base / "layout.json").write_text(json.dumps(
-        {"root": str(root), "areas": [{"name": "Projects", "role": "projects", "sensitive": True}]}))
+        {**plugin.workspace_layout.DEFAULT, "root": str(root),
+         "areas": [{"name": "Projects", "audience": "restricted"}]}))
     assert f"a job folder, {root}/.agent/<YYYYMMDD>-<job>/, and /nowhere is outside one." in gate(
         "write_file", path="/nowhere")["message"]
     assert f"only in {root}/.agent and its own Hermes home, and /nowhere" in gate(
@@ -403,6 +405,15 @@ def test_no_tool_names_a_place_in_a_sensitive_area(base, task_in, tool, name):
         return  # a file tool's own path has a rule of its own
     for place in (job, str(base / "Workspaces"), "Projects/Group", "references/a.md", "", "  ", None, 3):
         assert not blocked(gate(tool, at_root, **{"path": job, name: place})), place
+
+
+def test_no_tool_names_a_place_among_the_records(base):
+    (base / "layout.json").write_text(json.dumps({
+        **plugin.workspace_layout.DEFAULT, "root": str(base / "Workspaces"), "areas": AREAS,
+        "records": {"folder": ".records"}, "people": {"folder": ".people"}}))
+    for name in ("Workspaces/.people", "Workspaces/.people/jane-doe.json", "Workspaces/.records/Private/Group.json"):
+        assert blocked(gate("skill_view", file_path=str(made(base / name)))), name
+    assert gate("skill_view", file_path=str(made(base / "Workspaces/.inbox/mail/offer.pdf"))) is None
 
 
 def test_blanks_around_a_place_do_not_hide_it(base):
