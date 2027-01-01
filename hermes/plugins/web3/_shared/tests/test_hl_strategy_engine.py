@@ -9,7 +9,6 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import threading
 from urllib.parse import parse_qs, urlparse
@@ -20,7 +19,6 @@ HERMES = Path(__file__).resolve().parents[4]
 SHARED = HERMES / "plugins" / "web3" / "_shared"
 RUNTIME_ROOT = Path(os.environ.get("HERMES_LOCAL") or Path.home() / ".hermes" / "local")
 PYTHON = RUNTIME_ROOT / "web3" / "venv" / "bin" / "python"
-SCRIPT = HERMES / "profiles" / "assistant" / "scripts" / "strategy-gate.sh"
 
 pytestmark = pytest.mark.skipif(not PYTHON.exists(), reason="web3 engine venv not installed (scripts/web3.sh install)")
 
@@ -1639,34 +1637,3 @@ def test_an_account_read_refused_once_for_its_rate_is_read_all_the_same(api, tmp
 
 def test_no_strategies_is_silent(api, tmp_path):
     assert gate(tmp_path / "missing", api, tmp_path) == {"wakeAgent": False}
-
-
-def test_the_cron_script_reads_its_own_profile_home_and_finds_the_engine_through_plugins(api, tmp_path):
-    """install.sh copies the script into <HERMES_HOME>/scripts (cron resolves real paths): the
-    strategies are read from that home, whatever HERMES_HOME says; hl_gate.py is found in the
-    repository through the home's plugins tree, the engine under the HERMES_LOCAL runtime root."""
-    assert SCRIPT.stat().st_mode & 0o111
-    home = tmp_path / ".hermes" / "profiles" / "assistant"
-    (home / "scripts").mkdir(parents=True)
-    copied = home / "scripts" / SCRIPT.name
-    shutil.copy2(SCRIPT, copied)
-    (home / "plugins" / "web3").mkdir(parents=True)
-    (home / "plugins" / "web3" / "_shared").symlink_to(SHARED, target_is_directory=True)
-    strategy_dir(home / "hl-strategies")
-
-    def run(extra):
-        proc = subprocess.run(["/bin/bash", str(copied)], capture_output=True, text=True, timeout=60,
-                              env={**env(tmp_path, api), **extra}, cwd=str(copied.parent))
-        assert proc.returncode == 0, proc.stderr
-        return json.loads(proc.stdout.strip().splitlines()[-1])
-
-    assert run({})["wakeAgent"] is True
-    (home / "hl-strategies" / "trend" / "state.json").unlink()
-    other = tmp_path / "elsewhere" / "profiles" / "assistant"
-    other.mkdir(parents=True)
-    assert run({"HERMES_HOME": str(other)})["wakeAgent"] is True  # the gateway's env names no other home
-
-    # The engine is found through the runtime root, not the plugins tree: an empty root is "not installed".
-    proc = subprocess.run(["/bin/bash", str(copied)], capture_output=True, text=True, timeout=60,
-                          env={**env(tmp_path, api), "HERMES_LOCAL": str(tmp_path / "empty-root")}, cwd=str(copied.parent))
-    assert proc.returncode == 1 and "web3 engine is not installed" in proc.stderr

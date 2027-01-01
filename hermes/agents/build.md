@@ -45,7 +45,8 @@ of its own, and is switched over in one step that can be undone.
   leaves it as it is; the validator's legacy pass over `hermes/profiles/`
   goes with that tree.
 - The validator's team pass checks every agent's configurations against the
-  ownership table and every agent's skills, the overlay's included:
+  ownership table and for the guards every home needs, what Git holds of every
+  agent's skills, and those skills themselves, the overlay's included:
   frontmatter, no links, no entry in both trees (the staging root links whole
   entries, so the overlay's would hide the public one), names unique with the
   skills under its `skills.external_dirs`, and every `skill_view` and

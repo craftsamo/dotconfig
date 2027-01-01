@@ -22,34 +22,6 @@ LIVE_PRIVATE_ROOT = Path("ghq/github.com/craftsamo/private-dotconfig")
 STAGE_TIMEOUT = 600
 
 PUBLIC_PYTEST_FILES = (
-    "hermes/scripts/tests/test_card.py",
-    "hermes/scripts/tests/test_card_authored.py",
-    "hermes/plugins/orchestration/specialist-call/tests/test_plugin.py",
-    "hermes/scripts/tests/test_hands_routing_continuity.py",
-    "hermes/scripts/tests/test_creator_references.py",
-    "hermes/scripts/tests/test_hands_instruction_context.py",
-    "hermes/scripts/tests/test_creator_entry_contract.py",
-    "hermes/scripts/tests/test_creator_entry_runtime.py",
-    "hermes/scripts/tests/test_assistant_entry_runtime.py",
-    "hermes/scripts/tests/test_ad_routing.py",
-    "hermes/scripts/tests/test_creative_client_references.py",
-    "hermes/scripts/tests/test_visual_design_contract.py",
-    "hermes/scripts/tests/test_three_graphics.py",
-    "hermes/scripts/tests/test_three_graphics_native.py",
-    "hermes/scripts/tests/test_marketer_pipeline.py",
-    "hermes/scripts/tests/test_marketer_entry_runtime.py",
-    "hermes/scripts/tests/test_marketer_browser_lease.py",
-    "hermes/scripts/tests/test_writer_workflows.py",
-    "hermes/scripts/tests/test_writer_cleanup.py",
-    "hermes/scripts/tests/test_writer_entry_runtime.py",
-    "hermes/scripts/tests/test_writer_post.py",
-    "hermes/scripts/tests/test_writer_article.py",
-    "hermes/scripts/tests/test_writer_document.py",
-    "hermes/scripts/tests/test_writer_message.py",
-    "hermes/scripts/tests/test_writer_script.py",
-    "hermes/scripts/tests/test_searcher_pipeline.py",
-    "hermes/scripts/tests/test_searcher_entry_runtime.py",
-    "hermes/scripts/tests/test_searcher_reliability.py",
     "hermes/scripts/tests/test_validate_profile_skills.py",
     "hermes/scripts/tests/test_team_ownership.py",
     # The memory kept in Git must reach every agent, and fit in its prompt.
@@ -60,8 +32,6 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_memory_review.py",
     "hermes/scripts/tests/test_pending_writes.py",
     "hermes/scripts/tests/test_team_skills.py",
-    "hermes/scripts/tests/test_team_state.py",
-    "hermes/scripts/tests/test_team_state_apply.py",
     # The installed team's kernels, skills and configurations.
     "hermes/scripts/tests/test_team_profile_meta.py",
     "hermes/scripts/tests/test_team_assistant.py",
@@ -71,6 +41,10 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_team_researcher.py",
     "hermes/scripts/tests/test_team_searcher.py",
     "hermes/scripts/tests/test_team_creator.py",
+    # Each configuration an agent starts from runs on this runtime, keys its plugins as it does and searches the web.
+    "hermes/scripts/tests/test_example_configs.py",
+    "hermes/scripts/tests/test_plugin_config_keys.py",
+    "hermes/scripts/tests/test_web_search_cascade.py",
     # The form of every persona and contract, the overlay's real ones included. A contract also copies nothing of the
     # runtime's own guidance, which a re-pin rewrites.
     "hermes/scripts/tests/test_personas.py",
@@ -89,9 +63,6 @@ PUBLIC_PYTEST_FILES = (
     # Every derived webhook record must still pass the runtime's own route checks.
     "hermes/scripts/tests/test_webhook_sync.py",
     "hermes/scripts/tests/test_webhook_manifests.py",
-    "hermes/scripts/tests/test_resident_turn.py",
-    "hermes/scripts/tests/test_researcher_entries.py",
-    "hermes/scripts/tests/test_audio_creator_routing.py",
     "hermes/plugins/image_gen/image-fallback/tests/test_plugin.py",
     "hermes/plugins/video_gen/video-fallback/tests/test_plugin.py",
     # Every runtime signal human_gate.automatic_turn reads to tell a person's turn from an automatic one must
@@ -151,7 +122,8 @@ RUNTIME_PYTEST_FILES = (
     "tests/gateway/test_dm_topics.py",
     "tests/gateway/test_auto_voice_reply_format.py",
     "tests/pm/test_runtime_journal_safety.py",
-    # The gateway's client wire contract resident-turn.py speaks (prompt.submit / receipt / interrupt).
+    # The CLI as a gateway client: _shared/turn_env.py reads hermes_cli.gateway_agent's presence as turns running in the
+    # gateway, and the OpenCode guard's probe reads what its GatewayAgent submits for a prompt over the wire contract.
     "tests/gateway/test_canonical_wire_contract.py",
     "tests/gateway/test_session_authority_cancel_settlement.py",
     "tests/hermes_cli/test_gateway_agent.py",
@@ -159,9 +131,6 @@ RUNTIME_PYTEST_FILES = (
     "tests/gateway/test_telegram_approval_buttons.py",
     "tests/gateway/test_discord_exec_approval_content.py",
 )
-
-ASSISTANT_PIPELINE = "hermes/profiles/assistant/skills/pipeline"
-ASSISTANT_TESTS = f"{ASSISTANT_PIPELINE}/tests"
 
 
 class ContinuityError(RuntimeError):
@@ -196,16 +165,11 @@ def check_runtime(runtime: Path) -> Path:
 
 
 def check_candidate_pairing(private: Path) -> None:
-    """The old tree's assistant-pipeline, whose tests still run, must be this
-    checkout's own tracked directory, never a leftover link into an overlay, AND
-    the live overlay checkout (Path.home()/LIVE_PRIVATE_ROOT) must resolve to
+    """The live overlay checkout (Path.home()/LIVE_PRIVATE_ROOT) must resolve to
     the passed --private root, which owns every agent's real configuration --
     never soften the validator's own checks, just refuse an unpaired
     candidate."""
     private = private.resolve()
-    pipeline = HERMES_ROOT / "profiles/assistant/skills/pipeline"
-    require(not pipeline.is_symlink(), f"{pipeline} must be a tracked directory, not a link")
-    require(pipeline.is_dir(), f"missing assistant pipeline directory: {pipeline}")
     require(private.is_dir(), f"missing --private checkout: {private}")
     home_private = (Path.home() / LIVE_PRIVATE_ROOT).resolve()
     require(
@@ -221,7 +185,7 @@ def check_files_exist(root: Path, relative_paths: tuple[str, ...]) -> None:
 
 
 def build_env(runtime: Path, python: Path) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k not in ("CARD_SMOKE_DIR", "CARD_AUTHORED_SMOKE_DIR")}
+    env = dict(os.environ)
     env.update(
         PYTHONPATH=str(runtime),
         PYTHONDONTWRITEBYTECODE="1",
@@ -261,11 +225,6 @@ def build_plan(runtime: Path, private: Path, python: Path) -> list[dict]:
             cwd=PUBLIC_ROOT, env=env,
         ),
         dict(
-            name="assistant unittest",
-            argv=[str(python), "-m", "unittest", "discover", "-s", str(PUBLIC_ROOT / ASSISTANT_TESTS)],
-            cwd=PUBLIC_ROOT, env=env,
-        ),
-        dict(
             name="runtime pytest",
             argv=[str(python), "-m", "pytest", *RUNTIME_PYTEST_FILES, "-q", "--import-mode=importlib", "-p", "no:cacheprovider"],
             cwd=runtime, env=env,
@@ -286,7 +245,6 @@ def main(argv: list[str] | None = None) -> int:
     check_files_exist(PUBLIC_ROOT, PUBLIC_PYTEST_FILES)
     check_files_exist(args.runtime, RUNTIME_PYTEST_FILES)
     check_candidate_pairing(args.private)
-    require(any((PUBLIC_ROOT / ASSISTANT_TESTS).glob("test_*.py")), "Assistant pipeline tests are missing")
     plan = build_plan(args.runtime, args.private, python)
     run_plan(plan)
     return 0

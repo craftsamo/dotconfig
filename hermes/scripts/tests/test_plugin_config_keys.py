@@ -1,10 +1,10 @@
-"""Profile plugin settings must name plugins the way Hermes keys them.
+"""Plugin settings must name plugins the way Hermes keys them.
 
 Hermes keys a grouped plugin ``group/name``. ``plugins.enabled`` also accepts the
 bare name, but ``plugins.entries`` (e.g. ``allow_tool_override``) does not: a bare
 key is silently ignored and the plugin then fails to load.
 
-Only public plugins are checked, so a profile that carries an entry for a private
+Only public plugins are checked, so a configuration that carries an entry for a private
 overlay plugin is not held to a plugin this checkout cannot see.
 """
 
@@ -20,12 +20,18 @@ from hermes_cli.plugins_manifest import manifest_key
 
 
 HERMES = Path(__file__).resolve().parents[2]
-CONFIGS = [c for c in sorted(HERMES.glob("profiles/*/config.example.yaml")) + [HERMES / "config.example.yaml"] if c.is_file()]
+AGENT_CONFIGS = sorted(HERMES.glob("agents/*/config.example.yaml"))
+CONFIGS = [*AGENT_CONFIGS, HERMES / "config.example.yaml"]
 
 
 @pytest.fixture(scope="module")
 def plugin_keys():
     return {manifest_key(m) for m in scan_directory(HERMES / "plugins", "user")}
+
+
+def test_every_agent_is_checked():
+    agents = {p.name for p in (HERMES / "agents").iterdir() if p.is_dir()}
+    assert agents and {c.parent.name for c in AGENT_CONFIGS} == agents
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=lambda c: c.parent.name)

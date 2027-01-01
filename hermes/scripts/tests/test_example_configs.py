@@ -18,7 +18,7 @@ import pytest
 
 
 HERMES = Path(__file__).resolve().parents[2]
-CONFIGS = sorted(HERMES.glob("profiles/*/config.example.yaml")) + [HERMES / "config.example.yaml"]
+CONFIGS = sorted(HERMES.glob("agents/*/config.example.yaml")) + [HERMES / "config.example.yaml"]
 RETIRED_PROVIDERS = {"anthropic-oauth"}
 # The package skill mixes reads with write procedures, so a read-only profile hides it.
 GOOGLE_WRITE_SKILL = "google-tools:youtube"
@@ -55,10 +55,11 @@ def _id(config: Path) -> str:
     return "default" if config.parent == HERMES else config.parent.name
 
 
-def test_every_profile_has_an_example():
+def test_every_agent_has_an_example():
     names = {c.parent.name for c in CONFIGS if c.parent != HERMES}
-    on_disk = {p.name for p in (HERMES / "profiles").iterdir() if p.is_dir()}
-    assert names == on_disk, f"profiles without config.example.yaml: {sorted(on_disk - names)}"
+    on_disk = {p.name for p in (HERMES / "agents").iterdir() if p.is_dir()}
+    assert on_disk, "no agent under agents/"
+    assert names == on_disk, f"agents without config.example.yaml: {sorted(on_disk - names)}"
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)
@@ -87,7 +88,7 @@ def test_example_turns_off_unattended_plugin_updates(config):
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)
-def test_every_profile_enables_the_keystow_guard(config):
+def test_every_home_enables_the_keystow_guard(config):
     enabled = (_load(config).get("plugins") or {}).get("enabled") or []
     assert enabled.count("keystow-interactive") == 1
 
@@ -99,7 +100,7 @@ def test_read_only_google_tools_hides_the_mixed_youtube_skill(config):
     if (entry.get("settings") or {}).get("read_only") is not True:
         pytest.skip("google-tools is not read-only here")
     disabled = (data.get("skills") or {}).get("disabled") or []
-    assert GOOGLE_WRITE_SKILL in disabled, f"a read-only google-tools profile must disable {GOOGLE_WRITE_SKILL}"
+    assert GOOGLE_WRITE_SKILL in disabled, f"a read-only google-tools home must disable {GOOGLE_WRITE_SKILL}"
 
 
 def _disabled_toolsets(config: Path) -> list:
@@ -111,7 +112,7 @@ def _enabled_plugins(config: Path) -> list:
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)
-def test_every_profile_turns_off_desktop_surface_toolsets(config):
+def test_every_home_turns_off_desktop_surface_toolsets(config):
     # Webapp and Hermes Mobile sessions run the cli toolset plus these surface toolsets, and only
     # disabled_toolsets removes them; catalog would install plugins and skills from chat, around
     # the pinned installers.
@@ -126,11 +127,10 @@ def test_mobile_connector_runs_without_device_tools(config):
     assert "mobile_device" in _disabled_toolsets(config), "add mobile_device to agent.disabled_toolsets"
 
 
-def test_mobile_connector_pairs_the_root_and_the_assistant():
-    # Push pairing is per profile, so the root's enablement does not cover the Assistant, and a
-    # profile that enables the connector gets push without being a front door.
-    enabled = {_id(c) for c in CONFIGS if MOBILE_CONNECTOR in _enabled_plugins(c)}
-    assert enabled == {"default", "assistant"}, f"{MOBILE_CONNECTOR} belongs to default and assistant, not {sorted(enabled)}"
+def test_the_root_and_every_agent_enable_the_mobile_connector():
+    # Push pairing is per home, so the root's enablement covers no agent.
+    missing = [_id(c) for c in CONFIGS if MOBILE_CONNECTOR not in _enabled_plugins(c)]
+    assert not missing, f"enable {MOBILE_CONNECTOR} in {missing}"
 
 
 def test_the_root_keeps_what_acts_on_the_machine_to_the_persons_turns():
@@ -196,18 +196,19 @@ def test_the_overlays_root_names_it_too():
     _assert_names_a_router(Path(overlay) / "hermes" / "config.yaml")
 
 
-def test_the_assistant_keeps_an_app_conversation_open_for_a_run():
-    # Hermes closes an app conversation this long after its last viewer left, then refuses the
-    # notice opencode-tools hands it at a run's stop; the default 300 s ends before most runs.
-    sessions = _load(HERMES / "profiles" / "assistant" / "config.example.yaml").get("sessions") or {}
-    assert sessions.get("orphan_end_grace_s") == 7200, "keep sessions.orphan_end_grace_s: 7200 in the Assistant"
+@pytest.mark.parametrize("config", [c for c in CONFIGS if c.parent != HERMES], ids=_id)
+def test_every_agent_keeps_an_app_conversation_open_for_the_work_it_waits_for(config):
+    # Hermes closes an app conversation this long after its last viewer left; the default 300 s would close one
+    # while the work it waits for still runs.
+    sessions = _load(config).get("sessions") or {}
+    assert sessions.get("orphan_end_grace_s") == 7200, "keep sessions.orphan_end_grace_s: 7200 in every agent"
 
 
 def test_webapp_listener_is_root_only_and_loopback():
     root = HERMES / "config.example.yaml"
     # The multiplex gateway reads only the root home's webapp block.
     stray = [_id(c) for c in CONFIGS if c != root and "webapp" in _load(c)]
-    assert not stray, f"remove the webapp block from these profiles: {stray}"
+    assert not stray, f"remove the webapp block from these agents: {stray}"
     webapp = _load(root).get("webapp") or {}
     assert webapp.get("enabled") is True, "set webapp.enabled: true in the root example"
     # A remote bind would serve owner access beyond Tailscale Serve, which forwards to this port.
@@ -218,7 +219,7 @@ def test_webapp_listener_is_root_only_and_loopback():
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=_id)
-def test_no_profile_configures_a_password_sign_in(config):
+def test_no_home_configures_a_password_sign_in(config):
     # The Webapp signs in with Nous only, and the Basic provider comes back as soon as a username
     # meets a password.
     basic = (_load(config).get("dashboard") or {}).get("basic_auth") or {}

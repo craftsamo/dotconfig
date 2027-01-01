@@ -90,8 +90,6 @@ PROBE_TIMEOUT = 10
 # The environment the probe keeps (and every ``LC_*``): what the interpreter needs to start and to find the
 # runtime it imports (the Hermes test interpreter finds ``hermes_yaml`` through ``PYTHONPATH``).
 PROBE_ENV_KEPT = ("PATH", "LANG", "LANGUAGE", "TMPDIR", "PYTHONPATH")
-# The overlay's manifest of pinned third-party packages, at the root of its ``hermes/`` (as staging-root.sh reads it).
-OVERLAY_PINS_FILE = "external-plugins.json"
 
 
 class SkillsTree(NamedTuple):
@@ -320,7 +318,7 @@ class PluginIndex:
             self.plugins[directory.name] = PluginEntry(directory, slot, skills)
         self.pins = skill_files.external_plugin_pins(sources.hermes)
         if sources.overlay is not None:
-            self.pins = {**self._overlay_pins(sources.overlay / OVERLAY_PINS_FILE, errors), **self.pins}
+            self.pins = {**self._overlay_pins(sources.overlay / team.OVERLAY_PINS_FILE, errors), **self.pins}
         self._answers: dict[tuple[str, str, str], set[str] | str] = {}
 
     def _overlay_pins(self, manifest: Path, errors: list[str]) -> dict[str, dict[str, Any]]:

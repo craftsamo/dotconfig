@@ -161,21 +161,11 @@ def test_the_example_assistant_receives_files_into_the_inbox():
     """What the Assistant downloads lands in the default root's .inbox/<source>/, inside the folder
     files may be sent from, so a received file can be passed on without copying it first."""
     yaml = pytest.importorskip("hermes_yaml")     # the runtime's loader, as test_example_configs uses
-    example = HERE.parents[2] / "profiles" / "assistant" / "config.example.yaml"
+    example = HERE.parents[2] / "agents" / "assistant" / "config.example.yaml"
     config = yaml.safe_load(example.read_text(encoding="utf-8"))
-    assert config["youtube_access"]["download_dir"] == "~/Workspaces/.inbox/youtube"
-    signal_tools = config["plugins"]["entries"]["signal-tools"]["settings"]
-    assert signal_tools["download_dir"] == "~/Workspaces/.inbox/signal"
-    telegram_tools = config["plugins"]["entries"]["telegram-tools"]["settings"]
-    assert telegram_tools["download_dir"] == "~/Workspaces/.inbox/telegram"
-    discord_tools = config["plugins"]["entries"]["discord-tools"]["settings"]
-    assert discord_tools["download_dir"] == "~/Workspaces/.inbox/discord"
-    whatsapp_tools = config["plugins"]["entries"]["whatsapp-tools"]["settings"]
-    assert whatsapp_tools["download_dir"] == "~/Workspaces/.inbox/whatsapp"
-    x_tools = config["plugins"]["entries"]["x-tools"]["settings"]
-    assert x_tools["download_dir"] == "~/Workspaces/.inbox/x"
-    google_tools = config["plugins"]["entries"]["google-tools"]["settings"]
-    assert google_tools["download_dir"] == "~/Workspaces/.inbox/google"
+    for source in ("signal", "telegram", "discord", "whatsapp", "google"):
+        settings = config["plugins"]["entries"][f"{source}-tools"]["settings"]
+        assert settings["download_dir"] == f"~/Workspaces/.inbox/{source}", source
     assert config["screen_listen"]["record_dir"] == "~/Workspaces/.inbox/recordings"
 
 

@@ -36,8 +36,9 @@ TREE = source_tree.team_dir(HERMES) / AGENT
 SOUL = TREE / "SOUL.example.md"
 CONFIG = TREE / "config.example.yaml"
 TREE_FILES = ("SOUL.example.md", "config.example.yaml")
-LIVE_SEARCHER_CONFIG = source_tree.live_dir(HERMES) / AGENT / "config.example.yaml"
+ROOT_CONFIG = HERMES / "config.example.yaml"
 ASSISTANT_CONFIG = source_tree.team_dir(HERMES) / "assistant" / "config.example.yaml"
+RESEARCHER_CONFIG = source_tree.team_dir(HERMES) / "researcher" / "config.example.yaml"
 WRITER_CONFIG = source_tree.team_dir(HERMES) / "writer" / "config.example.yaml"
 MARKETER_CONFIG = source_tree.team_dir(HERMES) / "marketer" / "config.example.yaml"
 SECRETS_HELPER = f'"$HOME/.config/hermes/scripts/profile-secrets.sh" {AGENT}'
@@ -108,9 +109,8 @@ PLATFORMS = ("cli", "cron", "api_server", "webhook", "acp", "telegram", "discord
 WIDE_JOB = {"enabled_toolsets": ["terminal", "browser", "image_gen", "vision", "video", "hermes-cli", "web"]}
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
-# The layers of web search that cost nothing, and the vendors the keyless ring walk may start at.
+# The layers of web search that cost nothing.
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
-RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
 
 # The `##` headings of the operating contract, in order, each with the phrases that carry its decisions. Its form and
 # length, and that it copies nothing, are every contract's (test_contracts.py).
@@ -288,24 +288,21 @@ def test_the_ownership_check_passes_the_configuration() -> None:
     errors: list[str] = []
     table = team.build_table(sources, errors)
     assert table is not None
-    team.validate_agent_config(AGENT, CONFIG, table, team.plugin_ids(sources.hermes), errors)
+    team.validate_agent_config(AGENT, CONFIG, table, team.plugin_ids(sources.hermes), team.plugin_pins(sources), errors)
     assert errors == []
 
 
-def test_the_model_chain_is_the_live_searchers() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_SEARCHER_CONFIG)
-    assert config["model"] == live["model"]
-    assert config["fallback_providers"] == live["fallback_providers"]
+def test_the_model_chain() -> None:
+    config = read_config(CONFIG)
     assert [config["model"]["provider"], *(tier["provider"] for tier in config["fallback_providers"])] == [
         "xai-oauth", "openai-codex", "anthropic", "openrouter",
     ]
     assert config["model"]["default"] == "grok-4.7"
 
 
-def test_the_auxiliary_settings_are_the_live_searchers() -> None:
-    config, live = read_config(CONFIG)["auxiliary"], read_config(LIVE_SEARCHER_CONFIG)["auxiliary"]
-    for task, settings in live.items():
-        assert {key: config[task][key] for key in settings} == settings, task
+def test_the_auxiliary_tasks_but_the_background_review_are_left_to_the_runtime() -> None:
+    tasks = read_config(CONFIG)["auxiliary"]
+    assert [name for name, task in tasks.items() if name != "background_review" and task["provider"] != "auto"] == []
 
 
 def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() -> None:
@@ -316,27 +313,23 @@ def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() ->
     assert config["stt"] == assistant["stt"]
 
 
-def test_web_search_is_the_live_searchers_cascade_on_the_exa_free_tier() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_SEARCHER_CONFIG)
+def test_web_search_is_the_ring_first_cascade_on_the_exa_free_tier() -> None:
+    config = read_config(CONFIG)
     settings = plugin_entry(config, "cascade")["settings"]
-    assert settings == plugin_entry(live, "cascade")["settings"]
     assert config["web"]["backend"] == ""
     assert config["web"]["search_backend"] == "cascade"
     assert config["web"]["extract_backend"] == "cascade"
     assert settings["search"] == ["ring", "searxng", "ddgs"]
     assert settings["extract"] == ["ring", "local"]
     assert set(settings["search"]) | set(settings["extract"]) <= set(FREE_SEARCH_LAYERS)
-    assert config["web"]["provider_tier"] == live["web"]["provider_tier"] == {"exa": "free"}
-    (vendor, tier), = config["web"]["provider_tier"].items()
-    assert vendor in RING_VENDORS
-    assert tier == "free"
+    assert config["web"]["provider_tier"] == {"exa": "free"}
 
 
-def test_x_search_and_the_search_cap_are_the_live_searchers() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_SEARCHER_CONFIG)
+def test_x_search_is_the_root_examples_and_the_search_cap_is_its_own() -> None:
+    config = read_config(CONFIG)
     assert "x_search" in config["toolsets"]
-    assert config["x_search"] == live["x_search"]
-    assert config["tool_loop_guardrails"]["loop_caps"] == live["tool_loop_guardrails"]["loop_caps"]
+    assert config["x_search"] == read_config(ROOT_CONFIG)["x_search"]
+    assert config["tool_loop_guardrails"]["loop_caps"] == {"max_web_searches": 300}
 
 
 def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> None:
@@ -444,11 +437,11 @@ def test_an_access_plugin_is_enabled_with_its_guard_and_is_read_only(plugin: str
     assert set(GRANT_KEYS).isdisjoint(keys_of(settings))
 
 
-def test_the_access_plugins_keep_the_live_searchers_settings_and_toolsets() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_SEARCHER_CONFIG)
+def test_the_access_plugins_keep_the_researchers_settings_and_toolsets() -> None:
+    config, researcher = read_config(CONFIG), read_config(RESEARCHER_CONFIG)
     for plugin, names in (("x-tools", X_TOOLSETS), ("substack-tools", SUBSTACK_TOOLSETS), ("google-tools", GOOGLE_TOOLSETS)):
         entry = plugin_entry(config, plugin)
-        assert entry == plugin_entry(live, plugin)
+        assert entry == plugin_entry(researcher, plugin)
         assert entry["settings"]["toolsets"] == list(names)
         assert [name for name in config["toolsets"] if name.startswith(f"{plugin}-")] == [
             f"{plugin}-{name}" for name in names

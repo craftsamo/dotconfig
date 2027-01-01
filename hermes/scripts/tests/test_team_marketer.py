@@ -39,8 +39,7 @@ SOUL = TREE / "SOUL.example.md"
 CONFIG = TREE / "config.example.yaml"
 LAUNCHER = TREE / "scripts" / "x-ranking-watch.sh"
 TREE_FILES = ("SOUL.example.md", "config.example.yaml", "scripts/x-ranking-watch.sh")
-LIVE_MARKETER_CONFIG = source_tree.live_dir(HERMES) / AGENT / "config.example.yaml"
-LIVE_LAUNCHER = source_tree.live_dir(HERMES) / "assistant" / "scripts" / "x-ranking-watch.sh"
+ROOT_CONFIG = HERMES / "config.example.yaml"
 ASSISTANT_CONFIG = source_tree.team_dir(HERMES) / "assistant" / "config.example.yaml"
 SEARCHER_CONFIG = source_tree.team_dir(HERMES) / "searcher" / "config.example.yaml"
 WRITER_CONFIG = source_tree.team_dir(HERMES) / "writer" / "config.example.yaml"
@@ -124,9 +123,8 @@ WIDE_JOB = {
 }
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
-# The layers of web search that cost nothing, and the vendors the keyless ring walk may start at.
+# The layers of web search that cost nothing.
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
-RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
 
 # The `##` headings of the operating contract, in order, each with the phrases that carry its decisions. Its form and
 # length, and that it copies nothing, are every contract's (test_contracts.py).
@@ -351,14 +349,16 @@ def test_the_ownership_check_passes_the_configuration() -> None:
     errors: list[str] = []
     table = team.build_table(sources, errors)
     assert table is not None
-    team.validate_agent_config(AGENT, CONFIG, table, team.plugin_ids(sources.hermes), errors)
+    team.validate_agent_config(AGENT, CONFIG, table, team.plugin_ids(sources.hermes), team.plugin_pins(sources), errors)
     assert errors == []
 
 
-def test_the_model_chain_is_the_live_marketers() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_MARKETER_CONFIG)
-    assert config["model"] == live["model"]
-    assert config["fallback_providers"] == live["fallback_providers"]
+def test_the_model_chain() -> None:
+    config = read_config(CONFIG)
+    assert [config["model"]["provider"], *(tier["provider"] for tier in config["fallback_providers"])] == [
+        "anthropic", "anthropic", "anthropic", "xai-oauth", "openai-codex", "openrouter",
+    ]
+    assert config["model"]["default"] == "claude-opus-5-6"
 
 
 def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() -> None:
@@ -369,23 +369,19 @@ def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() ->
     assert config["stt"] == assistant["stt"]
 
 
-def test_web_search_is_the_live_marketers_free_layers_only() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_MARKETER_CONFIG)
+def test_web_search_uses_the_free_layers_only() -> None:
+    config = read_config(CONFIG)
     settings = plugin_entry(config, "cascade")["settings"]
-    assert settings == plugin_entry(live, "cascade")["settings"]
+    assert settings == {"search": ["searxng", "ddgs"], "extract": ["local", "ring"]}
     assert config["web"]["search_backend"] == "cascade"
-    assert settings["search"][0] == "searxng"
     assert set(settings["search"]) | set(settings["extract"]) <= set(FREE_SEARCH_LAYERS)
-    assert config["web"]["provider_tier"] == live["web"]["provider_tier"]
-    (vendor, tier), = config["web"]["provider_tier"].items()
-    assert vendor in RING_VENDORS
-    assert tier == "free"
+    assert config["web"]["provider_tier"] == {"keenable": "free"}
 
 
-def test_x_search_is_the_live_marketers() -> None:
+def test_x_search_is_the_root_examples() -> None:
     config = read_config(CONFIG)
     assert "x_search" in config["toolsets"]
-    assert config["x_search"] == read_config(LIVE_MARKETER_CONFIG)["x_search"]
+    assert config["x_search"] == read_config(ROOT_CONFIG)["x_search"]
 
 
 def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> None:
@@ -563,8 +559,9 @@ def launcher_header() -> str:
     return " ".join(" ".join(line.lstrip("# ").split()) for line in lines)
 
 
-def launcher_code(path: Path = LAUNCHER) -> list[str]:
-    return [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
+def launcher_code() -> list[str]:
+    lines = LAUNCHER.read_text(encoding="utf-8").splitlines()
+    return [line for line in lines if line.strip() and not line.startswith("#")]
 
 
 def test_the_launcher_is_an_executable_script() -> None:
@@ -585,10 +582,6 @@ def test_the_launcher_runs_only_the_engines_check() -> None:
     assert LAUNCHER_ENGINE_LINE in code
     for forbidden in LAUNCHER_FORBIDDEN:
         assert forbidden not in "\n".join(code), forbidden
-
-
-def test_the_launcher_is_the_live_launchers_code_with_its_own_header() -> None:
-    assert launcher_code() == launcher_code(LIVE_LAUNCHER)
 
 
 # ── what the runtime makes of the configuration ──────────────────────────────

@@ -46,8 +46,21 @@ TABLE = {
         "cronjob": {"owner": None, "users": ["example", "overlay"]},
         "browser/example": {"owner": "example", "users": []},
     },
-    "support": ["cascade"],
+    "support": ["skill-topology", "keystow-interactive", "cascade"],
     "dropped": ["retired"],
+}
+PINS = {
+    "pinned": {"requires": ["pinned-guard"], "requires_setting": "guards"},
+    "plain": {"requires": ["plain-guard"]},
+}
+# The table with the pinned packages of PINS and their guards.
+PINNED_TABLE = {
+    **TABLE,
+    "capabilities": {
+        **TABLE["capabilities"],
+        "pinned": {"owner": "example", "users": []},
+        "plain": {"owner": "example", "users": []},
+    },
 }
 OVERLAY_TABLE = {
     "agents": {"extra": {}},
@@ -82,18 +95,38 @@ def with_row(key: str, row: dict | None, base: dict = TABLE) -> dict:
 
 
 APPROVED_SKILLS = {"write_approval": True}
+NO_BOTS = {platform: {"enabled": False} for platform in team.BOT_PLATFORMS}
+NO_BOT_TOOLSETS: dict[str, list] = {platform: [] for platform in team.BOT_PLATFORMS}
 
 
-def config(enabled=(), toolsets=None, platform_toolsets=None, entries=None, agent=None, skills=APPROVED_SKILLS) -> dict:
-    data: dict = {"plugins": {"enabled": list(enabled)}}
-    if skills is not None:
-        data["skills"] = dict(skills)
+def config(
+    enabled=(),
+    toolsets=None,
+    platform_toolsets=None,
+    entries=None,
+    agent=None,
+    skills=APPROVED_SKILLS,
+    guards=team.MANDATORY_GUARDS,
+    create_dir=team.LEARNED_CREATE_DIR,
+    disabled=None,
+    platforms=NO_BOTS,
+) -> dict:
+    """A configuration that holds what every home must; ``guards=()`` and ``create_dir=None`` leave that out."""
+    data: dict = {
+        "plugins": {"enabled": [*guards, *enabled]},
+        "platforms": platforms,
+        "platform_toolsets": {**NO_BOT_TOOLSETS, **(platform_toolsets or {})},
+    }
+    if disabled is not None:
+        data["plugins"]["disabled"] = disabled
+    if skills is not None or create_dir is not None:
+        data["skills"] = dict(skills or {})
+        if create_dir is not None:
+            data["skills"]["create_dir"] = create_dir
     if entries is not None:
         data["plugins"]["entries"] = entries
     if toolsets is not None:
         data["toolsets"] = toolsets
-    if platform_toolsets is not None:
-        data["platform_toolsets"] = platform_toolsets
     if agent is not None:
         data["agent"] = agent
     return data
@@ -499,6 +532,125 @@ def test_the_overlay_agent_uses_what_the_overlay_table_gives_it(tmp_path: Path) 
     entries = owner_entry("web3/evm-access", "extra")
     agents = {"extra": config(["evm-access", "cascade"], toolsets=["cronjob"], entries=entries)}
     assert check(tmp_path, overlay_table=OVERLAY_TABLE, overlay_agents=agents) == []
+
+
+# ── no bot ───────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("platform", team.BOT_PLATFORMS)
+@pytest.mark.parametrize("setting", [{"enabled": True}, {"extra": {}}, None])
+def test_an_agent_that_does_not_turn_a_bot_off_is_refused(tmp_path: Path, platform: str, setting) -> None:
+    platforms = {name: value for name, value in {**NO_BOTS, platform: setting}.items() if value is not None}
+    errors = check(tmp_path, agents={"example": config(platforms=platforms)})
+    assert len(errors) == 1 and mentions(errors, f"platforms.{platform}.enabled must be false", "mobile-access.md"), errors
+
+
+@pytest.mark.parametrize("platform", team.BOT_PLATFORMS)
+@pytest.mark.parametrize("toolsets", [["web"], None])
+def test_a_messaging_platform_with_tools_or_without_a_list_is_refused(tmp_path: Path, platform: str, toolsets) -> None:
+    errors = check(tmp_path, agents={"example": config(["cascade"], platform_toolsets={platform: toolsets})})
+    assert len(errors) == 1 and mentions(errors, f"platform_toolsets.{platform} must be an empty list"), errors
+
+
+def test_the_overlay_agents_run_no_bot_either(tmp_path: Path) -> None:
+    errors = check(tmp_path, overlay_table=OVERLAY_TABLE, overlay_agents={"extra": config(platforms={})})
+    assert len(errors) == 2 and mentions(errors, "platforms.telegram.enabled must be false (extra", "config.yaml"), errors
+
+
+# ── the guards and the learned folder ────────────────────────────────────────
+
+
+@pytest.mark.parametrize("guard", team.MANDATORY_GUARDS)
+def test_an_agent_without_a_guard_is_refused(tmp_path: Path, guard: str) -> None:
+    others = tuple(name for name in team.MANDATORY_GUARDS if name != guard)
+    errors = check(tmp_path, agents={"example": config(guards=others)})
+    assert len(errors) == 1 and mentions(errors, f"{guard} plugin is not enabled", "config.example.yaml"), errors
+
+
+@pytest.mark.parametrize("prefix", ["", "guards/"])
+@pytest.mark.parametrize("guard", team.MANDATORY_GUARDS)
+def test_an_agent_that_disables_a_guard_is_refused(tmp_path: Path, guard: str, prefix: str) -> None:
+    errors = check(tmp_path, agents={"example": config(disabled=[f"{prefix}{guard}"])})
+    assert len(errors) == 1 and mentions(errors, f"{guard} plugin is disabled"), errors
+
+
+@pytest.mark.parametrize("create_dir", ["skills", None])
+def test_an_agent_that_does_not_send_learned_skills_to_their_folder_is_refused(tmp_path: Path, create_dir) -> None:
+    errors = check(tmp_path, agents={"example": config(create_dir=create_dir)})
+    assert len(errors) == 1 and mentions(errors, f"skills.create_dir must be 'skills/learned', got {create_dir!r}")
+
+
+def pinned_check(tmp_path: Path, data: dict) -> list[str]:
+    sources = tree(tmp_path, table=PINNED_TABLE, agents={"example": data})
+    write(sources.hermes / "scripts" / "external-plugins.json", PINS)
+    errors: list[str] = []
+    team.validate_team(errors, sources)
+    return errors
+
+
+def pinned_entry(guards) -> dict:
+    return {"pinned": {"settings": {"guards": guards}}}
+
+
+def test_a_pinned_package_is_enabled_with_its_guard(tmp_path: Path) -> None:
+    ok = config(["pinned", "pinned-guard", "plain", "plain-guard"], entries=pinned_entry(["pinned-guard"]))
+    assert pinned_check(tmp_path, ok) == []
+    errors = pinned_check(tmp_path / "x", config(["plain"]))
+    assert len(errors) == 1 and mentions(errors, "plain is enabled without plain-guard"), errors
+
+
+@pytest.mark.parametrize("entries", [None, pinned_entry([]), pinned_entry("pinned-guard"), {"pinned": None}])
+def test_a_pinned_package_names_its_guard_in_its_setting(tmp_path: Path, entries) -> None:
+    errors = pinned_check(tmp_path, config(["pinned", "pinned-guard"], entries=entries))
+    assert len(errors) == 1 and mentions(errors, "pinned does not name pinned-guard in guards"), errors
+
+
+def test_the_root_configs_hold_the_guards_and_the_learned_folder(tmp_path: Path) -> None:
+    sources = tree(tmp_path, overlay_agents={})
+    assert sources.overlay is not None
+    write(sources.hermes / "scripts" / "external-plugins.json", PINS)
+    roots = (sources.hermes / "config.example.yaml", sources.overlay / "config.yaml")
+    for path in roots:
+        write(path, config(["plain"], guards=(), create_dir=None))
+    errors: list[str] = []
+    team.validate_team(errors, sources)
+    for path in roots:
+        for guard in team.MANDATORY_GUARDS:
+            assert mentions(errors, f"{guard} plugin is not enabled", str(path)), errors
+        assert mentions(errors, "skills.create_dir must be", str(path)), errors
+        assert mentions(errors, "plain is enabled without plain-guard", str(path)), errors
+
+
+def test_the_overlay_agent_configs_hold_the_guards_and_the_learned_folder(tmp_path: Path) -> None:
+    agents = {"extra": config(guards=(), create_dir=None)}
+    errors = check(tmp_path, overlay_table=OVERLAY_TABLE, overlay_agents=agents)
+    for guard in team.MANDATORY_GUARDS:
+        assert mentions(errors, f"{guard} plugin is not enabled", "config.yaml"), errors
+    assert mentions(errors, "skills.create_dir must be", "config.yaml"), errors
+
+
+def test_the_overlays_own_pinned_package_is_enabled_with_its_guard(tmp_path: Path) -> None:
+    table = with_row("own", {"owner": "extra", "users": []}, base=OVERLAY_TABLE)
+    sources = tree(tmp_path, overlay_table=table, overlay_agents={"extra": config(["own"])})
+    assert sources.overlay is not None
+    write(sources.overlay / team.OVERLAY_PINS_FILE, {"own": {"requires": ["own-guard"]}})
+    errors: list[str] = []
+    team.validate_team(errors, sources)
+    assert len(errors) == 1 and mentions(errors, "own is enabled without own-guard"), errors
+
+
+@pytest.mark.parametrize("manifest", ["{", "[]"])
+def test_an_overlay_manifest_that_cannot_be_read_leaves_the_tracked_pins(tmp_path: Path, manifest: str) -> None:
+    sources = tree(tmp_path, overlay_agents={})
+    assert sources.overlay is not None
+    write(sources.hermes / "scripts" / "external-plugins.json", PINS)
+    (sources.overlay / team.OVERLAY_PINS_FILE).write_text(manifest, encoding="utf-8")
+    assert team.plugin_pins(sources) == PINS
+
+
+def test_a_plugins_section_of_a_wrong_type_is_reported_as_missing(tmp_path: Path) -> None:
+    errors = check(tmp_path, agents={"example": changed(config(), plugins=["skill-topology"])})
+    assert mentions(errors, "skill-topology plugin is not enabled"), errors
 
 
 def test_the_plugin_ids_come_from_the_manifests(tmp_path: Path) -> None:

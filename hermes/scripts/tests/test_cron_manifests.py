@@ -26,8 +26,9 @@ def manifest_dirs() -> list[Path]:
 
 
 def test_every_tracked_manifest_loads():
+    assert manifest_dirs(), "no tracked job was found"
     errors = []
-    for profile in sorted(p for tree in TREES for p in tree.iterdir() if (p / S.MANIFEST_DIR).is_dir()):
+    for profile in sorted(p for tree in TREES for p in tree.glob("*") if (p / S.MANIFEST_DIR).is_dir()):
         _manifests, found = S.load_manifests(profile)
         errors.extend(f"{profile.relative_to(HERMES_ROOT)}/{e}" for e in found)
     assert errors == []

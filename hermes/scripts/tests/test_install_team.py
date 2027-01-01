@@ -21,7 +21,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[3]
 # Without the shims of the person's PATH: nothing here may be wrapped or handed secrets.
 SAFE_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
-TEAM_SCRIPTS = ("team-profile-meta.py", "team_ownership.py", "source_tree.py")
+TEAM_SCRIPTS = ("team-profile-meta.py", "team_ownership.py", "skill_files.py", "source_tree.py")
 # The commit holding the installer from before hermes/installed-tree, and its name in the fixture
 # checkout. The comparisons with it go with the old tree, as the setting does.
 BASELINE = "7f1eb90a8cdd7d4daa41e38fcef8bb325b64da84"
