@@ -1155,7 +1155,7 @@ def _card_at(plan: dict, title_limit: int, now_limits: tuple[int, int], list_fil
              ("Title", _short(plan["title"], title_limit)), ("Body", ", ".join(parts)),
              ("Cover", f"{_short(cover['name'], 32)} {cover['width']}×{cover['height']} {_human(cover['size'])} "
                        f"(fitted to 1280:670), sha256 {cover['sha256'][:12]}" if cover else None),
-             ("Always", "new drafts, Kanban cards too" if standing else None)]
+             ("Always covers", "new Kanban drafts too" if standing else None)]
     if files and list_files:
         images = [_file_line(f) for f in files]
     elif files:
@@ -1178,7 +1178,7 @@ def card(plan: dict) -> str:
         Title: <title>
         Body: 1234 characters, 2 new images (1.3 MB), keeps 1 image and 1 embed/file block
         Cover: cover.png 1280×670 300.0 KB (fitted to 1280:670), sha256 …
-        Always: new drafts, Kanban cards too     |  (a new draft only)
+        Always covers: new Kanban drafts too     |  (a new draft only)
 
         --- New images ---
         - photo.jpg 1200×800 1.0 MB in trip, sha256 1a2b3c4d5e6f

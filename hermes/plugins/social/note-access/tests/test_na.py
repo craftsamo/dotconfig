@@ -389,7 +389,7 @@ def test_create_with_images_and_cover(note, tmp_path):
     assert card.startswith("note · Save a new draft\n✅ Draft only; nothing is published\nAccount: @writer\n"
                            "Title: New\nBody: ")
     assert "1 new image" in card and "Cover: cover.png 1280×670" in card
-    assert "\nAlways: new drafts, Kanban cards too\n\n--- New images ---\n- a.png 1240×400" in card
+    assert "\nAlways covers: new Kanban drafts too\n\n--- New images ---\n- a.png 1240×400" in card
     assert "\n\n--- Body ---\nintro" in card
     assert key == "note-access:new-draft:writer"
     result = na.write(dict(args), call_id="call-1")
@@ -418,7 +418,7 @@ def test_update_replaces_title_and_body_and_keeps_known_images_and_blocks(note):
     assert card.startswith("note · Replace draft n0000000000b2\n⚠️ Replaces the whole draft; nothing is published\n"
                            "Account: @writer\nNow: Title — first c player\nTitle: Title")
     assert "keeps 1 image and 1 embed/file block" in card
-    assert "Always:" not in card
+    assert "Always covers:" not in card
     result = na.write({"action": "update_draft", "draft": "n0000000000b2", "base": BASE, "body": edited}, call_id="call-1")
     assert result["ok"] is True and result["verified"] is True and not note.uploads
     saved = note.drafts["n0000000000b2"]["note_draft"]["body"]
@@ -533,7 +533,7 @@ def test_create_draft_shares_standing_key_per_account(note, tmp_path, monkeypatc
     monkeypatch.setattr(na, "signed_in", lambda op, with_fingerprint=False: ({"urlname": None}, "f3"))
     no_acc = approve({"action": "create_draft", "title": "T1", "body": "![x](a.png)\n"})
     assert no_acc[1].startswith("note-access:create_draft:")
-    assert "Always:" in one[0] and "Always:" not in no_acc[0]      # an exact key keeps nothing for another draft
+    assert "Always covers:" in one[0] and "Always covers:" not in no_acc[0]  # an exact key covers no other draft
 
 
 def test_update_draft_rule_key_covers_every_input(note):

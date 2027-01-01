@@ -163,7 +163,7 @@ new draft` with ✅ (nothing is published), or `note · Replace draft …` with 
 the new title, the new and kept images (each new image with its SHA-256 in a
 `New images` block), the cover and the start of the Markdown under `Body`. The
 card of a new draft whose account is known also says
-`Always: new drafts, Kanban cards too`, since that answer
+`Always covers: new Kanban drafts too`, since that answer
 [lets a Kanban run save them](#where-a-write-may-run).
 Long titles and the current text are shortened first, then the images are
 counted under one combined fingerprint. A save whose facts still cannot fit is
