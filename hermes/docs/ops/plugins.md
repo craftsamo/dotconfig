@@ -322,6 +322,12 @@ user keys.
     [what a Kanban card files](../github-tools.md#what-a-card-may-file) on GitHub.
   - **`run_outside`** runs one command with the person's rights, on a card that shows
     the whole of it, in the person's turns alone.
+  - **This repository's tests and validator** run in the shell through
+    `hermes-python --test` ([README "Commands"](../../README.md#commands)). Without that
+    word `hermes-python` prepares the install first, which the shell only reads, and
+    stops. A test that needs what no command in a sandbox has, such as a sandbox of its
+    own or the list of processes, carries the marker `outside_a_sandbox`
+    (`conftest.py`): it is left out there and says why.
 
 ### Context
 

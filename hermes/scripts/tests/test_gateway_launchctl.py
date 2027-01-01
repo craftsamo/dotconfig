@@ -544,7 +544,9 @@ def test_install_and_restart_are_refused_while_held(host: Host, args: tuple[str,
     assert legacy.exists()
 
 
-@pytest.mark.parametrize("command", ["install", "restart"])
+@pytest.mark.parametrize("command", [
+    pytest.param("install", marks=pytest.mark.outside_a_sandbox("mktemp writes into the system's own folder")),
+    "restart"])
 def test_install_and_restart_leave_a_job_they_cannot_probe_alone(host: Host, command: str):
     pid = host.boot("gone")
     template = host.home / ".config" / "hermes" / "launchd" / f"{LIVE}.plist.tmpl"

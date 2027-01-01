@@ -35,6 +35,10 @@ MACOS = sys.platform == "darwin"
 kernel = pytest.mark.skipif(not MACOS, reason="only macOS has the sandbox")
 needs_browser = pytest.mark.skipif(BROWSER is None, reason="needs Playwright's headless Chromium")
 needs_ripgrep = pytest.mark.skipif(not Path("/opt/homebrew/bin/rg").is_file(), reason="needs Homebrew's ripgrep")
+NO_NESTING = "macOS starts no sandbox inside another one"
+nests = pytest.mark.outside_a_sandbox(NO_NESTING)
+# For the tests that start no sandbox: a shell that closes lists the processes to end.
+lists_processes = pytest.mark.outside_a_sandbox("ps, which a closing shell lists processes with, starts in none")
 
 AREAS = [
     {"name": "Projects"},
@@ -100,8 +104,10 @@ def launch_at(root):
 
 
 @pytest.fixture
-def run(workspace):
+def run(workspace, in_a_sandbox):
     """Runs one command as the runtime does: under the prefix of its own launch."""
+    if in_a_sandbox:
+        pytest.skip(f"in a sandbox: {NO_NESTING}")
     shell = plugin.JobShell([str(workspace.root / "Personal/Shared")])
 
     def command_run(command):
@@ -550,6 +556,7 @@ def test_the_provider_runs_on_this_host_and_asks_no_approval():
     assert (provider.is_remote, provider.is_container, provider.skip_container_guards) == (False, False, True)
 
 
+@lists_processes
 def test_create_environment_ignores_what_it_does_not_know(monkeypatch, workspace):
     monkeypatch.setattr(plugin.JobShell, "open", lambda shell, **opened: (shell, opened))
     shell, opened = plugin.JobShellProvider([]).create_environment(
@@ -559,6 +566,7 @@ def test_create_environment_ignores_what_it_does_not_know(monkeypatch, workspace
     assert opened == {"cwd": str(workspace.root), "timeout": 30, "scratch": str(shell.own)}
 
 
+@lists_processes
 def test_close_removes_the_shells_own_folder_alone_and_may_be_repeated(workspace):
     """What a command left in the home's scratch folder may still be shown; the runtime clears that folder itself."""
     shell = plugin.JobShell([])
@@ -598,6 +606,7 @@ def test_read_roots_that_are_no_list_of_absolute_paths_are_refused(read_roots):
         registered(read_roots)
 
 
+@lists_processes
 def test_a_layout_that_cannot_be_read_gives_no_shell(workspace):
     (workspace.base / "layout.json").write_text("not json")
     shell = plugin.JobShell([])
@@ -609,6 +618,7 @@ def test_a_layout_that_cannot_be_read_gives_no_shell(workspace):
 
 
 @kernel
+@nests
 def test_the_runtimes_shell_stays_inside_and_keeps_its_state(workspace):
     environment = plugin.JobShellProvider([]).create_environment(cwd=str(workspace.root), timeout=30)
     scratch = Path(environment.get_temp_dir())
@@ -624,6 +634,7 @@ def test_the_runtimes_shell_stays_inside_and_keeps_its_state(workspace):
 
 
 @kernel
+@nests
 def test_a_chat_that_goes_on_takes_the_browser_installed_since(workspace, monkeypatch):
     """The runtime's shell keeps what its first command had, and an update removes the browser that was named there."""
     monkeypatch.setattr(sandbox_shell, "chromium", lambda: Path("/srv/first"))
@@ -645,6 +656,7 @@ def test_a_chat_that_goes_on_takes_the_browser_installed_since(workspace, monkey
     ("root/Personal", False),
     ("outside", False),
 ), ids=("area", "opened-folder", "home-cache", "closed-area", "outside"))
+@nests
 def test_the_next_command_starts_where_the_last_one_went_unless_that_is_closed(workspace, folder, stays):
     provider = plugin.JobShellProvider([str(workspace.root / "Personal/Shared")])
     environment = provider.create_environment(cwd=str(workspace.root), timeout=30)
@@ -657,6 +669,7 @@ def test_the_next_command_starts_where_the_last_one_went_unless_that_is_closed(w
 
 
 @kernel
+@lists_processes
 def test_a_shell_whose_own_folder_was_cleared_goes_on(workspace):
     shell = plugin.JobShell([])
     try:

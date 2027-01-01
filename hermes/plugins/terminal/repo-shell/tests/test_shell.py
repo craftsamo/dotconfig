@@ -29,6 +29,8 @@ shell, places = plugin.shell, plugin.places
 proxy, machine, seatbelt = shell.proxy, shell.machine, shell.seatbelt
 
 kernel = pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox")
+NO_NESTING = "macOS starts no sandbox inside another one"
+nests = pytest.mark.outside_a_sandbox(NO_NESTING)
 AREAS = [
     {"name": "Projects"},
     {"name": "Personal", "audience": "restricted"},
@@ -79,8 +81,10 @@ def settings(world, **changed):
 
 
 @pytest.fixture
-def terminal(world):
+def terminal(world, in_a_sandbox):
     """The runtime's own shell around the sandbox."""
+    if in_a_sandbox:
+        pytest.skip(f"in a sandbox: {NO_NESTING}")
     opened = shell.RepoShellProvider(settings(world)).create_environment(cwd=str(world / COPY), timeout=30)
     yield opened
     opened.cleanup()
@@ -334,6 +338,7 @@ def test_no_command_leaves_the_machine_by_itself(run, command):
 
 @kernel
 @pytest.mark.skipif(not BROWSER, reason="needs Playwright's headless shell")
+@nests
 def test_a_page_that_its_own_server_gives_is_drawn(world, monkeypatch):
     monkeypatch.setattr(shell.sandbox_shell, "chromium", lambda: BROWSER)
     roots = (*settings(world).tool_roots, BROWSER.parent)
@@ -534,6 +539,7 @@ def alive(process):
 
 
 @kernel
+@nests
 def test_what_a_command_left_running_ends_with_the_shell(world):
     opened = shell.RepoShellProvider(settings(world)).create_environment(cwd=str(world / COPY), timeout=30)
     left = int(opened.execute("(sleep 600 >/dev/null 2>&1 & echo $!)")["output"])

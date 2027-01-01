@@ -12,8 +12,13 @@ Lazy installs are switched off before any runtime import, as the runtime's own
 test suite does: a self-updating checkout otherwise relaunches any process
 whose interpreter is not its managed one (the test interpreter is not), and
 that relaunch lands in an interpreter without pytest. Child processes inherit it.
+
+The tests also run inside macOS's sandbox, in the shell of the agent that changes code. Some things are not to be
+had there. A test that needs one is marked ``outside_a_sandbox`` with what it lacks, and is left out with that
+reason. A fixture asks ``in_a_sandbox`` instead, to skip or to work another way.
 """
 
+import ctypes
 import importlib
 import importlib.util
 import os
@@ -25,6 +30,30 @@ os.environ["HERMES_DISABLE_LAZY_INSTALLS"] = "1"
 
 import plugins  # noqa: E402
 import pytest  # noqa: E402
+
+
+def _in_a_sandbox() -> bool:
+    """Whether macOS's sandbox holds this process."""
+    return sys.platform == "darwin" and ctypes.CDLL(None).sandbox_check(os.getpid(), None, 0) != 0
+
+
+IN_A_SANDBOX = _in_a_sandbox()
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "outside_a_sandbox(lacks): left out in a sandbox, which lacks what is named")
+
+
+def pytest_runtest_setup(item):
+    mark = item.get_closest_marker("outside_a_sandbox")
+    if IN_A_SANDBOX and mark:
+        pytest.skip(f"in a sandbox: {mark.args[0]}")
+
+
+@pytest.fixture(scope="session")
+def in_a_sandbox() -> bool:
+    return IN_A_SANDBOX
+
 
 _RUNTIME_PLUGINS = Path(plugins.__file__).parent
 for _child in (Path(__file__).parent / "plugins").iterdir():
