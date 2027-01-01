@@ -6,9 +6,8 @@ description: >-
   names or expressions come from a source such as an article, a motion
   catalogue site or an X post (「この記事の表現を取り込んで」,
   「モーション名を辞書に追加」, 「動きの語彙を深めて」, "add these animation names to
-  the vocabulary", "audit the motion vocabulary"). Not hands option
-  references such as styles or themes, not producing a video, and not
-  implementing animation in a project (motion-vocabulary).
+  the vocabulary", "audit the motion vocabulary"). Not producing a video, and
+  not implementing animation in a project (motion-vocabulary).
 license: MIT
 compatibility: OpenCode maintaining this dotconfig repository in a task worktree; the Hermes test interpreter; Node for one-off source extraction.
 ---
@@ -16,11 +15,11 @@ compatibility: OpenCode maintaining this dotconfig repository in a task worktree
 <Goal>
 
 Grow and keep the motion vocabulary usable: every motion has one name (with
-Japanese aliases) that a storyboard author, Creator and a web developer
-share, a description that says what makes it read as itself, and a build for
-each medium. Names may come from anywhere; wording, code and numbers from a
-source never enter the repository. The caller (the Hermes Assistant or a
-person) owns scope and acceptance; this Skill owns the procedure.
+Japanese aliases) that a storyboard author, a video producer and a web
+developer share, a description that says what makes it read as itself, and a
+build for each medium. Names may come from anywhere; wording, code and numbers
+from a source never enter the repository. The caller owns scope and
+acceptance; this Skill owns the procedure.
 
 </Goal>
 
@@ -48,12 +47,10 @@ Read these before editing; they are the contract the audit enforces.
   builds, seeded randomness and supplied-art handling belong to the video
   files. Web builds carry typical values, `prefers-reduced-motion` forms and
   fallbacks for non-baseline features.
-- In Hermes only the old `profiles/` tree reads the skill: its Creator the names
-  only; its video-creator pins it in
-  skills.external_dirs, and its five authored leaves read SKILL.md and the core
-  names file to plan, then the video rows to build. Size limits: core names under
+- Every CLI that plans or builds a video or a page reads SKILL.md, then only
+  the files its decision needs, so each file stays small: core names under
   60 KB, other names under 45 KB, video files under 25 KB, web files under
-  48 KB.
+  48 KB. No agent of Hermes reads the skill.
 - The audit script audit-motion-vocabulary.py (hermes scripts) checks shape,
   routing, sizes, references, descriptive tells, medium-row parity, seekable
   video builds and, with `--source`, eight-word overlap with source prose.
@@ -92,19 +89,16 @@ Read these before editing; they are the contract the audit enforces.
 
    Rewrite any flagged row in fresh wording rather than nudging a word or
    two; a row that echoes the source usually echoes it in more than one
-   place. Then run, from `hermes/`, the vocabulary tests with the Hermes
-   interpreter and `--import-mode=importlib`
-   (`test_audit_motion_vocabulary.py`, `test_video_creator_routing.py`,
-   `test_create_promotion.py`, `test_create_story.py`,
-   `test_creator_entry_contract.py`) and the skill's structure test from the
-   repository root:
+   place. Then run the audit script's own tests and the skill's structure
+   test, both from the repository root:
 
    ```sh
+   hermes-python --test -m pytest --import-mode=importlib hermes/scripts/tests/test_audit_motion_vocabulary.py
    uv run --with pytest python -m pytest agents/tests/test_motion_vocabulary.py
    ```
 
 6. Forward-test in fresh read-only sessions: a storyboard (names first, then
-   video rows), a Creator revision from feel words (names only) and a web
+   video rows), a revision from feel words (names only) and a web
    request (an LP with bouncy scroll reveals). Check that the router opens
    the right files first and that each chosen entry yields a concrete detail
    to hand an animator or a developer. Include one near miss.
@@ -114,9 +108,9 @@ Read these before editing; they are the contract the audit enforces.
 8. Commit one concern at a time with the `commit` skill: aliases, new
    rows, a new area with its router row, web rows, audit or test changes.
    Credit the source in the commit body (names adopted, descriptions our
-   own). The vocabulary's own files never cite sources. New files reach
-   Hermes and other CLIs only after merge, when a person runs the
-   repository's install.sh before the next session.
+   own). The vocabulary's own files never cite sources. What changed reaches
+   the CLIs only after the merge, in the next session after the live checkout
+   was pulled: each links the skill's whole folder.
 
 </Procedure>
 
@@ -126,6 +120,6 @@ Done means: the audit reports 0 errors with the source supplied; the
 vocabulary tests pass; the forward tests routed correctly; the commits are
 split by concern and credit the source; and the report to the caller lists
 what was adopted, what was skipped and why, and what still needs a person
-(merge, install.sh, gateway restart).
+(the merge, pulling the live checkout).
 
 </Completion>
