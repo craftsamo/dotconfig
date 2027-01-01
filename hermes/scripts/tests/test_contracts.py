@@ -1,8 +1,8 @@
 """Every operating contract is short instructions under a heading, and says nothing a conversation is given anyway.
 
-Hermes adds ``agent.system_prompt`` whole to every conversation of an agent, beside the persona, the kernel that
-``skills.auto_load`` names, its own guidance, the section of ``teamwork``, the tools' descriptions and the workspace's
-``AGENTS.md`` (docs/decisions/contracts-say-once.md). The overlay's real configurations are held to the same when
+Hermes adds ``agent.system_prompt`` whole to every conversation of an agent, beside the persona, its own guidance, the
+section of ``teamwork``, the tools' descriptions and the workspace's ``AGENTS.md``
+(docs/decisions/contracts-say-once.md). The overlay's real configurations are held to the same when
 ``HERMES_PRIVATE_ROOT`` names a checkout of it. What a contract of its own decides is checked by its agent's tests.
 """
 
@@ -25,9 +25,7 @@ teamwork = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(teamwork)
 
 TITLE = "# Operating contract\n"
-# A kernel holds an agent's procedure, so the contract beside one is a few lines; without one it is all there is.
-MAX_CHARS_BESIDE_A_KERNEL = 1_500
-MAX_CHARS_ALONE = 5_500
+MAX_CHARS = 5_500
 # Creator makes pictures, films and sounds on one contract: it holds what three contracts of 5,500 held.
 MAX_CHARS_OF_THREE_CRAFTS = 9_500
 TAG_LINE = re.compile(r"^</?[A-Za-z][^>]*>$", re.MULTILINE)
@@ -40,22 +38,10 @@ GIVEN_ELSEWHERE = {
     "message_agent": "a Bot Chat is given the roster and how to write to a teammate",
     "[SILENT]": "Hermes says it to every scheduled run",
     "skill_view": "the skills index says how a skill is loaded",
-    "-pipeline": "the kernel is injected whole",
     "teammate nothing": "the section of `teamwork` says how a teammate's request is taken",
 }
 # As many words in a row as the contract and a text beside it may not share: more than an idiom, less than a rule.
 COPY_WORDS = 8
-# The rules no kernel holds, the same for every agent that has one.
-MEMORY_RULES = (
-    "Save to memory what the person asks you to remember and a preference of theirs that keeps coming back.",
-    "Say in a line what you saved.",
-    "Never save a secret,",
-    "a third party's private information",
-)
-ANSWER_RULES = (
-    "Keep a reply to the person to one phone screen, and offer the rest.",
-    "into your own words. Never paste it raw.",
-)
 
 
 def overlay() -> Path | None:
@@ -88,28 +74,9 @@ def contract(config: Path) -> str:
     return read(config)["agent"]["system_prompt"]
 
 
-def folded(text: str) -> str:
-    return " ".join(text.split())
-
-
-def kernel(config: Path) -> Path | None:
-    """The kernel Hermes loads into every conversation of the agent, from whichever tree holds it; None without one."""
-    agent = config.parent.name
-    names = read(config)["skills"].get("auto_load") or []
-    if not names:
-        return None
-    assert names == [f"{agent}-pipeline"], config
-    trees = [root / "agents" / agent / "skills" / "pipeline" / "SKILL.md" for root in (HERMES, overlay()) if root]
-    found = [path for path in trees if path.is_file()]
-    assert len(found) == 1, f"{config} loads {names[0]}, found {len(found)} times"
-    return found[0]
-
-
 def given_beside(config: Path) -> dict[str, str]:
     """Each tracked text a conversation of the agent is given beside its contract, by what it is."""
     files = {"the persona": config.with_name("SOUL.md" if config.name == REAL else "SOUL.example.md")}
-    if config in KERNEL_CONFIGS:
-        files["the kernel"] = kernel(config)
     if overlay():
         files["~/Workspaces/AGENTS.md"] = overlay().parent / "workspaces" / "AGENTS.md"
     texts = {name: path.read_text(encoding="utf-8") for name, path in files.items()}
@@ -132,7 +99,6 @@ def copies(config: Path, texts: dict[str, str]) -> dict[str, list[str]]:
 
 CONFIGS = [*EXAMPLES, *overlay_configs()]
 AGENT_CONFIGS = [config for config in CONFIGS if is_agent(config)]
-KERNEL_CONFIGS = [config for config in AGENT_CONFIGS if kernel(config)]
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=label)
@@ -146,8 +112,7 @@ def test_a_contract_is_written_under_headings_and_not_in_tags(config: Path) -> N
 
 @pytest.mark.parametrize("config", CONFIGS, ids=label)
 def test_a_contract_is_short_enough_to_be_read_whole(config: Path) -> None:
-    alone = MAX_CHARS_OF_THREE_CRAFTS if config.parent.name == "creator" else MAX_CHARS_ALONE
-    assert len(contract(config)) <= (MAX_CHARS_BESIDE_A_KERNEL if config in KERNEL_CONFIGS else alone)
+    assert len(contract(config)) <= (MAX_CHARS_OF_THREE_CRAFTS if config.parent.name == "creator" else MAX_CHARS)
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=label)
@@ -174,13 +139,6 @@ def test_a_contract_copies_nothing_hermes_tells_every_model(config: Path) -> Non
         "the app's hint": prompt_builder.PLATFORM_HINTS["desktop"],
         "message_agent": message_agent_tool_schema()["function"]["description"],
     }) == {}
-
-
-@pytest.mark.parametrize("config", KERNEL_CONFIGS, ids=label)
-def test_a_contract_beside_a_kernel_holds_the_rules_no_kernel_has(config: Path) -> None:
-    text = folded(contract(config))
-    for rule in (*MEMORY_RULES, *ANSWER_RULES):
-        assert rule in text, rule
 
 
 @pytest.mark.parametrize("config", overlay_configs(), ids=label)
