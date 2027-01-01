@@ -48,6 +48,8 @@ WIDE_ROOM = re.compile(r"[^\S\n]{9,}")
 # What a gate notes: the branches this agent made on GitHub, each with the commit it sent last, and of each copy, by its
 # folder's name, the branch it was made for and the commits of it that GitHub has had.
 OWN_BRANCHES, COPIES = "own-branches", "copies"
+# What a model of another maker reads before it leaves, and the word for a change that touches none of it.
+RISKS, NO_RISK = ("access", "money", "stored data", "concurrency"), "none"
 
 OPEN_SCHEMA = {
     "name": OPEN,
@@ -77,12 +79,21 @@ DELIVER_SCHEMA = {
         "Send a copy's branch to GitHub and open its pull request, or bring the open one up to date with new commits, "
         "a new title or body. Commit first: what is not committed stays. On the person's own repositories this needs "
         "no approval; on any other one a card shows the person the words. A branch rewritten by a rebase goes out if "
-        "you made it. Never sends the default branch, never merges. Refused: a secret in any commit, and in a turn the "
-        "person did not start a mention of somebody in the title or the body. Returns the pull request's address."),
+        "you made it. Never sends the default branch, never merges. Refused: a secret in any commit, a change to "
+        "access, money, stored data or concurrency without its review, and in a turn the person did not start a "
+        "mention of somebody in the title or the body. Returns the pull request's address."),
     "parameters": {
         "type": "object",
         "properties": {
             "path": {"type": "string", "description": "The copy's folder"},
+            "touches": {"type": "array", "items": {"type": "string", "enum": [*RISKS, NO_RISK]}, "minItems": 1,
+                        "description": "What the change touches: access (who may do or see what), money, stored data "
+                                       "(what a program writes to read it back later, a small file of its own too), "
+                                       "concurrency (two runs at once, a lock), or none of these"},
+            "review": {"type": "string",
+                       "description": "What a child on the `review` route found in this change and what you did about "
+                                      "it. Needed where the change touches one of the four. It is sent nowhere: tell "
+                                      "the person in your answer too"},
             "title": {"type": "string", "description": "The pull request's title (needed for a new one)"},
             "body": {"type": "string", "description": "The pull request's body in Markdown (needed for a new one)"},
             "base": {"type": "string", "description": "The branch it goes into (default: the default branch)"},
@@ -91,7 +102,7 @@ DELIVER_SCHEMA = {
             "assign": {"type": "boolean", "description": "Assign the person, where this repository's pull requests "
                                                          "have an assignee"},
         },
-        "required": ["path"],
+        "required": ["path", "touches"],
         "additionalProperties": False,
     },
 }
@@ -139,6 +150,21 @@ def _this_call() -> str:
 def _text(args: dict, key: str) -> str:
     value = args.get(key)
     return value.strip() if isinstance(value, str) else ""
+
+
+def _review_missing(args: dict) -> str:
+    """What a delivery still has to say about its review, nothing where it is all there: what the change touches, and
+    for a risk what the review found."""
+    touches = args.get("touches")
+    if isinstance(touches, str):
+        touches = [touches]
+    if not isinstance(touches, list) or not touches or any(word not in (*RISKS, NO_RISK) for word in touches):
+        return f"say in `touches` what the change touches: {', '.join(RISKS)}, or {NO_RISK}."
+    named = [risk for risk in RISKS if risk in touches]
+    if not named or _text(args, "review"):
+        return ""
+    return (f"no review is named, and the change touches {', '.join(named)}. Give the request, the diff and the copy to "
+            "a child on the `review` route, judge what it finds, and say in `review` what that was.")
 
 
 def _unattended() -> str | None:
@@ -246,6 +272,8 @@ class Doors:
     # Delivering
 
     def _look(self, args: dict):
+        if missing := _review_missing(args):
+            raise Failed(missing)
         ground = shell.Ground(self.settings)
         copy = ground.places.copy_at(Path(_text(args, "path")).expanduser().resolve())
         if not copy or not copy.folder.is_dir():

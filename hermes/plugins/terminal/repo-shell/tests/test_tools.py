@@ -156,6 +156,8 @@ class Agent:
         monkeypatch.setattr(tools, "_session_id", lambda: turn.session)
 
     def ask(self, name, args, number):
+        if name == tools.DELIVER:
+            args.setdefault("touches", [tools.NO_RISK])
         return self.doors.ask(tool_name=name, args=args, tool_call_id=f"call-{number}", session_id=self.turn.session)
 
     def call(self, name, before=lambda: None, **args):
@@ -825,6 +827,59 @@ def test_without_a_number_every_delivery_is_asked_about(world, agent):
 def test_a_child_sends_and_runs_nothing(world, agent, turn, name):
     turn.child = True
     assert "a child" in agent().call(name, path=str(world.copies))["blocked"]
+
+
+# The review
+
+
+REVIEW = "The lock is taken twice; it is taken once now."
+
+
+def all_asked(world):
+    return (world.programs / "asked.jsonl").read_text()
+
+
+@pytest.mark.parametrize("touches", (None, [], "", ["speed"], ["none", 1]),
+                         ids=("missing", "empty", "an empty word", "unknown", "no string"))
+def test_a_delivery_says_what_its_change_touches(world, agent, touches):
+    engineer = agent()
+    folder, _ = ready(engineer)
+    before = all_asked(world)
+    error = engineer.call(tools.DELIVER, path=folder, **WORDS, touches=touches)["error"]
+    assert "touches: access, money, stored data, concurrency, or none." in error
+    assert all_asked(world) == before and not on_github(world, OWN, "fix/hello")
+
+
+@pytest.mark.parametrize("door", (None, "kanban"), ids=("the person's turn", "a card's turn"))
+@pytest.mark.parametrize("touches, named", (
+    (["access"], "access"),
+    ("money", "money"),
+    (["stored data"], "stored data"),
+    (["concurrency"], "concurrency"),
+    (["none", "concurrency", "stored data"], "stored data, concurrency"),
+), ids=("access", "money as one string", "stored data", "concurrency", "beside none"))
+def test_a_risk_goes_out_only_with_its_review_which_is_sent_nowhere(world, agent, turn, door, touches, named):
+    turn.door = door
+    engineer = agent()
+    folder, head = ready(engineer)
+    before = all_asked(world)
+    for blank in ({}, {"review": "  "}):
+        error = engineer.call(tools.DELIVER, path=folder, **WORDS, touches=touches, **blank)["error"]
+        assert f"no review is named, and the change touches {named}." in error and "the `review` route" in error
+    assert all_asked(world) == before and not on_github(world, OWN, "fix/hello")
+    told = engineer.call(tools.DELIVER, path=folder, **WORDS, touches=touches, review=REVIEW)
+    assert told["result"] == "opened" and on_github(world, OWN, "fix/hello") == head
+    assert REVIEW not in all_asked(world)
+
+
+def test_no_card_is_shown_for_a_risk_without_its_review(world, agent):
+    engineer = agent()
+    folder, _ = ready(engineer, OTHER)
+    told = engineer.call(tools.DELIVER, path=folder, **WORDS, touches=["money"])
+    assert "no review is named" in told["blocked"] and not engineer.cards
+    assert engineer.call(tools.DELIVER, path=folder, **WORDS, touches=["money"], review=REVIEW)["result"] == "opened"
+    [card] = engineer.cards
+    assert REVIEW not in card["message"]
 
 
 # Outside
