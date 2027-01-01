@@ -35,7 +35,7 @@ class Ctx:
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda allow=(): None)     # a person's turn
-    monkeypatch.setattr(plugin, "_agent", lambda: "the audio-creator agent")
+    monkeypatch.setattr(plugin, "_agent", lambda: "the creator agent")
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def test_spends_and_uploads_are_blocked_where_no_person_started_the_turn(person_
     assert is_block(result)
     assert tool in result["message"] and NO_HUMAN_REASON in result["message"]
     assert "nothing was generated or sent" in result["message"]
-    assert "the audio-creator agent" in result["message"]
+    assert "the creator agent" in result["message"]
 
 
 def test_the_guard_lets_only_the_bot_authored_door_through(monkeypatch):
@@ -126,7 +126,7 @@ def test_a_turn_whose_signals_cannot_be_read_still_blocks(runtime, monkeypatch):
 
 
 @pytest.mark.parametrize(("profile", "named"), (("creator", "the creator agent"),
-                                               ("image-creator", "the image-creator agent"), (None, "this agent"),
+                                               ("writer", "the writer agent"), (None, "this agent"),
                                                ("", "this agent")))
 def test_the_agent_is_named_as_human_gate_names_it(monkeypatch, profile, named):
     stub = types.ModuleType("hermes_cli.profiles")
