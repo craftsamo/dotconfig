@@ -1,0 +1,11 @@
+#!/bin/sh
+# The shell of OpenCode in an agent's copies (opencode/README.md, "Sessions in an
+# agent's copies"): runs what it is given in the sandbox, or nothing. It is named
+# bash because OpenCode tells the model the name of its shell.
+launcher="$HOME/.hermes/profiles/engineer/plugin-data/repo-shell/bash"
+
+if [ ! -f "$launcher" ] || [ ! -x "$launcher" ]; then
+  echo "agent-copies: there is no sandbox launcher at $launcher; Hermes makes it when Engineer opens a copy" >&2
+  exit 126
+fi
+exec "$launcher" "$@"

@@ -200,6 +200,52 @@ after an edit, read `/api/agent` from a private server whose
 `XDG_CONFIG_HOME` points at the candidate config (query it twice: the first
 request for a new Location returns an empty list).
 
+## Sessions in an agent's copies
+
+Hermes' Engineer works in copies of repositories below
+`~/Worktrees/engineer` (`hermes/docs/ops/plugins.md`). What a command leaves
+there can name a program or lead to a file, so `lib/agent-copies` keeps a
+session of OpenCode in a copy inside the sandbox of the agent's own shell. It
+asks nothing: a request is allowed or refused with its reason. Every other
+folder stays as it is.
+
+- **Commands** run in the sandbox or not at all: the copies' settings
+  (`opencode.jsonc` there, linked by `install.sh`) name that shell, and turn off
+  snapshots and formatters.
+- **Files** are opened by the sandbox, the instructions at a copy's top too:
+  `read`, `write`, `edit` and `patch` work on what it hands out, in a private
+  `agent-copies-*` folder in `$TMPDIR`, and what changed is written back
+  through it. Your rules judge the path the model named; a session whose rules
+  deny `edit` by absolute path also needs `edit` `*/agent-copies-*/*` as `ask`.
+- **Other tools** are those of `tools.ts` alone (search with `rg` in the shell),
+  the list of changes is the plugin's, and a skill that is not yours is read
+  through the sandbox. The plugin is last in `plugins`. A hook of another plugin
+  runs before it, outside the sandbox: none may open a file that a call in a copy
+  names, since even a refusal can tell what the file holds.
+- **A repository's own agents are not used in a copy:** every agent is what it
+  is in the folder of the copies, whose settings no command writes.
+- **What you see:** no undo, no formatter, a `git status` by hand in a copy
+  refuses (`git -c index.threads=1` goes ahead), and in a terminal the app opens
+  there, Ctrl-C does not stop a program.
+- **Limits you live with:**
+  - The web tools can send out whatever a session read, and a host name can
+    resolve differently when the page is fetched.
+  - The GitHub read tools use your token, so they read your private
+    repositories.
+  - A `.claude/settings.json`, `.vscode/tasks.json` or `.envrc` written in a
+    copy runs when you open the copy in the tool that reads it.
+  - Open a copy at its top, never a folder in it: such a folder can hold an
+    `opencode.json` or `.opencode/plugins` that a command wrote, and OpenCode
+    then starts programs with your rights. `repository_open` and the sandbox,
+    not this plugin, keep such settings away from a copy's top.
+  - Without the linked settings, command files, yours and the repository's, run
+    their lines outside the sandbox.
+  - Leave a session in its copy. Moved to another folder it takes its history
+    along, and with it what OpenCode itself read where a link had been put in
+    the place of the copy's `AGENTS.md`.
+
+Tests: `bun test opencode/lib/agent-copies`.
+
 ## Delegation and progress in V2
 
 V2's `subagent` tool takes `agent`, not V1's `task` / `subagent_type`.
@@ -317,7 +363,7 @@ machinery or changing the policy.
 ## Model fallback for agents
 
 The npm package `@craftsamo/opencode-model-fallback` (pinned in
-`opencode.jsonc` and `package.json`, listed last under `plugins`, after Quota)
+`opencode.jsonc` and `package.json`, listed under `plugins` after Quota)
 launches a routed agent on the first usable model of its **route** and moves a
 session to the next usable one when its model hits a limit. A route is the
 models `options.routes` lists for an agent, in order, written as `/models`
@@ -518,7 +564,7 @@ task fits its remaining quota.
 - The retry recorder is gone: the package reads the provider's own wait.
 
 **Setup.** The package needs OpenCode 2.1.2 or later. Keep the package listed
-last, after Quota, and bump it
+after Quota, with only `lib/agent-copies` behind it, and bump it
 deliberately: re-check the `usable` and `limit` answers and the `limited`
 event. Run the tests from the repo root with
 `bun test opencode/lib/fallback-steps`;

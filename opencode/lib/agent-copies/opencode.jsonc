@@ -1,0 +1,15 @@
+// OpenCode's settings in an agent's copies of repositories: install.sh links this
+// file into the folder of the copies, above each of them (opencode/README.md,
+// "Sessions in an agent's copies"). The plugin in this folder refuses a copy
+// whose sessions would not have these.
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Snapshots run git over the copy's files outside the sandbox, where what a
+  // command left there can name a program for git to start.
+  "snapshots": false,
+  // Formatters run the repository's own programs, outside the sandbox.
+  "formatter": false,
+  // Commands and the shell lines of command files go through the sandbox. Where
+  // this path is missing, OpenCode takes /bin/zsh without a word.
+  "shell": "{env:HOME}/.config/opencode/lib/agent-copies/bash"
+}
