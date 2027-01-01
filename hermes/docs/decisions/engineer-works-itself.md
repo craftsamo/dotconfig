@@ -29,6 +29,8 @@ operating contract (`agent.system_prompt` in
 - **A change to access, money, stored data or concurrency is read by a model of
   another maker before it leaves.** A `delegate_task` child on the `review` route gets
   the request, the diff and the copy, and Engineer judges what it finds.
+  `repository_deliver` asks what a change touches, and sends none of these without
+  what the review found, since a long turn forgets what stands in the contract alone.
 - **What it made leaves through one tool.** `repository_deliver` sends a branch and
   opens or updates its pull request, and never sends the default branch.
   - On the person's own repositories (`settings.owners`) it needs no card, whoever
