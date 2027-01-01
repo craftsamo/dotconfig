@@ -7,3 +7,10 @@
 
 [difftool]
   prompt = false
+
+# An agent works in copies of repositories below this folder (hermes/docs/ops/
+# plugins.md, "Shell of the agent that changes code"). What a command of its
+# leaves there can name a program, which git starts as it compares the files,
+# so a git of the person's compares none there.
+[includeIf "gitdir/i:~/Worktrees/engineer/"]
+  path = agent-copies

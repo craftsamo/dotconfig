@@ -104,7 +104,7 @@ class Proxy:
             await self._answer(writer, str(refused))
         except OSError as exc:
             await self._answer(writer, f"502 {exc.strerror or type(exc).__name__}")
-        except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, TimeoutError):
+        except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError):
             writer.close()
         else:
             writer.write(b"HTTP/1.1 200 Connection established\r\n\r\n")

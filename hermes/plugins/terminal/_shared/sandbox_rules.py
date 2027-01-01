@@ -31,6 +31,10 @@ HERE_DOCUMENT = rf"^{BASH_FOLDER}/sh-thd-[0-9]+$"
 # launchd lets any program of the user disable a service, so its client does not start.
 CLOSED_PROGRAMS = ("/bin/launchctl",)
 
+# What APFS takes for ASCII letters beside their capitals, by the letters each stands for: the long s, the Kelvin sign
+# and the ligature of f and i. A name is closed only where these are matched too.
+LOOK_ALIKES = {"s": "\u017f", "k": "\u212a", "fi": "\ufb01"}
+
 # The services a program asks for user names, fonts and the place of its cache. The keychain, the clipboard, the screen,
 # Apple events and the launching of programs are services as well, and so is the check of a certificate, which fetches
 # an address the certificate names.
@@ -59,6 +63,20 @@ def pattern(expression: str) -> str:
     if '"' in expression or "\n" in expression:
         raise ValueError(f"a sandbox profile cannot match {expression!r}")
     return f'(regex #"{expression}")'
+
+
+def spelled(name: str) -> str:
+    """An expression for ``name`` in every spelling that APFS takes for the same file."""
+    return "".join(map(_any_case, re.findall("[fF][iI]|.", name, re.DOTALL)))
+
+
+def _any_case(part: str) -> str:
+    """One letter, or the two that a ligature stands for, as an expression; anything else as itself."""
+    if not (part.isascii() and part.isalpha()):
+        return re.escape(part)
+    written = "".join(f"[{letter.lower()}{letter.upper()}]" for letter in part)
+    other = LOOK_ALIKES.get(part.lower())
+    return f"({written}|{other})" if other else written
 
 
 def rule(action: str, filters: Iterable[str], verb: str = "allow") -> str:

@@ -298,7 +298,52 @@ user keys.
     works in a copy inside the sandbox only, so a hook or a setting left there never
     runs with the person's rights. A copy nobody touched for 30 days goes at the next
     call; one that holds work GitHub never had stays, without its dependencies and
-    builds.
+    builds. A copy is made anew when it is opened again after a command removed all its
+    content, or while its settings are not noted as closed and it holds no work.
+  - **What a program outside goes by in a copy.** Another program on this Mac may open a
+    copy with the person's rights, so no command changes what it goes by: `.git` itself
+    and its `config`, `config.lock`, `commondir`, `opencode`, `info` and
+    `info/sparse-checkout`; a `HEAD` at the copy's top, with which git would take the
+    folder for a repository of its own; OpenCode's `opencode.json`, `opencode.jsonc` and
+    `.opencode/` there, but for its skills, agents and commands, and in each folder above
+    up to `<settings.copies>`, whole; and those folders themselves, down to the copy's.
+    `.opencode/agents/`, which installs write, and `.opencode/commands/` take plain files
+    alone, no folder or link, and stay where they are, since OpenCode sends what a link there
+    leads to as a prompt. Nor does a command make a link named `AGENTS.md` or `CLAUDE.md` at
+    the top, which such a program reads by itself. The limit of both is a swap of two
+    entries, which the kernel does not ask about. A checkout leaves OpenCode's settings, such
+    a `HEAD` and such a link out, also a `CLAUDE.md` that is a link to `AGENTS.md`, and a
+    folder of agents or commands whole where the commit has a link in it. A repository with
+    such settings or `HEAD` under a spelling git does not leave out is not opened. A change
+    to any of this is the person's to make.
+  - **Git in a copy.** The copy's own settings say what holds outside the sandbox: `origin`
+    on GitHub and no hook. What holds inside alone they include from below
+    `~/.repo-shell/` in the shell's home, which git outside does not find: there
+    `git fetch origin` brings what the bare repository has, hooks run, a submodule is
+    fetched, and a `git config` that cannot write the copy's file writes one the copy
+    names there (`bin/git`).
+  - **A repository inside a copy** keeps settings that commands write, since the rules
+    see a folder that is moved in and not what it holds, and git starts the program they
+    name as it compares the copy's files. So the person's own git settings (`git/config`
+    of this repository, installed as `~/.config/git`) let git compare none below
+    `~/Worktrees/engineer`: `git status` stops there and says why, `git log` works, and
+    `git -c index.threads=1 status` goes ahead. Another folder in `settings.copies` needs
+    a line of its own there. The stop holds where git starts in the copy itself. In a
+    folder that is a repository of its own, which a command may have left there, that
+    one's settings win, `index.threads` included, and `git log` there can start a program
+    too. So a person runs no git in such a folder, and a program that opens a copy opens it
+    at its top. Nor does the stop reach a git started without those settings, or one that
+    compares a copy's files for a repository elsewhere, as OpenCode's snapshots do.
+  - **The launcher.** A program beside Hermes that runs commands in a copy, such as OpenCode's
+    service, starts `plugin-data/repo-shell/bash` in the agent's home in the place of bash: a
+    link to `launch.py`, which a chat's shell and the tools leave there with what it needs. A
+    command gets there what one of the chat's shell gets, `online` too, and none of the
+    caller's variables; whatever is in the way ends it with status 126. It needs no gateway.
+    It runs in a copy noted as closed and nowhere else, never outside the sandbox, and it
+    opens and delivers nothing and shows no card. What an `online` command left running
+    keeps the rule for its port, so it reaches the package hosts again while another
+    `online` command has that port. No chat ends what a command left behind: a later
+    command's `kill` in the same copy does.
   - **`repository_deliver`** takes the branch into that repository, reads its commits
     there and sends it with its pull request. For the owners in `settings.owners` it
     needs no card, `settings.deliveries_per_day` times a day, whether the person, a

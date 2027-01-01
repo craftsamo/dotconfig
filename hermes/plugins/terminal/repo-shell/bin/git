@@ -1,0 +1,122 @@
+#!/bin/bash
+# Git, for a copy whose own settings are closed to the shell. Where ``git config`` cannot write them, the same call
+# writes the file that the copy names for it (``repo-shell.settings``), which those settings include, so an install
+# that sets a hook's folder goes through. Where an installer asks for that folder and none was set, it is answered so.
+# Where another command cannot write the settings, a line says what does. Everything else is git as it is.
+set -uf
+
+# The git this stands for is looked up on the shell's own path, or where Apple keeps it. The caller's path may have one
+# in front that hands on to this, as a test's stand-in does, and the two would start each other without end.
+xcode=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}/usr/bin
+tools=/Library/Developer/CommandLineTools/usr/bin
+real=
+IFS=:
+for folder in ${REPO_SHELL_PATH-} "$xcode" "$tools" /usr/bin; do
+  if [ -x "$folder/git" ] && ! [ "$folder/git" -ef "$0" ]; then
+    real=$folder/git
+    break
+  fi
+done
+unset IFS
+
+# The word after git's own options, which stay in front of what is asked again.
+at=1
+while [ "$at" -le $# ]; do
+  case ${!at} in
+    -C | -c | --git-dir | --work-tree | --namespace | --config-env | --super-prefix | --attr-source) at=$((at + 2)) ;;
+    -*) at=$((at + 1)) ;;
+    *) break ;;
+  esac
+done
+[ "$at" -le $# ] || exec "$real" "$@"
+command=${!at}
+options=("${@:1:$((at - 1))}")
+
+# ``git config`` in the repository that the call is about.
+configured() {
+  "$real" ${options[@]+"${options[@]}"} config "$@"
+}
+
+# Whether these words after ``config`` only ask what the folder of hooks is.
+asks_for_hooks() {
+  local word keys=0
+  [ "${1-}" != get ] || shift
+  for word; do
+    case $word in
+      --get | --local) ;;
+      [Cc][Oo][Rr][Ee].[Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh]) keys=$((keys + 1)) ;;
+      *) return 1 ;;
+    esac
+  done
+  [ "$keys" -eq 1 ]
+}
+
+# Whether the folder of hooks answered is what the plugin set in a copy, which an installer would take for a setting of
+# the person's and refuse: the copy's own /dev/null, which ``--local`` reads, or the folder that the closed settings
+# name to undo it. The second argument is "local" for a question with ``--local``.
+is_the_plugins() {
+  local closed folder
+  configured --get repo-shell.settings >/dev/null || return 1
+  [ "$2" != local ] || { [ "$1" = /dev/null ]; return; }
+  closed=$(configured --local --type=path --get include.path) || return 1
+  folder=$("$real" config --file "$closed" --get core.hooksPath) || return 1
+  [ "$1" = "$folder" ]
+}
+
+case $command in
+  config) [ -z "${GIT_CONFIG+set}" ] || exec "$real" "$@" ;;
+  remote | branch | lfs) ;;
+  submodule)
+    for word in "${@:$((at + 1))}"; do
+      case $word in
+        -*) ;;
+        foreach) exec "$real" "$@" ;;  # what it runs may leave a program that holds stderr open
+        *) break ;;
+      esac
+    done
+    ;;
+  *) exec "$real" "$@" ;;
+esac
+
+if [ "$command" != config ]; then
+  { said=$("$real" "$@" 2>&1 >&3 3>&- | tee /dev/stderr; exit "${PIPESTATUS[0]}"); status=$?; } 3>&1
+  case $said in
+    *"could not lock config file "*".git/config"*)
+      if configured --get repo-shell.settings >/dev/null 2>&1; then
+        echo "repo-shell: a copy's own settings are closed to commands; git config <key> <value> works," \
+          "since it writes a file the copy includes." >&2
+      fi
+      ;;
+  esac
+  exit "$status"
+fi
+
+if asks_for_hooks "${@:$((at + 1))}"; then
+  asked=all
+  for word in "${@:$((at + 1))}"; do
+    [ "$word" != --local ] || asked=local
+  done
+  answer=$("$real" "$@")
+  status=$?
+  [ "$status" -eq 0 ] || exit "$status"
+  ! is_the_plugins "$answer" "$asked" || exit 1
+  printf '%s\n' "$answer"
+  exit 0
+fi
+
+{ said=$("$real" "$@" 2>&1 >&3 3>&-); status=$?; } 3>&1
+first_answer() {
+  [ -z "$said" ] || printf '%s\n' "$said" >&2
+  exit "$status"
+}
+case $said in
+  *"could not lock config file "*".git/config:"*) ;;
+  *) first_answer ;;
+esac
+own=$(configured --type=path --get repo-shell.settings) || first_answer
+words=()
+for word in "${@:$((at + 1))}"; do
+  [ "$word" = --local ] || words+=("$word")
+done
+mkdir -p "$(dirname "$own")" || first_answer
+GIT_CONFIG=$own exec "$real" ${options[@]+"${options[@]}"} config ${words[@]+"${words[@]}"}
