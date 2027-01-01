@@ -3023,7 +3023,7 @@
     // Signal tools (@craftsamo/signal-tools): reads never ask; every write
     // asserts this action with the chat it goes to and a description of what
     // it carries, so it asks here. Read-only agents deny the writes, and
-    // the Assistant's opencode-tools `rules` deny the whole action.
+    // a session in an agent's copy has none of them (lib/agent-copies).
     {
       "action": "signal_*",
       "resource": "*",
@@ -3032,7 +3032,7 @@
     // Telegram tools (@craftsamo/telegram-tools): the same as Signal. Reads
     // never ask; every write asserts this action with the account and chat it
     // touches and a description of the change, so it asks here. Read-only
-    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    // agents deny the writes, and a session in an agent's copy has none of them.
     {
       "action": "telegram_*",
       "resource": "*",
@@ -3041,7 +3041,7 @@
     // Discord tools (@craftsamo/discord-tools): the same as Telegram. Reads
     // never ask; every write asserts this action with the account and chat it
     // touches and a description of the change, so it asks here. Read-only
-    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    // agents deny the writes, and a session in an agent's copy has none of them.
     {
       "action": "discord_*",
       "resource": "*",
@@ -3050,7 +3050,7 @@
     // WhatsApp tools (@craftsamo/whatsapp-tools): the same as Telegram. Reads
     // never ask; every write asserts this action with the account and chat it
     // touches and a description of the change, so it asks here. Read-only
-    // agents deny the writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    // agents deny the writes, and a session in an agent's copy has none of them.
     {
       "action": "whatsapp_*",
       "resource": "*",
@@ -3065,7 +3065,7 @@
     },
     // Cloudflare tools (@craftsamo/cloudflare-tools): reads never ask; every
     // write asserts its tool ID, so it asks here. Read-only agents deny the
-    // writes, and the Assistant's opencode-tools `rules` deny the whole action.
+    // writes, and a session in an agent's copy has none of them.
     {
       "action": "cloudflare_*",
       "resource": "*",
@@ -3087,7 +3087,7 @@
     },
     // Google tools (@craftsamo/google-tools): reads never ask; every write
     // asserts its tool ID, so it asks here. Read-only agents deny the writes,
-    // and the Assistant's opencode-tools `rules` deny the whole action.
+    // and a session in an agent's copy has none of them.
     {
       "action": "google_*",
       "resource": "*",

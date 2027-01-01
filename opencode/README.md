@@ -172,9 +172,10 @@ design reset `external_directory` to ask and so ask for those directories
 too.
 
 Keep the matching permission denies as well (a test checks every shell
-policy has one): they still hold if a policy is skipped. A run the Assistant
-drives gets the package's ruleset plus the Assistant's `rules` setting, and the
-global `policies` hold the hard denies. Custom plugin tools pass through
+policy has one): they still hold if a policy is skipped. A run Hermes' Engineer
+commissions gets that package's ruleset plus Engineer's `rules` setting, works in a
+copy ("Sessions in an agent's copies"), and the global `policies` hold the hard
+denies. Custom plugin tools pass through
 neither layer and enforce their own limits.
 
 Machine-local skills and agents follow the same convention: a cloud agent must
