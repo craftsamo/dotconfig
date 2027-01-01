@@ -100,8 +100,8 @@
   },
   "opencode-tools": {
     "repo": "craft-agent/opencode-tools",
-    "version": "0.5.0",
-    "commit": "9d39b920efd43acd5fbef22c5e8dd025ade13d85",
+    "version": "0.6.0",
+    "commit": "94fc228df2ba6070b92664538d9df5bc3a90b088",
     "skills": ["service", "brief", "run", "request", "instruction", "worktree", "history"],
     "requires": ["opencode-tools-guard"],
     "requires_setting": "require_plugins"
