@@ -11,14 +11,14 @@ Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                                                                                | Home                                                                                              | Reader    |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --------- |
-| Engine: validation, request building from a fixed table, key state, result shapes, amounts, write plans, approval card, bypass guard | `plugins/stripe-access/sta.py`                                                                    | all       |
-| The only process holding a key; the endpoints it may call (`ROUTES`), the pinned API version                                         | `plugins/stripe-access/bridge.py`                                                                 | all       |
-| `stripe` tool and the `pre_tool_call` hook (toolset `stripe_access`)                                                                 | `plugins/stripe-access/__init__.py`                                                               | Assistant |
-| How a profile reads Stripe: modes, accounts, amounts, search, recovery                                                               | the `stripe-access:read` plugin skill (`plugins/stripe-access/skills/read/`)                      | Assistant |
-| Changing Stripe: the card, invoices, refunds, subscriptions, the catalogue, outcomes                                                 | the `stripe-access:manage` plugin skill (`.../skills/manage/`); registered for the Assistant only | Assistant |
-| What the Assistant adds around a call                                                                                                | its operating contract (`agents/assistant/config.example.yaml`)                                   | Assistant |
+| Piece                                                                                                                                | Home                                                                                          | Reader    |
+| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------- |
+| Engine: validation, request building from a fixed table, key state, result shapes, amounts, write plans, approval card, bypass guard | `plugins/stripe-access/sta.py`                                                                | all       |
+| The only process holding a key; the endpoints it may call (`ROUTES`), the pinned API version                                         | `plugins/stripe-access/bridge.py`                                                             | all       |
+| `stripe` tool and the `pre_tool_call` hook (toolset `stripe_access`)                                                                 | `plugins/stripe-access/__init__.py`                                                           | Assistant |
+| How a profile reads Stripe: modes, accounts, amounts, search, recovery                                                               | the `stripe-access:read` plugin skill (`plugins/stripe-access/skills/read/`)                  | Assistant |
+| Changing Stripe: the card, invoices, refunds, subscriptions, the catalogue, outcomes                                                 | the `stripe-access:manage` plugin skill (`.../skills/manage/`); registered for the owner only | Assistant |
+| What the Assistant adds around a call                                                                                                | its operating contract (`agents/assistant/config.example.yaml`)                               | Assistant |
 
 Stripe's own REST API, so no terms are stretched: the risk is the user's money
 and customers, not the account. Everything is standard library, so there is no
@@ -41,8 +41,8 @@ owner (`plugins.entries.stripe-access.settings.owner: assistant`,
 [owner](ops/plugins.md#owner-of-a-single-writer-plugin)). No other profile has
 it, and with no owner named nobody does. That is decided when the plugin
 registers, and the action is checked again by the gate, the handler and the
-engine ([profile gating](access-common.md#profile-gating)). An inbound A2A
-request is refused every action. What a key may do in Stripe bounds the
+engine ([profile gating](access-common.md#profile-gating)). Nothing for an inbound
+A2A request, the reads included. What a key may do in Stripe bounds the
 Assistant's changes.
 
 ## Keys, modes and state
@@ -245,8 +245,7 @@ tools may still read the plugin source, and the browser may still open the
 Stripe Dashboard. Patterns: `CLIS` (read by command position, with `_CLI_TEXT`
 for a line that cannot be read that way), `_TERMINAL` and `_STORE` in
 `plugins/stripe-access/sta.py`. Shared rules:
-[bypass guard](access-common.md#bypass-guard-ways-around-the-tool). The toolset
-is in no `a2a` platform toolset of the team.
+[bypass guard](access-common.md#bypass-guard-ways-around-the-tool).
 
 ## Setup
 

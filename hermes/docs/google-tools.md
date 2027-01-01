@@ -1,28 +1,28 @@
 # Google tools
 
-The Assistant's access to the user's own Google account: spreadsheets, Gmail,
-Drive files and their comments, Cloud Run services and jobs, and YouTube
-channels, through an
-OAuth client the user created. Reads run unasked; every change waits for the
-user's answer on an approval card. It runs on the third-party package
+The user's own Google account for five agents, the Assistant, Engineer,
+Marketer, Searcher and Researcher: spreadsheets, Gmail, Drive files and their
+comments, Cloud Run services and jobs, and YouTube channels, through an OAuth
+client the user created. Reads run unasked; every change waits for the user's
+answer on an approval card. It runs on the third-party package
 [craft-agent/google-tools](https://github.com/craft-agent/google-tools), the
 same release the person's OpenCode loads, and a dotconfig guard adds what this
-setup requires of every access plugin. Why the package and what was given up
-for it: [decision](decisions/google-tools-plugin.md). Common rules:
+setup requires of every access plugin. Why the package:
+[decision](decisions/google-tools-plugin.md). Common rules:
 [access-common.md](access-common.md). Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                                   | Home                                                                                                               | Reader    |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------- |
-| Tools, approval card, skills                                                            | the package, installed at `~/.hermes/plugins/google-tools`                                                         | Assistant |
-| The pinned release                                                                      | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people    |
-| Refusal where no person can answer, sensitive-file checks, bypass guard, progress lines | `plugins/guards/google-tools-guard`                                                                                | Assistant |
-| Settings (toolsets, folders, encryption, guard)                                         | `plugins.entries.google-tools.settings` in the Assistant's config                                                  | Assistant |
-| How the tools are used                                                                  | the package's skills, `google-tools:<toolset>`                                                                     | Assistant |
-| What the Assistant adds around a call                                                   | its operating contract (`agents/assistant/config.example.yaml`)                                                    | Assistant |
-| OpenCode                                                                                | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode  |
+| Piece                                                                                   | Home                                                                        | Reader          |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------- |
+| Tools, approval card, skills                                                            | the package, installed at `~/.hermes/plugins/google-tools`                  | the five agents |
+| The pinned release                                                                      | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py` | people          |
+| Refusal where no person can answer, sensitive-file checks, bypass guard, progress lines | `plugins/guards/google-tools-guard`                                         | the five agents |
+| Settings (toolsets, folders, encryption, guard)                                         | `plugins.entries.google-tools.settings` in each agent's config              | the five agents |
+| How the tools are used                                                                  | the package's skills, `google-tools:<toolset>`                              | the five agents |
+| What an agent adds around a call                                                        | its operating contract (`agents/<agent>/config.example.yaml`)               | the five agents |
+| OpenCode                                                                                | `opencode/opencode.jsonc` (the npm package)                                 | OpenCode        |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, which calls Google's APIs itself. Each toolset has
@@ -41,9 +41,9 @@ Each agent's settings turn on its own toolsets: `account`, `sheets`, `gmail`,
 Engineer, `account` and `youtube` for the Marketer, the Searcher and the
 Researcher. `grants` stays off: no job writes to Google unattended. The toolsets
 sit in the agent's `cli` list (which a Hermes app chat uses) and in its list for a
-scheduled run, the Assistant's in its `api_server` list too; there, and in a group
-chat ([rooms.md](ops/rooms.md#what-a-member-can-do)), the guard leaves
-only their reads. Never in `a2a`. What each tool
+scheduled run, the Assistant's and the Engineer's in their `api_server` list too;
+there, and in a group chat ([rooms.md](ops/rooms.md#what-a-member-can-do)), the
+guard leaves only their reads. What each tool
 does, and the scopes each toolset asks for, is the package's README. Two limits to
 know here: Drive writes reach only files the tools created or opened
 (`drive.file`) and never change sharing, and Cloud Run is the only Google Cloud
@@ -51,7 +51,7 @@ work an agent does, through `google_run_*`.
 
 The browser stays off the account but for what the person asks the Assistant to
 have done there, on purpose beside the package's "only these tools": a look at
-how a sheet renders, or Apps Script.
+how a sheet renders, or Apps Script, which no tool here does.
 
 `youtube` is the package's opt-in toolset (`google-tools-youtube`, skill
 `google-tools:youtube`): `google_youtube_read` and 17 write tools. The
@@ -79,7 +79,7 @@ The client's project must have the Cloud Run Admin API, the YouTube Data API v3
 and the YouTube Analytics API enabled, and its publishing status must be **In
 production**: a client left in Testing gets refresh tokens that die after 7
 days. Login, adding a toolset to a label and removal are the user's own
-commands (never the Assistant's; the guard blocks the CLI). Adding `youtube` to
+commands (never an agent's; the guard blocks the CLI). Adding `youtube` to
 a label means logging in again with the whole toolset list, since a Desktop
 client cannot add scopes.
 
@@ -92,8 +92,9 @@ tools out of that directory.
 
 ## Settings
 
-In `plugins.entries.google-tools.settings` of the Assistant (the example is
-`profiles/assistant/config.example.yaml`):
+In `plugins.entries.google-tools.settings` of each agent (the examples are
+`agents/<agent>/config.example.yaml`). These are the Assistant's values; the
+Marketer's `upload_dirs` are `~/Workspaces/.agent` and `~/Workspaces/Projects`:
 
 | Setting           | Value                                                       |
 | ----------------- | ----------------------------------------------------------- |
@@ -105,9 +106,8 @@ In `plugins.entries.google-tools.settings` of the Assistant (the example is
 | `require_plugins` | `google-tools-guard`                                        |
 | `language`        | `ja`                                                        |
 
-`plugins.enabled` and `platform_toolsets` are set in the same config. While
-Hermes has not loaded the guard, the package refuses every write before it is
-approved; the profile validator refuses a config that enables the package
+While Hermes has not loaded the guard, the package refuses every write before it
+is approved; the profile validator refuses a config that enables the package
 without the guard or without naming it in `require_plugins`.
 
 The package reads its settings once, when the gateway loads it, so a change
@@ -188,20 +188,6 @@ are not covered ([decision](decisions/drive-upload-encryption.md)).
   matched by real path and by the terminal's working directory
   ([bypass guard](access-common.md#bypass-guard-ways-around-the-tool)).
 - **Progress lines** that name the operation only.
-
-## What the retired google-access plugin had that is gone
-
-The in-house plugin it replaced is removed. Gone:
-
-- The general `gcloud` tool and the gcloud mandates. Cloud Run goes through
-  `google_run_*`; other Google Cloud work is the user's own or an OpenCode
-  engineering task.
-- `decrypt_to`. Hermes never decrypts.
-- Drive writes beyond `drive.file`, and any sharing change.
-- Apps Script through the tool: the person asks for it in the browser.
-
-New: Gmail drafts, labels and trash; Drive copy, move, rename, trash and
-folders; comments as their own toolset; Cloud Run.
 
 ## Install and update
 

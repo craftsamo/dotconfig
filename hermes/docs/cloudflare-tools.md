@@ -8,24 +8,23 @@ Both read; Engineer alone also changes things, each change after the user
 answers the approval card. It runs on the third-party package
 [craft-agent/cloudflare-tools](https://github.com/craft-agent/cloudflare-tools),
 the same release the person's OpenCode loads, and a dotconfig guard adds what
-this setup requires of every access plugin. Why the package and not a plugin
-of our own, and what was given up for it:
+this setup requires of every access plugin. Why the package:
 [decision](decisions/cloudflare-tools-plugin.md). Common rules:
 [access-common.md](access-common.md). Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                       | Home                                                                                                               | Reader                          |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| Tools, approval card, skills                                                | the package, installed at `~/.hermes/plugins/cloudflare-tools`                                                     | Assistant, Researcher, Marketer |
-| The pinned release                                                          | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                          |
-| Refusal where no person can answer or for A2A, bypass guard, progress lines | `plugins/guards/cloudflare-tools-guard`                                                                            | Assistant, Researcher, Marketer |
-| The tokens in the secrets of the profiles that have the tools               | `scripts/keystow-env.sh` through `scripts/profile-secrets.sh`                                                      | Engineer, Marketer              |
-| Settings (toolsets, read-only, card language)                               | `plugins.entries.cloudflare-tools.settings` in each profile's config                                               | the three profiles              |
-| How the tools are used                                                      | the package's skills, `cloudflare-tools:<toolset>`                                                                 | the three profiles              |
-| What the Assistant adds around a call                                       | the Assistant's technic `account-operations`                                                                       | Assistant                       |
-| OpenCode                                                                    | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                        |
+| Piece                                                                       | Home                                                                                    | Reader             |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------ |
+| Tools, approval card, skills                                                | the package, installed at `~/.hermes/plugins/cloudflare-tools`                          | Engineer, Marketer |
+| The pinned release                                                          | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`             | people             |
+| Refusal where no person can answer or for A2A, bypass guard, progress lines | `plugins/guards/cloudflare-tools-guard`                                                 | Engineer, Marketer |
+| The tokens in the secrets of the profiles that have the tools               | `scripts/keystow-env.sh` through `scripts/profile-secrets.sh`                           | Engineer, Marketer |
+| Settings (toolsets, read-only, card language)                               | `plugins.entries.cloudflare-tools.settings` in each profile's config                    | Engineer, Marketer |
+| How the tools are used                                                      | the package's skills, `cloudflare-tools:<toolset>`                                      | Engineer, Marketer |
+| What Engineer adds around a call                                            | its operating contract (`agent.system_prompt` in `agents/engineer/config.example.yaml`) | Engineer           |
+| OpenCode                                                                    | `opencode/opencode.jsonc` (the npm package)                                             | OpenCode           |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, which calls Cloudflare's API itself, through a
@@ -35,22 +34,21 @@ credential. Building and deploying code stays with each project's own tooling
 
 ## Profiles and toolsets
 
-| Profile    | Settings          |
-| ---------- | ----------------- |
-| Assistant  | reads and writes  |
-| Researcher | `read_only: true` |
-| Marketer   | `read_only: true` |
+| Profile  | Settings          |
+| -------- | ----------------- |
+| Engineer | reads and writes  |
+| Marketer | `read_only: true` |
 
-The Assistant and Researcher have every toolset but `grants`: `account`, `zones`,
-`dns`, `rules`, `analytics`, `workers`, `pages`, `storage`, `tunnels`, `email`,
-`queues`, `hyperdrive`, `vectorize`, `turnstile`, `access` and `registrar`.
-Marketer has `account`, `zones` and `analytics`, which show who comes to the
-person's own sites.
-`read_only` registers no write tool and no write procedure, so Researcher and
-Marketer never see one. The Assistant's toolsets are in its `cli` list
-(which a Hermes app chat uses), never `a2a`; Researcher's are in `cli`,
-Marketer's in `cli` and `cron`. OpenCode loads the same toolsets as the
-Assistant; the plan, design, review and debug agents keep the reads only.
+Engineer has every toolset but `grants`: `account`, `zones`, `dns`, `rules`,
+`analytics`, `workers`, `pages`, `storage`, `tunnels`, `email`, `queues`,
+`hyperdrive`, `vectorize`, `turnstile`, `access` and `registrar`. Marketer has
+`account`, `zones` and `analytics`, which show who comes to the person's own
+sites. `read_only` registers no write tool and no write procedure, so Marketer
+never sees one. Engineer's toolsets are in its `cli` (which a Hermes app chat
+uses), `cron` and `api_server` lists; in the last two the guard leaves only
+their reads. Marketer's are in `cli` and `cron`. OpenCode loads the same
+toolsets as Engineer; the plan, design, review and debug agents keep the reads
+only.
 
 `require_plugins` names `cloudflare-tools-guard`: while Hermes has not loaded
 the guard, the package refuses every write before it is approved, so a guard
@@ -152,7 +150,7 @@ the npm version in `opencode.jsonc` together, run
 1. In the Cloudflare dashboard, create an API token (My Profile → API Tokens,
    or Manage Account → API Tokens for an account-owned one) limited to the
    account and zones the profiles should see, with the Read permission of
-   each toolset (the package's README lists them) and, for the Assistant's
+   each toolset (the package's README lists them) and, for Engineer's
    changes, the Edit permission of each change it should make. A Global API
    Key is refused. The dashboard shows a token once: store it straight away.
 2. Store the pair per label in the keystow folder `hermes/cloudflare-tools/`,

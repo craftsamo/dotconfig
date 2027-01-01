@@ -24,15 +24,15 @@ that risk ([decision](decisions/whatsapp-tools-plugin.md)).
 
 ## Shape
 
-| Piece                                                                          | Home                                                                                                               | Reader             |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/whatsapp-tools`                                                       | Assistant, launchd |
-| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people             |
-| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/whatsapp-tools-guard`                                                                              | Assistant          |
-| Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.whatsapp-tools.settings` in the Assistant's config                                                | Assistant          |
-| How the tools are used                                                         | the package's skills, `whatsapp-tools:<toolset>`                                                                   | Assistant          |
-| What the Assistant adds around a call                                          | its operating contract (`agents/assistant/config.example.yaml`)                                                    | Assistant          |
-| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
+| Piece                                                                          | Home                                                                        | Reader             |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------ |
+| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/whatsapp-tools`                | Assistant, launchd |
+| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py` | people             |
+| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/whatsapp-tools-guard`                                       | Assistant          |
+| Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.whatsapp-tools.settings` in the Assistant's config         | Assistant          |
+| How the tools are used                                                         | the package's skills, `whatsapp-tools:<toolset>`                            | Assistant          |
+| What the Assistant adds around a call                                          | its operating contract (`agents/assistant/config.example.yaml`)             | Assistant          |
+| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package)                                 | OpenCode           |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, and the OpenCode plugin uses the same account
@@ -106,8 +106,7 @@ The guard (`whatsapp-tools-guard`) adds, for every `whatsapp_*` tool:
   and in a delegated child, which sees none of its parent's rules. A new tool
   fails closed as a write. A block from any plugin beats an approve, so the
   package's card is never drawn there.
-- **No inbound A2A.** Every `whatsapp_*` call, reads included, is refused for
-  an inbound A2A request.
+- **Nothing for an inbound A2A request**, the reads included.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `whatsapp-tools-cli`, `whatsapp-tools` or `wacli`, or name the
   package's state, plugin directory, launch agents, launchers, logs, a

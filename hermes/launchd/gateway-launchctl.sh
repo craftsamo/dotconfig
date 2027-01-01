@@ -1,8 +1,8 @@
 #!/bin/sh
 # Install / restart / stop / start / uninstall the Hermes multiplex gateway LaunchAgent on THIS host.
 #
-# Run on the GATEWAY HOST ONLY — one gateway serves the Webapp, the webhook and
-# A2A listeners, so don't load this where another machine already runs it.
+# Run on the GATEWAY HOST ONLY — one gateway serves the Webapp and the webhook
+# listener, so don't load this where another machine already runs it.
 #
 # `install` renders the template (substituting __HOME__ -> $HOME, since launchd
 # can't expand ~) into ~/Library/LaunchAgents/ and loads it. The rendered plist

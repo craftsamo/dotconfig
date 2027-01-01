@@ -5,19 +5,20 @@ worktree, or Engineer in a copy of its own, which it sends as a pull request. Ne
 live checkout (`~/ghq/github.com/craftsamo/dotconfig`, which `~/.config` links into):
 its files are live at once. Hermes reads `~/.hermes/` (real directories holding links into
 this repo), never `~/.config`, and never loads this file, `README.md` or `docs/`;
-a profile sees only its `config.yaml` (`agent.system_prompt`), `SOUL.md` and
-skills.
+a profile sees its `config.yaml` (`agent.system_prompt`), `SOUL.md` and skills, and
+the `AGENTS.md` of the folder it works in (`~/Workspaces`).
 
 ## Where things live
 
-| Content | Home |
-|---|---|
-| Maintainer rules: what must not break when editing, with a one-line why | this file |
-| Entry point, symlinks, layout, commands | [`README.md`](README.md) |
-| Mechanics: install, tracking, skills, plugins, services, engines, browser, web search | [`docs/ops/`](docs/ops/) |
-| Behavior contracts: topology, each profile, broker, hands, models and auth | [`docs/`](docs/) — index: [`PROFILES.md`](PROFILES.md) |
-| Why a design was fixed | [`docs/decisions/`](docs/decisions/) |
-| Knowledge a profile needs while working | that profile's skill `references/` (or `~/Workspaces/AGENTS.md` for rules of the Assistant's working area) |
+| Content                                                                               | Home                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Maintainer rules: what must not break when editing, with a one-line why               | this file                                                                                                                                                                      |
+| Entry point, symlinks, layout, commands                                               | [`README.md`](README.md)                                                                                                                                                       |
+| Mechanics: install, tracking, skills, plugins, services, engines, browser, web search | [`docs/ops/`](docs/ops/)                                                                                                                                                       |
+| Who the agents are and how they work together                                         | [`agents/`](agents/README.md)                                                                                                                                                  |
+| Behavior contracts: models and auth, the gateway, each account's tools                | [`docs/`](docs/) — index: [`PROFILES.md`](PROFILES.md)                                                                                                                         |
+| Why a design was fixed                                                                | [`docs/decisions/`](docs/decisions/)                                                                                                                                           |
+| What an agent must know while working                                                 | its contract (`agent.system_prompt` in its `config.yaml`); how a tool works, the skill of the plugin that ships it; rules of the shared working area, `~/Workspaces/AGENTS.md` |
 
 - **One fact, one place.** Change a contract in its owning doc and point to it
   from elsewhere; do not restate it here. A rule belongs here only if editing
@@ -26,9 +27,9 @@ skills.
   logs, version labels or patch lists in docs — Git history keeps those. Keep
   the rule and one clause of why, so nobody deletes it later as arbitrary. A
   rationale worth keeping becomes a short file in `docs/decisions/`.
-- **Runtime knowledge goes where the runtime reads it.** If a profile must know
-  something while working, it goes into that profile's skill or references,
-  not into these docs (Hermes will not see it here).
+- **Runtime knowledge goes where the runtime reads it.** If an agent must know
+  something while working, it goes into its contract or into the skill of the
+  tool's plugin, not into these docs (Hermes will not see it here).
 
 ## Repository and install
 
@@ -109,7 +110,7 @@ skills.
   in a task worktree with its own overlay links and isolated `HOME`; never
   repoint live links, run candidate install scripts against the live
   configuration, or weaken the live symlink/Git ownership checks to make a
-  temporary copy pass. The agent team's staging root is the one place a
+  temporary copy pass. The staging root is the one place a
   candidate runs online, within the limits of
   [agents/build.md](agents/build.md): its own home, nothing linked into live
   paths, no ownership check weakened.
@@ -123,8 +124,7 @@ skills.
 - **Both texts are injected whole, so write them as instructions under
   headings** (`# SOUL`, `# Operating contract`, `## …`), never in XML tags:
   nothing refers to a part of them by a tag. A contract repeats nothing a
-  conversation is given anyway, the agent's kernel included: a rule the kernel
-  states in part is completed in the kernel. An overlay's contract is the
+  conversation is given anyway. An overlay's contract is the
   example's, word for word
   ([decision](docs/decisions/contracts-say-once.md)). `test_personas.py` and
   `test_contracts.py` hold every text to it, the overlay's too.
@@ -148,8 +148,7 @@ skills.
   closed: it gets the runtime's default, which holds a terminal and a browser.
   So an agent that may run jobs sets `cron` as well, and a tool it must have on
   no way in goes into `agent.disabled_toolsets`, which alone bounds every
-  platform and a job's own list. Design:
-  [docs/topology.md "Toolsets"](docs/topology.md).
+  platform and a job's own list.
 - **`agent.*` does not inherit from the root profile** — set it per profile
   ([docs/models-auth.md](docs/models-auth.md)).
 
@@ -203,14 +202,14 @@ skills.
   or an RPC key whose exposure is `protected` or unknown: an unattended process
   would raise a Touch ID dialog. Keep the order wallets are taken in
   independent of the store's listing order: the surviving source of a
-  duplicated secret is what quotes and Hyperliquid mandates name. On the
-  Assistant the web3 tools' hook blocks terminal
+  duplicated secret is what quotes and Hyperliquid mandates name. For the
+  plugins' owner the web3 tools' hook blocks terminal
   `security …-generic-password` and the keystow commands that reach a value or
   change an item for the same reason ([docs/web3.md](docs/web3.md)).
-- **Rotating an API key needs a gateway restart** — resident sessions keep the
-  environment injected at gateway launch.
+- **Rotating an API key needs a gateway restart** — the gateway keeps the
+  environment it was launched with, and each home's secrets as it read them.
 - **OAuth logins from `default` only** (`hermes model` / `hermes auth add`,
-  no `-p`). Running one in a worker writes that profile's `auth.json`, shadows
+  no `-p`). Running one for an agent writes that home's `auth.json`, shadows
   the inherited creds, and for Anthropic forks a single-use refresh token so
   one copy dies at the next refresh.
 - **A Claude subscription runs through a provider plugin on the `claude` CLI's
@@ -246,13 +245,11 @@ skills.
 ## Gateway
 
 - **One multiplex gateway process** (LaunchAgent `ai.hermes.multiplex`) serves
-  every profile directory under `profiles/` — there is no allowlist. A new bot
-  = a `hermes-<name>/` keystow folder holding its own messaging keys, a change
-  in `scripts/keystow-env.sh` that lets that profile receive messaging names
-  from that folder (today no profile receives any, and no bot key goes into
-  `global/`),
-  plus its `platforms` / toolset entries — never a second
-  gateway process (one bot token = one live connection). Never run
+  every home under `~/.hermes/profiles/` — there is no allowlist, and never a
+  second live gateway. No agent runs a messaging bot
+  ([decision](docs/decisions/mobile-access.md)): `scripts/keystow-env.sh` hands no
+  home a messaging key, none goes into `global/`, and the validator refuses a
+  configuration that runs one. Never run
   `hermes -p <agent> gateway stop`: it parks that profile in the shared
   gateway. The staging root runs the one other gateway process, and it carries no
   messaging token ([agents/build.md](agents/build.md)).
@@ -271,8 +268,8 @@ skills.
   running turns with no cap, so the launcher's wait never falls back to a kill;
   keep it that way. `RESTART_WAIT` only bounds the launcher, and its expiry is
   reported as not a failure (the restart stays pending inside the gateway).
-  The agent team's staging root is the one other gateway on this Mac: it runs
-  from its own home, lock directory and ports through its staging script,
+  The staging root has the one other gateway on this Mac: it runs
+  from its own home, lock directory and port through its staging script,
   never from a terminal against `~/.hermes`
   ([agents/build.md](agents/build.md)).
 - **The Webapp (what Hermes Mobile and a browser sign in to) stays on loopback
@@ -294,8 +291,7 @@ skills.
 
 - **Upstream skills attach through `skills.external_dirs` only.** Never run
   `hermes skills install` (it copies into the skill root, an unmanaged copy
-  beside the links). Wiring pattern and backlog:
-  [docs/topology.md "Upstream wiring pattern"](docs/topology.md).
+  beside the links). How: [docs/ops/skills.md "Skills"](docs/ops/skills.md).
 - **External skill stores are never copied or symlinked into a profile.** The
   HyperFrames / `media-use` playbooks live in `~/.agents/skills` (owned by
   `hyperframes skills update`; shared with other harnesses), and no agent reads
@@ -308,13 +304,11 @@ skills.
   ([docs/ops/skills.md "Skill placement"](docs/ops/skills.md)). Verify with
   `hermes -p creator skills list` — a bare `hyperframes skills` installs rather
   than reports.
-- **Writing worker playbooks:** worker terminal approvals cannot prompt, so a
-  flagged command just fails. Build playbooks on scripts and wrapper CLIs,
-  never inline interpreters or one-liners, and keep `command_allowlist` free of
-  commands (allowing `bash -c *` reopens what the guard catches; an answer kept
-  there is for a plugin's card). What trips the
-  guard:
-  [docs/ops/skills.md "Worker terminal approvals"](docs/ops/skills.md).
+- **`command_allowlist` holds no command.** Allowing `bash -c *` reopens what the
+  runtime's guard of the terminal catches; an answer kept there is for a plugin's
+  card. Where nobody can answer, a flagged command just fails, so a text that has an
+  agent run something there names a script or a program, never an inline interpreter
+  ([docs/ops/skills.md "Commands nobody can approve"](docs/ops/skills.md)).
 - **Tool handlers take the model's JSON as one positional dict**
   (`handler(args, **kwargs)`); declaring schema fields as parameters registers
   a tool that fails on every call.
@@ -332,15 +326,15 @@ skills.
   subject, so the skill's name is `<how>` or `<how>-<object>`
   (`stripe-access:manage`, `screen-listen:attend-discord`) and never repeats it;
   `read` is the read-only skill, `manage` the one that writes, and a step with
-  a procedure of its own gets its verb (`collect-history`). It is read-only to
+  a procedure of its own gets its verb (`run-strategy`). It is read-only to
   Hermes (`skill_manage` cannot find it) and the `skill-topology` guard
   protects the path only because a path element is literally `skills` — never
   rename the directory. A profile gets a skill only if its tool can do what the
   skill describes, so a read-only profile never sees write procedures: split a
   skill by capability (`read` / `run-strategy`), never by
   `references/` (a loaded skill's references are readable by anyone who loads
-  it). A procedure the model follows through a step (`collect-history`,
-  `run-strategy`) is a skill of its own, not a `references/` file: after a
+  it). A procedure the model follows through a step (`run-strategy`) is a
+  skill of its own, not a `references/` file: after a
   context compaction only a skill name can be reloaded, a reference only
   through its parent's name. `references/` keeps lookup knowledge (a design
   guide, a coordinate table). A registered plugin skill is also listed in the
@@ -348,10 +342,10 @@ skills.
   it says when to use the skill and where it stops, within the budget
   `test_plugin_skills.py` sets; what the skill does is the body's. It
   carries no `metadata.hermes.category` (the
-  runtime files every plugin skill under `plugin`). The tool description or
-  the pipeline still names `skill_view(name="<plugin>:<skill>")` where the
-  skill must be read. A contract and a kernel repeat the index nowhere, not even
-  as a list of examples, so a new tool needs no new row.
+  runtime files every plugin skill under `plugin`). The tool's description still
+  names `skill_view(name="<plugin>:<skill>")` where the skill must be read. A
+  contract repeats the index nowhere, not even as a list of examples, so a new
+  tool needs no new row.
   `test_plugin_skills.py` is the audience table; a new
   skill or a wider audience is added there on purpose.
 - **Engine runtime state lives under `HERMES_LOCAL` (`~/.hermes/local/`),
@@ -418,16 +412,15 @@ lacks goes where [core-agents.md](docs/decisions/core-agents.md) says.
   ([docs/ops/plugins.md](docs/ops/plugins.md)).
 - **Native vision shows the model only the newest 3 tool images per request;**
   older ones read "Image loaded" with nothing visible, and models re-request in
-  a loop. The `vision-window` plugin (Creator family) fixes this through
+  a loop. The `vision-window` plugin (Creator's) fixes this through
   `transform_tool_result` — do not solve it with a hermes-agent patch
-  ([docs/hands/overview.md "Vision window"](docs/hands/overview.md)).
+  ([docs/ops/plugins.md "Media stack"](docs/ops/plugins.md)).
 - **TTS routes by language through the fallback chain; do not add a router.**
   The explicit character-voice path is the opposite contract: it must never
   read `tts.fallback.chain`, never retry on another engine, and never drop a
   style control silently. Do not weaken the shared TTS text cleaner — the
-  character path works around it on purpose. Contract:
-  [docs/hands/audio.md "Speech family"](docs/hands/audio.md); plumbing:
-  [docs/ops/tts-engines.md "Local TTS engines"](docs/ops/tts-engines.md).
+  character path works around it on purpose. Both contracts:
+  [docs/ops/tts-engines.md](docs/ops/tts-engines.md).
 - Engine pins stay hash-locked in `engines/`; private voice/lexicon paths go
   through the launchers' `register*` commands, never into tracked files.
 - **The local TTS engines hold their model only while it is used, and a cold
@@ -478,8 +471,8 @@ silently otherwise):
 
 ## OpenCode integration
 
-No agent of the team drives OpenCode now. The opencode-tools package and its guard are
-kept for later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
+No agent drives OpenCode. The opencode-tools package and its guard are kept for
+later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
 `guards/file-scope`, `guards/cron-manifests`, `guards/kanban-cards` and
 `terminal/repo-shell` read the guard's `wakes.py`. These hold still:
 
@@ -491,16 +484,17 @@ kept for later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
 
 ## Candidates and cutover
 
-Rollout contract: [docs/topology.md "Candidate rollout and cutover"](docs/topology.md).
+What the check proves and what it leaves open:
+[docs/ops/services.md "Work continuity and candidates"](docs/ops/services.md). Seeing a
+candidate run: [agents/build.md "The staging root"](agents/build.md).
 
-- Pair public and private changes for rollout and rollback; validate the
-  paired candidate structurally, then check real Git ownership and
-  fresh-session discovery before an approved cutover.
+- Pair the public and the private half of a change, for going live and for going
+  back, and validate the two together.
 - Run `scripts/verify-work-continuity.py --runtime <hermes-agent-checkout>
-  --private <paired-private-checkout>` before a cutover and after every
-  upstream update. It installs, restarts and migrates nothing.
-- Task artifacts, grants and approvals are never migrated or rewritten on
-  rollout. Commits, pushes and gateway restarts need explicit approval.
+  --private <paired-private-checkout>` before a change that the runtime has to fit
+  goes live, and after every upstream update. It installs and restarts nothing.
+- A change never rewrites job files, kept answers or approvals. Commits, pushes and
+  gateway restarts need explicit approval.
 
 ## After `hermes update`
 

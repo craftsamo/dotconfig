@@ -1,17 +1,18 @@
 # Audio tooling
 
-The speech-to-text fallback chain and the maintainer commands for the audio
-hands (SFX helper, mix fixture, local Stable Audio 3 Medium runtime). Read it
-when changing STT providers or running audio-leaf helpers by hand.
+The speech-to-text fallback chain and the maintainer commands for the local
+Stable Audio 3 Medium runtime. Read it when changing STT providers or the sound
+engine.
 
 Part of the Hermes mechanics docs — entry: [`README.md`](../../README.md).
 
 ## Speech-to-text — fallback chain
 
-STT for `default` / `assistant` runs through the `transcription/stt-fallback`
-plugin (`stt.provider: stt-fallback`). It tries the tiers in `stt.fallback.chain`
-(in `config.yaml`; that key is the only copy of the order) and returns the first
-successful, non-empty transcript — outage fallback, not quality fallback.
+STT of every home, the root's and each agent's, runs through the
+`transcription/stt-fallback` plugin (`stt.provider: stt-fallback`). It tries the
+tiers in `stt.fallback.chain` (in `config.yaml`; that key is the only copy of the
+order) and returns the first successful, non-empty transcript — outage fallback,
+not quality fallback.
 
 - Tiers whose credentials are missing are skipped at runtime, so reorder, add
   or remove tiers by editing `stt.fallback.chain`; credentials come from the
@@ -26,41 +27,11 @@ STT serves the gateway (voice input) and CLI voice mode. An agent that works on
 sound has `transcribe` in its shell instead, which never leaves the machine
 ([`plugins.md`](./plugins.md) "Shell and files of an agent that makes files").
 
-## Audio hands tooling
+## Local Stable Audio 3 Medium runtime
 
-Contracts for every audio leaf: [docs/hands/audio.md](../hands/audio.md). This
-section only holds the maintainer commands. Run leaf helpers with Hermes' Python
-through `hermes-python`.
-
-**SFX helper.** From the `hermes/` directory, with an existing output parent and
-a new output directory:
-
-```sh
-hermes-python \
-  profiles/audio-creator/skills/pipeline/scripts/sfx-media.py \
-  synth --kind whoosh --seconds 0.5 --pitch 880 --seed 0 \
-  --out /tmp/sfx-example --slug whoosh
-```
-
-The output directory must be new. `track`, `edit` and `analyze` document their
-flags via `--help`; no command installs an engine or overwrites media.
-
-**Mix/video integration fixture** (synthetic tones, not real speech or client
-approval), from the `hermes/` directory with a fresh absolute output path:
-
-```sh
-hermes-python \
-  scripts/tests/fixtures/mix-video/example.py \
-  --root <new-absolute-test-directory> --freeze
-```
-
-It freezes real Mix/Ad/Tour bundles; each video leaf's snapshot/render helper
-then verifies its exact test preview hashes. It proves wiring only.
-
-### Local Stable Audio 3 Medium runtime
-
-`scripts/stable_audio3.py` is shared by SFX and music; pins live in
-`engines/stable-audio-3/` and the install under the machine-local
+The engine behind the tool `sound_generate` (`plugins/audio_gen/sound-gen`),
+which makes music and sound effects. `scripts/stable_audio3.py` runs it; pins
+live in `engines/stable-audio-3/` and the install under the machine-local
 `~/.hermes/local/stable-audio-3/`:
 
 ```sh
@@ -70,9 +41,26 @@ python3 hermes/scripts/stable_audio3.py refresh \
   --previous-adapter /absolute/path/to/previous-stable_audio3.py
 ```
 
+`--accept-terms` accepts for personal evaluation alone. The upstream code is MIT,
+and the weights carry Stability AI's Community License with the Gemma terms:
+commercial use takes a registration with Stability AI, which nothing here makes.
+
 Jobs never install or download anything. After a maintainer-only adapter
 change, `refresh` verifies the old adapter fingerprint and the complete existing
 installation offline before refreshing its marker. It never downloads models,
-reinstalls packages, accepts new terms, or rewrites old job receipts. Drift
-semantics: [docs/hands/audio.md](../hands/audio.md) "Local Stable Audio 3
-Medium runtime".
+reinstalls packages, accepts new terms, or rewrites old job receipts.
+
+**Drift.** `check` reports the runtime as not ready, with a `drift:` reason,
+when the install no longer matches what `install` recorded and the repository
+pins: the adapter source, the pins or the lock changed, or the checkout, a
+weight or a locked dependency did. The fast check compares file stats of the
+weights and the dependency metadata; `--full` hashes the weights again and reads
+the installed versions. It is a version-pin check, not a defence against a
+tampered venv.
+
+**Headroom.** The model can decode past full scale, which the upstream writer
+would hard-clip. So the adapter applies one constant gain before the samples are
+quantized: a take that peaks above -1 dBFS comes down to it, and a quieter one
+is untouched. The engine records the gain as `headroom` in the take's
+`take.json`. It is no loudness normalization and no limiter. `sound_generate`
+publishes the WAV, not that receipt.

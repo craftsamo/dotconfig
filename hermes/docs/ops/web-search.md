@@ -41,11 +41,11 @@ together. `default` keeps `search_backend` / `extract_backend` empty (neutral fo
 `--clone`) and pins `provider_tier.exa: free` — otherwise auto-detect resolves to
 keyed Exa and spends the quota of the Assistant's key.
 
-| profile | search | extract |
-|---|---|---|
-| assistant | exa, ring, searxng, ddgs | exa, ring, local |
-| searcher, researcher | ring, searxng, ddgs | ring, local |
-| creator, marketer, writer | searxng, ddgs | local, ring |
+| profile                             | search                   | extract          |
+| ----------------------------------- | ------------------------ | ---------------- |
+| assistant                           | exa, ring, searxng, ddgs | exa, ring, local |
+| searcher, researcher                | ring, searxng, ddgs      | ring, local      |
+| creator, engineer, marketer, writer | searxng, ddgs            | local, ring      |
 
 The layers live in each profile's `plugins.entries.web/cascade.settings`
 (`search`, `extract`, optional `searxng_url`); the plugin's docstring is the
@@ -57,8 +57,8 @@ reference for the layer names.
 walk starts at the vendor the profile pins `free` and advances on rate limits and
 anonymous-endpoint 401/403 (not on 5xx or timeouts); the cascade's `ring_entry`
 reads the same pin, so the pins also spread the fleet's first hop across vendors
-(searcher `exa`, researcher and writer `firecrawl`, creator `parallel`, marketer
-`keenable`; the test keeps at least three distinct). `paid` forces the keyed
+(searcher `exa`, researcher and writer `firecrawl`, creator `parallel`, engineer
+and marketer `keenable`; the test keeps at least three distinct). `paid` forces the keyed
 path and drops that vendor from the ring; unset = auto (key present ⇒ keyed). A
 profile without a pin starts at the ring's round-robin cursor.
 
@@ -98,8 +98,9 @@ look when a vendor seems to be failing.
 ## Verify
 
 ```sh
-grep -n -A3 'search_backend: cascade' hermes/profiles/*/config.yaml
-grep -n -A12 'web/cascade:' hermes/profiles/*/config.yaml
+cd ~/.config/hermes
+grep -n -A3 'search_backend: cascade' agents/*/config.example.yaml
+grep -n -A12 'web/cascade:' agents/*/config.example.yaml
 launchd/searxng-launchctl.sh status
 ```
 

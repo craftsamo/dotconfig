@@ -33,8 +33,8 @@ how a missing Keychain item shows. Stripe's signature is not among the
 accepted ones: a Stripe event needs an intermediary that verifies it and
 re-signs.
 
-webhook-sync walks `profiles/*/webhook.d/`; the root profile keeps `default`
-neutral and tracks no routes of its own.
+webhook-sync walks the homes, `~/.hermes/profiles/*/webhook.d/`; the root
+profile keeps `default` neutral and tracks no routes of its own.
 
 The listener is loopback only. A public hostname reaches it through a tunnel
 run as a service ([services.md "Webhook tunnel"](services.md#webhook-tunnel));
@@ -58,10 +58,10 @@ segment of its URL; `route.yaml` never repeats it. One route name is one URL,
 so two profiles cannot track the same name. `route.yaml`:
 
 | Key                 | Meaning                                                                                                                                                                                                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------- | ----- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `mode`              | `notify`: the rendered `prompt` is sent as the message; no model runs. `agent`: the profile runs with `prompt` / `skills` in a session of its own and the result is delivered. `job`: the `cron.d/` job named by `cron_job` is fired, with the rendered `prompt` as that run's context; the job's own prompt, skills, delivery and thread apply. |
 | `events`            | Event types to accept (GitHub's `X-GitHub-Event`, else the payload's `event_type` / `type`); absent accepts all.                                                                                                                                                                                                                                 |
-| `filters`           | The runtime's declarative filters: a list of `{field, in                                                                                                                                                                                                                                                                                         | equals | contains | regex | exists | missing}`specs (all must hold) or one spec with`all`/`any`/`not`. `field` is a dotted path into the payload (`alert.security_advisory.severity`). |
+| `filters`           | The runtime's declarative filters: a list of `{field, <test>}` specs (all must hold), the test being one of `in`, `equals`, `contains`, `regex`, `exists` and `missing`; or one spec with `all` / `any` / `not`. `field` is a dotted path into the payload (`alert.security_advisory.severity`).                                                 |
 | `prompt`            | A template with `{dotted.payload.refs}`, `{event_type}` and `{__raw__}`. Required for `notify`; `agent` needs it or `skills`. Written as plain Markdown prose: the substituted fields are inserted as they are, with no escaping step.                                                                                                           |
 | `skills`            | Skills loaded before the prompt (`agent` only).                                                                                                                                                                                                                                                                                                  |
 | `deliver`           | Where the message or the result goes: `push` (a phone alert through the Hermes app), `github_comment`, `log` (the default for `agent`; `notify` needs a real target). The runtime also names messaging platforms (`telegram`, `discord`, `slack`), but no profile here serves one, so a route to them fails.                                     |
@@ -128,7 +128,7 @@ directly.
 ## Public, private, local
 
 As for cron ([cron.md "Public, private, local"](cron.md#public-private-local)):
-a neutral route is `hermes/profiles/<p>/webhook.d/<name>/` here and arrives in
+a neutral route is `hermes/agents/<p>/webhook.d/<name>/` here and arrives in
 `~/.hermes/profiles/<p>/webhook.d/` as a link from `install.sh`; a personal one
 is the same directory in an overlay, linked by its `install.sh`; a route the
 profile wrote for itself is a real directory (`source: local`). Promotion copies
@@ -136,8 +136,8 @@ the directory into a repository, deletes the real one, and runs `install.sh`.
 
 ## First contact
 
-The tracked `assistant/webhook.d/ping` route sends the test payload to the
-phone as a Hermes app alert (`push`). Once `WEBHOOK_SECRET` is in keystow and the
+The tracked `hermes/agents/assistant/webhook.d/ping` route sends the test
+payload to the phone as a Hermes app alert (`push`). Once `WEBHOOK_SECRET` is in keystow and the
 gateway has restarted with the platform enabled, one signed POST checks the
 listener, the route and (through the public hostname) the tunnel. Read
 `WEBHOOK_SECRET` into that shell from keystow

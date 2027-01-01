@@ -71,10 +71,11 @@ A Webapp or Hermes Mobile chat runs the chosen profile's `platform_toolsets.cli`
 list. The runtime adds the desktop surface toolsets to such a session, and
 only `agent.disabled_toolsets` removes them; every profile lists `catalog` (it
 would install plugins and skills from chat, around the pinned installers) and
-`project` (desktop Projects) there. The app's tools are that CLI list. An app
-session also gets the kernel an agent names in `skills.auto_load`, and its
-replies use the app's default platform hint (Markdown renders, files go as
-`MEDIA:`).
+`project` (desktop Projects) there. An app chat gets the agent's contract and
+its CLI tool list, and its replies use the app's default platform hint
+(Markdown renders, files go as `MEDIA:`). It runs in the gateway as `local`
+with the launch policy's source `gui`, so `local` alone does not say that a
+chat is the app's.
 
 Such a chat is an interactive gateway session, so
 `plugins/_shared/human_gate.py` treats it as one a person can answer: approval
@@ -82,7 +83,7 @@ cards are answered in the app, and a refusal there stops the write.
 
 Hermes closes an app conversation once its last viewer has been gone for
 `sessions.orphan_end_grace_s` seconds; reopening it in the app resumes it. A
-plugin's notice is refused after that, so an agent keeps the conversation open
+plugin's notice is refused after that, so every agent keeps the conversation open
 for two hours (`7200`; Hermes' default is 300). A test pins the value.
 
 What the chat waits for starts a turn in it however long it has been left: a

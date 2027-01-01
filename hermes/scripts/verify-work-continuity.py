@@ -16,8 +16,8 @@ from pathlib import Path
 
 PUBLIC_ROOT = Path(__file__).resolve().parents[2]
 HERMES_ROOT = PUBLIC_ROOT / "hermes"
-# The fixed path the real config.yaml files name in skills.external_dirs; the
-# overlay is a sibling ghq checkout of the public repo, never a link in HOME.
+# The fixed path the links in HOME lead into; the overlay is a sibling ghq
+# checkout of the public repo.
 LIVE_PRIVATE_ROOT = Path("ghq/github.com/craftsamo/private-dotconfig")
 STAGE_TIMEOUT = 600
 
@@ -32,7 +32,7 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_memory_review.py",
     "hermes/scripts/tests/test_pending_writes.py",
     "hermes/scripts/tests/test_team_skills.py",
-    # The installed team's kernels, skills and configurations.
+    # Each agent's contract, skills and configuration.
     "hermes/scripts/tests/test_team_profile_meta.py",
     "hermes/scripts/tests/test_team_assistant.py",
     "hermes/scripts/tests/test_team_engineer.py",
@@ -51,7 +51,7 @@ PUBLIC_PYTEST_FILES = (
     "hermes/scripts/tests/test_contracts.py",
     # The limits of the agents that ask nobody, in the overlay's configuration that runs.
     "hermes/scripts/tests/test_core_agents.py",
-    # The runtime's `clarify` must still take a question as the kernels are told to ask one: it drops an argument it
+    # The runtime's `clarify` must still take a question as the agents are told to ask one: it drops an argument it
     # does not know without a word.
     "hermes/scripts/tests/test_question_cards.py",
     "hermes/scripts/tests/test_work_continuity.py",
@@ -208,7 +208,7 @@ def build_plan(runtime: Path, private: Path, python: Path) -> list[dict]:
             cwd=HERMES_ROOT, env=env,
         ),
         # Read-only: the live profiles' jobs.json must already match their cron.d/ links (a
-        # pending change there means an install.sh run is owed before the cutover).
+        # pending change there means an install.sh run is owed).
         dict(
             name="cron-sync --check",
             argv=[str(python), str(HERMES_ROOT / "scripts/cron-sync.py"), "--check"],

@@ -6,8 +6,8 @@ Owner doc: docs/github-tools.md
 ## Decision
 
 Engineer reaches GitHub through the third-party package
-craft-agent/github-tools, pinned to a release commit, instead of a dotconfig
-plugin of its own. The person's OpenCode loads the same release from npm.
+craft-agent/github-tools, pinned to a release commit. The person's OpenCode
+loads the same release from npm.
 
 - **Its card is the package's.** The package draws a card per write from what
   the tool says the call will change, and pins what it showed into the call;
@@ -21,9 +21,9 @@ plugin of its own. The person's OpenCode loads the same release from npm.
   remembers an answer per tool and target, and saved answers are listed and
   revocable. The user answers "once" to a write they want asked again.
 - **No mandates.** The package stays neutral across harnesses, so it knows no
-  mandate. A card per write, with a "session" answer for a job's routine
-  updates, replaces them. The bound mandates gave by tier is now the user's
-  choice of answer plus the guard's refusals.
+  mandate: each write has its card, with a "session" answer for a job's routine
+  updates. What bounds a write is the user's choice of answer and the guard's
+  refusals.
 - **The guard is ours.** `plugins/guards/github-tools-guard` refuses writes
   where no person can answer (but for
   [what a Kanban card may file](../github-tools.md#what-a-card-may-file)) and
@@ -47,9 +47,7 @@ plugin of its own. The person's OpenCode loads the same release from npm.
   `repository_deliver` sends the two together, without a card on the person's own
   repositories ([engineer-works-itself.md](engineer-works-itself.md)). Everything else
   on GitHub is this package's, on its cards: an issue, a review, a merge, a release.
-- **Its skills arrive whole.** The package registers every skill it ships; in
-  the old tree (`profiles/`) the Assistant's technics hold the conventions and
-  point to them.
+- **Its skills arrive whole.** The package registers every skill it ships.
 
 ## Why
 
@@ -61,7 +59,3 @@ about than a write whose bounds were fixed in advance.
 
 - A new release is a pin change in `scripts/external-plugins.json` and
   `opencode/opencode.jsonc` together; a test keeps them equal.
-- Widening what a run may write beyond the one owner, or approving a run's
-  request for the caller, opens GitHub writes with no card where the decision
-  keeps one.
-- Mandates for Hyperliquid and gcloud are unchanged.

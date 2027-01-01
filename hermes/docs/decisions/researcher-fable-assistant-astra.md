@@ -7,7 +7,8 @@ Owner doc: docs/models-auth.md "Models and fallback chains"
 
 `researcher` leads on Fable 5.2 (Opus 5.6 as T2, Sonnet 5.6 as the last
 Claude tier, then GPT-6.1 Sol and the OpenRouter tail). `assistant` carries
-GPT-6 Astra as T3, between Fable 5.2 and Sonnet 5.6.
+GPT-6 Astra as T3, between Fable 5.2 and Sonnet 5.6, and `engineer` has the
+same chain.
 
 ## Why
 

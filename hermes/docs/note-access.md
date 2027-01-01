@@ -53,8 +53,8 @@ saves.
 
 The action list a profile gets is fixed when the plugin registers and checked
 again by the gate, the handler and the engine
-([profile gating](access-common.md#profile-gating)). An inbound A2A request is
-refused every action.
+([profile gating](access-common.md#profile-gating)). Nothing for an inbound A2A
+request, the reads included.
 
 Where no person can answer the card, and in a delegated child, the plugin
 refuses the save and tells the agent to hand over the finished draft: the user
@@ -232,8 +232,7 @@ the plugin, the Keychain item or scope, the cookie name or `note.com/api`, and
 file-tool calls on the state directory or the cookie names. File tools may still
 read the plugin source, and the browser may still open note. Patterns:
 `_TERMINAL` and `_STORE` in `plugins/social/note-access/na.py`. Shared rules:
-[bypass guard](access-common.md#bypass-guard-ways-around-the-tool). The toolset
-is in no `a2a` platform toolset of the team.
+[bypass guard](access-common.md#bypass-guard-ways-around-the-tool).
 
 ## Setup
 

@@ -6,7 +6,7 @@ from .skill_roots import index_rows
 
 INDEX = """\
 ## Skills
-  pipeline-kernel: Kernel of one profile.
+  operations: What a category is for.
   - lone-skill: A one-skill category prints as a top-level row.
   research:
     - first-skill: First of several.

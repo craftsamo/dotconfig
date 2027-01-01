@@ -28,8 +28,9 @@ of its own.
   `install.sh`'s alone. The roster shows `<title> — <description>` up to 160
   characters, so a longer row is refused.
 - Shared code (plugins, scripts, the validator) lands on `main` and is live at
-  once, so a change it needs keeps today's behavior unless a configuration asks for
-  the new one: a write owner read from configuration defaults to today's owner.
+  once, so a change keeps what the live configurations rely on, or comes in a pair
+  with the change of them. Who owns a plugin's writes is the configuration's to say
+  ([plugins](../docs/ops/plugins.md#owner-of-a-single-writer-plugin)).
 - The scripts and the tests reach the sources through one setting
   (`scripts/source_tree.py`), so no path spells the directory name.
 - The validator checks every agent's configurations against the
@@ -59,12 +60,12 @@ root's homes, listeners or routines.
 | Part          | Staging root                                                                                                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home          | `~/.hermes-staging`, machine-local and untracked; `HERMES_HOME` is pinned for every command run against it                                                                                                    |
-| Installer     | `scripts/staging-root.sh install`, which links the agents' sources (from a worktree) and the overlay's into the staging homes and installs the pinned packages they enable, never into `~/.hermes`                   |
+| Installer     | `scripts/staging-root.sh install`, which links the agents' sources (from a worktree) and the overlay's into the staging homes and installs the pinned packages they enable, never into `~/.hermes`            |
 | Gateway       | its own LaunchAgent `ai.hermes.staging` and launcher, started and stopped by the staging script, with its own `HERMES_GATEWAY_LOCK_DIR`; it runs `gateway run --sessions-only`                                |
-| Listeners     | the Webapp on loopback at its own port (`9220`); no webhook, A2A or messaging listener, and no Kanban dispatcher                                                                                              |
+| Listeners     | the Webapp on loopback at its own port (`9220`); no webhook or messaging listener, and no Kanban dispatcher                                                                                                   |
 | Endpoint      | a third HTTPS port of the tailnet name through Tailscale Serve (`9443`), tailnet only                                                                                                                         |
 | Sign-in       | a Nous login in the staging root's own `auth.json`, and `hermes webapp register` with the staging HTTPS URL, which writes that root's registration and `webapp.public_url`; nothing copied from the live root |
-| Notifications | none: the sessions-only gateway runs no push platform; push is checked once the change is live                                                                                                                 |
+| Notifications | none: the sessions-only gateway runs no push platform; push is checked once the change is live                                                                                                                |
 | Routines      | no schedule and no event: no `cron.d` or `webhook.d` is linked and the sessions-only gateway ticks no cron; a job's script or prompt is tried by running it by hand                                           |
 | Browser       | no identity of a live agent: the installer seeds no home from a configuration that names one (the Assistant's), and a home seeded before keeps its own configuration                                          |
 | Models        | the providers its own root can reach (the Claude CLI login and the keys keystow passes); a tier that needs an OAuth login of the live root is absent there                                                    |
@@ -159,5 +160,5 @@ in flight is not resumed.
 - **Kept apart:** the home, the lock directory, the LaunchAgent and its log, the
   plugins directory, the Webapp registration, the auth state and the sessions.
 - **Never run against it:** the public installer, cron-sync, webhook-sync, the
-  live launcher, and a package's account setup (pairing, signing in, installing its
-  sync service).
+  live launcher, and a package's account setup (pairing, signing in, installing
+  its sync service).

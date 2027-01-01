@@ -5,23 +5,23 @@ messages, checking a number, saving files someone sent, and sending text and
 workspace files after the user answers the approval card. It runs on the
 third-party package [craft-agent/signal-tools](https://github.com/craft-agent/signal-tools),
 the same release the person's OpenCode loads, and a dotconfig guard adds what
-this setup requires of every access plugin. Why the package and not a plugin
-of our own: [decision](decisions/signal-tools-plugin.md). Common rules:
+this setup requires of every access plugin. Why the package:
+[decision](decisions/signal-tools-plugin.md). Common rules:
 [access-common.md](access-common.md). It is not the Signal messaging platform
 (`gateway/platforms/signal.py`); nothing here lets people talk to Hermes over
 Signal. Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                          | Home                                                                                                               | Reader             |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/signal-tools`                                                         | Assistant, launchd |
-| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people             |
-| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/signal-tools-guard`                                                                                | Assistant          |
-| Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.signal-tools.settings` in the Assistant's config                                                  | Assistant          |
-| How the tools are used                                                         | the package's skills, `signal-tools:<toolset>` (`account`, `chats`, `contacts`, `sends`, `files`)                  | Assistant          |
-| What the Assistant adds around a call                                          | its operating contract (`agents/assistant/config.example.yaml`)                                                    | Assistant          |
-| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
+| Piece                                                                          | Home                                                                                              | Reader             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------ |
+| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/signal-tools`                                        | Assistant, launchd |
+| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                       | people             |
+| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/signal-tools-guard`                                                               | Assistant          |
+| Settings (toolsets, download and send folders, required guard, card language)  | `plugins.entries.signal-tools.settings` in the Assistant's config                                 | Assistant          |
+| How the tools are used                                                         | the package's skills, `signal-tools:<toolset>` (`account`, `chats`, `contacts`, `sends`, `files`) | Assistant          |
+| What the Assistant adds around a call                                          | its operating contract (`agents/assistant/config.example.yaml`)                                   | Assistant          |
+| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package)                                                       | OpenCode           |
 
 The package joins the account as a linked device through
 [signal-cli](https://github.com/AsamK/signal-cli) (Homebrew), the standing of
@@ -80,13 +80,12 @@ The guard (`signal-tools-guard`) adds, for every `signal_*` tool:
   (`plugins/_shared/human_gate.py`), and in a delegated child, which sees none
   of its parent's rules. A block from any plugin beats an approve, so the
   package's card is never drawn there.
-- **No inbound A2A.** Every `signal_*` call, reads included, is refused for an
-  inbound A2A request.
+- **Nothing for an inbound A2A request**, the reads included.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `signal-cli`, `signal-tools-cli` or `signal-tools`, or name the
   state, the plugin's directory, the launch agents, their launchers and logs, a
-  `SIGNAL_TOOLS_` variable, Signal Desktop's data or the old plugin's state;
-  paths are also matched by their real path
+  `SIGNAL_TOOLS_` variable, Signal Desktop's data or
+  `~/.local/state/hermes-signal`; paths are also matched by their real path
   ([bypass guard](access-common.md#bypass-guard-ways-around-the-tool)).
 - **Never run what was received**: the shared `unpacked_guard`.
 - **Progress lines** that name the operation only (`send`, `search`), never a
@@ -122,10 +121,10 @@ npm version in `opencode.jsonc` together, run `install`, then
    validator refuses the first without the second, and without the guard in
    `require_plugins`), with the toolsets in
    `toolsets` and the `cli` list of
-   `platform_toolsets`, never `a2a` (`signal-tools-account`, `-chats`,
+   `platform_toolsets` (`signal-tools-account`, `-chats`,
    `-contacts`, `-sends`, `-files`). The first three also go into the lists
    `cron` and `api_server`, the last two into `known_plugin_toolsets` for both
-   ([topology.md "Toolsets"](topology.md#toolsets)).
+   ([AGENTS.md "Profiles and config"](../AGENTS.md#profiles-and-config)).
 3. `signal-tools-cli link --account default`, scan the code on the phone,
    then `signal-tools-cli service install --account default`.
 4. Restart the gateway.

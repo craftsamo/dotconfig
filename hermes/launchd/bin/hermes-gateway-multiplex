@@ -3,9 +3,8 @@
 #
 # Runs `hermes gateway run` as the DEFAULT profile with
 # `gateway.multiplex_profiles: true` (root config.yaml): the single process
-# serves the Webapp, the webhook listener and the A2A peer endpoints
-# (creator/marketer/writer/researcher and the media hands) — plus each
-# served profile's cron ticker.
+# serves the Webapp and the webhook listener, every agent's home and its cron
+# ticker.
 #
 # Self-contained and machine-agnostic: every path is derived from $HOME, so the
 # tracked file has no hardcoded user/home. The LaunchAgent runs THIS script as
@@ -17,9 +16,9 @@
 # `secrets.command` fills from the Keychain via scripts/profile-secrets.sh.
 # The last line starts the gateway through scripts/keystow-env.sh, which puts
 # the keystow folders into the process env (below) for the raw-env readers
-# (the webhook secret) and for the subprocesses that inherit the gateway env (A2A
-# forwards). The values go from keystow straight into that environment, never
-# through this shell. No .env anywhere.
+# (the webhook secret) and for the subprocesses that inherit the gateway env. The
+# values go from keystow straight into that environment, never through this shell.
+# No .env anywhere.
 # BU_CDP_URL must NOT be in those folders: the browser-use driver copies it raw
 # from os.environ and it silently pre-empts real-profile browsing for every
 # multiplexed profile (tools/browser_use_cli.py: _has_cdp_env wins first).
@@ -68,7 +67,7 @@ WORKSPACES_DIR=$(hermes-python "$HOME/.config/hermes/plugins/_shared/workspace_l
 cd "$WORKSPACES_DIR" 2>/dev/null || cd "$HOME"
 unset WORKSPACES_DIR
 
-# Real-profile browsing (assistant / marketer) launches a CLONE of the Brave
+# Real-profile browsing (the Assistant's) launches a CLONE of the Brave
 # bundle, never /Applications/Brave Browser.app itself (LaunchServices would
 # treat the headless instance as the everyday browser). Brave auto-updates,
 # so refresh the clone before every start; a failure here must not take the

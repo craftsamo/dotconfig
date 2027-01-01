@@ -2,7 +2,7 @@
 # Run the Cloudflare Tunnel connector in the foreground (the LaunchAgent
 # local.hermes.cloudflared.tunnel keeps it alive). The tunnel is managed in the
 # Cloudflare dashboard: which public hostname reaches which local port is set
-# there (or through the Assistant's cloudflare_tunnel_route_* tools), never here,
+# there (or through Engineer's cloudflare_tunnel_route_* tools), never here,
 # so this script and the plist name no hostname.
 #
 # The connector's token is the keystow item

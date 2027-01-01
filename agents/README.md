@@ -39,9 +39,9 @@ OpenCode V2 still reads `~/.claude/skills` as a compatibility source, so
 `opencode/opencode.jsonc` denies the synced skills that cannot work there.
 `OPENCODE_DISABLE_CLAUDE_CODE` would drop the whole `~/.claude` source, but
 only the shared background service reads it, and the service keeps the
-environment of whichever client started it. The Hermes OpenCode plugin starts
-it with a minimal environment, so the variable would silently stop applying;
-the deny holds however the service was started.
+environment of whichever client started it. Hermes, reading OpenCode's past
+sessions, starts it with a minimal environment, so the variable would silently
+stop applying; the deny holds however the service was started.
 
 ## Who reads what
 
@@ -53,6 +53,9 @@ the deny holds however the service was started.
 | Grok Build     | yes (AGENTS.md compat)   | `~/.grok/skills`                      |
 | Gemini CLI     | yes (alias)              | `~/.gemini/skills`                    |
 | Claude Code    | **no**                   | `~/.claude/skills` — linked per skill |
+
+Hermes' agents mount none of these skills: what one of them needs stands in its
+contract or comes with a plugin ([`hermes/docs/ops/skills.md`](../hermes/docs/ops/skills.md)).
 
 Skill directories must be **flat** — `agents/skills/<name>/SKILL.md`. Codex
 and Claude Code do not descend into nested groups, so a shared skill cannot
@@ -82,11 +85,11 @@ which ships both for every harness. The package holds no house style; the
 only conventions set here are spaced Latin words and spaced units
 (`latin_spacing`, `unit_spacing`).
 
-| Harness                        | How it gets the package                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| OpenCode                       | the npm plugin in `opencode/opencode.jsonc`, which registers the skill                                       |
-| Hermes                         | the plugin pinned in `hermes/scripts/external-plugins.json`, used by Writer (`hermes/docs/writing-tools.md`) |
-| Claude Code, Codex, Grok Build | installed by hand from a release tag, below                                                                  |
+| Harness                        | How it gets the package                                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| OpenCode                       | the npm plugin in `opencode/opencode.jsonc`, which registers the skill                                                  |
+| Hermes                         | the plugin pinned in `hermes/scripts/external-plugins.json`, for the agents that write (`hermes/docs/writing-tools.md`) |
+| Claude Code, Codex, Grok Build | installed by hand from a release tag, below                                                                             |
 
 OpenCode and Hermes pin the same release; a test keeps the two versions
 equal. Other CLIs are not configured by `install.sh`. To use the skill there,
@@ -143,9 +146,8 @@ Provider controls and detector-derived timing are never universal guarantees.
 `media-craft-audio` owns sonic execution: delivery, sound shape, composition,
 arrangement, generation briefs and listening-based revision. It distinguishes
 score or meter evidence from hearing, and grants no audio-understanding service.
-Hermes uses human comparison listening for this release. Its independently
-written examples draw on the following sources (consulted 2026-09-12); no audio,
-score, source tables or substantial licensed text is copied:
+Its independently written examples draw on the following sources (consulted
+2026-09-12); no audio, score, source tables or substantial licensed text is copied:
 
 - [ElevenLabs TTS practices](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices)
   and [Google SSML](https://docs.cloud.google.com/text-to-speech/docs/ssml):
@@ -170,9 +172,7 @@ checks; fresh-context use and actual-media quality need separate evidence.
 (`references/<area>.md`: Feel, For, Looks like, The tell) and to how the entry
 is built in a rendered video (`references/video/<area>.md`) and on a real web
 page (`references/web/<area>.md`: trigger, build, reduced-motion form). Any CLI
-building a video or a front end uses the same names; of Hermes only the old
-`profiles/` tree reads it (its Creator, and its video-creator for its authored
-leaves).
+building a video or a front end uses the same names.
 
 Names and video builds stay descriptive: no numeric defaults, avoid-lists or
 scores (`hermes/docs/decisions/storyboard-vocabulary-rule-free.md`). Web builds

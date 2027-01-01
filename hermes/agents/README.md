@@ -170,12 +170,12 @@ starts without a skill.
 
 ## Working together
 
-| Need                                                           | Use                                                                                                                                                    |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| An answer or a small piece from another agent                  | `message_agent` from the Bot Chat, with what the answer must respect and what is needed back; the sender waits up to 30 minutes                        |
-| Work that runs past 30 minutes or takes several steps          | a card of the Kanban board ([kanban](../docs/ops/kanban.md)); the asker's chat stays free, and each report starts a turn in it                        |
-| Several agents deciding together                               | a group chat ([rooms](../docs/ops/rooms.md)); nobody can `clarify` there, and a write it decides waits for the owner's own chat                        |
-| A write in another domain                                      | the owner's own chat, where the person answers its card                                                                                                |
+| Need                                                  | Use                                                                                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| An answer or a small piece from another agent         | `message_agent` from the Bot Chat, with what the answer must respect and what is needed back; the sender waits up to 30 minutes |
+| Work that runs past 30 minutes or takes several steps | a card of the Kanban board ([kanban](../docs/ops/kanban.md)); the asker's chat stays free, and each report starts a turn in it  |
+| Several agents deciding together                      | a group chat ([rooms](../docs/ops/rooms.md)); nobody can `clarify` there, and a write it decides waits for the owner's own chat |
+| A write in another domain                             | the owner's own chat, where the person answers its card                                                                         |
 
 - `message_agent` is available only in an agent's canonical Bot Chat, on a
   root whose homes carry the managed-install marker, with
@@ -196,8 +196,7 @@ starts without a skill.
   one lead; who answers otherwise is the room's routing
   ([rooms](../docs/ops/rooms.md#setting-one-up)).
 - Each owner checks what it made against its own acceptance rules. An agent
-  that receives a piece checks only that it fits its own work; there is no
-  second acceptance by the Assistant.
+  that receives a piece checks only that it fits its own work.
 
 ## Memory
 
@@ -210,10 +209,9 @@ starts without a skill.
   the person's answer before it is used
   ([`../docs/ops/skills.md`](../docs/ops/skills.md)).
 
-## Left out on purpose
+## What no agent does
 
-- **A way in for other agent frameworks.** The agents reach each other through
+- **None answers another agent framework.** The agents reach each other through
   `message_agent`, and none of them serves A2A.
-- **Writes through a signed-in browser** for Writer's and Marketer's domains: X,
-  Zenn and YouTube Studio. Each needs a login the person keeps alive, and X
-  prohibits scripting its website.
+- **None writes through a signed-in browser** to X, Zenn or YouTube Studio. Each
+  needs a login the person keeps alive, and X prohibits scripting its website.

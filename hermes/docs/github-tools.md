@@ -6,23 +6,22 @@ Actions runs, each write on the user's answer to its approval card, given then o
 kept. It runs on the third-party package
 [craft-agent/github-tools](https://github.com/craft-agent/github-tools),
 the same release the person's OpenCode loads, and a dotconfig guard adds what
-this setup requires of every access plugin. Why the package and not a plugin
-of our own: [decision](decisions/github-tools-plugin.md). Common rules:
+this setup requires of every access plugin. Why the package:
+[decision](decisions/github-tools-plugin.md). Common rules:
 [access-common.md](access-common.md). Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
 
-| Piece                                                                                  | Home                                                                                                                                | Reader    |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Tools (`github_<area>_<verb>`), approval card, skills                                  | the package, installed at `~/.hermes/plugins/github-tools`                                                                          | Engineer  |
-| The pinned release                                                                     | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                                         | people    |
-| Refusal where no person can answer, terminal and installed-copy guards, progress lines | `plugins/guards/github-tools-guard`                                                                                                 | Engineer  |
-| Settings (toolsets, card language)                                                     | `plugins.entries.github-tools.settings` in Engineer's config (`agents/engineer/`)                                                   | Engineer  |
-| How the tools are used                                                                 | the package's skills, `github-tools:<name>`: one per toolset, `planning` and `delivery`                                             | Engineer  |
-| What the user expects of tracking, pull requests and repositories                      | the old tree's technics `github-tracking` and `github`                                                                              | Assistant |
-| What the Assistant adds around a call                                                  | the old tree's technics `account-operations` and `github`                                                                           | Assistant |
-| OpenCode                                                                               | `opencode/opencode.jsonc` (the npm package); a Hermes-driven run writes for one owner only ([opencode-tools.md](opencode-tools.md)) | OpenCode  |
+| Piece                                                                                  | Home                                                                                    | Reader   |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------- |
+| Tools (`github_<area>_<verb>`), approval card, skills                                  | the package, installed at `~/.hermes/plugins/github-tools`                              | Engineer |
+| The pinned release                                                                     | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`             | people   |
+| Refusal where no person can answer, terminal and installed-copy guards, progress lines | `plugins/guards/github-tools-guard`                                                     | Engineer |
+| Settings (toolsets, card language)                                                     | `plugins.entries.github-tools.settings` in Engineer's config (`agents/engineer/`)       | Engineer |
+| How the tools are used                                                                 | the package's skills, `github-tools:<name>`: one per toolset, `planning` and `delivery` | Engineer |
+| What Engineer adds around a call                                                       | its operating contract (`agents/engineer/config.example.yaml`)                          | Engineer |
+| OpenCode                                                                               | `opencode/opencode.jsonc` (the npm package)                                             | OpenCode |
 
 Only Engineer has it (`agents/ownership.yaml`). The settings enable all six
 toolsets (`issues`, `pull_requests`, `projects`, `repos`, `releases`,
@@ -68,8 +67,7 @@ only [what a Kanban card files](#what-a-card-may-file) runs with nobody there.
   sees none of its parent's rules. A block from any plugin beats an approve, so
   the package's card is never drawn there. The one exception is
   [what a Kanban card may file](#what-a-card-may-file).
-- **No inbound A2A.** Every `github_*` call, reads included, is refused for an
-  inbound A2A request.
+- **Nothing for an inbound A2A request**, the reads included.
 - **No way around the tools.** Terminal calls are blocked when they run a `gh`
   write, `gh api`, print the login's token, define a `gh` alias or install an
   extension, or run the package's command line or MCP server, or name its
@@ -142,14 +140,6 @@ Engineer opens and updates the pull request of its own branch with
 else on GitHub is this package's, on its card in the person's own turn: an issue, a
 board, a review, a merge, a release and a workflow run. An issue, or a comment on
 one, [a card may file too](#what-a-card-may-file).
-
-## Technics
-
-The package's skills say how each tool works; in the old tree (`profiles/`) the
-Assistant's technic `github-tracking` holds this user's conventions for Issues and
-boards (own / shared / other tiers, wording, setting up a board, mirroring a run),
-and `github` holds the habits for pull requests, merges and repositories. Neither
-repeats the tool mechanics.
 
 ## Install and update
 

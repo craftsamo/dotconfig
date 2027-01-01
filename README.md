@@ -13,25 +13,25 @@ never enter the repo.
 Every directory below is linked as `~/.config/<dir>`; "XDG native" means the
 tool reads it from there without further wiring.
 
-| Tool                                      | Config in repo | Wiring                                                                                                                                                                         |
-| ----------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Neovim](./nvim/README.md)                | `nvim/`        | XDG native                                                                                                                                                                     |
-| [Zsh](./zsh/README.md)                    | `zsh/`         | XDG native + `~/.zshrc -> zsh/config.zsh` symlink                                                                                                                              |
-| [Tmux](./tmux/README.md)                  | `tmux/`        | XDG native (tmux >= 3.1)                                                                                                                                                       |
-| Ghostty                                   | `ghostty/`     | XDG native                                                                                                                                                                     |
-| lazygit                                   | `lazygit/`     | XDG native                                                                                                                                                                     |
-| mise                                      | `mise/`        | XDG native; declares language runtimes + global npm CLIs                                                                                                                       |
-| [opencode](./opencode/README.md)          | `opencode/`    | XDG native; `~/.config/opencode` and its `skills/` are real dirs linked per entry (OpenCode and `hyperframes skills` write beside them); `cli.json` seeded, not linked         |
-| Launchers                                 | `bin/`         | `~/.config/bin` on PATH (see below)                                                                                                                                            |
-| keystow                                   | `keystow/`     | XDG native; the commands [keystow](https://github.com/craftsamo/keystow) wraps and what each receives. Nothing starts through it until its links come first on PATH            |
-| [Shared agent skills](./agents/README.md) | `agents/`      | not linked into `~/.config`; `agents/skills/` is linked per skill into the machine-local `~/.agents/skills` root (installer-writable), and each into `~/.claude/skills`        |
-| Git                                       | `git/`         | XDG; identity and personal settings go in `~/.gitconfig`, seeded once from `git/gitconfig.example`; `git/credentials` ignored; `git/ignore` is the global ignore list          |
-| [Claude Code](./claude/README.md)         | `claude/`      | 4 symlinks in `~/.claude/` plus per-skill links in `skills/` (`agents/` is machine-local, installer-written)                                                                   |
-| [Codex](./codex/README.md)                | `codex/`       | 2 symlinks in `~/.codex/` (`skills/` and `config.toml` are machine-local, app/installer-managed)                                                                               |
-| [Gemini CLI](./gemini/README.md)          | `gemini/`      | 3 symlinks in `~/.gemini/`                                                                                                                                                     |
-| [GitHub Copilot](./copilot/README.md)     | `copilot/`     | 3 symlinks in `~/.copilot/` (`skills/` is machine-local; `config.json` is app-managed; auth dir `github-copilot/` git-ignored)                                                 |
-| [Grok Build](./grok/README.md)            | `grok/`        | `AGENTS.md` symlinked, `config.toml` seeded (CLI-owned); state/auth stay in `~/.grok/`; installed via official installer, not brew                                             |
-| [Hermes Agent](./hermes/README.md)        | `hermes/`      | `~/.hermes/` (+ per profile) are real dirs holding links per tracked entry (skill roots, plugin groups); `scripts/` copied; skills via `external_dirs`; keys passed by keystow |
+| Tool                                      | Config in repo | Wiring                                                                                                                                                                  |
+| ----------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Neovim](./nvim/README.md)                | `nvim/`        | XDG native                                                                                                                                                              |
+| [Zsh](./zsh/README.md)                    | `zsh/`         | XDG native + `~/.zshrc -> zsh/config.zsh` symlink                                                                                                                       |
+| [Tmux](./tmux/README.md)                  | `tmux/`        | XDG native (tmux >= 3.1)                                                                                                                                                |
+| Ghostty                                   | `ghostty/`     | XDG native                                                                                                                                                              |
+| lazygit                                   | `lazygit/`     | XDG native                                                                                                                                                              |
+| mise                                      | `mise/`        | XDG native; declares language runtimes + global npm CLIs                                                                                                                |
+| [opencode](./opencode/README.md)          | `opencode/`    | XDG native; `~/.config/opencode` and its `skills/` are real dirs linked per entry (OpenCode and `hyperframes skills` write beside them); `cli.json` seeded, not linked  |
+| Launchers                                 | `bin/`         | `~/.config/bin` on PATH (see below)                                                                                                                                     |
+| keystow                                   | `keystow/`     | XDG native; the commands [keystow](https://github.com/craftsamo/keystow) wraps and what each receives. Nothing starts through it until its links come first on PATH     |
+| [Shared agent skills](./agents/README.md) | `agents/`      | not linked into `~/.config`; `agents/skills/` is linked per skill into the machine-local `~/.agents/skills` root (installer-writable), and each into `~/.claude/skills` |
+| Git                                       | `git/`         | XDG; identity and personal settings go in `~/.gitconfig`, seeded once from `git/gitconfig.example`; `git/credentials` ignored; `git/ignore` is the global ignore list   |
+| [Claude Code](./claude/README.md)         | `claude/`      | 4 symlinks in `~/.claude/` plus per-skill links in `skills/` (`agents/` is machine-local, installer-written)                                                            |
+| [Codex](./codex/README.md)                | `codex/`       | 2 symlinks in `~/.codex/` (`skills/` and `config.toml` are machine-local, app/installer-managed)                                                                        |
+| [Gemini CLI](./gemini/README.md)          | `gemini/`      | 3 symlinks in `~/.gemini/`                                                                                                                                              |
+| [GitHub Copilot](./copilot/README.md)     | `copilot/`     | 3 symlinks in `~/.copilot/` (`skills/` is machine-local; `config.json` is app-managed; auth dir `github-copilot/` git-ignored)                                          |
+| [Grok Build](./grok/README.md)            | `grok/`        | `AGENTS.md` symlinked, `config.toml` seeded (CLI-owned); state/auth stay in `~/.grok/`; installed via official installer, not brew                                      |
+| [Hermes Agent](./hermes/README.md)        | `hermes/`      | `~/.hermes/` and each agent's home are real dirs holding links per tracked entry (configs, plugin groups, jobs); `scripts/` copied; keys passed by keystow              |
 
 State and secrets (`~/.codex/auth.json`, sqlite logs, `~/.claude/history.jsonl`,
 transcripts, ...) stay in the tool directories and are never tracked.
@@ -72,8 +72,9 @@ Installed outside the [Brewfile](./Brewfile):
   in `~/.grok/bin`, symlinked into `~/.local/bin`). The `grok-build` cask is avoided on purpose — Caskroom
   binaries can hang in dyld; see [`grok/README.md`](./grok/README.md)
 - **Hermes Agent** — run [`hermes/setup.sh`](./hermes/setup.sh) (idempotent:
-  `ghq` clone + `uv` venv + `~/.local/bin/hermes` symlink; no shell-rc edits).
-  Update later with `hermes update`
+  a `ghq` clone, its dependencies through Hermes' own package manager and the
+  `~/.local/bin/hermes` symlink; no shell-rc edits). Update later with
+  `hermes update`
 - **Language runtimes** (Node.js, Python, Ruby, Rust, Bun) and global npm
   CLIs — declared in [`mise/config.toml`](./mise/config.toml);
   `install.sh --deps` runs `mise install` after `brew bundle`

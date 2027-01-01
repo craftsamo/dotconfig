@@ -7,17 +7,12 @@ Owner doc: AGENTS.md "Profiles and config"; the contracts themselves
 ## Decision
 
 - **A contract holds what no other text gives the conversation.** Beside it
-  Hermes injects the persona, the kernel that `skills.auto_load` names, its own
-  guidance, the app's platform hint, the tools' descriptions, the skills index,
-  the agent's memory and the lines kept in Git beside it, the section on working
-  with the other agents ([working-together.md](working-together.md)), the
-  workspace's `AGENTS.md` and, in a Bot Chat, the roster and how to write to a
-  teammate. A rule that one of those states stays out.
-- **Beside a kernel that is a few lines**: how long a reply is, what becomes of a
-  tool's raw output, what goes into memory. Without a kernel the contract is all the
-  agent's standing instructions.
-- **A rule the kernel states in part is completed there**, in the kernel's own
-  sentence. The contract never holds the other half of it.
+  Hermes injects the persona, its own guidance, the app's platform hint, the
+  tools' descriptions, the skills index, the agent's memory and the lines kept in
+  Git beside it, the section on working with the other agents
+  ([working-together.md](working-together.md)), the workspace's `AGENTS.md` and,
+  in a Bot Chat, the roster and how to write to a teammate. A rule that one of
+  those states stays out.
 - **What only some conversations get is not given.** Hermes sends some of its
   blocks to some models only (`_model_gate` in its `agent/system_prompt.py`),
   and a skill that is read on demand is not there before it is opened, nor
@@ -35,16 +30,14 @@ Owner doc: AGENTS.md "Profiles and config"; the contracts themselves
   private goes into no contract.
 
 `scripts/tests/test_contracts.py` holds every contract to it, the overlay's
-too: the form, a length, and no run of eight words shared with the kernel, the
-persona, the section on working with the other agents, `~/Workspaces/AGENTS.md` or
-Hermes' own guidance.
+too: the form, a length, and no run of eight words shared with the persona, the
+section on working with the other agents, `~/Workspaces/AGENTS.md` or Hermes'
+own guidance.
 
 ## Why
 
 - A rule said twice costs its length in every turn, and its two copies drift
-  apart: the one nobody looks at goes on asking for what has changed since. A
-  summary of a kernel also loses the kernel's exceptions, and it stands after
-  the kernel, where it reads as the rule.
+  apart: the one nobody looks at goes on asking for what has changed since.
 - The contract is the last text before the conversation. What stands there
   should be what an agent has nowhere else, not the opening of what it has.
 - A contract that differs between the example and the overlay is checked by
@@ -53,7 +46,7 @@ Hermes' own guidance.
 ## Do not
 
 - Repeat a rule in the contract to stress it. Word it better where it stands.
-- Cut a rule because a skill has it, unless that skill is loaded into every
-  conversation or read before the rule matters.
+- Cut a rule because a skill has it, unless that skill is read before the rule
+  matters.
 - Describe a tool, a route or a mode in a contract: the tool's description is
   given with the tool, and goes when the tool goes.

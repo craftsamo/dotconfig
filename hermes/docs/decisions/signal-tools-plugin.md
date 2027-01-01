@@ -6,9 +6,9 @@ Owner doc: docs/signal-tools.md
 ## Decision
 
 The Assistant reaches the user's Signal account through the third-party
-package craft-agent/signal-tools, pinned to a release commit, instead of a
-dotconfig plugin of its own. The person's OpenCode loads the same release from
-npm, and both share one linked device, one sync service and one mirror.
+package craft-agent/signal-tools, pinned to a release commit. The person's
+OpenCode loads the same release from npm, and both share one linked device, one
+sync service and one mirror.
 
 - **Its card is the package's, not `card.py`.** The package draws the card
   from what each write tool says the call will do: facts first, the text last,
@@ -31,9 +31,9 @@ npm, and both share one linked device, one sync service and one mirror.
   so the guard holds whatever the package does, as long as it is loaded: the
   package's handler does not refuse by itself, so the pin `requires` the
   guard and the profile validator refuses a config that enables the package
-  without it. What depends on how this setup runs (YOLO used for reads, peers
-  that cannot answer a card, the runtime's private preview table) stays here
-  and out of the package.
+  without it. What depends on how this setup runs (a session that skips
+  approvals, callers that cannot answer a card, the runtime's private preview
+  table) stays here and out of the package.
 - **The package itself refuses writes while the guard is not loaded.**
   Enabled is not loaded: a guard that fails to load would leave the package
   running unguarded. The package's `require_plugins` setting names the guard,

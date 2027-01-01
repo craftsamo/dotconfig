@@ -45,15 +45,14 @@ the first needs the person:
   nobody attends. A report the person corrects afterwards is no check there.
 - Not a gate does not mean not a procedure. Creator holds the same principle: it
   looks at the subject before it makes anything and at the finished piece before
-  it hands it over; dropping the approvals of a pipeline drops neither the order
-  of the work nor its checks.
+  it hands it over. Work without approvals keeps the order of the work and its
+  checks.
 - A rule matches a command's text, not what the command does: a script is one
   string whatever it reaches.
 
 ## Do not
 
-- Move a check behind what it guards because the approval that stood beside it
-  is gone.
+- Move a check behind what it guards because no approval stands beside it.
 - Put a limit into a contract, a skill or a job's prompt where a tool could hold it.
-- Bring back a kernel, a workflow index or modes to make a procedure binding.
+- Add a layer of instructions over the contract to make a procedure binding.
 - Run a repository's script in an open terminal because the request was small.

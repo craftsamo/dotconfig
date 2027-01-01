@@ -15,13 +15,13 @@ Owner doc: docs/ops/mobile.md
   standalone `hermes dashboard` runs: the Webapp is the one web surface, and
   the terminal clients reach the gateway without it.
 - Every profile disables the `catalog` and `project` toolsets. The Hermes
-  Mobile connector is enabled in the root home and the Assistant, with its
+  Mobile connector is enabled in the root home and in every agent, with its
   `mobile_device` tools disabled.
-- The app is the Assistant's front door: both messaging bots are retired. Cron
+- Every agent has its own chat in the app, and none runs a messaging bot. Cron
   and webhook reports reach the app's Inbox or the phone as `push`. No profile
   receives bot credentials.
-- Telegram and Discord remain reachable only through the user-account tools
-  (and Screen Listen for Discord).
+- Telegram and Discord are reached only through the user-account tools (and
+  Screen Listen for Discord).
 
 ## Why
 
@@ -47,9 +47,8 @@ Owner doc: docs/ops/mobile.md
   context and its provider's request; they stay off until wanted.
 - A password beside Nous would let anyone who learns it act as the owner, with
   no account behind the sign-in. A standalone dashboard on the tailnet address
-  served the same chats over plain HTTP behind that password; the Webapp
-  replaces it.
-- The app covers the chats the bots served. The runtime starts a messaging
+  was tried: it served the same chats over plain HTTP behind that password.
+- The app covers the chats a messaging bot would serve. The runtime starts a messaging
   platform from a token in the environment unless its `enabled` is false, so
   the config says false for Telegram and Discord and no profile's secrets
   carry bot credentials.

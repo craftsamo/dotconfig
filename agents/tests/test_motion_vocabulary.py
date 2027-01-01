@@ -2,7 +2,7 @@
 
 Wording, references and tells are audited by
 hermes/scripts/audit-motion-vocabulary.py; this file keeps the shape that
-every reader (Hermes leaves, Creator, other CLIs) relies on.
+every reader relies on.
 """
 
 from __future__ import annotations

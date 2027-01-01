@@ -31,9 +31,11 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   what it guards ([checks-are-not-approvals.md](checks-are-not-approvals.md)).
 - **Tracking follows the size of the work.** Work that spans several pull
   requests or sessions is planned as issues, a parent with its units; a single
-  change is its pull request, and no issue is made for it. This replaces the
-  default of [issue-driven-engineering.md](issue-driven-engineering.md); its
-  execution unit and its rule for someone else's repository stand.
+  change is its pull request, and no issue is made for it. The unit of planning
+  is one goal told by what people can do once it lands, in one pull request or
+  one stack that lands in one merge; a layer of a stack is a line of the unit's
+  checklist, never an issue of its own. Someone else's repository takes only
+  what its own conventions ask for, and the person's plan is never written there.
 - **A turn no person started makes no other write.** The rule of
   [agent-team.md](agent-team.md) holds for all but such a proposal: in a turn a
   cron job, a webhook route, a teammate's message, a group chat or Kanban started,
@@ -46,7 +48,7 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
 
 - A card stops its turn until it is answered and refuses when its window ends,
   so each card in the middle of a job is a point where the job waits for the
-  phone. Asked at every step its skills named, one small tracked change needed
+  phone. With an approval asked at every step, one small tracked change needed
   at least fourteen confirmations: the plan's approval, six cards of the tools that
   ran it, six of the GitHub tools and the merge.
 - Most of them guarded nothing the person has to decide. A plan can be changed,
