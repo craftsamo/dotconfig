@@ -138,7 +138,10 @@ live Webapp's.
    job, the gateway's own `gateway.pid` and `gateway_state.json`, and who
    listens on the Webapp port.
 6. In Hermes Mobile, add the second connection at the staging HTTPS address and
-   sign in with Nous.
+   sign in with Nous. Without an app,
+   `HERMES_HOME=~/.hermes-staging hermes -p <agent> chat --source desktop` is a chat
+   as an app starts one, which the notice of an OpenCode run reaches too; it goes on
+   in the gateway when the terminal is closed.
 7. `scripts/staging-root.sh stop` when done for now (the job stays disabled, so
    it does not start at login). It returns once launchd has let the job go,
    which takes as long as the gateway takes to stop, so a `start` right after
