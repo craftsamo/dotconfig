@@ -381,12 +381,42 @@ in_list() {
   printf '%s\n' "$@" | grep -qx -- "$needle"
 }
 
+# Whether the link <path> leads to what the repo no longer has: to nothing, or
+# to a folder in which Git sees no file. Bytecode is ignored, so it keeps the
+# folder of a deleted plugin in a checkout that was pulled. A link to an
+# ignored folder itself (opencode/node_modules) leads to something it has.
+gone_from_repo() {
+  local target rel
+  target="$(readlink "$1")"
+  case "$target" in
+    "$DOTFILES"/*) ;;
+    *) return 1 ;;
+  esac
+  [ -e "$1" ] || return 0
+  rel="${target#"$DOTFILES"/}"
+  [ -z "$(git -C "$DOTFILES" ls-files --cached --others --exclude-standard -- "$rel")" ] &&
+    ! git -C "$DOTFILES" check-ignore -q -- "$rel"
+}
+
+# Drop every link in <dir> to what the repo no longer has. Fails when there is none.
+prune_links() {
+  local dir="$1" entry none=1
+  for entry in "$dir"/* "$dir"/.[!.]*; do
+    [ -L "$entry" ] && gone_from_repo "$entry" || continue
+    rm "$entry"
+    echo "  pruned: $entry (gone from the repo)"
+    none=0
+  done
+  return "$none"
+}
+
 # <dest> as a real directory holding one link per tracked entry of
 # <repo>/<rel>. A link left at <dest> by an earlier run (whole-directory
 # mode) is replaced by the directory, with the tool's state moved into it.
-# A dangling link into the repo is pruned (its entry deleted or moved, or the
-# whole folder it led to gone); the tool's own files, working links and links
-# elsewhere are left alone.
+# A link into the repo is pruned once the repo no longer has what it leads to,
+# also in a real directory here that was an entry root (a plugin group that
+# lost its last plugin), which goes with its last link. The tool's own files,
+# working links and links elsewhere are left alone.
 link_entries() {
   local rel="$1" dest="$2" child entry
   adopt_dir "$dest"
@@ -406,14 +436,14 @@ link_entries() {
       link "$DOTFILES/$rel/$child" "$dest/$child"
     fi
   done < <(git -C "$DOTFILES" ls-files -z -- "$rel" | tr '\0' '\n' | sed "s#^$rel/##" | cut -d/ -f1 | sort -u)
-  for entry in "$dest"/* "$dest"/.[!.]*; do
-    [ -L "$entry" ] && [ ! -e "$entry" ] || continue
-    case "$(readlink "$entry")" in
-      "$DOTFILES"/*)
-        rm "$entry"
-        echo "  pruned dangling: $entry"
-        ;;
-    esac
+  prune_links "$dest" || true
+  for entry in "$dest"/*/; do
+    entry="${entry%/}"
+    [ -d "$entry" ] && [ ! -L "$entry" ] || continue
+    [ -z "$(git -C "$DOTFILES" ls-files -- "$rel/${entry##*/}")" ] || continue
+    if prune_links "$entry" && rmdir "$entry" 2>/dev/null; then
+      echo "  removed: $entry (nothing is left in it)"
+    fi
   done
 }
 
