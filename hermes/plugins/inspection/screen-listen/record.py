@@ -425,8 +425,6 @@ def _pack_video(session: dict) -> dict | None:
         mp4.unlink(missing_ok=True)
         video.update({"status": "not_kept", "detail": answer.get("error") or video.get("detail")
                       or "the capture left no frames"})
-    for key in ("progress", "log", "err"):
-        Path(video[key]).unlink(missing_ok=True)
     return video
 
 
@@ -538,8 +536,6 @@ def _pack_mic(session: dict) -> dict | None:
         wav.unlink(missing_ok=True)
         mic.update({"status": "not_kept", "detail": answer.get("error") or mic.get("detail")
                     or "the microphone left no audio"})
-    for key in ("progress", "log", "err"):
-        Path(mic[key]).unlink(missing_ok=True)
     return mic
 
 
@@ -604,7 +600,7 @@ def status() -> dict:
     pending = [s for s in _sessions() if s.get("status") == "ended"]
     if pending:
         out["unpacked"] = [{"id": s["id"], "app": s["app"], "started": s["started"]} for s in pending]
-        out["note"] = "record_stop packs an ended session that was not stopped (it hit its cap)"
+        out["note"] = "record_stop packs an ended session that is not packed yet (it hit its cap, or packing stopped)"
     out["recent"] = [_summary(s) for s in _sessions() if s.get("status") in ("done", "failed")][:5]
     return out
 
@@ -667,8 +663,9 @@ def _signal(pid, sig) -> None:
 
 
 def pack(session: dict) -> dict:
-    """The helper has ended: read its answer, convert the WAV to m4a, write recording.json. A
-    packing failure leaves the session ``ended`` with its WAV, so the next stop retries."""
+    """The helper has ended: read its answer, convert the WAV to m4a, write recording.json. What
+    this is made from goes only once the session is saved as ``done``: a packing that fails or is stopped
+    halfway leaves the session ``ended`` with all of it, so the next stop packs it anew."""
     _end_video(session, wait=STOP_WAIT)
     _end_mic(session, wait=STOP_WAIT)
     answer = _answer(session) or {}
@@ -700,13 +697,11 @@ def pack(session: dict) -> dict:
         raise listen.ListenError("pack", session["error"])
     os.replace(part, m4a)
     _private(m4a)
-    wav.unlink(missing_ok=True)
     session.update({"status": "done", "ended": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "seconds": data.get("seconds"),
                     "peak": data.get("peak"), "silent": bool(data.get("silent")), "file": str(m4a),
                     "stopped_early": data.get("stopped_early")})
     session["tracks"][0]["file"] = m4a.name
     if mic and mic.get("status") == "recorded":
-        Path(mic["wav"]).unlink(missing_ok=True)
         mic["status"] = "mixed"
         session["tracks"].append({"kind": "mic", "file": m4a.name, "seconds": mic.get("seconds"),
                                   "muted_spans": mic.get("muted_spans") or [], "silent": mic.get("silent")})
@@ -730,8 +725,10 @@ def pack(session: dict) -> dict:
     (m4a.parent / "recording.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     _private(m4a.parent / "recording.json")
     _save(session)
-    for key in ("progress", "log", "err"):
-        Path(session[key]).unlink(missing_ok=True)
+    for track in filter(None, (session, mic, video)):
+        for key in ("wav", "progress", "log", "err"):
+            if track.get(key):
+                Path(track[key]).unlink(missing_ok=True)
     try:
         Path(session["progress"]).parent.rmdir()
     except OSError:
