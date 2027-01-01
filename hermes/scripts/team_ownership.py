@@ -8,7 +8,9 @@ checks every agent configuration it finds in the team tree
 ``config.example.yaml`` of each ``<agent>/`` directory, and the overlay's
 ``config.yaml`` of the same layout. A tree with no agent directory passes.
 Each of those configurations, and the root home's beside each ``hermes/`` root, must also hold
-``skills.write_approval`` on, so a skill an agent writes waits for the person's answer.
+``skills.write_approval`` on, so a skill an agent writes waits for the person's answer, and
+``skills.create_dir`` on the learned folder; it must enable the ``MANDATORY_GUARDS``, and with a pinned
+third-party plugin (``plugin_pins``) the plugins its pin requires.
 
 The Assistant-specific rules of the live ``hermes/profiles/`` tree (its workflow
 registry, its kernel as the only auto-loaded pipeline, the hands and Marketer
@@ -41,7 +43,15 @@ def _load_sibling(name: str, filename: str):
 
 
 source_tree = _load_sibling("hermes_source_tree", "source_tree.py")
+skill_files = _load_sibling("hermes_skill_files", "skill_files.py")
 
+# The guards every home enables: skill-topology keeps an agent from writing over tracked skills, and
+# keystow-interactive refuses a terminal call that may open keystow's writable interface.
+MANDATORY_GUARDS = ("skill-topology", "keystow-interactive")
+# Where every home puts the skills it writes, so that they stay apart from the tracked ones.
+LEARNED_CREATE_DIR = "skills/learned"
+# The overlay's manifest of pinned third-party packages, at the root of its ``hermes/`` (as staging-root.sh reads it).
+OVERLAY_PINS_FILE = "external-plugins.json"
 # Owner of a capability that the overlay's table fills; also a user the overlay's rows stand in for.
 OVERLAY = "overlay"
 # A user entry that covers every agent.
@@ -317,7 +327,53 @@ def _check_skill_approval(config: dict[str, Any], writer: str, path: Path, error
         )
 
 
-def _validate_root_configs(sources: Sources, errors: list[str]) -> None:
+def check_guards(config: dict[str, Any], pins: dict[str, dict[str, Any]], path: Path, errors: list[str]) -> None:
+    """The guards one configuration enables, and where it puts the skills it writes."""
+    plugins = _mapping(config.get("plugins"))
+    enabled = enabled_names(config)
+    disabled = plugins.get("disabled", [])
+    for name in MANDATORY_GUARDS:
+        if name not in enabled:
+            errors.append(f"{name} plugin is not enabled: {path}")
+        elif isinstance(disabled, list) and (name in disabled or f"guards/{name}" in disabled):
+            errors.append(f"{name} plugin is disabled: {path}")
+    # Placement of runtime-authored skills is skills.create_dir, not the
+    # plugin: skill_manage consults it on every create shape (flat and
+    # operations[]), where a tool_request rewrite only saw the flat one.
+    create_dir = _mapping(config.get("skills")).get("create_dir")
+    if create_dir != LEARNED_CREATE_DIR:
+        errors.append(f"skills.create_dir must be {LEARNED_CREATE_DIR!r}, got {create_dir!r}: {path}")
+    # A third-party plugin whose writes only a dotconfig guard holds is enabled with that guard.
+    # A package that can refuse its own writes while a plugin is not loaded
+    # (`requires_setting`) names its guard there too: enabled is not loaded.
+    entries = _mapping(plugins.get("entries"))
+    for plugin, pin in pins.items():
+        if plugin not in enabled:
+            continue
+        for needed in pin.get("requires", ()):
+            if needed not in enabled:
+                errors.append(f"{plugin} is enabled without {needed}: {path}")
+        setting = pin.get("requires_setting")
+        if setting:
+            listed = _mapping(_mapping(entries.get(plugin)).get("settings")).get(setting)
+            for needed in pin.get("requires", ()):
+                if not isinstance(listed, list) or needed not in listed:
+                    errors.append(f"{plugin} does not name {needed} in {setting}: {path}")
+
+
+def plugin_pins(sources: Sources) -> dict[str, dict[str, Any]]:
+    """The pinned third-party plugins by name: the tracked pins over those of the overlay's manifest."""
+    pins = skill_files.external_plugin_pins(sources.hermes)
+    if sources.overlay is None:
+        return pins
+    try:
+        local = skill_files.read_pins(sources.overlay / OVERLAY_PINS_FILE)
+    except (OSError, ValueError):
+        return pins  # the skills pass reports a manifest that cannot be read
+    return {**local, **pins} if isinstance(local, dict) else pins
+
+
+def _validate_root_configs(sources: Sources, pins: dict[str, dict[str, Any]], errors: list[str]) -> None:
     """The root home's configuration: the tracked example, and the overlay's real file."""
     for root, filename in ((sources.hermes, "config.example.yaml"), (sources.overlay, "config.yaml")):
         if root is None or not (root / filename).is_file():
@@ -325,9 +381,12 @@ def _validate_root_configs(sources: Sources, errors: list[str]) -> None:
         config = _read_yaml(root / filename, "root config", errors)
         if config is not None:
             _check_skill_approval(config, "the root profile", root / filename, errors)
+            check_guards(config, pins, root / filename, errors)
 
 
-def validate_agent_config(agent: str, path: Path, table: Table, ids: dict[str, str], errors: list[str]) -> None:
+def validate_agent_config(
+    agent: str, path: Path, table: Table, ids: dict[str, str], pins: dict[str, dict[str, Any]], errors: list[str]
+) -> None:
     """One agent's configuration against the table."""
     if agent not in table.roster:
         errors.append(f"agent directory {agent} is not in the ownership table's roster: {path}")
@@ -338,6 +397,7 @@ def validate_agent_config(agent: str, path: Path, table: Table, ids: dict[str, s
     if _mapping(config.get("agent")).get("bot_mode_protocol") is False:
         errors.append(f"agent.bot_mode_protocol must stay on ({agent}): {path}")
     _check_skill_approval(config, agent, path, errors)
+    check_guards(config, pins, path, errors)
 
     plugins = _mapping(config.get("plugins"))
     enabled = enabled_names(config)
@@ -438,8 +498,9 @@ def validate_team(errors: list[str], sources: Sources | None = None) -> tuple[in
     if table is None:
         return 0, 0
     ids = plugin_ids(sources.hermes)
+    pins = plugin_pins(sources)
     configs = agent_configs(sources)
     for agent, path in configs:
-        validate_agent_config(agent, path, table, ids, errors)
-    _validate_root_configs(sources, errors)
+        validate_agent_config(agent, path, table, ids, pins, errors)
+    _validate_root_configs(sources, pins, errors)
     return len(configs), len(table.rows)

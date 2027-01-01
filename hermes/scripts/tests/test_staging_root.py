@@ -46,7 +46,7 @@ PROGRAM = "launchd/bin/hermes-gateway-staging"
 TEMPLATE = f"launchd/{LABEL}.plist.tmpl"
 SOURCE_FILES = (
     STAGING_SCRIPT, "scripts/team-profile-meta.py", "scripts/team_ownership.py", "scripts/team_plugins.py",
-    "scripts/external-plugins.py", "scripts/source_tree.py", TEMPLATE, PROGRAM,
+    "scripts/external-plugins.py", "scripts/skill_files.py", "scripts/source_tree.py", TEMPLATE, PROGRAM,
 )
 MOBILE_CONNECTOR = "hermes-mobile-app-connector"
 JOB_DIRS = {"cron.d", "webhook.d", "cron"}
@@ -453,7 +453,8 @@ def test_an_agent_without_a_tree_gets_a_bare_configuration_that_passes_the_table
     errors: list[str] = []
     table = team.build_table(team.Sources(HERMES, None), errors)
     assert table is not None and errors == []
-    team.validate_agent_config(agent, path, table, team.plugin_ids(HERMES), errors)
+    pins = team.plugin_pins(team.Sources(HERMES, None))
+    team.validate_agent_config(agent, path, table, team.plugin_ids(HERMES), pins, errors)
     assert errors == []
 
 

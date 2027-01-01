@@ -301,7 +301,7 @@ def test_the_ownership_check_passes_the_configuration() -> None:
     errors: list[str] = []
     table = team.build_table(sources, errors)
     assert table is not None
-    team.validate_agent_config(AGENT, CONFIG, table, team.plugin_ids(sources.hermes), errors)
+    team.validate_agent_config(AGENT, CONFIG, table, team.plugin_ids(sources.hermes), team.plugin_pins(sources), errors)
     assert errors == []
 
 
