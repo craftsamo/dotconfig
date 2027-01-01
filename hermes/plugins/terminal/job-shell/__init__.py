@@ -190,3 +190,4 @@ def register(ctx):
     ctx.register_terminal_environment_provider(JobShellProvider(read_roots))
     ctx.register_hook("pre_tool_call", sandbox_shell.another_shell(JobShellProvider.name))
     ctx.register_hook("transform_tool_result", sandbox_shell.name_closed)
+    ctx.register_hook("transform_tool_result", sandbox_shell.explain_kill)

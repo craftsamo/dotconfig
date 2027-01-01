@@ -159,6 +159,17 @@ def test_a_command_in_the_background_is_followed_to_its_end_and_ended_when_asked
         os.kill(endless.pid, 0)
 
 
+def test_a_kill_within_a_command_is_told_how_to_end_what_was_left(task):
+    left = int(lifecycle.ensure_task_env(task).execute("(sleep 600 >/dev/null 2>&1 & echo $!)")["output"])
+    args = {"command": f"true; kill {left}"}
+    told = json.loads(sandbox_shell.explain_kill("terminal", args, call("terminal", task, **args)))
+    os.kill(left, 0)  # it still runs
+    assert f"`kill {left}`" in told["output"]
+    call("terminal", task, command=f"kill {left}")
+    with pytest.raises(ProcessLookupError):
+        os.kill(left, 0)
+
+
 @pytest.mark.parametrize(("chosen", "kept", "held"), [
     ("job_shell", "local", True),
     ("job_shell", "job_shell", False),

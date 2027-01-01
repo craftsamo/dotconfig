@@ -594,8 +594,22 @@ def test_read_roots_reach_the_provider():
 
 def test_the_plugin_holds_every_tool_and_puts_right_what_read_file_says():
     _, hooks = registered([])
-    assert [name for name, _ in hooks] == ["pre_tool_call", "transform_tool_result"]
-    assert hooks[1][1] is sandbox_shell.name_closed
+    assert [name for name, _ in hooks] == ["pre_tool_call"] + ["transform_tool_result"] * 2
+    assert [hook for _, hook in hooks[1:]] == [sandbox_shell.name_closed, sandbox_shell.explain_kill]
+
+
+@pytest.mark.parametrize("tool, output, named", (
+    ("terminal", "/bin/bash: line 105: kill: (71) - Operation not permitted\n200", "71"),
+    ("terminal", "bash: kill: (71) - Operation not permitted\nkill: 72: Operation not permitted", "71 72"),
+    ("terminal", "bash: kill: (71) - No such process\ncat: /x: Operation not permitted", None),
+    ("read_file", "bash: kill: (71) - Operation not permitted", None),
+))
+def test_only_a_kill_the_sandbox_refused_is_told_the_way_that_works(tool, output, named):
+    told = sandbox_shell.explain_kill(tool, {}, json.dumps({"output": output, "exit_code": 1}))
+    if named:
+        assert json.loads(told) == {"output": f"{output}\n[{sandbox_shell.KILL_FIRST.format(named)}]", "exit_code": 1}
+    else:
+        assert told is None
 
 
 @pytest.mark.parametrize("read_roots", (

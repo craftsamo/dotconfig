@@ -41,6 +41,10 @@ MISREPORTED = ("File is empty (0 bytes).", "Terminal environment unavailable: co
 # A command that begins by ending processes it names by number, as the runtime does with one in the background. By
 # signal 0 a command only asks whether one is there.
 _KILL = re.compile(r"\s*kill(?!\s+-0\s)(?:\s+-(?:[A-Z]+|\d+))?(?:\s+--)?(?P<targets>(?:\s+-?\d+)+)(?=\s|;|&|$)")
+# What bash's ``kill`` and the system's say of a process that the command may not end.
+_NOT_ENDED = re.compile(r"kill: \(?(\d+)\)?[ :-]+Operation not permitted")
+KILL_FIRST = ("What an earlier command of yours left running ends with a command that begins with the kill: `kill {}`. "
+              "Any other process is not yours to end.")
 
 
 def chromium() -> Path | None:
@@ -56,6 +60,18 @@ def end_named(command: str, mark: str) -> None:
     """End the shell's processes that ``command`` begins by killing, which it may not do itself."""
     if asked := _KILL.match(command):
         own_processes.end(mark, tuple(map(int, asked["targets"].split())))
+
+
+def explain_kill(tool_name="", args=None, result=None, **_call) -> str | None:
+    """The result of a command that could not end a process, with the one that can (``end_named``). Without that word
+    the agent takes what it left running for out of its reach, and asks the person to end it."""
+    if tool_name != "terminal" or not isinstance(result, str) or "kill: " not in result:
+        return None
+    told = json.loads(result)
+    if not (named := _NOT_ENDED.findall(told.get("output") or "")):
+        return None
+    told["output"] += f"\n[{KILL_FIRST.format(' '.join(dict.fromkeys(named)))}]"
+    return json.dumps(told, ensure_ascii=False)
 
 
 def name_closed(tool_name="", args=None, result=None, task_id="", **_call) -> str | None:

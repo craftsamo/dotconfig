@@ -258,7 +258,9 @@ user keys.
   backend, open its Bot Chat in the app. A command in the background is followed to
   its end by the mark every process of a shell carries
   (`terminal/_shared/own_processes.py`), since no command may signal what another one
-  started; what is left running ends with the chat. Enabled by Creator.
+  started. So one that begins with `kill` is carried out from outside, and one with a
+  `kill` further in is told to begin with it. What is left running ends with the chat.
+  Enabled by Creator.
 - **web/image-fetch** (`standalone`): the `image_fetch` tool saves a picture or a
   font from a public address into a job folder, for an agent whose shell has no
   network. It keeps a file only where its first bytes are those of a picture or a

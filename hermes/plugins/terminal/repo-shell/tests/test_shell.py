@@ -885,7 +885,7 @@ def test_the_plugin_brings_its_terminal_its_tools_and_their_guards(world):
         checks={"person/app": str(world / "user/check")})
     assert [tool["name"] for tool in context.tools] == ["repository_open", "repository_deliver", "run_outside"]
     assert all(tool["emoji"] for tool in context.tools)
-    assert context.hooks == ["pre_tool_call"] * 2 + ["transform_tool_result"] * 2
+    assert context.hooks == ["pre_tool_call"] * 2 + ["transform_tool_result"] * 3
 
 
 @pytest.mark.parametrize("configured", (
