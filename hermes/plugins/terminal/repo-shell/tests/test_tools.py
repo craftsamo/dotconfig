@@ -511,6 +511,23 @@ def test_a_limit_holds_all_that_is_started_inside_it_together(tmp_path):
     gate.check(str(wait))
 
 
+def test_a_note_whose_writing_stops_halfway_stays_as_it_was(tmp_path, monkeypatch):
+    gate, write = gates.Gate(tmp_path, f"https://github.com/{OWN}.git"), Path.write_text
+    gate.note("copies", {"first": 1})
+
+    def stop_halfway(path, text, **how):
+        write(path, text[:len(text) // 2], **how)
+        raise OSError("the disk is full")
+
+    with monkeypatch.context() as stopped:
+        stopped.setattr(Path, "write_text", stop_halfway)
+        with pytest.raises(OSError, match="the disk is full"):
+            gate.note("copies", {"first": 1, "second": 2})
+    assert gate.noted("copies", {}) == {"first": 1}
+    gate.note("copies", {"third": 3})  # what the stopped one left is in nobody's way
+    assert gate.noted("copies", {}) == {"third": 3}
+
+
 @pytest.mark.parametrize("put", (lambda head: head.symlink_to("/dev/zero"), os.mkfifo), ids=("link", "pipe"))
 def test_what_stands_for_a_copys_head_holds_nothing_up(world, agent, put):
     engineer = agent()
