@@ -222,11 +222,11 @@ Run from `~/.config/hermes`.
   `--import-mode=importlib` is not optional: every plugin keeps its suite at
   `tests/test_plugin.py`, those basenames collide under the default import mode,
   and the hyphenated plugin directories are not importable package names.
-  In a task worktree, run `../worktree-setup.sh` once first: the private
-  overlay links are gitignored, so without them the overlay-dependent tests
-  skip (or are not collected) rather than run. Tests needing `numpy` or
-  `fal_client`, which the test environment lacks, skip with that reason, and so
-  do the tests marked `outside_a_sandbox` where the suite runs in a sandbox.
+  The tests that hold the private overlay to the same rules read the checkout that
+  `HERMES_PRIVATE_ROOT` names (`$(ghq root)/github.com/craftsamo/private-dotconfig`)
+  and skip without it. Tests needing `numpy` or `fal_client`, which the test
+  environment lacks, skip with that reason, and so do the tests marked
+  `outside_a_sandbox` where the suite runs in a sandbox.
 
 - `./scripts/verify-work-continuity.py --runtime <hermes-agent-checkout> --private <paired-private-checkout>`
   — before a change that the runtime has to fit goes live, and after every upstream
