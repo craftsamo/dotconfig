@@ -39,8 +39,9 @@ through `grok update` (or the CLI's own auto-updater).
   is CLI-owned (see the seeding note above)
 - `AGENTS.md` — global rules, loaded into every session
 - `skills/<name>/SKILL.md` — grok-specific user skills, discovered via
-  `[skills] paths`. Claude-compat scanning is left on, so the skills tracked
-  under [`claude/skills/`](../claude/skills) are shared with grok for free.
+  `[skills] paths`. Claude-compat scanning is left on, so grok also reads
+  `~/.claude/skills`, where `install.sh` links the shared skills of
+  [`agents/skills/`](../agents/skills).
 
 ## Secrets
 

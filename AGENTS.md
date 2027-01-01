@@ -17,10 +17,9 @@ actually loads it.
 | Other CLIs (Claude, Codex, Gemini, Grok, Copilot)                                                                  | `<tool>/` instruction files                                                                  | symlinked to each tool's home by `install.sh`                                |
 
 So: rules for editing the repo go in `AGENTS.md`; mechanics and design go in
-the subtree's `README.md` / `docs/`; knowledge a Hermes profile needs while
-working goes into that profile's skill references (or `~/Workspaces/AGENTS.md`
-for rules of the Assistant's working area), because Hermes never reads the
-repo docs.
+the subtree's `README.md` / `docs/`; what a Hermes agent must know while working
+goes into its contract or the skill of a tool's plugin (or `~/Workspaces/AGENTS.md`
+for rules of the shared working area), because Hermes never reads the repo docs.
 
 ## Subtree: hermes/
 

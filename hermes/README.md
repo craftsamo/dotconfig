@@ -10,7 +10,8 @@ Hermes keeps everything under `~/.hermes/` and does **not** read `~/.config`, so
 [`install.sh`](../install.sh) links the files in this directory into place
 ("Symlinks" below).
 Hermes never loads this file, [`AGENTS.md`](./AGENTS.md) or `docs/` at runtime:
-a profile sees only its `config.yaml`, `SOUL.md` and skills.
+a profile sees its `config.yaml`, `SOUL.md` and skills, and the `AGENTS.md` of the
+folder it works in (`~/Workspaces`).
 
 ## Where to look
 
@@ -62,10 +63,8 @@ the configs still load, but some parts fail silently or not at all:
   which a long card (a stack merge with several layers) is refused
   ([`docs/access-common.md`](docs/access-common.md) "Card shape");
 - a plugin's notice kept hidden from the person (`display_kind` on
-  `inject_message`), without which a Hermes app shows each OpenCode notice
-  among the person's messages
-  ([`docs/opencode-tools.md`](docs/opencode-tools.md) "Settings"). No agent of the team
-  needs it now: it is kept with the OpenCode tools.
+  `inject_message`), for the OpenCode tools
+  ([`docs/opencode-tools.md`](docs/opencode-tools.md)), which no agent has now.
 
 The base is a `pin/main-<date>` branch: upstream `main` fixed at one commit,
 the first parent at the root of `local`. `origin/main` moves on past it and is
@@ -141,17 +140,17 @@ config.example.yaml    default profile: models, providers, toolsets; the real co
 mcp.json               MCP servers ({} = none)
 SOUL.example.md        persona template; the real SOUL.md is private and untracked
 setup.sh               installs the binary only
-plugins/               grouped plugins: messaging/ social/ web3/ orchestration/ workspace/
-                       guards/ inspection/ context/ and the media families (image_gen/
-                       video_gen/ audio_gen/ tts/ transcription/); _shared/ dirs are code,
-                       not plugins
+plugins/               grouped plugins: social/ web3/ orchestration/ workspace/ guards/
+                       inspection/ terminal/ web/ context/ and the media families
+                       (image_gen/ video_gen/ audio_gen/ tts/ transcription/), and
+                       stripe-access/; _shared/ dirs are code, not plugins
 agents/<agent>/        the sources of one agent's home: config.example.yaml, SOUL.example.md,
                        skills/ and scripts/ where it has any, cron.d/<job>/ (tracked cron
                        jobs, see docs/ops/cron.md), webhook.d/<route>/ (tracked webhook
                        routes, see docs/ops/webhook.md); beside them the tables of who owns
                        what and of the memory kept in Git (see agents/README.md)
 launchd/               LaunchAgent templates and launcher scripts
-engines/               hash-locked pins for the local engines (TTS, SFX, scraping, ...) and
+engines/               hash-locked pins for the local engines (speech, sound, search, ...) and
                        the screen-listen helper's Swift source
 scripts/               helpers, validators and tests/ (see "Commands")
 docs/                  design contracts (index: PROFILES.md) and docs/ops/ mechanics
@@ -230,8 +229,8 @@ Run from `~/.config/hermes`.
   do the tests marked `outside_a_sandbox` where the suite runs in a sandbox.
 
 - `./scripts/verify-work-continuity.py --runtime <hermes-agent-checkout> --private <paired-private-checkout>`
-  — before a cutover and after every upstream update; it installs, restarts and
-  migrates nothing. What it proves and the paired-candidate rules:
+  — before a change that the runtime has to fit goes live, and after every upstream
+  update; it installs and restarts nothing. What it proves:
   [`docs/ops/services.md`](docs/ops/services.md) "Work continuity and
   candidates".
 
