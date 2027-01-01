@@ -22,12 +22,7 @@ hermes/**/logs/
 hermes/**/workspace/
 hermes/**/plans/
 hermes/**/*_cache/
-hermes/profiles/*/specialist-sessions/
-hermes/profiles/*/resident-sessions/
-hermes/profiles/*/opencode-sessions/
-hermes/profiles/*/web3-wallet/
-hermes/profiles/*/marketing-browser-lease.json
-hermes/profiles/*/marketing-browser-lease.guard
+hermes/**/web3-wallet/
 # real-profile browsing snapshots (copied cookies / logins) — must never ship
 hermes/**/browser-profile/
 

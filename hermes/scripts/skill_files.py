@@ -1,9 +1,9 @@
 """skill_files — the readers of skill files that the validator and the team pass share.
 
-``validate-profile-skills.py`` checks the live ``profiles/`` tree and ``team_skills.py`` the agent team's;
-both read a skill's frontmatter, its ``skill_view`` calls and its Markdown links, list the skills a directory
-holds and the skills plugins ship, and take the third-party plugins from ``scripts/external-plugins.json``.
-This module is where each of those is written once. It holds no rule of either tree and no path of its own:
+``validate-profile-skills.py`` checks the plugins' skills and the learned ones, and ``team_skills.py`` the
+agents'. This module is where the reading of skill files is written once: a skill's frontmatter, its
+``skill_view`` calls and its Markdown links, the skills a directory holds and the skills plugins ship, and
+the third-party plugins of ``scripts/external-plugins.json``. It holds no rule and no path of its own:
 every function takes the directory it reads.
 
 Loaded by path (``scripts/`` is not a package): the validator, ``team_skills.py`` and the tests do it with
@@ -34,9 +34,6 @@ RUNTIME_EXCLUDED_DIRS = frozenset((
     ".tox", ".nox", ".pytest_cache", ".mypy_cache", ".ruff_cache",
 ))
 RUNTIME_SUPPORT_DIRS = frozenset(("references", "templates", "assets", "scripts"))
-SKILL_VIEW_NAME = re.compile(r'skill_view\(name="([^"]*)"\)')
-# A `skill_view` call that names a plugin skill: `<plugin>:<skill>`, whatever follows the name.
-QUALIFIED_SKILL_CALL = re.compile(r'skill_view\(name="([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)"')
 # A `skill_view` call with its name and, when it has one, its `file_path`.
 SKILL_VIEW_CALL = re.compile(r'skill_view\(name="([^"]*)"(?:\s*,\s*file_path="([^"]*)")?')
 LOCAL_LINK = re.compile(
@@ -70,27 +67,9 @@ def skill_frontmatter(path: Path, errors: list[str]) -> dict[str, Any] | None:
     return data
 
 
-def hermes_category(data: dict[str, Any]) -> str | None:
-    metadata = data.get("metadata")
-    if not isinstance(metadata, dict):
-        return None
-    hermes = metadata.get("hermes")
-    if not isinstance(hermes, dict):
-        return None
-    category = hermes.get("category")
-    return str(category) if category is not None else None
-
-
 def is_visible(parts: tuple[str, ...]) -> bool:
     """Whether no part of a path below a skills root is hidden or one of ``SKIPPED_SKILL_PARTS``."""
     return not any(part.startswith(".") or part in SKIPPED_SKILL_PARTS for part in parts)
-
-
-def visible_skill_files(root: Path) -> list[Path]:
-    """Every ``SKILL.md`` below ``root`` that no hidden or skipped directory holds, sorted."""
-    if not root.is_dir():
-        return []
-    return [path for path in sorted(root.rglob("SKILL.md")) if is_visible(path.relative_to(root).parts)]
 
 
 def _is_ancestor_or_same(candidate: str, path: str) -> bool:
@@ -105,8 +84,7 @@ def indexed_skill_files(root: Path) -> list[Path]:
     holds a ``SKILL.md`` (``RUNTIME_SUPPORT_DIRS``), and any symlinked directory whose target is the
     directory it sits in, one of its ancestors or an ancestor along the links followed so far (self-loops,
     upward links and mutual cycles; sibling links to one target are all kept). Hidden directories stay
-    out, as in ``visible_skill_files``. Paths are logical (below ``root``, through the links). Unlike
-    ``visible_skill_files`` this follows links; the live validator keeps using that one.
+    out. Paths are logical (below ``root``, through the links).
     """
     if not root.is_dir():
         return []
@@ -151,24 +129,9 @@ def skill_names(path: Path) -> list[str]:
     return names
 
 
-def skill_dir_names(root: Path) -> dict[str, Path]:
-    """Name -> SKILL.md for every visible skill below ``root``, keyed by both
-    directory name and frontmatter ``name`` (``skill_view`` matches either)."""
-    names: dict[str, Path] = {}
-    for path in visible_skill_files(root):
-        for name in skill_names(path):
-            names.setdefault(name, path)
-    return names
-
-
-def markdown_links(doc: Path) -> list[tuple[str, Path]]:
-    """Local (non-web, non-anchor-only) Markdown links in doc, as
-    (raw link text, resolved target path)."""
-    return links_in_text(doc.read_text(encoding="utf-8"), doc.parent)
-
-
 def links_in_text(text: str, base: Path) -> list[tuple[str, Path]]:
-    """The links ``markdown_links`` reads from ``text``, resolved against the directory ``base``."""
+    """The local (non-web, non-anchor-only) Markdown links of ``text``, as
+    (raw link text, target path resolved against the directory ``base``)."""
     links: list[tuple[str, Path]] = []
     for raw in LOCAL_LINK.findall(text):
         link = raw.strip()

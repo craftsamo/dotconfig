@@ -57,10 +57,6 @@ hermes-python \
 It freezes real Mix/Ad/Tour bundles; each video leaf's snapshot/render helper
 then verifies its exact test preview hashes. It proves wiring only.
 
-Motion Canvas and Three WebGL runtimes are maintainer-provisioned from
-`engines/motion-canvas/setup.mjs` / `engines/three-webgl/setup.mjs`; see
-[docs/hands/video.md](../hands/video.md).
-
 ### Local Stable Audio 3 Medium runtime
 
 `scripts/stable_audio3.py` is shared by SFX and music; pins live in

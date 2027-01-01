@@ -1,22 +1,16 @@
-"""source_tree — the one setting that says where the agent team's sources live.
+"""source_tree — the one setting that says where the agents' sources live.
 
-The live profiles are ``hermes/profiles/<agent>/``; the team the rebuild builds
-is ``hermes/agents/<agent>/`` (``hermes/agents/build.md`` "The tree"). The
-validator's team pass and its tests reach the team tree only through ``TEAM``
-and the helpers below, so no path spells the directory name. The team's sources
-stay in ``hermes/agents/``: the switch changes ``hermes/installed-tree``, the
-tree the installers build the Hermes homes from. ``hermes/profiles/`` stays for a
-rollback; the validator's legacy pass, which checks it with the Assistant-specific
-rules, goes with it. Until then the two trees are checked apart and the legacy rules
-stay as they are.
+The agents' sources are ``hermes/agents/<agent>/`` (``hermes/agents/build.md``
+"The tree") and the private overlay's mirror of it: its ``hermes/`` root holds
+the same ``<TEAM>/`` directory. The scripts and the tests reach both through
+``TEAM`` and the helpers below, so no path spells the directory name.
 
-An overlay has the same layout. It is the checkout ``HERMES_PRIVATE_ROOT`` names (the
-variable the Assistant pipeline tests use), else the sibling ghq checkout the
-real ``config.yaml`` files name; one that does not exist is not present, never
-an error, so a worktree without the overlay still passes.
+The overlay is the checkout ``HERMES_PRIVATE_ROOT`` names, else the sibling ghq
+checkout the real ``config.yaml`` files name; one that does not exist is not
+present, never an error, so a worktree without the overlay still passes.
 
-Loaded by path (``scripts/`` is not a package): ``validate-profile-skills.py``,
-``team_ownership.py`` and the tests do it with ``importlib``.
+Loaded by path (``scripts/`` is not a package): the scripts and the tests do it
+with ``importlib``.
 """
 
 from __future__ import annotations
@@ -24,11 +18,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-LIVE = "profiles"
 TEAM = "agents"
 
 OWNERSHIP_FILE = "ownership.yaml"
-STATE_MAP_FILE = "state-map.yaml"
 OVERLAY_ENV = "HERMES_PRIVATE_ROOT"
 DEFAULT_OVERLAY = Path.home() / "ghq" / "github.com" / "craftsamo" / "private-dotconfig"
 
@@ -36,11 +28,6 @@ DEFAULT_OVERLAY = Path.home() / "ghq" / "github.com" / "craftsamo" / "private-do
 def hermes_root() -> Path:
     """The public ``hermes/`` directory, from this file's location."""
     return Path(__file__).resolve().parents[1]
-
-
-def live_dir(hermes: Path | None = None) -> Path:
-    """The live profiles' directory under a ``hermes/`` root (this one by default)."""
-    return (hermes or hermes_root()) / LIVE
 
 
 def team_dir(hermes: Path | None = None) -> Path:
@@ -51,11 +38,6 @@ def team_dir(hermes: Path | None = None) -> Path:
 def team_table(hermes: Path | None = None) -> Path:
     """The ownership table under a ``hermes/`` root; the overlay's holds its own rows."""
     return team_dir(hermes) / OWNERSHIP_FILE
-
-
-def team_state_map(hermes: Path | None = None) -> Path:
-    """The state map under a ``hermes/`` root."""
-    return team_dir(hermes) / STATE_MAP_FILE
 
 
 def overlay_root() -> Path | None:

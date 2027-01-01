@@ -5,8 +5,7 @@ tree, plus the same directory of the private overlay when it is present. Its con
 ``config.example.yaml`` and the overlay's ``config.yaml`` (``team_ownership.agent_configs``). This pass
 checks, for each agent, with the reasons the checks come from:
 
-- every ``SKILL.md`` has frontmatter that parses and names the skill and describes it (the generic part
-  of the live ``validate_skill``; the shelf rules of the live profiles do not apply);
+- every ``SKILL.md`` has frontmatter that parses and names the skill and describes it;
 - no link anywhere below ``skills/``: Hermes and the staging root link whole entries of the tree, so a link
   inside it points out of what a checkout holds;
 - no entry of the public ``skills/`` has the name of one of the overlay's: the staging root links the
@@ -33,18 +32,16 @@ and the pinned third-party packages of ``scripts/external-plugins.json`` and the
 the public one; the same name at two places, or a package in both manifests, is reported.
 
 A relative ``external_dirs`` entry resolves against the agent's directory of the team tree
-(``<team>/<agent>/``), as the runtime resolves it against the agent's home (``../marketer/skills/pipeline``
-is the sibling agent's pipeline); an entry that leaves the team directory is reported. An absolute or ``~``
+(``<team>/<agent>/``), as the runtime resolves it against the agent's home (``../marketer/skills/campaign``
+is a skill of the sibling agent); an entry that leaves the team directory is reported. An absolute or ``~``
 entry is as written.
 
 The skills of an ``external_dirs`` entry are listed as the runtime's scan lists them
 (``skill_files.indexed_skill_files``): symlinked directories are followed (a curated store holds links), loops
 and the runtime's excluded and support directories are pruned. The agent's own skills still hold no link.
 
-An ``external_dirs`` entry that is absent on this machine contributes no names, as in the live checks;
-a reference that resolves nowhere is then not reported, since the missing directory may hold it.
-
-The Assistant-specific rules of the live ``hermes/profiles/`` tree are not run here.
+An ``external_dirs`` entry that is absent on this machine contributes no names; a reference that resolves
+nowhere is then not reported, since the missing directory may hold it.
 
 Loaded by path from ``validate-profile-skills.py`` and the tests (``scripts/`` is not a package).
 """
@@ -160,7 +157,7 @@ def _has_placeholder(value: str) -> bool:
 def walk_skills(agent: str, root: Path, errors: list[str]) -> SkillsTree:
     """The ``SKILL.md`` files and Markdown documents below ``root``; every link found is reported, none followed.
 
-    What the live validator skips (``skill_files.is_visible``: hidden entries, caches) is skipped here too.
+    Hidden entries and caches (``skill_files.is_visible``) are skipped.
     """
     skills: list[Path] = []
     docs: list[Path] = []

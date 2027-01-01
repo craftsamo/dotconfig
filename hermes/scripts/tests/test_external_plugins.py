@@ -112,6 +112,7 @@ VALIDATOR_SPEC = importlib.util.spec_from_file_location(
     "external_plugins_validator", Path(__file__).resolve().parents[1] / "validate-profile-skills.py")
 validator = importlib.util.module_from_spec(VALIDATOR_SPEC)
 VALIDATOR_SPEC.loader.exec_module(validator)
+team_ownership = validator.team_ownership
 
 
 def test_a_plugin_is_enabled_only_with_the_guard_it_requires(tmp_path):
@@ -134,11 +135,11 @@ def test_a_plugin_is_enabled_only_with_the_guard_it_requires(tmp_path):
     named = "  entries:\n    github-tools:\n      settings:\n        require_plugins:\n        - github-tools-guard\n"
     config.write_text(base + "  - github-tools\n" + named, encoding="utf-8")
     errors: list[str] = []
-    validator.validate_plugin_enabled("assistant", config, errors)
+    team_ownership.check_guards(validator.load_yaml(config), MANIFEST, config, errors)
     assert errors == [f"github-tools is enabled without github-tools-guard: {config}"]
     config.write_text(base + "  - github-tools\n  - github-tools-guard\n" + named, encoding="utf-8")
     errors = []
-    validator.validate_plugin_enabled("assistant", config, errors)
+    team_ownership.check_guards(validator.load_yaml(config), MANIFEST, config, errors)
     assert errors == []
 
 
@@ -159,12 +160,12 @@ def test_a_plugin_names_its_guard_in_the_setting_that_requires_it(tmp_path):
             "  - keystow-interactive\n  - telegram-tools\n  - telegram-tools-guard\n")
     config.write_text(base, encoding="utf-8")
     errors: list[str] = []
-    validator.validate_plugin_enabled("assistant", config, errors)
+    team_ownership.check_guards(validator.load_yaml(config), MANIFEST, config, errors)
     assert errors == [f"telegram-tools does not name telegram-tools-guard in require_plugins: {config}"]
     config.write_text(base + "  entries:\n    telegram-tools:\n      settings:\n        require_plugins:\n"
                       "        - telegram-tools-guard\n", encoding="utf-8")
     errors = []
-    validator.validate_plugin_enabled("assistant", config, errors)
+    team_ownership.check_guards(validator.load_yaml(config), MANIFEST, config, errors)
     assert errors == []
 
 

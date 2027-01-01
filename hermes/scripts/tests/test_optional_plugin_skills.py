@@ -10,8 +10,6 @@ spec = importlib.util.spec_from_file_location("optional_plugin_skills_validator"
 validator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(validator)
 
-CALL = 'skill_view(name="sample-local:sample-action")'
-
 
 class LocalPluginSkillsTest(unittest.TestCase):
     def setUp(self):
@@ -23,10 +21,6 @@ class LocalPluginSkillsTest(unittest.TestCase):
         patch = mock.patch.object(validator, "HERMES_ROOT", self.root)
         patch.start()
         self.addCleanup(patch.stop)
-        self.profile = self.root / "profiles/assistant/skills/pipeline"
-        self.profile.mkdir(parents=True)
-        self.reference = self.profile / "SKILL.md"
-        self.reference.write_text(f"Load {CALL} first.\n", encoding="utf-8")
         self.group = self.root / "plugins/sample-group"
         self.group.mkdir(parents=True)
         self.installed = self.base / "installed/sample-local"
@@ -52,7 +46,6 @@ class LocalPluginSkillsTest(unittest.TestCase):
         return count, errors
 
     def test_checkout_without_local_plugins_has_no_requirement(self):
-        self.reference.write_text("No qualified calls here.\n", encoding="utf-8")
         self.assertEqual(self.validate(), (0, []))
 
     def test_linked_plugin_in_a_group_slot_is_discovered(self):
@@ -65,20 +58,6 @@ class LocalPluginSkillsTest(unittest.TestCase):
         self.link(self.root / "plugins/sample-local")
         self.assertEqual(self.validate(), (1, []))
 
-    def test_missing_namespace_is_an_error(self):
-        count, errors = self.validate()
-        self.assertEqual(count, 0)
-        self.assertEqual(len(errors), 1)
-        self.assertIn("does not exist", errors[0])
-
-    def test_typo_in_the_call_is_an_error(self):
-        self.build()
-        self.link()
-        self.reference.write_text('skill_view(name="sample-local:sample-actoin")\n', encoding="utf-8")
-        _, errors = self.validate()
-        self.assertEqual(len(errors), 1)
-        self.assertIn("does not exist", errors[0])
-
     def test_manifest_name_mismatch_is_an_error(self):
         self.build(name="other-name")
         self.link()
@@ -89,7 +68,6 @@ class LocalPluginSkillsTest(unittest.TestCase):
         self.build()
         (self.installed / "plugin.yaml").unlink()
         self.link()
-        self.reference.write_text("No qualified calls here.\n", encoding="utf-8")
         _, errors = self.validate()
         self.assertTrue(any("without a plugin.yaml" in error for error in errors))
 
@@ -106,7 +84,6 @@ class LocalPluginSkillsTest(unittest.TestCase):
         self.assertTrue(any("is missing" in error for error in errors))
 
     def test_dangling_installed_link_is_an_error(self):
-        self.reference.write_text("No qualified calls here.\n", encoding="utf-8")
         self.link()
         _, errors = self.validate()
         self.assertEqual(len(errors), 1)
@@ -124,7 +101,6 @@ class LocalPluginSkillsTest(unittest.TestCase):
         deep = self.group / "nested"
         deep.mkdir()
         self.link(deep / "sample-local")
-        self.reference.write_text("No qualified calls here.\n", encoding="utf-8")
         self.assertEqual(self.validate(), (0, []))
 
 

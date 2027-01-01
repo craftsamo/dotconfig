@@ -57,7 +57,7 @@ lives under one root outside the repository: `HERMES_LOCAL`, by default
 resolves the root through that one contract, never from its own source
 location, and every artifact an engine writes under its directory names
 other files there relative to it (the Qwen catalog and its manifests, the
-Stable Audio marker and weight links, the Motion Canvas and Three markers) —
+Stable Audio marker and weight links) —
 so the root can move, and `HERMES_LOCAL` is the only thing that has to know
 where it is. What the launchers render for launchd (plists, Irodori's `.env`,
 SearXNG's settings) carries absolute paths by nature and is re-rendered by

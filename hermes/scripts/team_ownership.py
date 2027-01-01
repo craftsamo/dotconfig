@@ -12,10 +12,6 @@ Each of those configurations, and the root home's beside each ``hermes/`` root, 
 ``skills.create_dir`` on the learned folder; it must enable the ``MANDATORY_GUARDS``, and with a pinned
 third-party plugin (``plugin_pins``) the plugins its pin requires. An agent runs no bot of a messaging platform.
 
-The Assistant-specific rules of the live ``hermes/profiles/`` tree (its workflow
-registry, its kernel as the only auto-loaded pipeline, the hands and Marketer
-mirrors) are not run here: the team has none of them.
-
 Loaded by path from ``validate-profile-skills.py`` and the tests (``scripts/``
 is not a package).
 """
