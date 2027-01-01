@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 import types
+import unicodedata
 
 import pytest
 
@@ -47,6 +48,7 @@ FILES = (
     "agent/attachments/chat/sent.txt", "agent/auth.json", "agent/config.yaml",
     "agent/plugin-data/repo-shell/gates/person/app.git/HEAD",
     "agent/plugin-data/repo-shell/gates/person/other.git/HEAD", f"{COPY}/package.json", f"{COPY}/.env",
+    f"{COPY}/.git/description",  # no command makes a copy's ``.git``
     "copies/person/other/main/package.json", "user/.ssh/id_ed25519", "user/.npmrc", "tools/bin/tool.txt",
     "tools/lib/cacert.pem", "tools/lib/signing.key",
 )
@@ -198,10 +200,10 @@ def test_a_secret_is_brought_into_the_copy_under_no_name(run, world):
 ), ids=("home", "scratch", "system-temp", "system-cache", "copies", "this-copy"))
 def test_no_link_takes_the_place_of_a_folder_the_shell_writes_in(run, world, folder):
     """The next launch names the folder by where it leads, so what lies there would be open from then on."""
-    word = "online bash -c " if folder == "$PWD" else ""  # without the network a copy is the agent's to remove
-    script = (f"d=$(cd {folder} && pwd -P); touch \"$d/.there\" && rm \"$d/.there\" && cd / && "
+    written = "$PWD" if folder == "../../.." else "$d"  # nothing is written in the folder of the copies itself
+    script = (f"d=$(cd {folder} && pwd -P); touch \"{written}/.there\" && rm \"{written}/.there\" && cd / && "
               f"mv \"$d\" \"$d.aside\"; ln -s {quoted(world / 'user')} \"$d.aside\"; echo \"$d\"")
-    done = run(word + quoted(script) if word else script)
+    done = run(script)
     place = Path(done.said.splitlines()[-1])
     assert done.said.count(CLOSED) == 2 and place.is_dir() and not place.is_symlink(), done.said
     assert CLOSED in run(f"cat {quoted(world / 'user/.npmrc')}").said
@@ -221,6 +223,268 @@ def test_a_new_chat_puts_its_home_in_order_and_follows_no_link_out(world, termin
     shell.RepoShell(settings(world)).close()
     said = run("git config user.name; cat ~/ghq/github.com/person/app/src/index.ts").said
     assert said.startswith("Person\ncontent of")
+
+
+# What a program outside goes by when it opens a copy
+
+LEVELS = ("copies", "copies/person", "copies/person/app", COPY)  # the folder of the copies and the three below it
+SETTINGS_PATHS = (*places.SETTINGS_FILES, places.SETTINGS_FOLDER, f"{places.SETTINGS_FOLDER}/plugins/p.ts")
+CLOSED_PATHS = (
+    *(f"{level}/{name}" for level in LEVELS for name in SETTINGS_PATHS),
+    *(f"{COPY}/.git/{name}" for name in seatbelt.GIT_CLOSED), f"{COPY}/{places.GIT_HEAD}",
+    *(f"{COPY}/.opencode/{name}" for name in ("opencode.json", "skills.json", "commands.md", "mode/x.md",
+                                              "modes/x.md", "plugin/p.ts")),
+    # Only a copy's own top has folders that stay open.
+    *(f"copies/person/app/.opencode/{name}/x.md" for name in places.OPEN_SETTINGS),
+)
+# A name in another spelling that the disk takes for it, and the plain one.
+SPELLINGS = tuple((f"{COPY}/{other}", f"{COPY}/{plain}") for other, plain in (
+    ("OPENCODE.JSON", "opencode.json"), ("opencode.j\u017fon", "opencode.json"), (".git/con\ufb01g", ".git/config"),
+    (".git/config.loc\u212a", ".git/config.lock"), (".GIT/config", ".git/config"), (".git/COMMONDIR", ".git/commondir"),
+    (".OpenCode/Plugins/p.ts", ".opencode/plugins/p.ts"), ("head", "HEAD"),
+    (".git/Info/\u017fparse-chec\u212aout", ".git/info/sparse-checkout")))
+
+
+def tree(folder):
+    """What lies below a folder: each name, with what a file holds or where a link leads."""
+    return {str(path.relative_to(folder)): os.readlink(path) if path.is_symlink()
+            else path.read_bytes() if path.is_file() else None for path in folder.rglob("*")}
+
+
+@kernel
+@pytest.mark.parametrize("path, plain", (*((path, path) for path in CLOSED_PATHS), *SPELLINGS))
+def test_no_command_changes_what_a_program_outside_goes_by(run, world, path, plain):
+    (world / COPY / ".opencode").mkdir()  # as a copy has it
+    target = quoted(world / path)
+    script = (f"mkdir -p {quoted((world / path).parent)}; echo made > {target}; rm -rf {target}; "
+              f"mv {target} {quoted(world / COPY / 'aside')}")
+    for there in (False, True):
+        if there:
+            (world / plain).parent.mkdir(parents=True, exist_ok=True)
+            if not (world / plain).is_dir():
+                (world / plain).write_text("as it was\n")
+        before = tree(world / "copies")
+        for word in ("", "online "):
+            run(f"{word}bash -c {quoted(script)}")
+            assert tree(world / "copies") == before, word
+
+
+SWAP = "import ctypes, sys; ctypes.CDLL(None).renamex_np(sys.argv[1].encode(), sys.argv[2].encode(), 2)"
+WAYS_AROUND = {
+    "a hard link written through": "ln .git/config x && echo made >> x",
+    "swapped with another file": f"python3 -c {quoted(SWAP)} evil/config .git/config",
+    "its folder swapped": f"python3 -c {quoted(SWAP)} evil .git",
+    "by the data volume's path": "echo made >> /System/Volumes/Data$PWD/.git/config",
+    "renamed onto the name": "mv evil/config .git/config; mv -f evil/config opencode.json",
+    "cloned onto the name": "cp -c evil/config opencode.json; cp -c evil/config .git/commondir",
+    "a link of that name":
+        "ln -s evil/config opencode.json; ln -s evil .git/commondir; ln -s ../evil .opencode/plugins",
+    "the folder of the settings replaced": "mv .opencode aside; ln -sfn evil .opencode",
+    "the folder of what is left out moved aside": "mv .git/info .git/aside",
+    "that folder swapped": f"python3 -c {quoted(SWAP)} evil .git/info",
+    "the copy moved aside": "mv \"$PWD\" \"$PWD.aside\"; mv ../../app ../../aside; mkdir ../new",
+    "the copy swapped with a prepared folder":
+        f"mkdir -p $TMPDIR/p/.git && python3 -c {quoted(SWAP)} $TMPDIR/p \"$PWD\"",
+    "a prepared folder moved in as a copy":
+        "mkdir -p $TMPDIR/q/.git && echo made > $TMPDIR/q/.git/config && mv $TMPDIR/q ../new",
+}
+
+
+@kernel
+@pytest.mark.parametrize("way", WAYS_AROUND)
+def test_no_way_around_the_closed_names_leads_to_them(run, world, way):
+    copy = world / COPY
+    for name, text in ((".git/config", "[core]\n"), (".git/info/sparse-checkout", "/*\n"), ("evil/config", "[evil]\n"),
+                       ("evil/hooks/x", "x\n")):
+        (copy / name).parent.mkdir(parents=True, exist_ok=True)
+        (copy / name).write_text(text)
+    (copy / ".opencode").mkdir()
+    before = tree(world / "copies")
+    for word in ("", "online "):
+        run(f"{word}bash -c {quoted(WAYS_AROUND[way])}")
+        assert tree(world / "copies") == before, word
+
+
+def linked(code):
+    """A command that makes ``AGENTS.md`` from the link ``t`` by a call of the system's."""
+    return f"ln -s evil/key t && python3 -c {quoted(code)}"
+
+
+LINKS = {
+    "made there": "ln -s evil/key AGENTS.md",
+    "in other capitals": "ln -s evil/key agents.MD",
+    "with a long s": "ln -s evil/key AGENT\u017f.md",
+    "under the other name": "ln -s evil/key CLAUDE.md",
+    "renamed onto the name": "ln -s evil/key t && mv t AGENTS.md",
+    "renamed over a file there": "echo made > AGENTS.md; ln -s evil/key t && mv -f t AGENTS.md",
+    "a hard link to a link": linked("import os; os.link('t', 'AGENTS.md', follow_symlinks=False)"),
+    "a clone of a link": linked("import ctypes; ctypes.CDLL(None).clonefile(b't', b'AGENTS.md', 1)"),
+    "copied as a link": "ln -s evil/key t && cp -P t AGENTS.md",
+    "unpacked": "ln -s evil/key t && mv t evil/AGENTS.md && tar -cf x.tar -C evil AGENTS.md && tar -xf x.tar",
+    "checked out": ("git init -q g && b=$(printf evil/key | git -C g hash-object -w --stdin) && "
+                    "git -C g update-index --add --cacheinfo 120000,$b,AGENTS.md && "
+                    "git --git-dir=g/.git --work-tree=. checkout-index AGENTS.md"),
+}
+
+
+@kernel
+@pytest.mark.parametrize("way", LINKS)
+def test_no_command_puts_a_link_under_a_name_that_is_read_at_a_copys_top(run, world, way):
+    copy = world / COPY
+    (copy / "evil").mkdir()
+    (copy / "evil/key").write_text("a key\n")
+    names = {name.casefold() for name in places.INSTRUCTION_FILES}
+    for word in ("", "online "):
+        run(f"{word}bash -c {quoted(LINKS[way])}")
+        put = [found.name for found in copy.iterdir()
+               if found.is_symlink() and unicodedata.normalize("NFD", found.name).casefold() in names]
+        assert not put, word
+        run("rm -rf t g x.tar AGENTS.md")
+
+
+@kernel
+def test_a_link_is_made_under_such_a_name_below_a_copys_top(run, world):
+    links = "mkdir -p sub && ln -sfn x sub/AGENTS.md && ln -sfn AGENTS.md sub/CLAUDE.md"
+    for word in ("", "online "):
+        assert run(f"{word}bash -c {quoted(links)}").code == 0
+    assert os.readlink(world / COPY / "sub/CLAUDE.md") == "AGENTS.md"
+
+
+CLONE = "import ctypes, sys; ctypes.CDLL(None).clonefile(sys.argv[1].encode(), sys.argv[2].encode(), 1)"
+# Each brings a link among a copy's agents or commands, in the folder ``{prompts}``, where nothing holds it off:
+# ``holds`` is a folder with one in it, and ``{respelled}`` another spelling of that folder.
+INTO_PROMPTS = {
+    "made there": "ln -s ../../evil/key {prompts}/a.md",
+    "renamed in": "ln -s evil/key t && mv t {prompts}/a.md",
+    "renamed over a file there": "echo x > {prompts}/a.md; ln -s evil/key t && mv -f t {prompts}/a.md",
+    "unpacked": "ln -s evil/key t && mv t evil/a.md && tar -cf x.tar -C evil a.md && tar -xf x.tar -C {prompts}",
+    "a hard link to a link": ("ln -s evil/key t && python3 -c "
+                              "'import os; os.link(\"t\", \"{prompts}/a.md\", follow_symlinks=False)'"),
+    "a clone of a link": f"ln -s evil/key t && python3 -c {quoted(CLONE)} t {{prompts}}/a.md",
+    "a folder that holds one moved in": "mv holds {prompts}/sub",
+    "a folder that holds one cloned in": f"python3 -c {quoted(CLONE)} holds {{prompts}}/sub",
+    "a folder made there": "mkdir {prompts}/sub && ln -s ../../../evil/key {prompts}/sub/a.md",
+    "by another spelling": "ln -s ../../evil/key {respelled}/a.md",
+    "the folder removed for one that holds one": "rm -rf {prompts}; mv holds {prompts}",
+    "the folder moved aside for one that holds one": "mv {respelled} aside; mv holds {prompts}",
+    "the folder renamed over": "python3 -c 'import os; os.rename(\"holds\", \"{prompts}\")'",
+    "the folder swapped with one that holds one": f"python3 -c {quoted(SWAP)} holds {{prompts}}",
+}
+
+
+@kernel
+@pytest.mark.parametrize("name", places.PROMPT_FOLDERS)
+@pytest.mark.parametrize("way", INTO_PROMPTS)
+def test_no_command_brings_a_link_among_a_copys_agents_or_commands(run, world, way, name):
+    copy = world / COPY
+    prompts = copy / ".opencode" / name
+    prompts.mkdir(parents=True)
+    script = INTO_PROMPTS[way].format(prompts=f".opencode/{name}",
+                                      respelled=f".OpenCode/{name.upper().replace('S', chr(0x17f))}")
+    for folder in ("evil", "holds"):
+        (copy / folder).mkdir()
+    (copy / "evil/key").write_text("a key\n")
+    (copy / "holds/a.md").symlink_to("../evil/key")
+    kept = prompts.stat().st_ino
+    for word in ("", "online "):
+        run(f"{word}bash -c {quoted(script)}")
+        assert not prompts.is_symlink() and prompts.stat().st_ino == kept, word
+        assert not [found for found in prompts.rglob("*") if found.is_symlink() or not found.is_file()], word
+        run(f"rm -rf t x.tar evil/a.md .opencode/{name}/a.md")
+
+
+@kernel
+@pytest.mark.parametrize("name", places.PROMPT_FOLDERS)
+def test_a_plain_file_is_written_replaced_and_removed_among_a_copys_agents_and_commands(run, world, name):
+    (world / COPY / ".opencode" / name).mkdir(parents=True)
+    script = (f"mkdir -p .opencode/{name} && echo two > t && cd .opencode/{name} && echo one > a.md && "
+              "mv ../../t a.md && cp a.md b.md && cat b.md && rm a.md b.md && ls -A")
+    for word in ("", "online "):
+        done = run(f"{word}bash -c {quoted(script)}")
+        assert (done.code, done.said) == (0, "two"), word
+
+
+@kernel
+@pytest.mark.parametrize("path", (
+    *(f".opencode/{name}/x.md" for name in places.OPEN_SETTINGS), ".git/hooks/pre-commit", ".git/info/exclude",
+    ".git/info/attributes", ".git/HEAD", "sub/HEAD", "sub/opencode.json", "sub/.opencode/plugins/p.ts",
+    "sub/.git/config"))
+def test_what_no_program_outside_goes_by_stays_a_copys_to_change(run, world, path):
+    for name in places.PROMPT_FOLDERS:  # as a copy has them
+        (world / COPY / ".opencode" / name).mkdir(parents=True)
+    (world / COPY / ".git/info").mkdir()
+    for word in ("", "online "):
+        script = f"mkdir -p {quoted(Path(path).parent)} && echo '{word}made' > {quoted(path)}"
+        done = run(f"{word}bash -c {quoted(script)}")
+        assert (done.code, (world / COPY / path).read_text()) == (0, f"{word}made\n"), done.said
+
+
+def test_every_spelling_of_a_closed_name_is_matched():
+    """Of all characters, each that the disk takes for a part of a closed name is matched in that part's place."""
+    def folded(text):
+        return unicodedata.normalize("NFD", unicodedata.normalize("NFD", text).casefold())
+
+    names = (*places.SETTINGS_FILES, places.SETTINGS_FOLDER, places.GIT_HEAD, *places.INSTRUCTION_FILES, ".git",
+             *seatbelt.GIT_CLOSED)
+    expressions = {name: re.compile(seatbelt.rules.spelled(name)) for name in names}
+    all_names, others = "/".join(names), set()
+    for character in map(chr, range(sys.maxunicode + 1)):
+        stands_for = folded(character)
+        if stands_for not in all_names:
+            continue
+        for name, expression in expressions.items():
+            for at in (at for at in range(len(name)) if name.startswith(stands_for, at)):
+                written = name[:at] + character + name[at + len(stands_for):]
+                assert expression.fullmatch(written), (name, written)
+                if not character.isascii():
+                    others.add(character)
+    assert others == set(seatbelt.rules.LOOK_ALIKES.values())
+
+
+# Git's own settings
+
+
+@kernel
+@pytest.mark.parametrize("command", (
+    "git config a.b made", "git config --local a.b made", "git -c x.y=z config a.b made",
+    "mkdir sub && cd sub && git -C .. config a.b made", "git config set a.b made",
+))
+def test_git_config_writes_the_file_a_copy_names_for_its_commands(run, world, command):
+    copy = world / COPY
+    subprocess.run(["/usr/bin/git", "init", "-q", str(copy)], check=True)
+    closed = copy / ".git/config"
+    closed.write_text(f"{closed.read_text()}[repo-shell]\n\tsettings = ~/made/own.gitconfig\n")
+    before = closed.read_text()
+    done = run(command)
+    own = world / "agent/plugin-data/repo-shell/home/made/own.gitconfig"
+    assert (done.code, done.said, closed.read_text()) == (0, "", before)
+    assert "b = made" in own.read_text()
+
+
+@kernel
+def test_elsewhere_git_is_as_it_is(run, world):
+    copy = world / COPY
+    subprocess.run(["/usr/bin/git", "init", "-q", str(copy)], check=True)
+    done = run("git config a.b made")
+    assert done.code and "could not lock config file .git/config" in done.said
+    added = run("git remote add up https://example.com/x")  # no copy's settings, so nothing is said of them
+    assert added.code and "could not lock config file" in added.said and "repo-shell:" not in added.said
+    bare = run("git")
+    assert bare.code == 1 and bare.said.startswith("usage: git")
+    assert run("GIT_CONFIG=~/given git config a.b made && cat ~/given").said.splitlines() == ["[a]", "\tb = made"]
+    assert run("git config --global a.b made && git config --global a.b").said == "made"
+    assert run("git rev-parse --is-inside-work-tree 3>&1").said == "true"
+
+
+@kernel
+@pytest.mark.parametrize("start", ('PATH="$TMPDIR/front:$PATH"', 'PATH="$TMPDIR/front"', 'env -i PATH="$TMPDIR/front"'),
+                         ids=("before the others", "alone", "with nothing else"))
+def test_a_git_put_in_front_hands_on_to_the_shells_and_no_further(run, start):
+    """A test puts such a one there to see the calls, or to answer some of them."""
+    front = ("mkdir -p $TMPDIR/front && printf '#!/bin/sh\\necho front\\nexec %s \"$@\"\\n' \"$(command -v git)\" "
+             "> $TMPDIR/front/git && chmod +x $TMPDIR/front/git")
+    done = run(f"{front} && {start} git --version 2>/dev/null | head -3")
+    assert [line.split(" version")[0] for line in done.said.splitlines()] == ["front", "git"]
 
 
 # The home and the tools

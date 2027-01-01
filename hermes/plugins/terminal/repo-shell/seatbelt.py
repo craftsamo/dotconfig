@@ -4,7 +4,7 @@
 Everything is denied first, and what a command needs is named. A command is of one of two kinds. One without the network
 reads the person's repositories and workspace and writes in every copy; one that reaches the package hosts (``Online``)
 gets the folder it works in and nothing else of the person's, since what it installs runs as it goes and may send what
-it reads.
+it reads. In a copy, neither changes what a program outside the sandbox goes by when it opens one.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 import importlib.util
 from pathlib import Path
+import re
 import sys
 from typing import NamedTuple
 
@@ -26,6 +27,7 @@ def _load(name: str, path: Path):
 
 
 rules = _load("hermes_sandbox_rules", Path(__file__).resolve().parents[1] / "_shared" / "sandbox_rules.py")
+repo_places = _load("hermes_repo_shell_places", Path(__file__).resolve().parent / "places.py")
 
 # Homebrew's certificates, for its programs that speak TLS, and its headers.
 HOMEBREW = tuple(f"/opt/homebrew/{name}" for name in ("include", "etc/ca-certificates", "etc/openssl@3"))
@@ -46,6 +48,12 @@ TERMINALS = r"^/dev/ttys[0-9]+$"
 # All that is done to a file. A rule for an action by its own name goes before one for a group of them, whichever comes
 # later, so what is closed by its name for a secret is opened by its name too.
 OPEN = "file-read* file-read-data file-write* file-write-unlink"
+# All that changes a file, each by its name for the same reason.
+WRITES = "file-write* file-write-create file-write-data file-write-unlink file-link"
+# Of a copy's ``.git``, what a program outside goes by: its settings, the file that names another folder as the
+# repository, the one OpenCode names the project by, and the one that says which files a checkout leaves out, with that
+# one's folder, so that no other takes its place.
+GIT_CLOSED = ("config", "config.lock", "commondir", "opencode", "info", "info/sparse-checkout")
 INTERFACES = ("net.routetable",)  # the machine's network interfaces, which a server lists as it starts
 
 
@@ -111,6 +119,37 @@ def _one_folder(places: Places, online: Online) -> tuple[str, ...]:
     return tuple(lines)
 
 
+def _closed_in_copies(copies: Path) -> tuple[str, ...]:
+    """What no command changes among the copies: which folders lie down to a copy's own, and in those and in a copy
+    what a program outside the sandbox goes by when it opens one: OpenCode's settings, of a copy's ``.git`` the names
+    of ``GIT_CLOSED``, a ``HEAD`` at its top, and there no link is made of the names such a program reads by itself.
+    The folders of a copy's agents and commands stay where they are, and nothing but a plain file comes into them: a
+    folder that is moved in could hold a link that the rules do not see. The kernel does not ask about a swap of two
+    entries, which can still put a link in any of these places. It goes after all that opens the copies."""
+    top, level = f"^{re.escape(str(copies))}", "(/[^/]+)?"
+    above = f"{top}{level}{level}{level}"  # the folder of the copies and the three levels below it
+    copy = f"{top}/[^/]+/[^/]+/[^/]+"
+    names = "|".join(map(rules.spelled, (*repo_places.SETTINGS_FILES, repo_places.SETTINGS_FOLDER)))
+    folder = rules.spelled(repo_places.SETTINGS_FOLDER)
+    opened = "|".join(map(rules.spelled, repo_places.OPEN_SETTINGS))
+    git, closed = rules.spelled(".git"), "|".join(map(rules.spelled, GIT_CLOSED))
+    read = "|".join(map(rules.spelled, repo_places.INSTRUCTION_FILES))
+    prompts = "|".join(map(rules.spelled, repo_places.PROMPT_FOLDERS))
+    prompts = f"{copy}/{folder}/({prompts})"
+    below = (f"(require-all {rules.pattern(f'{above}/{folder}/')}\n"
+             f"    (require-not {rules.pattern(f'{copy}/{folder}/({opened})(/|$)')}))")
+    return (
+        rules.rule("file-write-create file-write-unlink",
+                   [rules.pattern(f"{top}/[^/]+(/[^/]+)?(/[^/]+)?$")], verb="deny"),
+        rules.rule(WRITES, [rules.pattern(f"{above}/({names})$"), rules.pattern(f"{copy}/{git}(/({closed}))?$"),
+                            rules.pattern(f"{copy}/{rules.spelled(repo_places.GIT_HEAD)}$"), below], verb="deny"),
+        f"(deny file-write-create\n  (require-all (vnode-type SYMLINK) {rules.pattern(f'{copy}/({read})$')}))",
+        rules.rule("file-write-create file-write-unlink", [rules.pattern(f"{prompts}$")], verb="deny"),
+        "(deny file-write-create\n  (require-all (require-not (vnode-type REGULAR-FILE)) "
+        f"{rules.pattern(f'{prompts}/')}))",
+    )
+
+
 def _network(places: Places, closed_ports: Iterable[int] | None, online: Online | None) -> tuple[str, ...]:
     """This machine's own network, for a test that serves what it asks, without the ports of other programs. ``None``
     for those says that they could not be read, and then nothing is reached."""
@@ -146,5 +185,6 @@ def profile(places: Places, closed_ports: Iterable[int] | None, online: Online |
         f'{rules.pattern(TERMINALS)} (extension "com.apple.sandbox.pty")))',
         *rules.services((*(CERTIFICATE_SERVICES if online else ()), WATCH_SERVICE, *places.marks), DEVICES),
         *_network(places, closed_ports, online),
+        *_closed_in_copies(places.copies),
         rules.kept((places.copies, *places.own, *((online.folder,) if online else ()))),
     )) + "\n"

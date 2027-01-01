@@ -298,13 +298,32 @@ user keys.
     works in a copy inside the sandbox only, so a hook or a setting left there never
     runs with the person's rights. A copy nobody touched for 30 days goes at the next
     call; one that holds work GitHub never had stays, without its dependencies and
-    builds. A checkout leaves out of a copy what a program outside would go by at its top:
-    OpenCode's `opencode.json`, `opencode.jsonc` and `.opencode/`, but for its skills,
-    agents and commands. A folder of agents or commands stays out whole where the commit has
-    a link in it, since OpenCode sends what one leads to as a prompt. Left out as well are a
-    `HEAD`, with which git can take the folder for a repository of its own, and a link named
-    `AGENTS.md` or `CLAUDE.md`, which such a program reads by itself. A repository with such
-    settings or `HEAD` under a spelling git does not leave out is not opened.
+    builds. A copy is made anew when it is opened again after a command removed all its
+    content, or while its settings are not noted as closed and it holds no work.
+  - **What a program outside goes by in a copy.** Another program on this Mac may open a
+    copy with the person's rights, so no command changes what it goes by: `.git` itself
+    and its `config`, `config.lock`, `commondir`, `opencode`, `info` and
+    `info/sparse-checkout`; a `HEAD` at the copy's top, with which git would take the
+    folder for a repository of its own; OpenCode's `opencode.json`, `opencode.jsonc` and
+    `.opencode/` there, but for its skills, agents and commands, and in each folder above
+    up to `<settings.copies>`, whole; and those folders themselves, down to the copy's.
+    `.opencode/agents/`, which installs write, and `.opencode/commands/` take plain files
+    alone, no folder or link, and stay where they are, since OpenCode sends what a link there
+    leads to as a prompt. Nor does a command make a link named `AGENTS.md` or `CLAUDE.md` at
+    the top, which such a program reads by itself. The limit of both is a swap of two
+    entries, which the kernel does not ask about. A checkout leaves OpenCode's settings, such
+    a `HEAD` and such a link out, also a `CLAUDE.md` that is a link to `AGENTS.md`, and a
+    folder of agents or commands whole where the commit has a link in it. A repository with
+    such settings or `HEAD` under a spelling git does not leave out is not opened. A change
+    to any of this is the person's to make.
+  - **Git in a copy.** The copy's own settings say what holds outside the sandbox: `origin`
+    on GitHub and no hook. What holds inside alone they include from below
+    `~/.repo-shell/` in the shell's home, which git outside does not find: there
+    `git fetch origin` brings what the bare repository has, hooks run, a submodule is
+    fetched, and a `git config` that cannot write the copy's file writes one the copy
+    names there (`bin/git`). The limit: a repository inside a copy keeps settings that
+    commands write, since the rules see a folder that is moved in and not what it holds.
+    So a program outside must start no git over a copy's files.
   - **`repository_deliver`** takes the branch into that repository, reads its commits
     there and sends it with its pull request. For the owners in `settings.owners` it
     needs no card, `settings.deliveries_per_day` times a day, whether the person, a

@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import itertools
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -45,9 +46,9 @@ DOORS = frozenset({human_gate.BOT_AUTHOR, human_gate.BOT_ROOM, human_gate.CRON, 
 IDLE_SECONDS = 30 * 24 * 3600
 OUTSIDE_SECONDS, OUTSIDE_MOST = 180, 900
 WIDE_ROOM = re.compile(r"[^\S\n]{9,}")
-# What a gate notes: the branches this agent made on GitHub, each with the commit it sent last, and of each copy, by its
-# folder's name, the branch it was made for and the commits of it that GitHub has had.
-OWN_BRANCHES, COPIES = "own-branches", "copies"
+# What a gate notes beside its copies (``gates.COPIES``): the branches this agent made on GitHub, each with the commit
+# it sent last.
+OWN_BRANCHES = "own-branches"
 # What a model of another maker reads before it leaves, and the word for a change that touches none of it.
 RISKS, NO_RISK = ("access", "money", "stored data", "concurrency"), "none"
 
@@ -58,8 +59,11 @@ OPEN_SCHEMA = {
         "checks, builds and commits run there. Give a new branch's name to start one from the default branch (or from "
         "base), a branch that is on GitHub to go on with it, a pull request's number to work on its branch, or none of "
         "these to read and run the default branch. Returns the copy's folder; one that is there already comes back as "
-        "it was left. The person's own checkouts are for reading. A copy nobody touched for 30 days is removed, unless "
-        "it holds work that GitHub never had."),
+        "it was left. The person's own checkouts are for reading. The copy's .git/config and OpenCode's settings at "
+        "its top (opencode.json, .opencode/ but its skills, agents and commands) are closed: a change to these is the "
+        "person's to make, so say in your answer that it is needed. .opencode/agents and .opencode/commands take "
+        "plain files alone, no folder or link, since OpenCode sends on what a link there leads to. A copy nobody "
+        "touched for 30 days is removed, unless it holds work that GitHub never had."),
     "parameters": {
         "type": "object",
         "properties": {
@@ -177,9 +181,16 @@ def _unattended() -> str | None:
 def folder_name(gate, branch: str) -> str:
     """The folder of the branch's copy, below its repository's. Of two branches whose names come to one folder, as
     ``fix/a`` and ``fix-a`` do, the later one gets a number; the disk does not tell capitals apart."""
-    made, plain = gate.noted(COPIES, {}), re.sub(r"[^A-Za-z0-9._-]+", "-", branch).strip(".-") or "branch"
+    made, plain = gate.noted(gates.COPIES, {}), re.sub(r"[^A-Za-z0-9._-]+", "-", branch).strip(".-") or "branch"
     names = itertools.chain((plain,), (f"{plain}-{number}" for number in itertools.count(2)))
     return next(name for name in names if made.get(name.lower(), {"branch": branch})["branch"] == branch)
+
+
+def _is_emptied(folder: Path) -> bool:
+    """Whether a copy's content is gone, as ``rm -rf`` of it leaves one: no HEAD, and at its top nothing but the folders
+    that hold what is closed."""
+    return (folder.is_dir() and not os.path.lexists(folder / ".git/HEAD")
+            and all(entry.name.lower() in (".git", places.SETTINGS_FOLDER) for entry in folder.iterdir()))
 
 
 class Doors:
@@ -207,24 +218,43 @@ class Doors:
             gate.refresh()
             branch, base, start, follows = self._starting_point(gate, repository, args)
             folder = ground.places.copy_folder(repository, folder_name(gate, branch))
+            if folder.exists() and self._is_to_make_anew(ground, gate, folder):
+                gates.remove_copy(ground.places.copies, folder)
             if folder.exists():
                 branch, start = delivery.branch_of(folder), None
                 result = f"was there{'' if branch else ', on no branch'}: git fetch in it brings what GitHub has now"
+                if not gate.notes_closed(folder):
+                    result += f". It was {gates.FROM_BEFORE}"
             else:
                 copy = places.Copy(repository, folder)
                 gates.put_copy(ground.places.copies, folder, ground.places.own / "making",
                                lambda made: gate.clone(made, copy, branch, start, follows))
                 result = "new"
-                self._note_copy(gate, folder, branch, start)
+                self._note_new_copy(gate, folder, branch, start)
         return {"path": str(folder), "branch": branch, "base": base, "head": start, "result": result}
+
+    def _is_to_make_anew(self, ground, gate, folder: Path) -> bool:
+        """Whether the copy in ``folder`` is none to go on with: it was emptied, or it is not noted as one with closed
+        settings and holds no work. One that lost its HEAD and holds files stays: git cannot tell what they are."""
+        if not os.path.lexists(folder / ".git/HEAD"):
+            return _is_emptied(folder)
+        if gate.notes_closed(folder):
+            return False
+        return not self._holds_work(ground, folder)
+
+    @staticmethod
+    def _note_new_copy(gate, folder: Path, branch: str, start: str | None) -> None:
+        """Note a copy made now. What was noted of an earlier one in its folder goes."""
+        made = {"branch": branch, "on_github": [start] if start else [], "closed": True}
+        gate.note(gates.COPIES, {**gate.noted(gates.COPIES, {}), folder.name.lower(): made})
 
     @staticmethod
     def _note_copy(gate, folder: Path, branch: str, commit: str | None) -> None:
         """Note that GitHub has ``commit`` of a copy, beside the one the copy started from."""
-        copies = gate.noted(COPIES, {})
+        copies = gate.noted(gates.COPIES, {})
         known = copies.setdefault(folder.name.lower(), {"branch": branch, "on_github": []})
         known["on_github"] = [*known["on_github"][:1], *([commit] if commit else [])]
-        gate.note(COPIES, copies)
+        gate.note(gates.COPIES, copies)
 
     @staticmethod
     def _starting_point(gate, repository, args: dict) -> tuple[str, str, str | None, bool]:
@@ -252,20 +282,22 @@ class Doors:
         for folder in copies.glob("*/*/*"):
             traces = [folder, *(folder / ".git" / name for name in ("index", "HEAD", "logs/HEAD"))]
             touched = max((trace.lstat().st_mtime for trace in traces if trace.exists()), default=0)
-            if time.time() - touched > IDLE_SECONDS and not self._holds_work(ground, folder):
+            if (time.time() - touched > IDLE_SECONDS
+                    and (_is_emptied(folder) or not self._holds_work(ground, folder, tidy=True))):
                 gates.remove_copy(copies, folder)
 
-    def _holds_work(self, ground, folder: Path) -> bool:
-        """Whether a copy holds something that GitHub never had, or git cannot tell. Of one that does, what its
-        repository ignores goes, since dependencies and builds take the room and are made again."""
+    def _holds_work(self, ground, folder: Path, tidy: bool = False) -> bool:
+        """Whether a copy holds something that GitHub never had, or git cannot tell. With ``tidy``, what the repository
+        of one that does ignores goes, since dependencies and builds take the room and are made again."""
         gate = self._gate(ground, ground.places.copy_at(folder).repository)
-        known = gate.noted(COPIES, {}).get(folder.name.lower(), {}).get("on_github", [])
+        known = gate.noted(gates.COPIES, {}).get(folder.name.lower(), {}).get("on_github", [])
         git = functools.partial(gates.git, ground.sandboxed("git"), folder)
         try:
             if not (git("status", "--porcelain") or git("rev-list", "--max-count=1", "HEAD", "--all", "--not",
                                                         "--remotes", "--tags", *known)):
                 return False
-            git("clean", "--quiet", "-ffdX")
+            if tidy:
+                git("clean", "--quiet", "-ffdX")
         except Failed:
             pass
         return True

@@ -121,6 +121,8 @@ def world(tmp_path, monkeypatch, in_a_sandbox):
     monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("HOME", str(base / "user"))  # what a test runs outside the sandbox has no shell's home
+    (base / "user").mkdir()
     monkeypatch.setattr(gates, "GH_FOLDERS", str(programs))
     monkeypatch.setattr(places.Repository, "address", property(lambda repository: f"file://{remote}/{repository}.git"))
     return types.SimpleNamespace(base=base, remote=remote, programs=programs, home=home, copies=base / "copies")
@@ -179,6 +181,31 @@ class Agent:
 @pytest.fixture
 def agent(world, turn, monkeypatch):
     return lambda **changed: Agent(world, turn, monkeypatch, **changed)
+
+
+@pytest.fixture
+def inside(world, monkeypatch, in_a_sandbox):
+    """The runtime's shell around a copy: ``inside(folder)`` gives what runs a command there. It reads the fake GitHub,
+    so that a submodule's address is reachable."""
+    if in_a_sandbox:
+        pytest.skip("in a sandbox: macOS starts no sandbox inside another one")
+    monkeypatch.setattr(tools.shell.machine, "tool_folders", lambda: ())  # the home that mise reads has moved
+    (world.base / "user/.gitconfig").write_text("[user]\n\tname = Person\n\temail = person@example.com\n")
+    opened = []
+
+    def around(folder):
+        provider = tools.shell.RepoShellProvider(settings(world, source_roots=(world.remote,)))
+        terminal = provider.create_environment(cwd=str(folder), timeout=60)
+        opened.append(terminal)
+
+        def run(command):
+            done = terminal.execute(command, cwd=str(folder))
+            return types.SimpleNamespace(code=done["returncode"], said=done["output"].strip())
+        return run
+
+    yield around
+    for terminal in opened:
+        terminal.cleanup()
 
 
 def asked(world, method):
@@ -281,23 +308,36 @@ def test_a_copy_that_is_there_comes_back_as_it_was_left(world, agent):
     git(folder, "switch", "--quiet", "-c", "another")
     again = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
     assert (again["path"], again["branch"]) == (str(folder), "another") and "was there" in again["result"]
+    assert gates.FROM_BEFORE not in again["result"]
     git(folder, "switch", "--quiet", "--detach")
     again = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
     assert (again["path"], again["branch"]) == (str(folder), None) and "on no branch" in again["result"]
     assert (folder / "README.md").read_text() == "changed\n"
 
 
-def test_a_copy_fetches_from_its_gate_and_is_pushed_by_no_hand(world, agent):
+def test_outside_the_sandbox_a_copy_names_github_runs_no_hook_and_is_pushed_by_no_hand(world, agent):
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert git(folder, "remote", "get-url", "origin") == f"file://{world.remote}/{OWN}.git"
+    assert git(folder, "config", "core.hooksPath") == "/dev/null"
+    assert git(folder, "status", "--porcelain") == ""
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        git(folder, "push", "origin", "HEAD")
+    assert "repository_deliver sends it" in failed.value.stderr
+
+
+def test_inside_the_sandbox_a_copy_fetches_from_its_gate_and_starts_a_branch_there(world, agent, inside):
     engineer = agent()
     folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
     newest = commit(world.base / "seed" / OWN, "later.txt", "later\n", "Go on")
     git(world.base / "seed" / OWN, "push", "--quiet", str(world.remote / f"{OWN}.git"), "main")
     engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
-    git(folder, "fetch", "--quiet", "origin")
-    assert git(folder, "rev-parse", "origin/main") == newest
-    with pytest.raises(subprocess.CalledProcessError) as failed:
-        git(folder, "push", "origin", "HEAD")
-    assert "repository_deliver sends it" in failed.value.stderr
+    run = inside(folder)
+    assert run("git remote get-url origin").said == str(world.home / f"plugin-data/repo-shell/gates/{OWN}.git")
+    assert run("git fetch --quiet origin && git rev-parse origin/main").said == newest
+    switched = run("git switch -qc other origin/main && git rev-parse --abbrev-ref HEAD && git status --porcelain")
+    assert (switched.code, switched.said) == (0, "other")
+    pushed = run("git push origin HEAD")
+    assert pushed.code and "repository_deliver sends it" in pushed.said
 
 
 def publish(world, *files, links=()):
@@ -356,6 +396,16 @@ def test_a_copy_gets_an_empty_folder_of_opencode_settings_unless_the_repository_
     assert {*files, *(name for name, _ in links)} <= set(committed)
 
 
+@pytest.mark.parametrize("files, links", (A_LINK, A_FILE), ids=("a link", "a file"))
+def test_such_a_copy_is_clean_inside_the_sandbox_and_no_command_makes_the_folder(world, agent, inside, files, links):
+    publish(world, *files, links=links)
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    run = inside(folder)
+    status = run("git status --porcelain")
+    assert (status.code, status.said) == (0, "")
+    assert run("mkdir .opencode").code and not os.path.lexists(folder / ".opencode")
+
+
 @pytest.mark.parametrize("name", places.PROMPT_FOLDERS)
 @pytest.mark.parametrize("link, target", (
     ("a.md", "../../README.md"), ("sub/a.md", "../../../README.md"), ("a\n/opencode.json", "../../../README.md"),
@@ -384,6 +434,21 @@ def test_a_link_in_the_place_of_a_folder_of_prompts_stays_out_of_a_copy(world, a
     assert {"shared/c.md", link} <= set(git(folder, "ls-tree", "-r", "--name-only", "HEAD").splitlines())
 
 
+def test_tracked_agents_and_commands_come_into_a_copy_where_a_switch_brings_them_back_and_an_edit_shows(
+        world, agent, inside):
+    folders = [f".opencode/{name}" for name in places.PROMPT_FOLDERS]
+    files = [f"{name}/a.md" for name in folders]
+    publish(world, *files)
+    run = inside(Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"]))
+    gone = run(f"git switch -q --detach origin/main~{len(files) + 1} && find {' '.join(folders)} -type f && "
+               "git status --porcelain")
+    assert (gone.code, gone.said) == (0, "")
+    back = run(f"git switch -q fix/hello && git status --porcelain && cat {' '.join(files)}")
+    assert (back.code, back.said.split()) == (0, files)
+    edited = run(f"for file in {' '.join(files)}; do echo more >> $file; done; git status --porcelain")
+    assert {line.split()[-1] for line in edited.said.splitlines()} == set(files)
+
+
 def test_a_link_among_the_folders_that_stay_open_comes_into_a_copy(world, agent):
     publish(world, "shared/x.md", links=((".opencode/skills", "../shared"),))
     folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
@@ -396,6 +461,58 @@ def test_no_copy_is_made_of_a_repository_with_another_spelling_of_opencodes_sett
     told = agent().call(tools.OPEN, repository=OWN, branch="fix/hello")
     assert "a file that git or OpenCode would take for its own" in told["error"]
     assert not (world.copies / OWN / "fix-hello").exists()
+
+
+def hook(path, word):
+    return (f"mkdir -p {Path(path).parent} && printf '#!/bin/sh\\necho {word} >> .git/trace\\n' > {path} && "
+            f"chmod +x {path}")
+
+
+@pytest.mark.parametrize("put, path", (
+    ("git config core.hooksPath .hooks", ".hooks/pre-commit"),
+    ("git config --local core.hooksPath .hooks", ".hooks/pre-commit"),
+    ("true", ".git/hooks/pre-commit"),
+), ids=("an install that sets the folder", "an install that sets it with --local", "put there by a command"))
+def test_a_hook_runs_inside_the_sandbox_and_not_outside(world, agent, inside, put, path):
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    run = inside(folder)
+    installed = run(f"{put} && {hook(path, 'ran')} && git commit -q --allow-empty -m Inside")
+    assert (installed.code, (folder / ".git/trace").read_text()) == (0, "ran\n"), installed.said
+    git(folder, "commit", "--quiet", "--allow-empty", "-m", "Outside")
+    assert (folder / ".git/trace").read_text() == "ran\n"
+    assert git(folder, "config", "core.hooksPath") == "/dev/null"
+
+
+@pytest.mark.parametrize("address, update", (("full", None), ("relative", None), ("full", "rebase")),
+                         ids=("full", "relative", "with a way of updating"))
+def test_a_submodule_is_brought_into_a_copy_inside_the_sandbox(world, agent, inside, address, update):
+    library, seed = world.base / "seed/person/lib", world.base / "seed" / OWN
+    library.mkdir()
+    git(library, "init", "--quiet", "--initial-branch=main")
+    commit(library, "lib.txt", "the library\n")
+    git(library, "clone", "--quiet", "--bare", str(library), str(world.remote / "person/lib.git"))
+    git(seed, "remote", "add", "origin", f"file://{world.remote}/{OWN}.git")  # what a relative address is read by
+    named = f"file://{world.remote}/person/lib.git" if address == "full" else "../lib.git"
+    git(seed, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", named, "lib")
+    if update:
+        git(seed, "config", "--file", ".gitmodules", "submodule.lib.update", update)
+    publish(world)
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    brought = inside(folder)("git -c protocol.file.allow=always submodule update --init --quiet && cat lib/lib.txt")
+    assert (brought.code, brought.said) == (0, "the library")
+
+
+@pytest.mark.parametrize("update, kept", (
+    ("checkout", "checkout"), ("rebase", "rebase"), ("merge", "merge"), ("none", "none"), ("!touch x", ""),
+))
+def test_of_how_a_submodule_is_updated_a_copys_settings_take_gits_own_ways_alone(world, agent, update, kept):
+    modules = f'[submodule "lib"]\n\tpath = lib\n\turl = ../lib.git\n\tupdate = {update}\n'
+    commit(world.base / "seed" / OWN, ".gitmodules", modules)
+    publish(world)
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert git(folder, "config", "submodule.lib.url") == f"file://{world.remote}/person/lib.git"
+    assert git(folder, "config", "--default", "", "--get", "submodule.lib.update") == kept
+    assert "touch" not in (folder / ".git/config").read_text()
 
 
 def program_that_leaves_a_trace(world):
@@ -417,6 +534,17 @@ def settings_of_a_folder(program):
     return f"[core]\n\tworktree = .\n\tfsmonitor = {program}\n[index]\n\tthreads = 1\n"
 
 
+def test_no_command_makes_the_top_of_a_copy_a_repository_of_its_own(world, agent, inside):
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    program, trace = program_that_leaves_a_trace(world)
+    settings_text = settings_of_a_folder(program).replace("\n", "\\n").replace("\t", "\\t")
+    inside(folder)("cp .git/HEAD H.tmp; cp -R .git/objects .git/refs .; cp .git/index index; "
+                   f"printf '{settings_text}' > config; mv H.tmp HEAD; printf 'ref: refs/heads/main\\n' > HEAD; "
+                   "rm .git/HEAD")
+    assert (folder / "config").is_file() and not (folder / ".git/HEAD").exists()  # all but the HEAD went through
+    assert "not a git repository" in git_outside(world, folder, "status").stderr and not trace.exists()
+
+
 def test_a_repository_that_tracks_what_makes_a_folder_a_repository_makes_none_of_a_copy(world, agent):
     program, trace = program_that_leaves_a_trace(world)
     seed = world.base / "seed" / OWN
@@ -432,12 +560,6 @@ def test_a_repository_that_tracks_what_makes_a_folder_a_repository_makes_none_of
     assert "not a git repository" in git_outside(world, folder, "status").stderr and not trace.exists()
 
 
-def test_a_folder_named_head_at_the_top_comes_into_a_copy(world, agent):
-    publish(world, "head/page.html")
-    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
-    assert (folder / "head/page.html").is_file() and git(folder, "status", "--porcelain") == ""
-
-
 @pytest.mark.parametrize("files, links", (
     (("AGENTS.md",), (("CLAUDE.md", "AGENTS.md"),)),
     (("CLAUDE.md",), (("AGENTS.md", "./CLAUDE.md"),)),
@@ -447,15 +569,95 @@ def test_a_folder_named_head_at_the_top_comes_into_a_copy(world, agent):
     ((), (("AGENT\u017f.md", "README.md"),)),
 ), ids=("to the other", "to the other, the other way", "in other capitals", "out of the copy", "both names links",
         "with a long s"))
-def test_a_checkout_leaves_out_a_link_of_the_names_read_by_themselves_and_git_keeps_it(world, agent, files, links):
+def test_a_checkout_leaves_out_a_link_of_the_names_read_by_themselves_and_git_keeps_it(
+        world, agent, inside, files, links):
     publish(world, *files, links=links)
     folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
     assert not [name for name, _ in links if (folder / name).is_symlink()]
     assert all((folder / name).is_file() for name in files)
-    assert git(folder, "status", "--porcelain") == ""
+    away = inside(folder)("git checkout -q --orphan away && git rm -rqf --sparse . && git commit -q --allow-empty "
+                          "-m away && git switch -q fix/hello && git status --porcelain")  # a commit without the link
+    assert (away.code, away.said) == (0, "")
     commit(folder)
     committed = git(folder, "ls-tree", "-r", "-z", "--name-only", "HEAD").split("\0")
     assert {name for name, _ in links} <= set(committed)
+
+
+def test_files_read_by_themselves_are_written_and_checked_out_in_a_copy(world, agent, inside):
+    publish(world, "AGENTS.md")
+    run = inside(Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"]))
+    done = run("echo changed > AGENTS.md && git stash -q && cat AGENTS.md && git stash pop -q && cat AGENTS.md && "
+               "echo over > t && mv t AGENTS.md && cat AGENTS.md && git checkout -q -- AGENTS.md && cat AGENTS.md && "
+               "rm AGENTS.md && git checkout -q -- AGENTS.md && echo claude > CLAUDE.md && cat AGENTS.md CLAUDE.md")
+    assert (done.code, done.said) == (0, "AGENTS.md\nchanged\nover\nAGENTS.md\nAGENTS.md\nclaude")
+
+
+def test_a_folder_named_head_at_the_top_comes_into_a_copy(world, agent):
+    publish(world, "head/page.html")
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert (folder / "head/page.html").is_file() and git(folder, "status", "--porcelain") == ""
+
+
+def test_no_command_gets_a_checkout_outside_to_bring_opencodes_settings(world, agent, inside):
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    inside(folder)("b=$(echo '{}' | git hash-object -w --stdin); "
+                   "t=$( (git ls-tree HEAD; printf '100644 blob %s\\topencode.json\\n' $b) | git mktree); "
+                   "git update-ref HEAD $(git commit-tree -p HEAD -m x $t); "
+                   "echo '/*' > .git/info/sparse-checkout; mv .git/info .git/aside; rm -f .git/index")
+    assert "opencode.json" in git(folder, "ls-tree", "--name-only", "HEAD").splitlines()
+    git(folder, "reset", "--quiet", "--hard")
+    assert (folder / "README.md").is_file() and not (folder / "opencode.json").exists()
+
+
+def test_a_worktree_is_added_inside_a_copy(world, agent, inside):
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    added = inside(folder)('git worktree add -q -b side "$TMPDIR/side" && git -C "$TMPDIR/side" status --porcelain && '
+                           'ls "$TMPDIR/side"')
+    assert (added.code, added.said) == (0, "README.md")
+
+
+NONE_SET = (
+    "git config core.hooksPath", "git config --get core.hooksPath", "git config get core.hooksPath",
+    "git config --local core.hooksPath", "git config --local --get core.hooksPath",
+    "git config get --local CORE.HooksPath", "git -C . config core.hookspath",
+)
+
+
+def test_an_installer_finds_no_folder_of_hooks_set_and_keeps_the_one_it_sets(world, agent, inside):
+    run = inside(Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"]))
+    for asked in NONE_SET:
+        done = run(asked)
+        assert (done.code, done.said) == (1, ""), asked
+    assert run("git config core.hooksPath .hooks").code == 0
+    for asked in ("git config core.hooksPath", "git config --get core.hooksPath", "git config get core.hooksPath"):
+        assert run(asked).said == ".hooks", asked
+
+
+def test_where_a_command_cannot_write_a_copys_settings_a_line_says_what_does(world, agent, inside):
+    run = inside(Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"]))
+    run("mkdir -p ~/.local/bin && printf '#!/bin/sh\\nexec git config --local filter.lfs.clean x\\n' > "
+        "~/.local/bin/git-lfs && chmod +x ~/.local/bin/git-lfs")  # stands for git-lfs, which writes the settings so
+    run('git init -q "$TMPDIR/lib" && git -C "$TMPDIR/lib" commit -q --allow-empty -m lib')
+    line = ("repo-shell: a copy's own settings are closed to commands; git config <key> <value> works, since it "
+            "writes a file the copy includes.")
+    for command, status in (("git remote add up https://example.com/x", 128), ("git branch -u origin/main", 1),
+                            ("git switch -qc a && git branch -m a b", 128), ("git lfs install --local", 255),
+                            ('git -c protocol.file.allow=always submodule add "$TMPDIR/lib" sub', 0)):
+        done = run(command)
+        assert (done.code, done.said.splitlines()[-1]) == (status, line), (command, done.said)
+        assert "could not lock config file" in done.said, command
+    assert run("git config remote.up.url https://example.com/x && git remote get-url up").said == (
+        "https://example.com/x")
+
+
+def test_a_copy_made_anew_starts_with_settings_of_its_own(world, agent, inside):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    run = inside(folder)
+    assert run("git config user.nickname first && git config --get user.nickname").said == "first"
+    run('rm -rf "$PWD"')
+    assert engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["result"] == "new"
+    assert run("git config --get user.nickname").code == 1
 
 
 @pytest.mark.parametrize("where", ("person", "person/app"))
@@ -479,7 +681,8 @@ def test_a_repository_that_is_not_there_leaves_no_gate(world, agent):
 def left_alone(folder):
     long_ago = time.time() - tools.IDLE_SECONDS - 60
     for name in (".git/index", ".git/HEAD", ".git/logs/HEAD", "."):
-        os.utime(folder / name, (long_ago, long_ago))
+        if (folder / name).exists():
+            os.utime(folder / name, (long_ago, long_ago))
 
 
 def test_a_copy_nobody_touched_for_long_goes(world, agent):
@@ -511,6 +714,64 @@ def test_a_copy_with_work_that_github_never_had_stays_without_its_dependencies(w
     left_alone(folder)
     engineer.call(tools.OPEN, repository=OTHER)
     assert folder.exists() and not (folder / "node_modules").exists()
+
+
+def forget_that_settings_are_closed(world):
+    gate = gates.Gate(world.home / f"plugin-data/repo-shell/gates/{OWN}.git", f"file://{world.remote}/{OWN}.git")
+    noted = gate.noted(gates.COPIES, {})
+    gate.note(gates.COPIES, {name: {key: value for key, value in entry.items() if key != "closed"}
+                             for name, entry in noted.items()})
+
+
+@pytest.mark.parametrize("work", (False, True), ids=("without work", "with work"))
+def test_a_copy_not_noted_as_closed_is_made_anew_unless_it_holds_work(world, agent, work):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    (folder / ".git/info/exclude").write_text("node_modules\n")
+    (folder / "node_modules").mkdir()
+    (folder / "node_modules/package").write_text("installed\n")
+    if work:
+        (folder / "new.txt").write_text("new\n")
+    forget_that_settings_are_closed(world)
+    again = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
+    assert ("was there" in again["result"]) == work
+    assert (gates.FROM_BEFORE in again["result"]) == work
+    assert ((folder / "node_modules/package").exists(), (folder / "new.txt").exists()) == (work, work)
+
+
+def test_a_copy_whose_content_a_command_removed_is_made_anew(world, agent, inside):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    inside(folder)('rm -rf "$PWD"')  # what is closed stays, and so does the folder
+    assert (folder / ".git/config").exists() and not (folder / ".git/HEAD").exists()
+    again = engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")
+    assert again["result"] == "new" and (folder / "README.md").read_text() == "an app\n"
+
+
+@pytest.mark.parametrize("noted", (True, False), ids=("noted as closed", "not noted as closed"))
+def test_a_copy_that_lost_its_head_and_still_holds_a_file_stays(world, agent, noted):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    (folder / "only.txt").write_text("nobody else has this\n")
+    (folder / ".git/HEAD").unlink()
+    if not noted:
+        forget_that_settings_are_closed(world)
+    assert "no copy" in engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["error"]
+    left_alone(folder)
+    engineer.call(tools.OPEN, repository=OTHER)
+    assert (folder / "only.txt").read_text() == "nobody else has this\n"
+
+
+def test_an_emptied_copy_goes_once_nobody_touched_it_for_long(world, agent):
+    engineer = agent()
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    (folder / "README.md").unlink()
+    (folder / ".git/HEAD").unlink()
+    engineer.call(tools.OPEN, repository=OTHER)
+    assert folder.exists()
+    left_alone(folder)
+    engineer.call(tools.OPEN, repository=OTHER)
+    assert not folder.exists()
 
 
 # Delivering

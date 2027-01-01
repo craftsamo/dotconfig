@@ -158,11 +158,13 @@ class RepoShell(HostSandbox):
 
     def _make_home(self) -> None:
         """A home folder that holds none of the person's settings or logins. The folders their paths begin with are
-        there under the same names, and so are the browsers that Playwright installed for them. The shell writes there
-        as well and may have left a link anywhere, so this is done with no more than a command of it may do."""
+        there under the same names, and so are the browsers that Playwright installed for them, and the gates as a
+        copy's settings name them. The shell writes there as well and may have left a link anywhere, so this is done
+        with no more than a command of it may do."""
         self.home.mkdir(parents=True, exist_ok=True)
         browsers = Path.home() / machine.BROWSERS
         links = {folder.name: folder for folder in (*self.ground.settings.source_roots, workspace_layout.load().root)}
+        links[f"{places.INSIDE}/{places.GATES}"] = self.ground.places.gates
         if browsers.is_dir():
             links |= {f"{machine.BROWSERS}/{found.name}": found for found in browsers.iterdir()
                       if found.is_dir() and not found.name.startswith(".")}
@@ -170,7 +172,7 @@ class RepoShell(HostSandbox):
         files = {".gitconfig": f"[init]\n\tdefaultBranch = main\n[user]\n{identity}",
                  # A shell that logs in, as the runtime starts one in the background, puts the system's folders first.
                  ".bash_profile": "PATH=$REPO_SHELL_PATH\n"}
-        steps = [f"mkdir -p {shlex.quote(machine.BROWSERS)}",
+        steps = [f"mkdir -p {shlex.quote(machine.BROWSERS)} {places.INSIDE}",
                  *(f"ln -sfn {shlex.quote(str(target))} {shlex.quote(name)}" for name, target in links.items()),
                  *(f"printf %s {shlex.quote(text)} > {shlex.quote(name)}" for name, text in files.items())]
         launch = HostLaunch(cwd=str(self.home), kind="service", secret_handoff=False)
