@@ -14,7 +14,7 @@
 #   config.yaml        the root's, written only when absent (Hermes rewrites it on load). It holds
 #                      the root example's model chain, the Webapp on loopback at STAGING_PORT with
 #                      STAGING_PUBLIC_URL, `gateway.multiplex_profiles` so the named homes are
-#                      served, webhook and A2A off, the Kanban dispatcher off (`kanban.
+#                      served, the webhook listener off, the Kanban dispatcher off (`kanban.
 #                      dispatch_in_gateway`), the built-in cron provider named, and a neutral
 #                      conversation toolset. The gateway runs sessions-only, which starts no
 #                      platform and no ticker anyway; these keys keep a later full gateway on this
@@ -22,8 +22,8 @@
 #   plugins/           a real directory of links to this tree's plugins and the overlay's, in the
 #                      layout ../install.sh gives ~/.hermes/plugins (groups are real directories,
 #                      `_shared` code and flat plugins are linked whole; a group holds a link per
-#                      plugin and per `_` code directory, and a data directory at a
-#                      plugin's slot is never linked). Beside the
+#                      plugin and per `_` code directory, and a directory of the overlay at a
+#                      plugin's slot that holds only data is never linked). Beside the
 #                      links stand the pinned third-party packages (scripts/external-plugins.json and the overlay's
 #                      own manifest) that any agent's seeded configuration enables or names as a model
 #                      provider: real directories,

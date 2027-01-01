@@ -26,7 +26,7 @@
 #                          and Solana, with native balances on CHAIN; addresses only, never a key
 #   new-wallet NAME -j PURPOSE [-p PROJECT] [--words 12|24] [--yes]
 #                          a new Hermes seed phrase (NAME with HERMES as a word), made and stored in
-#                          the Keychain (exposure explicit) after the same card the Assistant shows;
+#                          the Keychain (exposure explicit) after the same card the owning agent shows;
 #                          the phrase is never printed. PROJECT is a folder already holding an item
 #                          and defaults to the one holding the Hermes wallets; the comment is
 #                          PURPOSE plus word count, date and account #0's addresses
@@ -173,7 +173,7 @@ if data.get("setup"):
       esac
     done
     # the signer runs with a minimal environment, as from the plugins; this script's own state
-    # directory keeps the new-wallet cap apart from the Assistant's
+    # directory keeps the new-wallet cap apart from the owning agent's
     "$VENV/bin/python" - "$HERMES_DIR/plugins/web3/_shared/signer.py" "$HERMES_LOCAL/web3/state" "$YES" \
         "$NAME" "$PURPOSE" "$PROJECT" "$WORDS" <<'PY'
 import json, os, subprocess, sys

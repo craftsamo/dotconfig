@@ -371,7 +371,7 @@ def _plugin_lines(
 ) -> list[str]:
     """The output lines of ``--plugin-plan`` and ``--plugin-blocked`` for the staged agents (all but ``default``)."""
     staged = [name for name in agents if name != ROOT_AGENT]
-    # Loaded here, not at import: the state migration loads this script for the metadata alone.
+    # Loaded here, not at import: the installers run this script for the metadata alone.
     plugins = _load_sibling("hermes_team_plugins", "team_plugins.py")
     if args.plugin_plan is not None:
         found = plugins.plan(sources, staged, args.plugin_plan, args.live_manifest, errors)
