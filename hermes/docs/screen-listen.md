@@ -159,14 +159,15 @@ turn into minutes, share. It differs from a listen in three ways.
   marked failed by the next action rather than blocking it.
 - **The file is a deliverable.** `record_stop` reads the helper's answer,
   converts the mono WAV to a 64 kbps AAC m4a with ffmpeg (about 30 MB an
-  hour), deletes the WAV and writes `recording.json` (app, title, times,
+  hour) and writes `recording.json` (app, title, times,
   seconds, peak, silence, the `tracks` list) beside it, under
   `screen_listen.record_dir` (default `~/Workspaces/.inbox/recordings/`, so
   the messaging plugins' attach roots reach it) in a folder named
   `<YYYYMMDD-HHMM>-<app>[-<title>]`. `recordings` lists them, with transcripts
   when present. A session that hit its cap is packed by the next
-  `record_stop`. Session bookkeeping (progress, the helper's stdout, pid) stays
-  in the state directory and is removed when packed.
+  `record_stop`, and so is one whose packing failed or was stopped halfway: the
+  WAVs and the session bookkeeping (progress, the helper's stdout, pid; in the
+  state directory) are removed only once the session is saved as done.
 - **It hears the other side; the user's own voice is a track they ask for.**
   The tap is the app's output, so in a call the user's own voice is absent
   unless `record_start` has `mic: true`: then the helper's `mic` runs beside

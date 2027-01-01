@@ -542,6 +542,37 @@ def test_a_failed_pack_keeps_the_wav_for_a_retry(monkeypatch):
     assert call(action="record_stop")["ok"] and not helper.wav.exists()
 
 
+@pytest.mark.parametrize("stops_at", ["recording.json", "session"])
+def test_a_finish_that_stops_halfway_is_done_by_the_next_stop(monkeypatch, stops_at):
+    helper, write = FakeHelper(), Path.write_text
+    monkeypatch.setattr(record.subprocess, "run", helper)
+    out = call(action="record_start", mic=True, video=True)
+    helper.finish_mic(seconds=29.0, muted_spans=[[4.0, 9.5]])
+    helper.finish(seconds=30.0)
+    assert call(action="record_status")["unpacked"][0]["id"] == out["id"]
+
+    def stop_halfway(path, text, **how):
+        if path.name.startswith("recording.json" if stops_at == "recording.json" else out["id"]):
+            write(path, text[:len(text) // 2], **how)
+            raise OSError("the disk is full")
+        return write(path, text, **how)
+
+    with monkeypatch.context() as stopped:
+        stopped.setattr(Path, "write_text", stop_halfway)
+        assert "the disk is full" in call(action="record_stop")["error"]
+    assert call(action="record_status")["unpacked"][0]["id"] == out["id"]
+
+    again = call(action="record_stop")
+    assert again["ok"] and again["seconds"] == 30.0 and again["video"]["width"] == 1280
+    assert again["mic"]["mixed"] and again["mic"]["muted_spans"] == [[4.0, 9.5]]
+    assert helper.ffmpeg_calls[1] == helper.ffmpeg_calls[0]   # the same mix, the microphone's delay included
+    meta = json.loads((Path(out["dir"]) / "recording.json").read_text())
+    assert [t["kind"] for t in meta["tracks"]] == ["app", "mic", "window"] and meta["tracks"][2]["seconds"] == 30.0
+    assert [r["file"] for r in call(action="recordings")["recordings"]] == [again["file"]]
+    assert {p.name for p in Path(out["dir"]).iterdir()} == {"audio.m4a", "video.mp4", "recording.json"}
+    assert not helper.progress.parent.exists() and "unpacked" not in call(action="record_status")
+
+
 def test_a_save_that_stops_halfway_leaves_the_recording_listed_and_stoppable(monkeypatch):
     helper, write = FakeHelper(), Path.write_text
     monkeypatch.setattr(record.subprocess, "run", helper)
