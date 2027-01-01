@@ -15,9 +15,11 @@ Owner doc: [agents/README.md](../../agents/README.md) "Working together"
 - **A change of code goes on a card, whatever it takes:** it is made in a run
   that takes its time and is checked afterwards, and the asker need not wait for
   it.
-- **A question for several agents goes to a group chat**, which the person opens
-  ([rooms.md](../ops/rooms.md)). The agent says who should be in it. Work is not
-  handed out there.
+- **In a group chat one agent leads each request**, from its first answer to the
+  result ([rooms.md](../ops/rooms.md)). It is the one that answers for what the
+  result is for, not the one that makes its largest part.
+- **The person opens a group chat.** An agent names one, with who should be in it,
+  for a question that several should weigh.
 - **The person's yes is asked in the owner's own chat.** The asker says which
   agent that is, and what to ask it for.
 - **Nothing is passed on from a teammate's turn.** The answer would come back in
@@ -38,6 +40,11 @@ Owner doc: [agents/README.md](../../agents/README.md) "Working together"
   to do instead, while a lost answer comes with nothing.
 - A card outlasts the asker's turn: its chat stays free, the work goes on when
   the chat is closed, and several cards run side by side.
+- With nobody in charge of a group, each member makes its whole part at once: a
+  film is finished before it is settled what it has to say, and nobody fits the
+  parts together.
+- Who speaks next in a group is the runtime's. A prompt that spells out steps is
+  obeyed half, and goes stale.
 
 ## Known limit
 

@@ -196,6 +196,41 @@ def test_the_overlays_root_names_it_too():
     _assert_names_a_router(Path(overlay) / "hermes" / "config.yaml")
 
 
+def _assert_a_request_in_a_room_gets_a_leader(config: Path) -> None:
+    rooms = _load(config).get("hosted_rooms") or {}
+    # The iOS app offers no routing, so a room made there has what the configuration gives a new one.
+    assert rooms.get("routing") == "auto", "set hosted_rooms.routing: auto"
+    assert (rooms.get("discussion") or {}).get("led") is True, "set hosted_rooms.discussion.led: true"
+
+
+def test_the_root_gives_a_request_in_a_room_a_leader():
+    _assert_a_request_in_a_room_gets_a_leader(HERMES / "config.example.yaml")
+
+
+def test_the_overlays_root_gives_it_one_too():
+    overlay = os.environ.get("HERMES_PRIVATE_ROOT")
+    if not overlay:
+        pytest.skip("needs a checkout of the overlay")
+    _assert_a_request_in_a_room_gets_a_leader(Path(overlay) / "hermes" / "config.yaml")
+
+
+def _unknown_settings(settings: dict, known: dict, path: str) -> list[str]:
+    unknown = [f"{path}.{key}" for key in settings if key not in known]
+    for key, value in settings.items():
+        if isinstance(value, dict) and isinstance(known.get(key), dict):
+            unknown += _unknown_settings(value, known[key], f"{path}.{key}")
+    return unknown
+
+
+def test_the_runtime_knows_every_setting_of_the_rooms():
+    # A runtime without the local patches passes over their settings without a word.
+    from hermes_cli.config_defaults import DEFAULT_CONFIG
+
+    rooms = _load(HERMES / "config.example.yaml")["hosted_rooms"]
+    unknown = _unknown_settings(rooms, DEFAULT_CONFIG["hosted_rooms"], "hosted_rooms")
+    assert not unknown, f"merge the local patch that reads {unknown} into the runtime's `local` branch"
+
+
 @pytest.mark.parametrize("config", [c for c in CONFIGS if c.parent != HERMES], ids=_id)
 def test_every_agent_keeps_an_app_conversation_open_for_the_work_it_waits_for(config):
     # Hermes closes an app conversation this long after its last viewer left; the default 300 s would close one

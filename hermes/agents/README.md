@@ -196,9 +196,8 @@ starts without a skill.
   says, and a section of the prompt on how to work with them
   ([plugins](../docs/ops/plugins.md#guards)).
 - The Assistant splits a request that spans domains into one request per owner
-  and reports the combined result. It leads a group chat when the person wants
-  one lead; who answers otherwise is the room's routing
-  ([rooms](../docs/ops/rooms.md#setting-one-up)).
+  and reports the combined result. In a group chat the member that answers for
+  what a request is for leads it ([rooms](../docs/ops/rooms.md#who-speaks)).
 - Each owner checks what it made against its own acceptance rules. An agent
   that receives a piece checks only that it fits its own work.
 

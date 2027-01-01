@@ -64,7 +64,9 @@ the configs still load, but some parts fail silently or not at all:
   ([`docs/access-common.md`](docs/access-common.md) "Card shape");
 - a plugin's notice kept hidden from the person (`display_kind` on
   `inject_message`), for the OpenCode tools
-  ([`docs/opencode-tools.md`](docs/opencode-tools.md)), which no agent has now.
+  ([`docs/opencode-tools.md`](docs/opencode-tools.md)), which no agent has now;
+- one agent that leads each request in a group chat, without which nobody is in
+  charge of its result ([`docs/ops/rooms.md`](docs/ops/rooms.md) "Who speaks").
 
 The base is a `pin/main-<date>` branch: upstream `main` fixed at one commit,
 the first parent at the root of `local`. `origin/main` moves on past it and is
