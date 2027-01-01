@@ -184,12 +184,45 @@ def test_what_draws_a_video_gets_the_frame_of_the_moment(tmp_path, clip, ask):
     assert footage_shown(tmp_path, page, 0.8) == [0, 1, 2, 3, 4, 5, 6, 7]
 
 
+IN_THE_PAGE = "<video src=clip.mp4 autoplay muted width=240 id=clip></video>"
+
+
 @draws
-def test_another_clip_in_the_same_element_begins_at_its_start(tmp_path):
+@pytest.mark.parametrize("page", (
+    IN_THE_PAGE + "<script>setTimeout(() => { clip.src = 'next.mp4'; clip.play() }, 400)</script>",
+    IN_THE_PAGE + "<script>setTimeout(() => { clip.src = 'next.mp4' }, 400)</script>",
+    IN_THE_PAGE + "<script>clip.onended = () => { clip.onended = null; clip.src = 'next.mp4' }</script>",
+    """<canvas id=drawing width=240 height=160></canvas><script>
+        const clip = Object.assign(document.createElement("video"), { src: "clip.mp4", muted: true }); clip.play();
+        setTimeout(() => { clip.src = "next.mp4"; clip.play() }, 400);
+        requestAnimationFrame(function draw() {
+          drawing.getContext("2d").drawImage(clip, 0, 0, 240, 160); requestAnimationFrame(draw) })</script>""",
+), ids=("told-to-play", "by-autoplay", "after-the-end", "made-by-a-script"))
+def test_another_clip_in_the_same_element_begins_at_its_start(tmp_path, page):
+    """Each frame takes longer than it lasts, so a clip that the browser plays by its own clock is ahead in it."""
     gray_video(tmp_path / "next.mp4", [120, 130, 140, 150, 160])
-    page = """<video src=clip.mp4 autoplay muted width=240 id=clip></video>
-        <script>setTimeout(() => { clip.src = "next.mp4"; clip.play() }, 400)</script>"""
-    assert footage_shown(tmp_path, page, 0.8) == [0, 1, 2, 3, 10, 11, 12, 13]
+    slow = """<script>const real = () => new Event("").timeStamp; // the page's own clocks give the film's time
+        requestAnimationFrame(function hold() {
+          for (const until = real() + 150; real() < until;); requestAnimationFrame(hold) })</script>"""
+    assert footage_shown(tmp_path, slow + page, 0.8, clip=4) == [0, 1, 2, 3, 10, 11, 12, 13]
+
+
+@draws
+def test_another_clip_tells_the_page_that_it_plays(tmp_path):
+    page = page_in(tmp_path, f"""<body style="margin:0;background:#000">
+        <video src=clip.mp4 autoplay muted hidden id=clip></video><script>setTimeout(() => {{ clip.src = "next.mp4";
+          clip.onplaying = () => {{ document.body.style.background = "#fff" }} }}, 200)</script>""")
+    for name in ("clip.mp4", "next.mp4"):
+        gray_video(tmp_path / name, [0] * 5)
+    done = render(page, tmp_path / "film.mp4", f"{WIDTH}x{HEIGHT}", 0.4, "--fps", 10)
+    assert (done.returncode, done.stderr) == (0, "")
+    assert [bool(frame.min() > 250) for frame in frames(tmp_path / "film.mp4")] == [False, False, True, True]
+
+
+@draws
+def test_a_video_that_the_page_puts_away_is_no_trouble(tmp_path):
+    page = IN_THE_PAGE + "<script>setTimeout(() => { clip.pause(); clip.src = '' }, 400)</script>"
+    assert footage_shown(tmp_path, page, 0.6)[:4] == [0, 1, 2, 3]
 
 
 @draws

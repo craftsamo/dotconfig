@@ -82,7 +82,11 @@
   const make = Document.prototype.createElement;
   Document.prototype.createElement = function createElement(...given) {
     const element = make.apply(this, given);
-    if (element instanceof HTMLMediaElement) made.add(element);
+    if (element instanceof HTMLMediaElement) {
+      made.add(element);
+      // The document hears nothing of one that does not stand in it.
+      element.addEventListener("emptied", (event) => element.isConnected || forget(event));
+    }
     return element;
   };
   const playing = new Map(); // each one that plays, with the film's time since when and where it stood then
@@ -138,9 +142,15 @@
   const noteStart = ({ target }) => {
     if (!starts.has(target)) starts.set(target, target.currentTime);
   };
+  // It plays, or does so by itself once it has loaded. An empty address puts a clip away.
+  const plays = (clip) => playing.has(clip) || (clip.autoplay && clip.getAttribute("src") !== "");
   const forget = ({ target }) => {
+    halt.call(target); // or `autoplay` has the browser play the new one, by its own clock
     for (const known of [starts, over, sent]) known.delete(target);
-    if (playing.has(target)) playing.set(target, { since: now, from: 0 });
+    if (!plays(target)) return;
+    playing.set(target, { since: now, from: 0 });
+    announce(target, "play");
+    announce(target, "playing");
   };
   document.addEventListener("loadedmetadata", noteStart, true);
   document.addEventListener("emptied", forget, true); // it was given another address
@@ -188,7 +198,7 @@
         playing.set(clip, { since: now, from: starts.get(clip) ?? 0 });
       }
     }
-    await Promise.all([...playing.keys()].map(loaded));
+    await Promise.all(footage().filter(plays).map(loaded));
     const ended = [];
     for (const clip of footage()) {
       if (clip.readyState < HAS_PICTURE) continue;
