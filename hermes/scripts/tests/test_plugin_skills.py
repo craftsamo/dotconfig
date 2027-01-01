@@ -15,13 +15,13 @@ from pathlib import Path
 import pytest
 
 HERMES = Path(__file__).resolve().parents[2]
-PROFILES_DIR = HERMES / "profiles"
+AGENTS_DIR = HERMES / "agents"
 DESCRIPTION_BUDGET = 260
 
 ALL_READERS = {"assistant", "marketer", "searcher", "researcher"}
 EXPECTED = {
     "social/youtube-access": {
-        "read": ALL_READERS | {"creator", "video-creator"},
+        "read": ALL_READERS | {"creator"},
         "configure-studio": {"assistant"},
     },
     "social/note-access": {
@@ -82,7 +82,7 @@ def load(plugin):
 
 
 def profiles():
-    return sorted(p.name for p in PROFILES_DIR.iterdir() if (p / "config.yaml").is_file() or (p / "config.example.yaml").is_file())
+    return sorted(p.name for p in AGENTS_DIR.iterdir() if (p / "config.yaml").is_file() or (p / "config.example.yaml").is_file())
 
 
 def shipped_skills():

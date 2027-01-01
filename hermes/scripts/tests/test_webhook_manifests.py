@@ -1,4 +1,4 @@
-"""The tracked webhook manifests: every profiles/<p>/webhook.d/<name>/ in this repository must
+"""The tracked webhook manifests: every agents/<agent>/webhook.d/<name>/ in this repository must
 load through webhook-sync exactly as the installed link will, its filter must be executable in
 Git (the wrapper execs it by path), and nothing in it may be a secret or a conversation.
 """
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 HERMES_ROOT = Path(__file__).resolve().parents[2]
-PROFILES = HERMES_ROOT / "profiles"
+AGENTS = HERMES_ROOT / "agents"
 SCRIPT = HERMES_ROOT / "scripts" / "webhook-sync.py"
 SPEC = importlib.util.spec_from_file_location("webhook_sync_manifests", SCRIPT)
 assert SPEC and SPEC.loader
@@ -22,20 +22,20 @@ SPEC.loader.exec_module(S)
 
 
 def manifest_dirs() -> list[Path]:
-    return sorted(d for d in PROFILES.glob(f"*/{S.MANIFEST_DIR}/*") if d.is_dir())
+    return sorted(d for d in AGENTS.glob(f"*/{S.MANIFEST_DIR}/*") if d.is_dir())
 
 
 def test_every_tracked_manifest_loads():
     errors = []
-    for profile in sorted(p for p in PROFILES.iterdir() if (p / S.MANIFEST_DIR).is_dir()):
-        _routes, found = S.load_routes(profile, profile.name)
+    for agent in sorted(a for a in AGENTS.iterdir() if (a / S.MANIFEST_DIR).is_dir()):
+        _routes, found = S.load_routes(agent, agent.name)
         errors.extend(found)
     assert errors == []
 
 
 def test_filters_are_executable_in_git():
     out = subprocess.run(
-        ["git", "ls-files", "-s", "--", *(f"profiles/*/{S.MANIFEST_DIR}/*/{f}" for f in S.FILTER_SCRIPTS)],
+        ["git", "ls-files", "-s", "--", *(f"agents/*/{S.MANIFEST_DIR}/*/{f}" for f in S.FILTER_SCRIPTS)],
         cwd=HERMES_ROOT, capture_output=True, text=True, check=True).stdout
     modes = {line.split()[3]: line.split()[0] for line in out.splitlines()}
     tracked = {str((d / f).relative_to(HERMES_ROOT)) for d in manifest_dirs() for f in S.FILTER_SCRIPTS

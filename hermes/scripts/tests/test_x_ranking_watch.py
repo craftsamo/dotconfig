@@ -260,7 +260,7 @@ def test_default_path_honours_hermes_local(monkeypatch, tmp_path):
 
 
 def test_shell_script():
-    script_path = HERMES_ROOT / "profiles/assistant/scripts/x-ranking-watch.sh"
+    script_path = HERMES_ROOT / "agents/marketer/scripts/x-ranking-watch.sh"
     assert script_path.is_file()
     assert os.access(script_path, os.X_OK)
     text = script_path.read_text(encoding="utf-8")
