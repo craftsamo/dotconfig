@@ -127,6 +127,16 @@ def started_by_hermes() -> str | None:
     return None if _runs_the_persons_chats() else UNBOUND
 
 
+def unasked() -> str | None:
+    """Why the person neither typed nor spoke what started the running turn, or None where they did, and in a run's own
+    notice. For a caller to whom a spoken request is the person's; a turn that cannot be read counts as nobody's."""
+    try:
+        reason = started_by_hermes()
+    except Exception:  # noqa: BLE001 - fail closed: an accessor the runtime renamed raises
+        return UNBOUND
+    return None if reason == VOICE else reason
+
+
 def refusal(tool: str, reason: str) -> str:
     """The message a refused write ends with: what did not happen, why, and what lets the work go on."""
     return (f"{tool}: not done: {reason}. An OpenCode run is changed only in a turn the person typed or a run's own "

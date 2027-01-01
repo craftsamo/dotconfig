@@ -33,6 +33,7 @@ approval_tier = _load("hermes_approval_tier", SHARED / "approval_tier.py")
 card = _load("hermes_card", SHARED / "card.py")
 daily_count = _load("hermes_daily_count", SHARED / "daily_count.py")
 human_gate = _load("hermes_human_gate", SHARED / "human_gate.py")
+wakes = _load("hermes_opencode_tools_wakes", HERE.parents[1] / "guards" / "opencode-tools-guard" / "wakes.py")
 Failed = gates.Failed
 
 PLUGIN = "repo-shell"
@@ -76,8 +77,8 @@ DELIVER_SCHEMA = {
         "Send a copy's branch to GitHub and open its pull request, or bring the open one up to date with new commits, "
         "a new title or body. Commit first: what is not committed stays. On the person's own repositories this needs "
         "no approval; on any other one a card shows the person the words. A branch rewritten by a rebase goes out if "
-        "you made it. Never sends the default branch, never merges. Refused: a secret in any commit. Returns the pull "
-        "request's address."),
+        "you made it. Never sends the default branch, never merges. Refused: a secret in any commit, and in a turn the "
+        "person did not start a mention of somebody in the title or the body. Returns the pull request's address."),
     "parameters": {
         "type": "object",
         "properties": {
@@ -130,9 +131,21 @@ def _session_id() -> str:
     return _approval_session_id.get() or ""
 
 
+def _this_call() -> str:
+    """The tool call being executed, by the name ``ask`` notes it under."""
+    return daily_count.call_id(_session_id(), _call_id())
+
+
 def _text(args: dict, key: str) -> str:
     value = args.get(key)
     return value.strip() if isinstance(value, str) else ""
+
+
+def _unattended() -> str | None:
+    """Why nobody reads first what a delivery of this turn publishes, or None in the person's own turn, a spoken one
+    included. A turn that a command in the background woke is nobody's, and so is one Hermes starts by itself in the
+    agent's chat, such as a ``/loop`` tick, though a card could be answered there."""
+    return human_gate.no_human() or wakes.unasked()
 
 
 def folder_name(gate, branch: str) -> str:
@@ -148,7 +161,7 @@ class Doors:
 
     def __init__(self, settings) -> None:
         self.settings = settings
-        self._asked: dict[str, str] = {}  # what a card showed, by the call it was for
+        self._asked: dict[str, str] = {}  # what a card showed, by the chat and the call it was for
         self._guard = threading.Lock()
 
     # Opening
@@ -255,10 +268,16 @@ class Doors:
             raise Failed(human_gate.refusal(DELIVER, reason))
         if found.copy.repository.owner.lower() not in self.settings.owners or not a_day:
             raise Failed("it needs the person's yes on a card, and none was shown. Call it again.")
-        # A turn that a command in the background woke is nobody's either, and no door names it.
-        if (waits := self._waits_for_the_person(found)) and (unattended := human_gate.no_human()):
-            raise Failed(f"{waits}, so it goes out only in a turn the person started ({unattended}). Say in your "
-                         "answer what waits, and in which folder.")
+        if unattended := _unattended():
+            if waits := self._waits_for_the_person(found):
+                raise Failed(f"{waits}, so it goes out only in a turn the person started ({unattended}). Say in your "
+                             "answer what waits, and in which folder.")
+            names = gates.others_mentioned(found.copy.repository, (found.words.title, found.words.body),
+                                           self.settings.owners)
+            if names:
+                raise Failed(f"GitHub would notify {', '.join(names[:delivery.LISTED])} in the person's name, and "
+                             f"nobody reads the words first in this turn ({unattended}). Leave such a name out, or put "
+                             "it in code marks, and call it again.")
         used = daily_count.add(ground.places.own, "deliveries", a_day, call)
         if used is not None:
             raise Failed(f"{used} of today's {a_day} deliveries without a card are used, and the next ones open at "
@@ -276,11 +295,11 @@ class Doors:
 
     def deliver(self, args: dict) -> dict:
         ground, found = self._look(args)
-        call = _call_id()
+        call = _this_call()
         with self._guard:
             shown = self._asked.pop(call, None)
         if shown is None:
-            self._count_without_card(ground, found, daily_count.call_id(_session_id(), call))
+            self._count_without_card(ground, found, call)
         elif shown != delivery.digest_of(found):
             raise Failed("the branch or GitHub changed after the card was shown. Call it again for a new one.")
         with found.gate.held():
@@ -321,7 +340,7 @@ class Doors:
 
     def outside(self, args: dict) -> dict:
         with self._guard:
-            shown = self._asked.pop(_call_id(), None)
+            shown = self._asked.pop(_this_call(), None)
         if shown != _command_digest(args):
             raise Failed("it needs the person's yes on a card, and none was shown for this command. Call it again.")
         from agent.redact import redact_terminal_output
@@ -355,7 +374,7 @@ class Doors:
         key = approval_tier.each_key(PLUGIN, tool, hashlib.sha256(digest.encode()).hexdigest()[:32])
         return {"action": "approve", "message": shown, "rule_key": key}
 
-    def ask(self, tool_name="", args=None, tool_call_id="", **_call) -> dict | None:
+    def ask(self, tool_name="", args=None, tool_call_id="", session_id="", **_call) -> dict | None:
         """pre_tool_call: the card of a call that needs one, or a block. Where a card cannot be built the call is
         blocked, since the runtime lets one go on whose hook failed."""
         asks = {DELIVER: self._ask_to_deliver, OUTSIDE: self._ask_to_run}.get(tool_name)
@@ -364,7 +383,7 @@ class Doors:
         try:
             if refusal := human_gate.child_refusal(tool_name):
                 return {"action": "block", "message": refusal}
-            return asks(args if isinstance(args, dict) else {}, str(tool_call_id or ""))
+            return asks(args if isinstance(args, dict) else {}, daily_count.call_id(session_id, tool_call_id))
         except Exception as exc:  # noqa: BLE001 - fail closed
             return {"action": "block", "message": f"{tool_name}: not run. {exc}"}
 

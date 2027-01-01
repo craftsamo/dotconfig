@@ -539,8 +539,9 @@ silently otherwise):
 
 No agent of the team drives OpenCode now. The opencode-tools package and its guard are
 kept for later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
-`guards/file-scope` and `guards/cron-manifests` read the guard's `wakes.py`: neither goes
-with the old `profiles/` tree. These hold still:
+`guards/file-scope`, `guards/cron-manifests`, `guards/kanban-cards` and
+`terminal/repo-shell` read the guard's `wakes.py`: neither goes with the old `profiles/`
+tree. These hold still:
 
 - **`session-history/opencode_api.py` reaches OpenCode only through
   `opencode api`** (output to files, minimal environment): a piped reply is cut

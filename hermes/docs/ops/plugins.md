@@ -304,9 +304,13 @@ user keys.
     branch, which can have no pull request; from then on it refuses the default
     branch. It also refuses a secret
     in a commit or in the words, an update by which somebody else's commits would go,
-    and a repository that has another name or owner by now. In a turn no person started
-    it also refuses a change to a workflow, and a branch that was on GitHub before and
-    has no open pull request, since something may be served from it. `settings.checks`
+    and a repository that has another name or owner by now. In a turn the person neither
+    typed nor spoke (`human_gate.no_human`, and `wakes.py` of the `opencode-tools-guard`
+    for one Hermes starts by itself in the agent's own chat, such as a `/goal`
+    continuation) it also refuses, where they answered no card for it, a change to a
+    workflow, a branch that was on GitHub before and has no open pull request, since
+    something may be served from it, and a title or a body that mentions somebody, by the
+    rule for [a Kanban card's issue](../github-tools.md#what-a-card-may-file). `settings.checks`
     names a program of the person's for a repository, which gets the commits and the
     words first and can turn them down. It takes the words as a commit message, so a
     line of theirs that begins with `#`, a heading, reaches it one space in.
@@ -351,7 +355,7 @@ user keys.
   refusals where no person can answer or started the turn, and its progress
   lines:
   [`../opencode-tools.md`](../opencode-tools.md). No agent enables it now; its
-  `wakes.py` serves the guards below.
+  `wakes.py` serves the guards below and `terminal/repo-shell`.
 - **guards/keystow-interactive** keeps the terminal tool from opening
   [keystow's writable interface](../access-common.md#bypass-guard-ways-around-the-tool)
   in every profile.

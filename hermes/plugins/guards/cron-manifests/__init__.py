@@ -67,11 +67,7 @@ def schema():
 
 def _automatic_start() -> str | None:
     """What started the running turn when the person neither typed nor spoke the request, else None."""
-    try:
-        reason = human_gate.automatic_turn() or wakes.started_by_hermes()
-    except Exception:  # noqa: BLE001 - fail closed: an accessor the runtime renamed raises
-        return wakes.UNBOUND
-    return None if reason == wakes.VOICE else reason
+    return human_gate.automatic_turn() or wakes.unasked()
 
 
 def cronjob_manage(args, *, person_only=False, **kwargs):

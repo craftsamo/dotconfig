@@ -173,11 +173,8 @@ def _automatic_refusal(tool: str, path: str, reason: str) -> str:
 def _home_write_refusal(tool: str, path: str) -> str | None:
     """Why a write below an open home folder is not run, or None in a turn the person started and in no child. The turn
     is read as ``guards/cron-manifests`` reads it for ``person_only``, where a spoken request is the person's."""
-    try:
-        reason = human_gate.automatic_turn() or wakes.started_by_hermes()
-    except Exception:  # noqa: BLE001 - fail closed: an accessor the runtime renamed raises
-        reason = wakes.UNBOUND
-    if reason and reason != wakes.VOICE:
+    reason = human_gate.automatic_turn() or wakes.unasked()
+    if reason:
         return _automatic_refusal(tool, path, reason)
     return human_gate.child_refusal(tool)
 

@@ -9,7 +9,7 @@ gate and writes in none, so ``git fetch origin`` in a copy brings what the gate 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 import contextlib
 from contextvars import ContextVar
 import fcntl
@@ -112,6 +112,13 @@ def mentioned(repository, markdown: str) -> list[str]:
     if names[:1] != [KNOWN_NAME]:
         raise Failed("GitHub: its rendering of the text does not show whom it would notify.")
     return list(dict.fromkeys(names[1:]))
+
+
+def others_mentioned(repository, parts: Iterable[str], own: Collection[str]) -> list[str]:
+    """Whom besides ``own``, logins in lower case, GitHub would notify of these texts written in that repository. Each
+    is rendered by itself: a block one leaves open would hide the names of the next."""
+    names = [name for part in parts if part.strip() for name in mentioned(repository, part)]
+    return list(dict.fromkeys(name for name in names if name[1:].lower() not in own))
 
 
 def check_name(repository) -> None:

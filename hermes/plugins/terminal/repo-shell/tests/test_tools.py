@@ -22,15 +22,26 @@ spec.loader.exec_module(plugin)
 tools, places, gates = plugin.tools, plugin.places, plugin.tools.gates
 
 OWN, OTHER = "person/app", "somebody/app"
+TICK = tools.wakes.PRODUCERS["loop-tick"]
 WORDS = {"title": "Say hello", "body": "It said nothing before."}
 # Answers for the calls that the tools make, from a folder: the pull requests it holds, and a log of what was asked.
 FAKE_GH = '''#!/usr/bin/env python3
-import json, pathlib, sys, urllib.parse
+import json, pathlib, re, sys, urllib.parse
 here = pathlib.Path(__file__).resolve().parent
 method, path = sys.argv[sys.argv.index("--method") + 1], sys.argv[sys.argv.index("--method") + 2]
 sent = json.loads(sys.stdin.read()) if "--input" in sys.argv else {}
 with open(here / "asked.jsonl", "a") as log:
     log.write(json.dumps([method, path, sent]) + "\\n")
+def rendered(found):
+    if found[1]:
+        return "<code>" + found[1] + "</code>"
+    name = found[2]
+    kind = "team-mention" if "/" in name else "user-mention"
+    return '<a class="' + kind + '" href="https://github.com/' + name[1:] + '">' + name + '</a>'
+if path == "markdown":
+    page = re.sub("`(@[\\\\w/-]+)`|(@[\\\\w-]+(?:/[\\\\w-]+)?)", rendered, sent["text"])
+    print("<p>no links</p>" if (here / "unreadable").exists() else "<p>" + page + "</p>")
+    sys.exit()
 pulls = here / "pulls.json"
 known = json.loads(pulls.read_text()) if pulls.exists() else []
 parts = path.partition("?")[0].split("/")
@@ -119,8 +130,8 @@ def settings(world, **changed):
 @pytest.fixture
 def turn(monkeypatch):
     """Who started the turn, which the test sets: a person, one of the automatic doors, or Hermes itself, with nobody
-    there."""
-    current = types.SimpleNamespace(door=None, alone=False, child=False, session="chat", number=0)
+    there or in the agent's own chat."""
+    current = types.SimpleNamespace(door=None, alone=False, wake=None, child=False, session="chat", number=0)
 
     def automatic_turn(allow=()):
         return f"a {current.door} started this turn" if current.door and current.door not in allow else None
@@ -130,6 +141,7 @@ def turn(monkeypatch):
 
     monkeypatch.setattr(tools.human_gate, "automatic_turn", automatic_turn)
     monkeypatch.setattr(tools.human_gate, "no_human", no_human)
+    monkeypatch.setattr(tools.wakes, "started_by_hermes", lambda: current.wake)
     monkeypatch.setattr(tools.human_gate, "child_refusal", lambda tool: f"{tool}: a child" if current.child else None)
     return current
 
@@ -143,9 +155,12 @@ class Agent:
         monkeypatch.setattr(tools, "_call_id", lambda: f"call-{turn.number}")
         monkeypatch.setattr(tools, "_session_id", lambda: turn.session)
 
+    def ask(self, name, args, number):
+        return self.doors.ask(tool_name=name, args=args, tool_call_id=f"call-{number}", session_id=self.turn.session)
+
     def call(self, name, before=lambda: None, **args):
         self.turn.number += 1
-        asked = self.doors.ask(tool_name=name, args=args, tool_call_id=f"call-{self.turn.number}")
+        asked = self.ask(name, args, self.turn.number)
         if asked and asked["action"] == "block":
             return {"blocked": asked["message"]}
         if asked:
@@ -622,9 +637,10 @@ def test_no_other_door_delivers(world, agent, turn, door):
 def test_what_runs_in_ci_goes_out_only_in_the_persons_turn(world, agent, turn):
     engineer = agent()
     folder, head = ready(engineer, name=".github/workflows/ci.yml")
-    for turn.door, turn.alone in (("cron", False), ("kanban", True), (None, True)):
+    for turn.door, turn.alone, turn.wake in (("cron", False, None), ("kanban", True, None), (None, True, None),
+                                             (None, False, TICK)):
         assert "a workflow of this repository's CI" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
-    turn.alone = False
+    turn.alone, turn.wake = False, None
     engineer.call(tools.DELIVER, path=folder, **WORDS)
     assert on_github(world, OWN, "fix/hello") == head
 
@@ -642,6 +658,121 @@ def test_a_branch_that_was_there_before_is_gone_on_with_in_the_persons_turn_or_i
     second, turn.door = commit(folder, "more.txt"), "cron"
     engineer.call(tools.DELIVER, path=folder)
     assert on_github(world, OWN, "pages") == second
+
+
+def posted(world):
+    return [path for path, _ in asked(world, "POST")]
+
+
+@pytest.mark.parametrize("door, alone, wake", (("cron", False, None), ("kanban", False, None), (None, True, None),
+                                              (None, False, TICK)))
+@pytest.mark.parametrize("words, name", (
+    ({"title": "Say hello", "body": "Ask @somebody."}, "@somebody"),
+    ({"title": "Say hello to @org/team", "body": "It said nothing before."}, "@org/team"),
+), ids=("in the body", "a team in the title"))
+def test_nobody_is_mentioned_where_nobody_reads_the_words_first(world, agent, turn, door, alone, wake, words, name):
+    turn.door, turn.alone, turn.wake = door, alone, wake
+    engineer = agent(deliveries_per_day=1)
+    folder, head = ready(engineer)
+    error = engineer.call(tools.DELIVER, path=folder, **words)["error"]
+    assert f"GitHub would notify {name} in the person's name" in error
+    assert not on_github(world, OWN, "fix/hello") and set(posted(world)) == {"markdown"}
+    quoted = {key: text.replace(name, f"`{name}`") for key, text in words.items()}
+    assert engineer.call(tools.DELIVER, path=folder, **quoted)["result"] == "opened"
+    assert on_github(world, OWN, "fix/hello") == head
+
+
+def test_the_persons_own_names_may_be_mentioned(world, agent, turn):
+    turn.door = "cron"
+    engineer = agent()
+    folder, _ = ready(engineer)
+    told = engineer.call(tools.DELIVER, path=folder, title="For @person", body="As @Person asked.")
+    assert told["result"] == "opened"
+
+
+@pytest.mark.parametrize("wake", (None, tools.wakes.VOICE), ids=("typed", "spoken"))
+def test_in_the_persons_turn_a_mention_goes_out_unasked(world, agent, turn, wake):
+    turn.wake = wake
+    engineer = agent()
+    folder, _ = ready(engineer)
+    assert engineer.call(tools.DELIVER, path=folder, title="Say hello", body="Ask @somebody.")["result"] == "opened"
+    assert "markdown" not in posted(world)
+
+
+def test_a_turn_that_cannot_be_read_mentions_nobody(world, agent, monkeypatch):
+    def unreadable():
+        raise ImportError("renamed")
+
+    engineer = agent()
+    folder, _ = ready(engineer)
+    monkeypatch.setattr(tools.wakes, "started_by_hermes", unreadable)
+    error = engineer.call(tools.DELIVER, path=folder, title="Say hello", body="Ask @somebody.")["error"]
+    assert "GitHub would notify @somebody" in error and not on_github(world, OWN, "fix/hello")
+
+
+def test_an_open_pull_request_gets_neither_commits_nor_a_body_that_mentions_somebody(world, agent, turn):
+    engineer = agent()
+    folder, head = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    commit(folder, "more.txt")
+    turn.door = "cron"
+    assert "@somebody" in engineer.call(tools.DELIVER, path=folder, body="Ask @somebody.")["error"]
+    assert on_github(world, OWN, "fix/hello") == head and not asked(world, "PATCH")
+
+
+def test_the_renderer_gets_title_and_body_apart_in_the_repositorys_context(world, agent, turn):
+    """In one request a title of three back quotes would make code of the whole text, and hide its names."""
+    turn.door = "cron"
+    engineer = agent()
+    folder, _ = ready(engineer)
+    assert "@somebody" in engineer.call(tools.DELIVER, path=folder, title="```", body="@somebody")["error"]
+    assert [sent for path, sent in asked(world, "POST") if path == "markdown"] == [
+        {"text": f"@github\n\n{part}", "mode": "gfm", "context": OWN} for part in ("```", "@somebody")]
+
+
+def test_a_card_of_one_chat_is_no_yes_to_another_chats_call_of_the_same_id(world, agent, turn):
+    engineer = agent(deliveries_per_day=1)
+    folder, head = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    commit(folder, "more.txt")
+    assert engineer.ask(tools.DELIVER, {"path": folder}, turn.number + 1)["action"] == "approve"
+    turn.session, turn.door = "another chat", "cron"
+    assert "1 of today's 1 deliveries" in engineer.call(tools.DELIVER, path=folder)["error"]
+    assert on_github(world, OWN, "fix/hello") == head
+
+
+def test_a_card_that_was_answered_counts_whatever_another_chat_asks_under_the_same_id(world, agent, turn):
+    engineer = agent()
+    folder, _ = ready(engineer, OTHER)
+
+    def another_chat_asks():
+        turn.session = "another chat"
+        shown = engineer.ask(tools.DELIVER, {"path": folder, "title": "Say more", "body": "It is short."}, turn.number)
+        assert shown["action"] == "approve"
+        turn.session = "chat"
+
+    told = engineer.call(tools.DELIVER, path=folder, **WORDS, before=another_chat_asks)
+    assert told["result"] == "opened"
+
+
+def test_words_whose_mentions_cannot_be_read_send_nothing(world, agent, turn):
+    turn.door = "cron"
+    engineer = agent()
+    folder, _ = ready(engineer)
+    (world.programs / "unreadable").touch()
+    assert "whom it would notify" in engineer.call(tools.DELIVER, path=folder, **WORDS)["error"]
+    assert not on_github(world, OWN, "fix/hello")
+
+
+def test_new_commits_without_new_words_ask_github_to_render_nothing(world, agent, turn):
+    turn.door = "cron"
+    engineer = agent()
+    folder, _ = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    before = posted(world)
+    commit(folder, "more.txt")
+    assert engineer.call(tools.DELIVER, path=folder)["result"] == "updated"
+    assert "markdown" in before and posted(world) == before
 
 
 def test_anothers_repository_is_behind_a_card_that_shows_the_words(world, agent, turn):

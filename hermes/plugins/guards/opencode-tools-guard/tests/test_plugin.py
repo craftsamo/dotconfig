@@ -302,6 +302,17 @@ def test_a_managed_childs_turn_has_no_event_and_is_not_taken_for_the_persons(mon
     assert gate("opencode_run_start") == block_with(plugin.wakes.refusal("opencode_run_start", plugin.wakes.UNBOUND))
 
 
+def test_unasked_is_why_the_person_neither_typed_nor_spoke_the_turn(monkeypatch):
+    run_turn(monkeypatch, Turn("42", internal=False))
+    assert plugin.wakes.unasked() is None
+    run_turn(monkeypatch, Turn("42", internal=False), surface={"voice_turn": True})
+    assert plugin.wakes.unasked() is None
+    run_turn(monkeypatch, Turn(identity("loop-tick", "key", "n")))
+    assert plugin.wakes.unasked() == plugin.wakes.PRODUCERS["loop-tick"]
+    run_turn(monkeypatch, object())
+    assert plugin.wakes.unasked() == plugin.wakes.UNBOUND
+
+
 def test_a_teammates_request_keeps_its_own_reason_over_the_delivery_that_carried_it(monkeypatch):
     a_person_can_answer(monkeypatch, "another agent's message_agent request started this turn")
     run_turn(monkeypatch, Turn("bot:0123"))
