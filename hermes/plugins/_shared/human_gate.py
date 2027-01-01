@@ -126,10 +126,14 @@ def automatic_turn(allow: Collection[str] = ()) -> str | None:
 
 
 def inbound_peer() -> bool:
-    """Whether a peer's A2A request started this turn, one that was handed on into a local session included. It fails
+    """Whether a peer's A2A request started this turn, one that was handed on into a local session included. A run that
+    has the platform from its environment alone, as a command of such a turn starts one, counts as well. It fails
     closed: a turn whose signals cannot be read counts as a peer's."""
     try:
-        return any(door == A2A for door, _ in _read_doors())
+        from gateway.session_context import get_session_env
+
+        return (get_session_env("HERMES_SESSION_PLATFORM", "") == A2A
+                or any(door == A2A for door, _ in _read_doors()))
     except Exception:  # noqa: BLE001 - fail closed on any doubt
         return True
 
