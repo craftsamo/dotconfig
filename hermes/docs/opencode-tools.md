@@ -347,9 +347,6 @@ The guard (`opencode-tools-guard`) adds:
     gateway admits it as one of its own, and passes when it looks like typed
     input, until the guard is taught it (the re-pin checklist in
     [`AGENTS.md`](../AGENTS.md)).
-- **Reconcile-only turns.** Where `RESIDENT_TURN_KIND` is `reconcile`
-  (`specialist-call` sets it, read through `plugins/_shared/turn_env.py`),
-  only `opencode_run_interrupt` among the writes goes through.
 - **Progress lines** that show a read's method or a fixed label, never a
   brief, a message or a path.
 

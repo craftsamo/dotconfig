@@ -489,12 +489,6 @@ kept for later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
   off with exit status zero, `--param` drops query parameters (queries go in the
   path), and a service the command starts keeps its environment for every
   session — never widen `ENV_NAMES` to a secret.
-- **Per-turn resident values come from `plugins/_shared/turn_env.py` only.** It
-  answers from the process environment only where the turn runs in the CLI
-  process; reading `RESIDENT_*` from `os.environ` directly inside a gateway reads
-  the gateway's own, possibly stale, values. `opencode-tools-guard` reads
-  `RESIDENT_TURN_KIND` through it to keep a reconcile-only turn to reads and
-  interrupts.
 
 ## Candidates and cutover
 

@@ -4,7 +4,6 @@ description: >-
   Guard for the third-party opencode-tools plugin. Blocks its writes (start,
   steer, interrupt, fork, answer, instruction, worktree and grant changes) where
   no person can answer an approval card, in a turn that neither the person's
-  typed input nor a run's own notice started, and for inbound A2A requests,
-  blocks all but interrupt in a resident reconcile-only turn, and keeps briefs
-  and messages passed to its tools out of the chat progress line.
+  typed input nor a run's own notice started, and for inbound A2A requests, and
+  keeps briefs and messages passed to its tools out of the chat progress line.
 kind: standalone
