@@ -100,10 +100,10 @@ class ManagedSkillWriteGuardTest(unittest.TestCase):
         cls.plugin.PRIVATE_ROOT = cls.fixture_root / "private/hermes"
         cls.managed = str(
             cls.plugin.MANAGED_ROOT
-            / "profiles/image-creator/skills/pipeline/emoji/create/scripts/text-emoji.sh"
+            / "agents/creator/skills/pipeline/emoji/create/scripts/text-emoji.sh"
         )
-        cls.learned = str(cls.plugin.MANAGED_ROOT / "profiles/image-creator/skills/learned/x/SKILL.md")
-        cls.skills = cls.plugin.MANAGED_ROOT / "profiles/image-creator/skills"
+        cls.learned = str(cls.plugin.MANAGED_ROOT / "agents/creator/skills/learned/x/SKILL.md")
+        cls.skills = cls.plugin.MANAGED_ROOT / "agents/creator/skills"
         cls.skills.mkdir(parents=True)
         cls.alias = cls.fixture_root / "home-alias"
         cls.alias.symlink_to(cls.plugin.MANAGED_ROOT, target_is_directory=True)
@@ -156,7 +156,7 @@ class ManagedSkillWriteGuardTest(unittest.TestCase):
         self.assertIsNone(self.guard("write_file", path="/tmp/emoji/items.tsv", content="x"))
 
     def test_symlinked_hermes_home_path_resolves_to_managed(self) -> None:
-        home = self.alias / "profiles/image-creator/skills/pipeline/SKILL.md"
+        home = self.alias / "agents/creator/skills/pipeline/SKILL.md"
         self.assertEqual(self.guard("write_file", path=str(home), content="x")["action"], "block")
 
     def test_terminal_redirect_into_managed_root_is_blocked(self) -> None:
@@ -270,27 +270,15 @@ class ManagedSkillWriteGuardTest(unittest.TestCase):
                     self.assertEqual(self.guard("terminal", command=command)["action"], "block")
             self.assertIsNone(self.guard("terminal", command=f"cp {option} /tmp/in {self.plugin.MANAGED_ROOT}/plugins"))
             self.assertIsNone(self.guard("terminal", command=f"cp {option} /tmp/in /tmp/unrelated-output"))
-        for command in (f"cp /tmp/in {self.plugin.MANAGED_ROOT}/profiles/notes.txt",
-                        f"cp -t{self.plugin.MANAGED_ROOT}/profiles /tmp/in",
-                        f"cp -- /tmp/in {self.plugin.MANAGED_ROOT}/profiles/notes.txt"):
+        for command in (f"cp /tmp/in {self.plugin.MANAGED_ROOT}/agents/notes.txt",
+                        f"cp -t{self.plugin.MANAGED_ROOT}/agents /tmp/in",
+                        f"cp -- /tmp/in {self.plugin.MANAGED_ROOT}/agents/notes.txt"):
             with self.subTest(command=command):
                 self.assertIsNone(self.guard("terminal", command=command))
         for target in (self.skills.parent, self.skills.parent.parent):
             command = f"cp -rt {target} /tmp/in"
             self.assertEqual(self.guard("terminal", command=command)["action"], "block")
         self.assertIsNone(self.guard("terminal", command="cp -rt /tmp/unrelated-output /tmp/in"))
-
-    def test_team_tree_containers_are_protected_like_profiles(self) -> None:
-        agents = self.plugin.MANAGED_ROOT / "agents"
-        for target in (agents, agents / "image-creator"):
-            for command in (f"rm -rf {target}", f"mv {target} /tmp/out", f"cp -r /tmp/in {target}",
-                            f"cp -rt {target} /tmp/in", f"chmod -R 755 {target}"):
-                with self.subTest(command=command):
-                    self.assertEqual(self.guard("terminal", command=command)["action"], "block")
-        for command in (f"cp /tmp/in {agents}/notes.txt", f"cp -t{agents} /tmp/in",
-                        f"cp -- /tmp/in {agents}/notes.txt"):
-            with self.subTest(command=command):
-                self.assertIsNone(self.guard("terminal", command=command))
 
     def test_ambiguous_chmod_flags_are_reference_gated(self) -> None:
         for option in ("-Rw", "-R+x", "-Rf-w", "--unknown-mode"):
@@ -393,7 +381,7 @@ class ManagedSkillWriteGuardTest(unittest.TestCase):
 
     def test_literal_tilde_and_shell_expanded_home_are_distinct(self) -> None:
         with patch.dict("os.environ", {"HOME": str(self.alias)}):
-            target = "~/profiles/image-creator/skills/pipeline/SKILL.md"
+            target = "~/agents/creator/skills/pipeline/SKILL.md"
             self.assertEqual(self.guard("terminal", command=f"rm {target}")["action"], "block")
             self.assertIsNone(self.guard("terminal", command=f"rm '{target}'", workdir="/tmp"))
             self.assertIsNone(self.guard("terminal", command=f'rm "{target}"', workdir="/tmp"))
@@ -629,7 +617,7 @@ class ManagedSkillWriteGuardTest(unittest.TestCase):
 
 
 class PrivateOverlaySkillWriteGuardTest(unittest.TestCase):
-    """Private-overlay profile skill trees are maintainer-owned as well."""
+    """Private-overlay agent skill trees are maintainer-owned as well."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -639,8 +627,8 @@ class PrivateOverlaySkillWriteGuardTest(unittest.TestCase):
         root = Path(temporary.name).resolve()
         cls.plugin.MANAGED_ROOT = root / "hermes"
         cls.plugin.PRIVATE_ROOT = root / "private/hermes"
-        cls.public_skills = cls.plugin.MANAGED_ROOT / "profiles/assistant/skills"
-        cls.private_skills = cls.plugin.PRIVATE_ROOT / "profiles/assistant/skills"
+        cls.public_skills = cls.plugin.MANAGED_ROOT / "agents/assistant/skills"
+        cls.private_skills = cls.plugin.PRIVATE_ROOT / "agents/assistant/skills"
         for directory in (cls.public_skills / "pipeline",
                           cls.private_skills / "technic/example",
                           cls.plugin.PRIVATE_ROOT / "skills/shared-example"):
@@ -688,7 +676,7 @@ class PrivateOverlaySkillWriteGuardTest(unittest.TestCase):
 
     def test_private_learned_and_non_skill_paths_stay_writable(self) -> None:
         for path in (self.private_skills / "learned/x/SKILL.md",
-                     self.plugin.PRIVATE_ROOT / "profiles/assistant/notes.txt",
+                     self.plugin.PRIVATE_ROOT / "agents/assistant/notes.txt",
                      self.plugin.PRIVATE_ROOT / "plugins/workspace/example/notes.txt"):
             with self.subTest(path=path):
                 self.assertIsNone(self.guard("write_file", path=str(path), content="x"))
