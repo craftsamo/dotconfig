@@ -2,11 +2,11 @@
 
 The model is a stand-in that asks for the writes; the gateway admits each turn but those in ``BUILT`` and a card's runs,
 and runs every one through its own agent loop and tool call, and through its approval gate where nothing refused the
-write. A scheduled job's runs are admitted as the gateway admits a fire; a card's turn is submitted with the flags and
-the task the runtime gives its worker, which the probe cannot spawn. A re-pin that looked a kept approval up before a
-plugin's block, stopped binding the event, changed what a producer's turn carries, or renamed an accessor ``wakes.py``
-reads fails this file. The probe runs in a process of its own (``wakes_probe.py``), in a home of its own, and may write
-nowhere else.
+write. A scheduled job's runs are admitted as the gateway admits a fire, and a group chat's turn by the runtime's
+producer for a member; a card's turn is submitted with the flags and the task the runtime gives its worker, which the
+probe cannot spawn. A re-pin that looked a kept approval up before a plugin's block, stopped binding the event, changed
+what a producer's turn carries, or renamed an accessor ``wakes.py`` reads fails this file. The probe runs in a process
+of its own (``wakes_probe.py``), in a home of its own, and may write nowhere else.
 """
 
 import json
@@ -52,7 +52,11 @@ TOOLS = {"kept_card_first": "opencode_run_start", "kept_guard_first": "opencode_
          "not_kept": "opencode_run_start", "no_answer": "opencode_run_start_write", "checkout": "opencode_run_start"}
 # A card's report is a door ``human_gate`` names, so its turn gets that gate's refusal.
 CARD_REPORT = "kanban-wake"
-TEAMMATE = "teammate request"
+# The turns a teammate or a group chat is behind, with the reason of their refusal.
+ASKED_BY_AN_AGENT = {
+    "teammate request": "another agent's message_agent request started this turn",
+    "group chat": "this is a group-chat turn",
+}
 JOBS = ("cron run", "card run")
 NOT_A_COPY = "not done. A new run starts in one of your copies of a repository alone."
 NOT_ALLOWED = "not done. In a scheduled job or a card's run this goes through only where the person has allowed it."
@@ -107,7 +111,8 @@ def test_the_probe_tried_no_write_outside_its_home_and_no_connection(seen):
 def test_a_turn_of_every_kind_listed_here_ran(seen):
     """The kinds are the guard's own list, not every way the gateway can start a turn."""
     jobs = {f"{job}{suffix}" for job in JOBS for suffix in ("", " under yolo", " past the number")}
-    assert set(seen["steps"]) == {*PASS, *REFUSED, *BUILT, *BUILT_PASS, *jobs, "hidden prompt", CARD_REPORT, TEAMMATE}
+    assert set(seen["steps"]) == {*PASS, *REFUSED, *BUILT, *BUILT_PASS, *ASKED_BY_AN_AGENT, *jobs, "hidden prompt",
+                                  CARD_REPORT}
 
 
 def test_every_approval_looked_up_belongs_to_a_known_write(seen):
@@ -152,10 +157,11 @@ def test_the_turn_a_cards_report_starts_is_refused_as_an_automatic_doors(seen):
         assert_blocked(writes[case], "this turn offers none (the report of a card started this turn)")
 
 
-def test_a_teammates_request_is_refused_and_told_to_use_a_card(seen):
-    writes = one_turn(seen, TEAMMATE)
+@pytest.mark.parametrize("step", ASKED_BY_AN_AGENT)
+def test_a_teammate_and_a_group_chat_are_refused_and_told_to_use_a_card(seen, step):
+    writes = one_turn(seen, step)
     for case in TOOLS:
-        assert_blocked(writes[case], "this turn offers none (another agent's message_agent request started this turn)")
+        assert_blocked(writes[case], f"this turn offers none ({ASKED_BY_AN_AGENT[step]})")
         assert "A change of code goes on a Kanban card for this agent" in writes[case]["result"]
 
 

@@ -173,14 +173,14 @@ The guard (`opencode-tools-guard`) adds:
     gateway run a turn of each kind the guard tells apart, through the
     runtime's own agent loop and tool call, with a stand-in for the model, and
     no approval is looked up for a refused write. The gateway admits most of
-    them, a scheduled job's runs as it admits a fire. Six are built by the
-    test, as the runtime builds their events: the five only a messaging chat
-    runs (a cron job's wake, a goal and a loop handed to the chat's adapter, a
-    voice channel's request, a resumed turn) and a message a turn left over. A
-    card's run is built too, with the flags and the task its worker is given,
-    since the test cannot spawn that worker. A start the runtime adds later is
-    not among them until the guard is taught it. It runs with the continuity
-    check.
+    them, a scheduled job's runs as it admits a fire and a group chat's turn as
+    its room submits one. Six are built by the test, as the runtime builds their
+    events: the five only a messaging chat runs (a cron job's wake, a goal and a
+    loop handed to the chat's adapter, a voice channel's request, a resumed
+    turn) and a message a turn left over. A card's run is built too, with the
+    flags and the task its worker is given, since the test cannot spawn that
+    worker. A start the runtime adds later is not among them until the guard is
+    taught it. It runs with the continuity check.
   - **Limit:** some prompts sent without the person typing them pass as typed,
     since nothing on their turn marks them: a terminal client's own prompts
     (the client marks them, and the gateway keeps the mark from the turn); a

@@ -4,11 +4,14 @@ runtime builds their events. A start the runtime adds later is not among them un
 
 A separate process, so the gateway it starts leaves nothing behind in the test run. The model is a stand-in, a server
 on this machine's loopback that asks for the writes and then ends the turn; all else is the runtime's own: the
-admission, the queue, the agent loop, the tool call, the ``pre_tool_call`` dispatch and the approval gate, and for a
-scheduled job the run of it that the gateway admits. The tools and the card their plugin would show are stand-ins too,
-with one card whose rule is kept in the home's ``command_allowlist``, one whose rule is another target's and one for a
-tool with no kept answer. Each start names a copy below the configured root, but one names a checkout. Prints one JSON
-object of what it observed. Arguments: the guard's directory, and an empty directory to use as the home.
+admission, the queue, the agent loop, the tool call, the ``pre_tool_call`` dispatch and the approval gate, for a
+scheduled job the run of it that the gateway admits, and for a group chat the producer that admits a member's turn,
+with its check of the member. That group chat's room and task are written to the runtime's records here, where a
+message posted to the chat would write them, and no room driver runs. The tools and the card their plugin would show
+are stand-ins too, with one card whose rule is kept in the home's ``command_allowlist``, one whose rule is another
+target's and one for a tool with no kept answer. Each start names a copy below the configured root, but one names a
+checkout. Prints one JSON object of what it observed. Arguments: the guard's directory, and an empty directory to use
+as the home.
 
 It is kept from changing the installed Hermes. Importing the runtime can finish an update, install dependencies or
 repair the checkout it is imported from, so before the first import the caller's environment is dropped, the settings
@@ -108,6 +111,7 @@ ANSWER = '{"verdict": "done", "reason": "done"}'     # what the model ends a tur
 CARD_TIMEOUT = 1        # seconds the unanswered card waits
 TURN_DEADLINE = 60
 VIEWER_RIGHTS = frozenset({"session:create", "session:submit", "session:read", "session:control", "session:approve"})
+MEMBER, PROFILE = "one", "default"      # a group chat's one member, and the profile this gateway serves
 
 turns = []      # one record for each turn, in the order the model was asked
 calls = {}      # the id of a write -> its record
@@ -183,20 +187,25 @@ from gateway.run import GatewayRunner  # noqa: E402 -- after the answer above, g
 from approval import context as approval_context, gate as approval_gate  # noqa: E402
 from gateway.config import GatewayConfig  # noqa: E402
 from cron.jobs import create_job  # noqa: E402
+from gateway import hosted_room_driver as room_tasks  # noqa: E402
 from gateway import run_loop_acceptance, session_bot, session_cron, session_ingress  # noqa: E402
+from gateway.hosted_rooms import local_authority_gateway_id  # noqa: E402
 from gateway.platforms.event import MessageEvent  # noqa: E402
 from gateway.run_heartbeat_acceptance import admit_heartbeat  # noqa: E402
 from gateway.session_authority import initialize_session_authority  # noqa: E402
 from gateway.session_automation import admit_process_notice, admit_route_wake, route_wake_identity  # noqa: E402
 from gateway.session_context import _SESSION_TURN_EVENT  # noqa: E402
 from gateway.session_contract import SessionActor, Submission  # noqa: E402
+from gateway.session_hosted_service import CanonicalHostedRoomService  # noqa: E402
 from gateway.session_local import create_local_session  # noqa: E402
 from gateway.session_persistence import authority_persistence  # noqa: E402
 from hermes_cli import heartbeat, plugins  # noqa: E402
 from hermes_cli.cli_loops_mixin import AutomaticPrompt  # noqa: E402
 from hermes_cli.gateway_agent import GatewayAgent  # noqa: E402
+from persistence.gateway.hosted_rooms import HostedTaskIdentity  # noqa: E402
 from tools.registry import registry  # noqa: E402
 from tools.toolsets import create_custom_toolset  # noqa: E402
+from tui_gateway.hosted_room_driver import HostedRoomBinding  # noqa: E402
 
 
 class DueHeartbeat:
@@ -258,6 +267,27 @@ def install_tool():
         return approval_scope(session_key, pattern_key)
 
     approval_gate._approval_scope = counted
+
+
+def ask_a_member(rooms, room, text):
+    """Have the member of a group chat of its own take ``text``: the room and its task are written to the runtime's
+    records, and the runtime's producer for that member admits the turn. Called off the gateway's loop."""
+    records = authority_persistence(rooms.authority)
+    gateway = local_authority_gateway_id()
+    rooms.insert_room(room_id=room, name="Room", owner="test-owner",
+                      members=[{"member_id": MEMBER, "profile": PROFILE, "handle": MEMBER}])
+    identity = HostedTaskIdentity(room, "task", "thread", "turn")
+    room_tasks.admit_task(records, identity, placement="profile", clock=time.time, payload={
+        "target_profile": PROFILE, "target_member_id": MEMBER, "source_event_seq": 1, "prompt": text})
+    lease = room_tasks.acquire_lease(records, placement="profile", room_id=room, gateway_id=gateway, authority_epoch=1,
+                                     process_generation="probe", ttl_seconds=TURN_DEADLINE, clock=time.time)
+    room_tasks.start_task(records, identity, lease, placement="profile", expected_cancel_generation=0, clock=time.time)
+    [task] = room_tasks.list_tasks(records, placement="profile", room_id=room)
+    member = rooms._resolve_member_transport(HostedRoomBinding(room, gateway, 1), task)
+    coordinates = {"profile": PROFILE, "source": "bot_room"}
+    session_id = member.create(**coordinates, title=f"Group: {room}")["session_id"]
+    member.submit(**coordinates, session_id=session_id, prompt=text, task=identity,
+                  execution_generation=task["execution_generation"], on_terminal=lambda receipt: None)
 
 
 async def main():
@@ -352,6 +382,10 @@ async def main():
         types.SimpleNamespace(authority=authority, actor=viewer),
         {"id": "b" * 32, "profile": "default", "message": "teammate request",
          "author": {"id": "bot:writer", "name": "writer", "is_bot": True}}))
+    rooms = authority.hosted_room_service = CanonicalHostedRoomService(authority, asyncio.get_running_loop())
+    # The member's home is the one this gateway serves, as the runtime's own tests of a room set it.
+    rooms.profile_homes = lambda: {PROFILE: Path(authority.profile_id)}
+    await step("group chat", asyncio.to_thread(ask_a_member, rooms, "room", "group chat"))
     await jobs(authority, step, submit, await session("card"))
     await step("typed past the number", submit(ref, "typed past the number"))
 
