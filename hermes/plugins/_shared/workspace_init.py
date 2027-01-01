@@ -21,7 +21,6 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-REGISTRY = HERE.parent / "workspace" / "workspace-registry" / "registry.py"
 ROOT_DIRS = ((".inbox", True), (".agent", False))      # each with whether it is private
 
 
@@ -62,21 +61,6 @@ def run(check: bool = False) -> dict:
                 if private:
                     os.chmod(path, 0o700)     # mkdir's mode is masked by the umask
             made.append(str(path))
-    engine = _load("hermes_workspace_init_registry", REGISTRY)
-    registry = engine.data_dir(layout.root)        # <root>/.registry, or WSREG_DIR (staging)
-    existed = os.path.lexists(registry)
-    if existed and not registry.is_dir():
-        refused.append(f"{registry} exists and is not a folder")
-    elif existed and any(registry.glob("*.csv")):
-        kept.append(str(registry))
-    elif refused:
-        pass                                       # a skeleton that is not whole gets no registry
-    else:
-        if not check:
-            engine.init(layout.root)
-            if not existed:                        # only a folder ws-init made becomes private
-                os.chmod(registry, 0o700)
-        made.append(str(registry))
     return {"root": str(layout.root), "source": str(layout.source) if layout.source else None,
             "made": made, "kept": kept, "refused": refused, "check": check}
 
@@ -89,11 +73,6 @@ def main(argv=None) -> int:
     try:
         result = run(check=args.check)
     except (workspace_layout.LayoutError, OSError) as exc:
-        print(f"ws-init: {exc}", file=sys.stderr)
-        return 1
-    except Exception as exc:  # noqa: BLE001 - the registry's own RegistryError
-        if type(exc).__name__ != "RegistryError":
-            raise
         print(f"ws-init: {exc}", file=sys.stderr)
         return 1
     if args.json:

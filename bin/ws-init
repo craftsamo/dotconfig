@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # ws-init — give this machine the Workspaces skeleton its layout describes:
-# the root, every area, .inbox/ and .agent/, the folders of the records the
-# layout names, and an empty workspace registry when there is none. Creates
-# only what is missing; install.sh runs it.
+# the root, every area, .inbox/ and .agent/, and the folders of the records the
+# layout names. Creates only what is missing; install.sh runs it.
 #
 #   ws-init            create what is missing
 #   ws-init --check    report what would be created, change nothing
