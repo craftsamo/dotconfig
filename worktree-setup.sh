@@ -1,132 +1,53 @@
 #!/usr/bin/env bash
 #
-# Give a task worktree of this repo the untracked pieces its tests need.
+# Give a task worktree of this repo the untracked piece its tests need:
+# opencode/node_modules, as a link to the copy of the checkout the worktree
+# belongs to. The suites of OpenCode's custom tools skip without it.
 #
-#   ./worktree-setup.sh                   link into the live private overlay
-#   ./worktree-setup.sh --private <dir>   link into another private checkout
-#                                         (e.g. a paired candidate worktree)
+#   ./worktree-setup.sh
 #
-# A worktree only carries tracked files, so it lacks what the live checkout
-# gets from install scripts: the links an overlay places in this tree and
-# opencode/node_modules. This script mirrors
-# every gitignored symlink of the live checkout that points into the private
-# overlay, links opencode/node_modules to the live copy, and nothing else.
+# Tests that read the private overlay need nothing from here: they take the
+# checkout that HERMES_PRIVATE_ROOT names (hermes/README.md "Commands").
 #
-# It writes only inside this worktree, refuses to run in the live checkout,
-# never overwrites a real file, and is idempotent. HOME, ~/.hermes and the
-# live checkout are never touched.
+# It writes only inside this worktree, refuses to run anywhere else, never
+# overwrites a real folder, and is idempotent. HOME, ~/.hermes and the checkout
+# itself are never touched.
 
 set -euo pipefail
 
 WT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-status=0
+MODULES=opencode/node_modules
 
-usage() {
-  cat <<'EOF'
-Usage: ./worktree-setup.sh [--private <dir>] [--help]
+case "${1:-}" in
+  "") ;;
+  --help | -h)
+    echo "Usage: ./worktree-setup.sh    link $MODULES to the copy of the checkout this worktree belongs to"
+    exit 0
+    ;;
+  *)
+    echo "unknown option: $1 (see --help)" >&2
+    exit 2
+    ;;
+esac
 
-  (no args)        link the private overlay links to the live overlay
-  --private <dir>  link them to <dir> instead (a private-dotconfig checkout)
-  --help           show this help
-EOF
-}
-
-private_dir=""
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --private)
-      [ $# -ge 2 ] || { usage >&2; exit 2; }
-      private_dir="$2"
-      shift 2
-      ;;
-    --help | -h)
-      usage
-      exit 0
-      ;;
-    *)
-      echo "unknown option: $1" >&2
-      usage >&2
-      exit 2
-      ;;
-  esac
-done
-
-common="$(git -C "$WT" rev-parse --path-format=absolute --git-common-dir)"
-LIVE="$(cd "$(dirname "$common")" && pwd -P)"
-if [ "$WT" = "$LIVE" ]; then
-  echo "ERROR: $WT is the live checkout; run this in a task worktree" >&2
+CHECKOUT="$(cd "$(dirname "$(git -C "$WT" rev-parse --path-format=absolute --git-common-dir)")" && pwd -P)"
+if [ "$WT" = "$CHECKOUT" ]; then
+  echo "ERROR: $WT is a checkout of its own, not a worktree of one." >&2
+  echo "       Install what it lacks: npm install --prefix \"$WT/opencode\"" >&2
   exit 1
 fi
 
-link() {
-  local target="$1" dest="$2"
-  case "$dest" in
-    "$WT"/*) ;;
-    *)
-      echo "ERROR: refusing to write outside the worktree: $dest"
-      status=1
-      return
-      ;;
-  esac
-  if [ ! -e "$target" ]; then
-    echo "SKIP: missing target: $target"
-    status=1
-    return
-  fi
-  if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-    echo "WARN: $dest exists and is not a symlink — not overwriting"
-    status=1
-    return
-  fi
-  if ! git -C "$WT" check-ignore -q -- "${dest#"$WT"/}"; then
-    echo "WARN: $dest is not gitignored here — not linking"
-    status=1
-    return
-  fi
-  mkdir -p "$(dirname "$dest")"
-  ln -sfn "$target" "$dest"
-  echo "  ok: $dest -> $target"
-}
-
-echo "[private]"
-# The overlay is the sibling ghq checkout (nothing in this tree links to it
-# as a whole); the links to mirror are what it places in this tree,
-# found by where they point.
-live_private="$(dirname "$LIVE")/private-dotconfig"
-[ -d "$live_private" ] && live_private="$(cd "$live_private" && pwd -P)" || live_private=""
-if [ -n "$private_dir" ]; then
-  private_dir="$(cd "$private_dir" && pwd -P)"
-else
-  private_dir="$live_private"
+if [ -d "$WT/$MODULES" ] && [ ! -L "$WT/$MODULES" ]; then
+  echo "ok: $MODULES is installed in this worktree"
+  exit 0
 fi
-if [ -z "$live_private" ] || [ -z "$private_dir" ]; then
-  echo "  skipped: no private overlay beside $LIVE"
-else
-  # --directory lists an ignored directory once instead of its contents, so
-  # links inside ignored trees (venvs, node_modules) are never visited.
-  while IFS= read -r rel; do
-    rel="${rel%/}"
-    [ -L "$LIVE/$rel" ] || continue
-    target="$(readlink "$LIVE/$rel")"
-    case "$target" in
-      "$live_private/"*) sub="${target#"$live_private/"}" ;;
-      *) continue ;;
-    esac
-    link "$private_dir/$sub" "$WT/$rel"
-  done < <(git -C "$LIVE" ls-files --others --ignored --exclude-standard --directory)
+if [ ! -d "$CHECKOUT/$MODULES" ]; then
+  echo "ERROR: no $MODULES in $CHECKOUT (run ./install.sh --deps there)" >&2
+  exit 1
 fi
-
-echo "[opencode]"
-if [ -d "$WT/opencode/node_modules" ] && [ ! -L "$WT/opencode/node_modules" ]; then
-  echo "  ok: $WT/opencode/node_modules is installed in this worktree"
-elif [ -d "$LIVE/opencode/node_modules" ]; then
-  link "$LIVE/opencode/node_modules" "$WT/opencode/node_modules"
-  if ! cmp -s "$LIVE/opencode/package.json" "$WT/opencode/package.json"; then
-    echo "WARN: opencode/package.json differs from the live checkout;"
-    echo "      replace the link with: npm install --prefix \"$WT/opencode\""
-  fi
-else
-  echo "  skipped: no opencode/node_modules in $LIVE (run ./install.sh --deps there)"
+ln -sfn "$CHECKOUT/$MODULES" "$WT/$MODULES"
+echo "ok: $MODULES -> $CHECKOUT/$MODULES"
+if ! cmp -s "$CHECKOUT/opencode/package.json" "$WT/opencode/package.json"; then
+  echo "WARN: opencode/package.json differs from that checkout's. Replace the link:" >&2
+  echo "      rm \"$WT/$MODULES\" && npm install --prefix \"$WT/opencode\"" >&2
 fi
-
-exit $status

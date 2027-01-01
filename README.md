@@ -126,13 +126,15 @@ Installed outside the [Brewfile](./Brewfile):
 ## worktree-setup.sh
 
 A task worktree carries only tracked files. `./worktree-setup.sh`, run inside
-one, gives it what tests need from the live checkout: every gitignored symlink
-there that points into the private overlay, and `opencode/node_modules` as a link to
-the live copy. `--private <dir>` links those to another private checkout (a
-paired candidate) instead. It writes only inside the
-worktree, refuses to run in the live checkout, and never overwrites a real
-file. If the worktree changes `opencode/package.json`, replace the link with
-`npm install --prefix opencode`.
+one, links `opencode/node_modules` to the copy of the checkout it belongs to:
+the suites of OpenCode's custom tools skip without it. It writes only inside
+the worktree, refuses to run in a checkout of its own, and never overwrites a
+real folder. If the worktree changes `opencode/package.json`, replace the link
+with `npm install --prefix opencode`.
+
+The private overlay needs no link there: the tests that read it take the
+checkout that `HERMES_PRIVATE_ROOT` names
+([`hermes/README.md` "Commands"](./hermes/README.md#commands)).
 
 ## Private overlay
 
