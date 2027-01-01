@@ -80,13 +80,3 @@ plain path the adapter escapes once more, and the backslashes they carry show.
   plain path: the escapes a producer added are then shown as backslashes.
   Readable, not pretty — the reason not to escape where the rich path is not
   the aim.
-
-## The standalone sender
-
-When the gateway is not running, a delivery goes through the runtime's
-standalone sender instead (`tools/send_message_senders.py`): a message holding an HTML-looking
-tag (`<details>`, `<b>`) is sent as Telegram **HTML**, everything else through
-the same MarkdownV2 conversion. A `<details>` block there is rejected by
-Telegram and re-sent as plain text. Nothing to design for — the gateway is a
-service ([services.md](services.md)) — but the reason a report looks different
-after a gateway outage.

@@ -1,12 +1,11 @@
 # Gateway and tracking
 
-How the multiplex gateway runs as a LaunchAgent and which per-profile files are tracked. Read it before changing the launcher, the plist or the symlink set. Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
+How the multiplex gateway runs as a LaunchAgent and which of an agent's files are tracked. Read it before changing the launcher, the plist or the symlink set. Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 
 ## Gateway as a persistent service
 
 The **default** profile hosts the ONE multiplex gateway keychain-pure via a
-**LaunchAgent**; which profiles and A2A ports it serves is in
-[`topology.md`](./topology.md) "Multiplex gateway and A2A peer graph".
+**LaunchAgent**; it serves every profile directory, with no allowlist.
 Secondary profiles never run their own gateway (never use
 `hermes -p <name> gateway stop` on a role that must stay reachable). Three
 tracked, machine-agnostic files in `hermes/launchd/`:
@@ -67,22 +66,24 @@ tracked, machine-agnostic files in `hermes/launchd/`:
 **Adapters.** No synchronous SQLite in the gateway: gateway DB calls
 run off the asyncio loop (`AsyncSessionDB` / `asyncio.to_thread`) because
 synchronous access from `_handoff_watcher` blocks the loop every adapter runs
-on. The front door is the Hermes Mobile app / Webapp plus the CLI; no
-messaging bot serves any profile (Telegram and Discord are `enabled: false`
-with empty toolsets; [decision](decisions/mobile-access.md)). Cron reports land
-in the app's Inbox, and the gateway's lifecycle notices reach the phone through
-the Mobile connector's `push`.
+on. The person talks to each agent in its own chat in the Hermes Mobile app /
+Webapp, or from the CLI; no messaging bot serves any profile (every agent sets
+Telegram and Discord to `enabled: false`, and they have no tools there or in the
+root home; [decision](decisions/mobile-access.md)). Cron reports land in the app's Inbox,
+and the gateway's lifecycle notices reach the phone through the Mobile
+connector's `push`.
 
 **Per-profile tool resolution.** In one multiplex process, toolset resolution
 must be memoized per profile scope as well as per registry generation (upstream
 behavior) — otherwise warming one profile's `tts` entry hides
 scope-registered tools such as character-voice from another.
-`test_audio_creator_routing.py` exercises the real resolver across scopes;
-registration-only tests and direct CLI synthesis cannot detect this
-gateway-specific failure.
+Registration-only tests and direct CLI synthesis cannot detect this
+gateway-specific failure. The runtime's
+`tests/gateway/test_multiplex_toolsets_profile_isolation.py`, part of the
+continuity check, holds each profile's toolsets to its own config.
 
-Activate on the **gateway host only** (one gateway process owns the Webapp, webhook and
-A2A listeners; stop any gateway elsewhere first):
+Activate on the **gateway host only** (one gateway process owns the Webapp and
+webhook listeners; stop any gateway elsewhere first):
 
 ```
 hermes/launchd/gateway-launchctl.sh install      # render template + load
@@ -95,20 +96,9 @@ hermes/launchd/gateway-launchctl.sh uninstall      # unload + remove
 
 ## Tracking
 
-Per-profile files in `hermes/profiles/<name>/`, symlinked by `install.sh`
-(tracked unless noted): `config.yaml` (private overlay, seeded from the
-tracked `config.example.yaml`), `profile.yaml` (holds the routing `description`),
-`SOUL.md` (untracked; seeded from the tracked `SOUL.example.md`), `skills/`,
-`cron.d/` (the tracked jobs, [`ops/cron.md`](ops/cron.md)), `webhook.d/` (the
-tracked inbound routes, [`ops/webhook.md`](ops/webhook.md)),
-`.no-bundled-skills` (`mcp.json` when present). `cron/` and the root home's
-`webhook_subscriptions.json` are never linked or tracked — Hermes owns them
-machine-local, derived from `cron.d/` and `webhook.d/`. Everything outside
-the symlink set stays untracked (`~/.hermes/kanban.db` and `kanban/`, the
-board's ([`ops/kanban.md`](ops/kanban.md)), `workspace/`, `auth.json`, `.env`,
-`memories/`, `sessions/`, `state.db*`);
-adoption steps are in [`ops/tracking.md`](ops/tracking.md) "Tracking a profile".
-
-Routing quality depends on `profile.yaml` descriptions — create workers with
-`hermes profile create <name> --description "<role>"` (or
-`hermes profile describe <name> --text "…"`).
+An agent's tracked files are in `hermes/agents/<agent>/`. How `install.sh`
+wires them into its home is in [README "Symlinks"](../README.md#symlinks); what
+is tracked and what stays machine-local, and the adoption steps
+("Tracking a profile"), are in [`ops/tracking.md`](ops/tracking.md). The board's
+`~/.hermes/kanban.db` and `kanban/` ([`ops/kanban.md`](ops/kanban.md)) stay
+untracked too.

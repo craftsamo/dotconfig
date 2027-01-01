@@ -12,10 +12,12 @@ Part of the Hermes mechanics docs — entry: [`README.md`](../../README.md).
 LaunchAgents are host-rendered from the templates in `launchd/`; the rendered
 plists land in `~/Library/LaunchAgents/` and are never committed.
 
-**Naming.** The gateway is `ai.hermes.multiplex` — it must start with
+**Naming.** The live gateway is `ai.hermes.multiplex` — it must start with
 `ai.hermes` (Hermes reads its launchd identity from that prefix) and must not be
-`ai.hermes.gateway*` (`hermes gateway install` would overwrite it). Every other
-agent is `local.hermes.<plugin-or-engine>.<role>`, managed by the matching
+`ai.hermes.gateway*` (`hermes gateway install` would overwrite it). The one
+other gateway is the staging root's, `ai.hermes.staging`
+([build.md](../../agents/build.md#the-staging-root)). Every other
+LaunchAgent is `local.hermes.<plugin-or-engine>.<role>`, managed by the matching
 `launchd/<plugin-or-engine>-launchctl.sh`, so it never looks like the gateway to
 Hermes. Each plist's `ProgramArguments[0]` is a `launchd/bin/hermes-<name>`
 launcher that only `exec "$@"`, so Login Items and Background Items show that
@@ -25,7 +27,7 @@ name instead of "Python".
 
 `launchd/gateway-launchctl.sh {install,restart,stop,start,status,uninstall}` manages the
 multiplex gateway (`ai.hermes.multiplex`), **one host only** (one process owns the
-Webapp, webhook and A2A listeners). **Restart = `restart`** (or `/restart` in chat): SIGUSR1, the
+Webapp and webhook listeners). **Restart = `restart`** (or `/restart` in chat): SIGUSR1, the
 gateway's planned restart — it waits for running turns to finish with no cap,
 drains the rest, marks interrupted turns to resume, exits 75 and launchd
 relaunches it. The launcher waits up to `RESTART_WAIT` and never forces the stop
@@ -39,12 +41,10 @@ The hold binds the LaunchAgent only; a Hermes client left open (TUI, Desktop)
 may start a gateway of its own, so close them for maintenance.
 `uninstall` removes the job. **Never** run `hermes gateway run`
 or `restart` in a terminal while it is loaded — a second gateway competes for the
-same listeners (`pgrep -fl 'gateway run'` ⇒ exactly 1). The A2A
-endpoints are the loopback ports `9903`–`9909`, one per A2A-serving profile
-(`platforms.a2a.extra.port` in each profile's config; the roster in
-[topology.md](../topology.md) lists them). Design and plist
+same listeners (`pgrep -fl 'gateway run'` shows this one, and the staging
+root's while that runs). Design and plist
 semantics: [docs/operations.md](../operations.md) "Gateway as a persistent
-service"; rules: [`AGENTS.md`](../../AGENTS.md) "Gateway and A2A".
+service"; rules: [`AGENTS.md`](../../AGENTS.md) "Gateway".
 
 ### Engines
 
@@ -113,12 +113,11 @@ profile-ingress paths need not be public.
 
 ### Account sync agents
 
-Each keeps a local mirror of the user's own account current for its plugin and
-always targets the live checkout (some commands that change an agent or the
-account also refuse a task worktree; each launcher says which).
-
-- Signal's sync service belongs to the third-party package and is managed by
-  its own `service` commands — [docs/signal-tools.md](../signal-tools.md).
+What keeps the local mirror of a chat account current belongs to the account's
+package and is managed by the `service` commands of its command line, never by a
+launcher of this repository: [Signal](../signal-tools.md),
+[Telegram](../telegram-tools.md), [WhatsApp](../whatsapp-tools.md),
+[Discord](../discord-tools.md).
 
 ### Engine and access scripts
 
@@ -148,10 +147,14 @@ secrets.
 ## Work continuity and candidates
 
 `scripts/verify-work-continuity.py --runtime <hermes-agent-checkout> --private
-<paired-private-checkout>` is the gate before a cutover and after an upstream
-update; it installs, restarts and migrates nothing. What it proves and the
-rollout order: [docs/topology.md](../topology.md) "Candidate rollout and
-cutover"; the rules around it: [`AGENTS.md`](../../AGENTS.md) "Candidates and
+<paired-private-checkout>` is the gate before a change that the runtime has to fit
+goes live, and after an upstream update; it installs and restarts nothing. It runs
+the strict validator, the `--check` of both syncs, paired tests and runtime regressions.
+A pass shows that the paired sources fit each other and the runtime, not what a
+model does, whether an approval is kept or what a service did. Taking a change
+live still needs its own approval, a controlled restart and a look in a fresh
+session. Rolling a configuration back undoes no Git or service effect that has
+happened. The rules around it: [`AGENTS.md`](../../AGENTS.md) "Candidates and
 cutover". To run public tests that read private config against a paired
 candidate, set `HERMES_PRIVATE_ROOT=<private-checkout>` (absent = those tests
 skip); it selects a source tree for tests, not runtime wiring.

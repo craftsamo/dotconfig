@@ -79,8 +79,8 @@ rules for editing the helper are in [`../../AGENTS.md`](../../AGENTS.md)
   (`wallets/<project>/<NAME>`) and RPC keys (`hermes/web3-rpc/<NAME>`) are
   stored the same way, with `--exposure explicit`
   ([`../access-common.md`](../access-common.md) "Secret scoping").
-- **Rotating an API key needs a gateway restart:** resident sessions inherit
-  the environment injected at gateway launch.
+- **A changed secret needs a gateway restart:** the gateway loads the keys
+  per process and profile, and keeps what it read for the life of the process.
 
 ## Capabilities & dependencies
 
@@ -184,10 +184,9 @@ keystow set global/PARALLEL_API_KEY type=api-key
 keystow set global/FIRECRAWL_API_KEY type=api-key
 ```
 
-Other optional keys: `FAL_KEY` (image/video generation fallback, paid SFX;
-resolved through the scoped secrets helper — no `.env` or provider-key terminal
-passthrough is needed),
-`ELEVENLABS_API_KEY` (premium TTS / Scribe STT), `XAI_API_KEY` (x_search /
-video_gen), `BROWSERBASE_API_KEY` (cloud browser). Bot tokens go in the per-bot
-folders (see "Secrets mechanics" above). The web-search backends are in
-[`web-search.md`](./web-search.md).
+Other optional keys: `FAL_KEY` (the fal tier of an image or video chain that
+has one, which Creator's chains do not; resolved through the scoped secrets
+helper — no `.env` or provider-key terminal passthrough is needed),
+`ELEVENLABS_API_KEY` (premium TTS / Scribe STT), `XAI_API_KEY`
+(x_search / video_gen), `BROWSERBASE_API_KEY` (cloud browser). The web-search
+backends are in [`web-search.md`](./web-search.md).

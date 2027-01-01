@@ -135,9 +135,11 @@ user keys.
   API key bills the picture. The shape asked for is said at the end of the prompt
   as well: the ChatGPT backend draws in a size and a quality of its own whatever a
   request carries, and xAI takes no shape beside reference pictures. The log says
-  why a member gave no picture.
-  Capabilities: [`../hands/image.md`](../hands/image.md) "Image generation
-  capabilities".
+  why a member gave no picture. The model is offered what the chain's first member
+  with a login can do (`capabilities()`): only so do `image_url` and
+  `reference_image_urls` appear in the tool at all. So after a re-pin, look at the
+  schema of `image_generate` as Creator gets it; the plugin's tests call the chain and
+  do not see it. A call that carries pictures passes over a member that takes none.
 - **video_gen/video-fallback** (`backend`): `vid-xai-fal` (Grok Imagine → FAL),
   `vid-fal-xai`, and `vid-xai`, the subscription alone: a spent allowance never
   becomes a paid generation, and the chain passes over xAI while its subscription
@@ -145,6 +147,9 @@ user keys.
   goes out of use, so `vid-xai` saves the clip into the agent's home, where the
   commands of `terminal/job-shell`, which reach no network, can read it. It waits
   and asks again where xAI refuses a clip because it still counts the one before.
+  A clip of xAI's has no sound of its own. It is 15 seconds at most, and 10 where it
+  follows reference pictures: a longer wish is cut to that and not refused. Creator
+  keeps nothing in xAI's storage (`video_gen.xai.storage.enabled: false`).
 - **inspection/video-analyze-mimo** (`standalone`): overrides `video_analyze`
   with config-driven backends, so `auxiliary.vision` can stay `auto` and images
   route natively to the main model. **Pinning `auxiliary.vision` to a
@@ -169,6 +174,13 @@ user keys.
   A higher cap does not buy a longer answer once the 180 s request timeout is
   the limit. A local video is opened as the runtime opens a picture, so an agent
   whose shell is `terminal/job-shell` sends only what its commands may read.
+- **inspection/vision-window** (`standalone`): says which pictures of a step the model
+  did not get. Hermes shows a model the newest three pictures of a request
+  (`vision_analyze`), and the results of the others read as if they had loaded. Of
+  several asked for at once, the first three to arrive are shown, so what has to be
+  seen together goes on a contact sheet (`bin/film-sheet`) or into steps of three. The
+  same bytes are shown three times a turn at most. A film given whole to
+  `video_analyze` is no matter of this. Enabled by Creator.
 - **inspection/audio-analyze** (`standalone`): the `audio_analyze` tool for the
   Assistant and Creator. One recording (a local file or an
   http(s) URL; wav, mp3, m4a, aac, ogg, opus or flac, up to 14 MiB)
@@ -198,8 +210,7 @@ user keys.
 - **tts/character-voice** (`standalone`): `character_voices` lists the registered
   voices and `character_text_to_speech` speaks a text in exactly the one that is
   named, as a new file in a job folder. Contract:
-  [`../hands/audio.md`](../hands/audio.md) "Character voices and performance
-  direction".
+  [`tts-engines.md`](./tts-engines.md) "Character voices". Enabled by Creator.
 - **tts/tts-fallback**, **tts/irodori-tts**, **tts/qwen3-tts**: see
   [`tts-engines.md`](./tts-engines.md). **transcription/stt-fallback**: see
   [`audio-tooling.md`](./audio-tooling.md) "Speech-to-text — fallback chain".
@@ -325,7 +336,7 @@ user keys.
   learned by itself: [`memory.md`](memory.md). It registers no tool and takes no
   setting. Enabled in every agent.
 
-### Transports
+### Orchestration
 
 - **orchestration/session-history** gives the assistant `hermes_history` (toolset
   `session_history`) and the `/activity` command, and is the code behind
@@ -344,7 +355,7 @@ user keys.
 - **guards/opencode-tools-guard** holds the third-party OpenCode package's
   refusals where no person can answer or started the turn, and its progress
   lines:
-  [`../opencode-tools.md`](../opencode-tools.md). No agent enables it now; its
+  [`../opencode-tools.md`](../opencode-tools.md). No agent enables it; its
   `wakes.py` serves the guards below and `terminal/repo-shell`.
 - **guards/keystow-interactive** keeps the terminal tool from opening
   [keystow's writable interface](../access-common.md#bypass-guard-ways-around-the-tool)
@@ -406,8 +417,7 @@ user keys.
   one (the folders `guards/file-scope` takes), a link itself is neither deleted
   nor moved, and a call that cannot be checked is refused. The guard takes no
   setting and asks nobody. Enabled by the Assistant, whose browser is signed in
-  as the person, and by the root home, whose agent has a terminal and a browser
-  and can be written to by every other agent.
+  as the person, and by the root home, whose agent has a terminal and a browser.
 - **guards/file-scope** keeps the runtime's file tools inside the workspace. It
   refuses a `write_file` or `patch` outside a job folder
   (`<root>/.agent/<job>/`, or `<root>/<area>/<Group>/.agent/<job>/` in an area

@@ -20,11 +20,15 @@ endpoint Hermes resolves; it is the only browser tool. A `BU_CDP_URL` /
 multiplex one value pre-empts real-profile browsing for every profile. Never add
 either key to a keystow folder the gateway launcher passes (`global/`, `hermes/`).
 
-**Real-profile pins.** Only profiles that need the owner's logins set
+**Real-profile pins.** Which agent has a browser at all follows from its tool
+list. The Assistant has the signed-in profile
+([`config.example.yaml`](../../agents/assistant/config.example.yaml)). Only a
+profile that needs the owner's logins sets
 `browser.use_real_profile: true`, `real_profile_pin:` (a Brave profile
 **directory** — the `Local State → profile.info_cache` key, not the display
 name) and `real_profile_binary:` (the clone, `scripts/brave-agent-sync.sh
-path`). Everyone else gets upstream's on-demand packaged Chromium in a throwaway
+path`), in its real `config.yaml`; the tracked examples set none. A browser
+without them is upstream's on-demand packaged Chromium in a throwaway
 profile. To sign an agent in, log in to services in its pinned profile in the
 everyday Brave; cookies/logins are merged into the profile's ignored
 `browser-profile/brave@<profile directory>/` on every cold clone launch. There is no separate
@@ -58,7 +62,7 @@ clash returns.
 
 **Clone lifetime.** The clone starts with `--remote-debugging-port=0` and lives
 until the Hermes process that launched it exits (only the atexit hook reaps it),
-so one headless Brave stays resident per profile that has browsed.
+so one headless Brave stays running per profile that has browsed.
 Each Hermes home gets its own real-profile browser (the launcher keys it per
 home). `browser_exec` drives a browser through Browser Use harness daemons, which
 upstream keeps per Hermes home. On a shared browser, the clone included, calls

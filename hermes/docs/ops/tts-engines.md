@@ -29,8 +29,7 @@ to Edge TTS; the call errors only if every tier fails. A cold server is not such
 a failure: its first request waits for the model. Normal speech omits a voice
 ID and uses each engine's default. A pinned, named voice (no routing, no
 substitution, never reads `tts.fallback.chain`) is a different contract:
-[docs/hands/audio.md](../hands/audio.md) "Character voices and performance
-direction".
+[Character voices](#character-voices).
 
 Auto-speech (`voice.auto_tts: true`) is voice-in → voice-out in the gateway and
 TTS-on-by-default inside CLI voice mode; it never auto-speaks plain text turns.
@@ -215,3 +214,23 @@ pinned. The idle time survives a restart: an explicit
 value is kept. A restart that finds the server checkout, its venv, the entry
 point or the plist template missing stops before it changes anything and says
 to run `install`.
+
+### Character voices
+
+`plugins/tts/character-voice` gives Creator the tools `character_voices` and
+`character_text_to_speech`, which call an engine's provider directly, outside
+the chain.
+
+- A voice is named as `<engine>:<voice id>`, and nothing else speaks in its
+  place: a bare id is refused, an engine that is not ready or declines the text
+  is an error, and `tts.fallback.chain` is never read. The same reference voice
+  sounds different on each engine.
+- An entry without a reference recording is left out of the list: its voice is
+  arbitrary from take to take.
+- What an engine does not offer (`style`, a seed of the caller's) is refused by
+  name, never dropped. Irodori performs emoji and takes `style` and a seed.
+  Qwen3 takes neither, and emoji are stripped from its text.
+- The same text and seed give the same take while the checkpoint stays. Compare
+  decoded samples, not Ogg bytes: the container carries a random serial.
+
+The plugin's docstring has the rest.
