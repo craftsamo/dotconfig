@@ -33,7 +33,6 @@ CALLERS = {
     "guards/cloudflare-tools-guard/__init__.py": gate("cloudflare_future_write"),
     "guards/desk-tools-guard/__init__.py": gate("desk_future_write"),
     "guards/discord-tools-guard/__init__.py": gate("discord_message_send"),
-    "guards/git-tools-guard/__init__.py": gate("git_push_send"),
     "guards/github-tools-guard/__init__.py": gate("github_pr_merge"),
     "guards/google-tools-guard/__init__.py": gate("google_sheets_edit"),
     "guards/opencode-tools-guard/__init__.py": gate("opencode_run_start"),
@@ -50,16 +49,12 @@ CALLERS = {
         lambda module: module.gate("assistant", tool_name="youtube", args={"action": "status"}),
     "stripe-access/__init__.py": profile_gate("stripe"),
     "web3/_shared/access.py": lambda module: module.refused("evm", "assistant", {"action": "transfer"}),
-    "workspace/workspace-drafts/__init__.py": handler("workspace_drafts", action="summary"),
-    "workspace/workspace-registry/__init__.py": handler("workspace_registry", action="persons"),
     "workspace/workspace-repos/__init__.py": handler("workspace_repos", action="summary"),
 }
 # What a handler runs after its check: stopped, so that no call reads this machine.
 RUNNERS = {
     "inspection/screen-listen/__init__.py": "run",
     "orchestration/session-history/__init__.py": "reader.run",
-    "workspace/workspace-drafts/__init__.py": "drafts.run",
-    "workspace/workspace-registry/__init__.py": "registry.run",
     "workspace/workspace-repos/__init__.py": "repos.run",
 }
 

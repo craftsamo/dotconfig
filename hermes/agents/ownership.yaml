@@ -156,8 +156,3 @@ support:
 dropped:
   - a2a
   - opencode-tools
-  - git-tools
-  - sfx-gen
-  - media-inspect
-  - workspace-registry
-  - workspace-drafts

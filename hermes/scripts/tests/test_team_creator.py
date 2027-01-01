@@ -85,8 +85,8 @@ FOREIGN_TOOLSETS = (
 )
 FOREIGN_TOOLSET_PREFIXES = (
     "desk-tools",
-    "google-tools", "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "git-tools",
-    "opencode-tools", "cloudflare-tools", "writing-tools", "x-tools", "substack-tools",
+    "google-tools", "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "opencode-tools",
+    "cloudflare-tools", "writing-tools", "x-tools", "substack-tools",
 )
 FOREIGN_PLUGINS = (
     "desk-tools", "desk-tools-guard",

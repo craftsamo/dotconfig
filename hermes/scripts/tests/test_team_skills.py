@@ -762,11 +762,11 @@ def test_an_overlay_plugin_without_skills_still_replaces_the_public_one(tree: Tr
 
 def test_overlay_data_at_a_plugin_place_hides_nothing(tree: Tree) -> None:
     """A directory without ``plugin.yaml`` is no plugin: the staging root does not link it over the public one."""
-    tree.plugin("workspace/workspace-registry")
-    put(tree.overlay / "plugins" / "workspace" / "workspace-registry" / "rows.py", "ROWS = []\n")
-    put(tree.overlay / "plugins" / "workspace" / "_shared" / "helper.py", "X = 1\n")
-    tree.config(config(["workspace-registry"]))
-    tree.skill("kernel", body='skill_view(name="workspace-registry:read")\n')
+    tree.plugin("group/data-plugin")
+    put(tree.overlay / "plugins" / "group" / "data-plugin" / "local.json", "{}\n")
+    put(tree.overlay / "plugins" / "group" / "_shared" / "helper.py", "X = 1\n")
+    tree.config(config(["data-plugin"]))
+    tree.skill("kernel", body='skill_view(name="data-plugin:read")\n')
     assert tree.check() == ([], 1)
 
 

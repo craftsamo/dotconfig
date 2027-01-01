@@ -1030,7 +1030,7 @@ def refresh_env(env, tmp_path, monkeypatch):
         return real_run(argv, **kwargs)
 
     monkeypatch.setattr(sa3, "_run", read_only_run)
-    return {**env, "previous": previous, "current": current, "before": before,
+    return {**env, "previous": previous, "before": before,
             "identity": identity, "module": module, "dist_info": dist_info, "commands": calls}
 
 
@@ -1176,32 +1176,6 @@ def test_refresh_busy_refuses_and_preserves_marker(refresh_env):
         with pytest.raises(sa3.RenderError, match="busy"):
             sa3.refresh(e["root"], previous_adapter=e["previous"])
     assert (e["root"] / sa3.MARKER_NAME).read_bytes() == e["before"]
-
-
-def test_sfx_completed_resume_survives_refresh_but_next_rejects_new_identity(refresh_env, fake_popen, monkeypatch):
-    from types import SimpleNamespace
-    e = refresh_env
-    plugin = MODULE_PATH.parents[1] / "plugins/audio_gen/sfx-gen/__init__.py"
-    spec = importlib.util.spec_from_file_location("sfx_refresh_regression", plugin)
-    sfx = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(sfx)
-    monkeypatch.setattr(sfx, "_runtime", lambda: SimpleNamespace(
-        status=lambda: sa3.status(e["root"]), is_busy=lambda: sa3.is_busy(e["root"]),
-        render=lambda payload, out: sa3.render(payload, out, root=e["root"])))
-    monkeypatch.setattr(sa3, "SELF_PATH", e["previous"])
-    job = e["root"].parent.resolve() / "sfx-job"
-    first = json.loads(sfx.generate({"action": "start", "job_dir": str(job), "text": "a bell",
-                                    "duration_seconds": 1, "max_calls": 2}))
-    assert first["success"]
-    receipt = Path(first["take_json"]).read_bytes()
-    monkeypatch.setattr(sa3, "SELF_PATH", e["current"])
-    sa3.refresh(e["root"], previous_adapter=e["previous"])
-    resumed = json.loads(sfx.generate({"action": "resume", "job_dir": str(job)}))
-    assert resumed["success"] and resumed["runtime"] == first["runtime"]
-    assert Path(first["take_json"]).read_bytes() == receipt
-    next_result = json.loads(sfx.generate({"action": "next", "job_dir": str(job)}))
-    assert not next_result["success"] and "runtime changed" in next_result["error"]
-    assert len(fake_popen.calls) == 1
 
 
 def test_refresh_atomic_write_failure_keeps_old_marker(refresh_env, monkeypatch):

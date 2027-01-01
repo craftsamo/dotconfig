@@ -92,9 +92,8 @@ false`. The runtime's update check runs per served profile and applies what
   preview through `_shared/tool_preview.py` at registration: `enums` shows the
   call's `action` (and `kind` where the schema has one), `fixed` a constant
   label for a tool whose arguments are all content, `install` a builder of the
-  plugin's own (`specialist_call`'s `work → <target>` with the target checked
-  against the roster). Only values
-  the schema declares as choices pass, so free text never reaches the line.
+  plugin's own. Only values the schema declares as choices pass, so free text
+  never reaches the line.
   Hermes has no hook for this: the builders go into `agent.display`'s private
   table, one for every profile in the gateway. If an update renames it, the
   plugin logs `tool preview … not installed` and the lines fall back to
@@ -121,7 +120,6 @@ The setting is per profile like every plugin setting, so every profile that
 enables the plugin names the same owner. Read by `web3/evm-access`,
 `web3/solana-access`, `web3/hyperliquid-access`, `social/note-access`,
 `social/youtube-access`, `stripe-access`, `workspace/workspace-repos`,
-`workspace/workspace-drafts`, `workspace/workspace-registry`,
 `orchestration/session-history` and `inspection/screen-listen`. A change applies
 at the next gateway restart.
 
@@ -183,11 +181,6 @@ user keys.
   leaves the machine: one that the person gave goes only where the request asks
   for it to be heard. A local file is opened as the runtime opens a picture, so an
   agent whose shell is `terminal/job-shell` sends only what its commands may read.
-- **inspection/media-inspect** (`standalone`): the `media_inspect` tool for
-  Creator and the Assistant of `profiles/` (`probe`, `frames`, `sheet`; each
-  profile is offered its own action list). It never writes next to the input:
-  output goes to a fresh run directory under the OS temporary directory, and
-  runs older than seven days are removed when the plugin registers.
 - **inspection/screen-listen** (`standalone`): the `screen_listen` tool for the
   Assistant: record what one allowed app (Discord by default) is playing on this
   Mac through a Core Audio process tap — a few minutes transcribed locally, or
@@ -200,11 +193,10 @@ user keys.
   a sound effect from words with the local Stable Audio 3 model, 0.5 to 380
   seconds long and up to six takes a call, and saves them as new WAV files in a
   job folder. `without` keeps events out of an ambience, such as thunder out of
-  rain. A take costs nothing and comes within seconds, so there is no plan
-  to approve and no count of attempts, as the jobs of `sfx-gen` and `music-gen`
-  have. The model runs alone on the Mac: a call waits up to ten minutes for
-  another one to end. No paid engine stands behind it. Enabled by Creator;
-  `sfx-gen` and `music-gen` stay for the hands of `profiles/`.
+  rain. A take costs nothing and comes within seconds, so there is no plan to
+  approve and no count of attempts. The model runs alone on the Mac: a call
+  waits up to ten minutes for another one to end. No paid engine stands behind
+  it. Enabled by Creator.
 - **tts/character-voice** (`standalone`): `character_voices` lists the registered
   voices and `character_text_to_speech` speaks a text in exactly the one that is
   named, as a new file in a job folder. Contract:
@@ -337,13 +329,6 @@ user keys.
 
 ### Transports
 
-- **orchestration/specialist-call** gives the `specialist` toolset to assistant,
-  creator and marketer. Enable `specialist-call` in `plugins.enabled`,
-  `specialist` in the relevant `platform_toolsets` lists, and configure the
-  explicit `specialist_call.resident_targets` allowlist.
-  It ships the skill `specialist-call:manage-conversations` to the same
-  callers. Behavior:
-  [`../profiles/specialist-calls.md`](../profiles/specialist-calls.md).
 - **orchestration/session-history** gives the assistant `hermes_history` (toolset
   `session_history`) and the `/activity` command, and is the code behind
   `bin/ai-history`: [`../session-history.md`](../session-history.md).
@@ -358,9 +343,6 @@ user keys.
 
 ### Guards
 
-- **guards/git-tools-guard** holds the third-party git package's human gate,
-  A2A and bypass refusals and terminal git policy:
-  [`../git-tools.md`](../git-tools.md). For the old tree alone.
 - **guards/opencode-tools-guard** holds the third-party OpenCode package's
   refusals where no person can answer or started the turn, and its progress
   lines:
@@ -389,16 +371,14 @@ user keys.
   ([decision](../decisions/questions-stand-alone.md)). It looks for the line and
   judges no wording. Enabled in every agent.
 - **guards/media-spend** refuses what costs money or sends the person's file
-  out (`image_generate`, `video_generate`, a fal `sfx_generate` or
-  `music_generate` job, `audio_analyze`, `video_analyze`) in a turn a group
-  chat, a Kanban run, a card's report, cron, a webhook or inbound A2A started, or
-  where no person is present (`human_gate.no_human`). A turn another agent's
-  `message_agent` started goes through (`allow={BOT_AUTHOR}`): its request carries the cap the
-  person approved in the asker's chat, which the agent's prompt keeps and the
-  guard cannot read. A job's `next` follows the engine frozen in its
-  `state.json` (an unreadable one counts as a spend); free local generation
-  and `resume` go on. With `settings.pictures_per_day` an `image_generate` is
-  held by that number a day instead, since a picture out of a subscription costs
+  out (`image_generate`, `video_generate`, `audio_analyze`, `video_analyze`) in a
+  turn a group chat, a Kanban run, a card's report, cron, a webhook or inbound
+  A2A started, or where no person is present (`human_gate.no_human`). A turn
+  another agent's `message_agent` started goes through (`allow={BOT_AUTHOR}`):
+  its request carries the cap the person approved in the asker's chat, which the
+  agent's prompt keeps and the guard cannot read. Free local generation goes on.
+  With `settings.pictures_per_day` an `image_generate` is held by that number a
+  day instead, since a picture out of a subscription costs
   nothing by itself: a turn the person, a teammate, a group chat, a Kanban run, a
   card's report or a scheduled job started may ask for one until the local day's
   calls reach it

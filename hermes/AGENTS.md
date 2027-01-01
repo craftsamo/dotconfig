@@ -580,17 +580,15 @@ Commands: [README "Commands"](README.md#commands).
   a dotconfig guard then refuses its writes where no person can answer
   (`guards/signal-tools-guard`, `guards/telegram-tools-guard`,
   `guards/discord-tools-guard`, `guards/whatsapp-tools-guard`,
-  `guards/github-tools-guard`, `guards/git-tools-guard`,
-  `guards/cloudflare-tools-guard`, `guards/x-tools-guard`,
-  `guards/google-tools-guard`, `guards/substack-tools-guard`,
-  `guards/writing-tools-guard`, `guards/desk-tools-guard`,
-  `guards/opencode-tools-guard`;
+  `guards/github-tools-guard`, `guards/cloudflare-tools-guard`,
+  `guards/x-tools-guard`, `guards/google-tools-guard`,
+  `guards/substack-tools-guard`, `guards/writing-tools-guard`,
+  `guards/desk-tools-guard`, `guards/opencode-tools-guard`;
   decisions: [Signal](docs/decisions/signal-tools-plugin.md),
   [Telegram](docs/decisions/telegram-tools-plugin.md),
   [Discord](docs/decisions/discord-tools-plugin.md),
   [WhatsApp](docs/decisions/whatsapp-tools-plugin.md),
   [GitHub](docs/decisions/github-tools-plugin.md),
-  [Git](docs/decisions/git-tools-plugin.md),
   [Cloudflare](docs/decisions/cloudflare-tools-plugin.md),
   [X](docs/decisions/x-tools-plugin.md),
   [Google](docs/decisions/google-tools-plugin.md),

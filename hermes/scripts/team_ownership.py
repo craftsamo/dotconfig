@@ -72,8 +72,6 @@ OWNER_SETTING_PLUGINS = (
     "youtube-access",
     "stripe-access",
     "workspace-repos",
-    "workspace-drafts",
-    "workspace-registry",
     "session-history",
     "screen-listen",
 )

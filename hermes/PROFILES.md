@@ -21,27 +21,27 @@ stable, so a pointer such as `docs/topology.md "Toolsets"` keeps resolving.
 
 ## Design docs (`docs/`) — what each one decides
 
-| Doc                                                                                          | Covers                                                                                                        |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [Topology](./docs/topology.md)                                                               | gateway and A2A graph, the profile roster, toolsets, how entry skills load, candidate rollout and cutover     |
-| [Specialist calls](./docs/profiles/specialist-calls.md)                                      | `specialist_call` / `specialist_session`: completion, deadlines, ownership, work continuity, failure handling |
-| [OpenCode tools](./docs/opencode-tools.md)                                                   | how an agent drives OpenCode (none does now): the opencode-tools plugin, its settings, rendered-UI checks     |
-| [Assistant](./docs/profiles/assistant.md)                                                    | quality gate, visual design, creative early delivery, workflow routing, app conversations and reports         |
-| [Researcher and Searcher](./docs/profiles/research.md)                                       | research and search dialogue, entries and status                                                              |
-| [Writer](./docs/profiles/writer.md)                                                          | the writing kernel and workflows, craft and independent editorial QA, the Japanese inspector                  |
-| [Creator](./docs/profiles/creator.md)                                                        | Creator as creative advisor: kernel, workflows, boundaries, model                                             |
-| [Marketer](./docs/profiles/marketer.md)                                                      | Marketer as strategy advisor: read-only toward services, browser lease, what outlasts a conversation          |
-| [Hands commissioning](./docs/broker.md)                                                      | who does what between Assistant, Creator and hands; references each side owns; approvals, budget, consent     |
-| [Hands overview](./docs/hands/overview.md)                                                   | skill tree, the form, handoff message, media craft knowledge, vision window                                   |
-| [Image hands](./docs/hands/image.md)                                                         | image-creator families: generation, icon/emoji/mascot, reimagine, card, kit, diagram, pixel art, illustration |
-| [Video hands](./docs/hands/video.md)                                                         | video-creator families: ad, music video, tour, explainer, promotion, story, master, clip, pixel animation     |
-| [Audio hands](./docs/hands/audio.md)                                                         | audio-creator families: speech and character voices, SFX, music, mix                                          |
-| [Models, authentication and secrets](./docs/models-auth.md)                                  | model and fallback chains, Console credit lanes, authentication inheritance, secrets layering                 |
-| [Gateway and tracking](./docs/operations.md)                                                 | the gateway LaunchAgent mechanics and what is tracked                                                         |
-| [Session history](./docs/session-history.md)                                                 | reading past OpenCode and Hermes sessions                                                                     |
-| [Workspace layout](./docs/workspace-layout.md)                                               | where the Workspaces root is and which areas it holds                                                         |
-| [Workspace drafts](./docs/workspace-drafts.md), [Workspace repos](./docs/workspace-repos.md) | the read-only workspace reports                                                                               |
-| [Screen listen](./docs/screen-listen.md)                                                     | hearing what an allowed app (Discord) plays on this Mac: the helper, its consent, bounds and the STT handoff  |
+| Doc                                                         | Covers                                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [Topology](./docs/topology.md)                              | gateway and A2A graph, the profile roster, toolsets, how entry skills load, candidate rollout and cutover     |
+| [Specialist calls](./docs/profiles/specialist-calls.md)     | `specialist_call` / `specialist_session`: completion, deadlines, ownership, work continuity, failure handling |
+| [OpenCode tools](./docs/opencode-tools.md)                  | how an agent drives OpenCode (none does now): the opencode-tools plugin, its settings, rendered-UI checks     |
+| [Assistant](./docs/profiles/assistant.md)                   | quality gate, visual design, creative early delivery, workflow routing, app conversations and reports         |
+| [Researcher and Searcher](./docs/profiles/research.md)      | research and search dialogue, entries and status                                                              |
+| [Writer](./docs/profiles/writer.md)                         | the writing kernel and workflows, craft and independent editorial QA, the Japanese inspector                  |
+| [Creator](./docs/profiles/creator.md)                       | Creator as creative advisor: kernel, workflows, boundaries, model                                             |
+| [Marketer](./docs/profiles/marketer.md)                     | Marketer as strategy advisor: read-only toward services, browser lease, what outlasts a conversation          |
+| [Hands commissioning](./docs/broker.md)                     | who does what between Assistant, Creator and hands; references each side owns; approvals, budget, consent     |
+| [Hands overview](./docs/hands/overview.md)                  | skill tree, the form, handoff message, media craft knowledge, vision window                                   |
+| [Image hands](./docs/hands/image.md)                        | image-creator families: generation, icon/emoji/mascot, reimagine, card, kit, diagram, pixel art, illustration |
+| [Video hands](./docs/hands/video.md)                        | video-creator families: ad, music video, tour, explainer, promotion, story, master, clip, pixel animation     |
+| [Audio hands](./docs/hands/audio.md)                        | audio-creator families: speech and character voices, SFX, music, mix                                          |
+| [Models, authentication and secrets](./docs/models-auth.md) | model and fallback chains, Console credit lanes, authentication inheritance, secrets layering                 |
+| [Gateway and tracking](./docs/operations.md)                | the gateway LaunchAgent mechanics and what is tracked                                                         |
+| [Session history](./docs/session-history.md)                | reading past OpenCode and Hermes sessions                                                                     |
+| [Workspace layout](./docs/workspace-layout.md)              | where the Workspaces root is and which areas it holds                                                         |
+| [Workspace repos](./docs/workspace-repos.md)                | the read-only view of the repositories                                                                        |
+| [Screen listen](./docs/screen-listen.md)                    | hearing what an allowed app (Discord) plays on this Mac: the helper, its consent, bounds and the STT handoff  |
 
 ## Access plugins (`docs/`)
 
@@ -50,7 +50,6 @@ Shared contract first: [Access plugins — common contract](./docs/access-common
 Each doc then holds only its own deltas.
 
 [Google](./docs/google-tools.md) · [GitHub](./docs/github-tools.md) ·
-[Git](./docs/git-tools.md) ·
 [WhatsApp](./docs/whatsapp-tools.md) ·
 [Signal](./docs/signal-tools.md) · [Discord](./docs/discord-tools.md) ·
 [Telegram](./docs/telegram-tools.md) · [X](./docs/x-tools.md) ·

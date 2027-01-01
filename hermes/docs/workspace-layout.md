@@ -30,13 +30,13 @@ Without the file the public defaults apply:
 
 What the tools here take from it:
 
-| Key                               | Meaning                                                                                                                                                                                            |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `root`                            | The Workspaces root. `WORKSPACES_ROOT`, when set, overrides it (a relative value is taken from the working directory).                                                                             |
-| `areas[].name`                    | A top-level folder of Groups: a plain name, not starting with `.`, unique regardless of case. The first area that is not sensitive is the one for work, where the workspace registry makes Groups. |
-| `areas[].audience`                | `restricted` marks a **sensitive** area, whose data must not leave the machine unprotected; nor may the records of projects and of people. Every other audience leaves it open to the agents.      |
-| `records.folder`, `people.folder` | The folders at the root that hold the records of projects and of people, where the layout names them.                                                                                              |
-| `drafts.folder`, `inbox.folder`   | Always `.agent` and `.inbox`: the agents' texts and guards name them. A file that came in may be passed on, whatever the audience of the inbox.                                                    |
+| Key                               | Meaning                                                                                                                                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `root`                            | The Workspaces root. `WORKSPACES_ROOT`, when set, overrides it (a relative value is taken from the working directory).                                                                        |
+| `areas[].name`                    | A top-level folder of Groups: a plain name, not starting with `.`, unique regardless of case. The first area that is not sensitive is the one for work, which `ws-layout --projects` names.   |
+| `areas[].audience`                | `restricted` marks a **sensitive** area, whose data must not leave the machine unprotected; nor may the records of projects and of people. Every other audience leaves it open to the agents. |
+| `records.folder`, `people.folder` | The folders at the root that hold the records of projects and of people, where the layout names them.                                                                                         |
+| `drafts.folder`, `inbox.folder`   | Always `.agent` and `.inbox`: the agents' texts and guards name them. A file that came in may be passed on, whatever the audience of the inbox.                                               |
 
 A file is refused rather than worked around when it cannot be read (a link whose
 target is gone counts as that, not as absent), when it has another version, a
@@ -60,8 +60,7 @@ when missing:
 
 - the root and every area of the layout;
 - `.inbox/` and `.agent/` at the root;
-- the folders of the records, where the layout names them;
-- an empty workspace registry (`.registry/`, the tables `wsreg init` writes).
+- the folders of the records, where the layout names them.
 
 The root, the sensitive areas, the inbox and the folders of the records that it
 creates are private to the user (`0700`);
@@ -99,9 +98,7 @@ prints the root, the projects area and every area in one call.
 
 | Reader                                                                  | Uses                                                                                                                                                                                                                                                        |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Draft scanner (`workspace-drafts`)                                      | the root, and every area's Groups for their `.agent/`                                                                                                                                                                                                       |
 | Repository scanner (`workspace-repos`)                                  | the root, and every area's Groups for their `github/`                                                                                                                                                                                                       |
-| Workspace registry (`workspace-registry`)                               | the root (unless `WSREG_ROOT`), and the projects area for project Groups                                                                                                                                                                                    |
 | The agents' guards and shells (`file-scope`, `job-shell`, `repo-shell`) | the root's `.agent/` and the areas that are not `sensitive`, as what an agent without the whole desk reads and works in                                                                                                                                     |
 | note                                                                    | the root, as the attach root when the profile sets no `attach_roots`; Writer sets the root's `.agent/` and the areas that are not `sensitive`                                                                                                               |
 | Substack tools (`substack-tools`)                                       | the same places as note, as the only ones a draft's local images come from (`upload_dirs`)                                                                                                                                                                  |

@@ -280,9 +280,8 @@ def test_recordings_default_to_the_layout_inbox(isolated):
     assert record.default_record_dir() == isolated / "W" / ".inbox" / "recordings"
 
 
-def test_the_workspace_tools_follow_the_layout(isolated, monkeypatch):
-    """The draft and repository scanners walk the layout's areas under its root, and the registry
-    places project Groups in its projects area."""
+def test_the_repository_scanner_follows_the_layout(isolated):
+    """The repository scanner walks the layout's areas under its root."""
     root = isolated / "W"
     write(isolated, made(root=str(root), areas=[{"name": "Clients"}, {"name": "Home", "audience": "restricted"}]))
     (root / "Home" / "Garden" / "github" / "ledger").mkdir(parents=True)

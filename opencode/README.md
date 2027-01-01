@@ -45,10 +45,9 @@ the same IDs twice and V2 does not load it. Keep subdirectories out of
 looks programs up on the PATH the process started with).
 
 Git comes from `@craftsamo/git-tools`, configured in `opencode.jsonc` with
-all toolsets and `worktree_root: ~/Worktrees`. Hermes pins the same release
-in `hermes/scripts/external-plugins.json`. The local `commit` and `pullrequest`
-skills supply conventions over the package's mechanics skills: `git-repo`,
-`git-commit`, `git-rebase`, `git-worktree` and `git-push`.
+all toolsets and `worktree_root: ~/Worktrees`. The local `commit` and
+`pullrequest` skills supply conventions over the package's mechanics skills:
+`git-repo`, `git-commit`, `git-rebase`, `git-worktree` and `git-push`.
 
 Publication runs through `git_push_read` `preview`, then `git_push_send`,
 `github_pr_create` or `github_pr_edit`, and `github_stack_link` for native
