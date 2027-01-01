@@ -18,23 +18,34 @@ set -euo pipefail
 checkout="${HERMES_AGENT_DIR:-$HOME/ghq/github.com/NousResearch/hermes-agent}"
 launcher="$checkout/.hermes/bin/hermes"
 
-if [[ ${1:-} == --test ]]; then
-  shift
-  # The test interpreter exists once `source ./activate` has run in the checkout.
-  py=$("$0" -c 'import sys; from pathlib import Path; from pm.testenv import testenv_python
-p = testenv_python(Path(sys.argv[1])); print(p or "")' "$checkout")
-  if [[ -z $py || ! -x $py ]]; then
-    echo "hermes-python: no test interpreter for $checkout; run 'source ./activate' there once" >&2
-    exit 127
-  fi
-  exec env PYTHONPATH="$checkout${PYTHONPATH:+:$PYTHONPATH}" "$py" "$@"
-fi
-
 if [[ ! -x $launcher ]]; then
   echo "hermes-python: no Hermes launcher at $launcher (is the install PM-managed?)" >&2
   exit 127
 fi
-py=$("$launcher" --print-runtime-command | /usr/bin/python3 -c 'import json, sys; print(json.load(sys.stdin)[0])')
+# The command is a JSON list whose first word is the interpreter. macOS has a reader of its own for it: Apple's python3
+# is one of Xcode's programs, which print an error at each start in a sandbox.
+if ! py=$("$launcher" --print-runtime-command | /usr/bin/plutil -extract 0 raw -o - -); then
+  echo "hermes-python: $launcher named no interpreter" >&2
+  exit 127
+fi
+
+if [[ ${1:-} == --test ]]; then
+  shift
+  # The test interpreter exists once `source ./activate` has run in the checkout. PM tells which one it is with the
+  # standard library alone, without preparing the install or taking its lock, so a sandbox that only reads the install
+  # will do. Its HOME is another one there: the store is the one PM's own interpreter lies in, or else the caller's.
+  store=${py%/tools/*}
+  [[ -d $store/installs ]] || store=${HERMES_HOME:-$HOME/.hermes}
+  test_py=$(HERMES_HOME="$store" "$py" -I -c 'import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1])
+from pm.testenv import testenv_python
+print(testenv_python(Path(sys.argv[1])) or "")' "$checkout")
+  if [[ -z $test_py || ! -x $test_py ]]; then
+    echo "hermes-python: no test interpreter for $checkout; run 'source ./activate' there once" >&2
+    exit 127
+  fi
+  exec env PYTHONPATH="$checkout${PYTHONPATH:+:$PYTHONPATH}" "$test_py" "$@"
+fi
+
 if [[ ${1:-} == --print ]]; then
   echo "$py"
   exit 0

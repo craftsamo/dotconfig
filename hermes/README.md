@@ -210,7 +210,8 @@ Run from `~/.config/hermes`.
 
 **Validation and tests**
 
-- `./scripts/validate-profile-skills.py --all` — skill topology, metadata,
+- `./scripts/validate-profile-skills.py --all` (where `uv` cannot fetch, as in
+  Engineer's shell, `hermes-python --test` in front) — skill topology, metadata,
   routing registries, hands leaves, references and Git ownership. `--strict-git`
   in a staged or clean tree also fails on managed files that are untracked.
   `--all` ends with the agent team's pass (`scripts/team_ownership.py`): the
