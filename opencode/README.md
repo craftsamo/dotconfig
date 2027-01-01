@@ -244,7 +244,9 @@ folder stays as it is.
     along, and with it what OpenCode itself read where a link had been put in
     the place of the copy's `AGENTS.md`.
 
-Tests: `bun test opencode/lib/agent-copies`.
+Tests: `bun test opencode/lib/agent-copies`, after every upgrade of OpenCode too.
+They look at what arrives at a model: OpenCode's provider for Claude takes the
+instructions before this plugin's hook, so `claude.ts` hands them over once more.
 
 ## Delegation and progress in V2
 
