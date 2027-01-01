@@ -407,7 +407,7 @@ user keys.
   `wakes.py` serves the guards below and `terminal/repo-shell`.
 - **guards/keystow-interactive** keeps the terminal tool from opening
   [keystow's writable interface](../access-common.md#bypass-guard-ways-around-the-tool)
-  in every profile.
+  in every profile, and reads no command of a sandbox, which reaches no keychain.
 - **guards/skill-topology** blocks runtime writes into maintainer skill trees
   (any `skills/` path outside `learned/`, here and in the private overlay)
   through file tools and literal terminal writes, and refuses every

@@ -3,6 +3,9 @@
 Both ``keystow`` and ``keystow --`` can open a writable interface that accepts later input over a pty.
 Read only the terminal command, leaving explicit verbs and help to the other guards. If the reader
 cannot follow the command, fall back to the bounded name. Script contents are out of scope.
+
+A shell held by macOS's sandbox reaches no keychain, so nothing there is read. Everywhere else the words are all
+there is to go by.
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ def _load(name: str, path: Path):
 
 
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
+sandboxed_terminal = _load("hermes_sandboxed_terminal", PLUGINS / "_shared" / "sandboxed_terminal.py")
 
 
 def launches_bare(command: str) -> bool:
@@ -52,6 +56,8 @@ def gate(tool_name="", args=None, **kwargs):
         return None
     command = args.get("command")
     if not isinstance(command, str):
+        return None
+    if sandboxed_terminal.in_use():
         return None
     try:
         bare = launches_bare(command)

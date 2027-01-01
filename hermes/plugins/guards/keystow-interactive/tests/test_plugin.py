@@ -1,6 +1,8 @@
 import importlib.util
 import logging
 from pathlib import Path
+import sys
+from types import ModuleType
 
 import pytest
 
@@ -8,6 +10,37 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("keystow_interactive_test", ROOT / "__init__.py")
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
+
+BARE_LAUNCHES = (
+    "keystow", "  keystow  ", "KEYSTOW", "\"keystow\"", "/opt/homebrew/bin/keystow", "keystow # a note",
+    "keystow >/dev/null 2>&1", "keystow &", "cd x && keystow", "echo ls | keystow", "keystow $X", "keystow \"$@\"",
+    "FOO=1 keystow", "env FOO=1 keystow", "command keystow", "exec keystow", "sudo keystow", "sudo -u me keystow",
+    "nohup keystow &", "script -q /dev/null keystow", "bash -c 'keystow'", "zsh -lc 'cd /x && keystow'",
+    "echo $(keystow)", "find . -exec keystow \\;", "xargs keystow", "npx keystow", "\"/Users/me/My Tools/keystow\"",
+    "ssh host keystow", "echo 'unclosed keystow", "keystow <<EOF\nls\nEOF",
+    "keystow --", "keystow -- $X", "sudo -u me keystow --", "script -q /dev/null keystow --",
+)
+
+
+def use_scope(monkeypatch, terminal_env):
+    """The runtime's scope of the turn's terminal, answering with ``terminal_env``."""
+    scope = ModuleType("terminal_backends.terminal_scope")
+    scope.terminal_env = terminal_env
+    package = ModuleType("terminal_backends")
+    package.terminal_scope = scope
+    monkeypatch.setitem(sys.modules, "terminal_backends", package)
+    monkeypatch.setitem(sys.modules, "terminal_backends.terminal_scope", scope)
+
+
+def use_terminal(monkeypatch, backend):
+    use_scope(monkeypatch, lambda name, default="": backend)
+
+
+@pytest.fixture(autouse=True)
+def no_scope(monkeypatch):
+    """No test goes by the terminal of the machine it runs on."""
+    monkeypatch.setitem(sys.modules, "terminal_backends", None)
+    monkeypatch.setitem(sys.modules, "terminal_backends.terminal_scope", None)
 
 
 class Ctx:
@@ -30,16 +63,36 @@ def blocked(directive):
     return directive == {"action": "block", "message": plugin.MESSAGE}
 
 
-@pytest.mark.parametrize("command", [
-    "keystow", "  keystow  ", "KEYSTOW", "\"keystow\"", "/opt/homebrew/bin/keystow", "keystow # a note",
-    "keystow >/dev/null 2>&1", "keystow &", "cd x && keystow", "echo ls | keystow", "keystow $X", "keystow \"$@\"",
-    "FOO=1 keystow", "env FOO=1 keystow", "command keystow", "exec keystow", "sudo keystow", "sudo -u me keystow",
-    "nohup keystow &", "script -q /dev/null keystow", "bash -c 'keystow'", "zsh -lc 'cd /x && keystow'",
-    "echo $(keystow)", "find . -exec keystow \\;", "xargs keystow", "npx keystow", "\"/Users/me/My Tools/keystow\"",
-    "ssh host keystow", "echo 'unclosed keystow", "keystow <<EOF\nls\nEOF",
-    "keystow --", "keystow -- $X", "sudo -u me keystow --", "script -q /dev/null keystow --",
-])
+@pytest.mark.parametrize("command", BARE_LAUNCHES)
 def test_a_launch_with_no_arguments_is_blocked(command):
+    assert blocked(gate(command=command))
+
+
+@pytest.mark.parametrize("backend", ["job_shell", "repo_shell"])
+@pytest.mark.parametrize("command", [
+    *BARE_LAUNCHES,
+    "cd ~/ghq/github.com/craftsamo/keystow; ffmpeg -i a.mp4 -f null - 2>&1 | grep x",
+    "which keystow swift | cat; python3 x.py",
+    "zsh -f check.zsh /opt/homebrew/bin/keystow",
+])
+def test_a_command_of_a_sandbox_passes(monkeypatch, backend, command):
+    use_terminal(monkeypatch, backend)
+    assert gate(command=command) is None
+
+
+@pytest.mark.parametrize("backend", ["local", "", "docker"])
+@pytest.mark.parametrize("command", BARE_LAUNCHES)
+def test_a_command_of_another_terminal_is_read(monkeypatch, backend, command):
+    use_terminal(monkeypatch, backend)
+    assert blocked(gate(command=command))
+
+
+@pytest.mark.parametrize("command", BARE_LAUNCHES)
+def test_a_command_of_a_terminal_that_cannot_be_told_is_read(monkeypatch, command):
+    def unread(name, default=""):
+        raise RuntimeError("no scope")
+
+    use_scope(monkeypatch, unread)
     assert blocked(gate(command=command))
 
 
