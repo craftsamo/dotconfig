@@ -211,8 +211,9 @@ class Doors:
                 branch, start = delivery.branch_of(folder), None
                 result = f"was there{'' if branch else ', on no branch'}: git fetch in it brings what GitHub has now"
             else:
+                copy = places.Copy(repository, folder)
                 gates.put_copy(ground.places.copies, folder, ground.places.own / "making",
-                               lambda made: gate.clone(made, branch, start, follows))
+                               lambda made: gate.clone(made, copy, branch, start, follows))
                 result = "new"
                 self._note_copy(gate, folder, branch, start)
         return {"path": str(folder), "branch": branch, "base": base, "head": start, "result": result}

@@ -298,7 +298,13 @@ user keys.
     works in a copy inside the sandbox only, so a hook or a setting left there never
     runs with the person's rights. A copy nobody touched for 30 days goes at the next
     call; one that holds work GitHub never had stays, without its dependencies and
-    builds.
+    builds. A checkout leaves out of a copy what a program outside would go by at its top:
+    OpenCode's `opencode.json`, `opencode.jsonc` and `.opencode/`, but for its skills,
+    agents and commands. A folder of agents or commands stays out whole where the commit has
+    a link in it, since OpenCode sends what one leads to as a prompt. Left out as well are a
+    `HEAD`, with which git can take the folder for a repository of its own, and a link named
+    `AGENTS.md` or `CLAUDE.md`, which such a program reads by itself. A repository with such
+    settings or `HEAD` under a spelling git does not leave out is not opened.
   - **`repository_deliver`** takes the branch into that repository, reads its commits
     there and sends it with its pull request. For the owners in `settings.owners` it
     needs no card, `settings.deliveries_per_day` times a day, whether the person, a

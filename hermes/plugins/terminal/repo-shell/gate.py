@@ -5,6 +5,9 @@ the sandbox in a copy would run what the agent wrote there, with the person's ri
 is cloned from the gate and shares its objects. A branch that goes out is fetched into the gate, where the side that
 reads the copy runs in the agent's own sandbox; there it is looked at, and from there it is pushed. The shell reads a
 gate and writes in none, so ``git fetch origin`` in a copy brings what the gate last had.
+
+What else opens a copy goes by OpenCode's settings at its top, can take a ``HEAD`` there for a repository with settings
+of its own, and follows a link of the names it reads by itself. So a checkout leaves these out.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ import contextlib
 from contextvars import ContextVar
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -21,9 +25,23 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from typing import NamedTuple
+import unicodedata
+
+
+def _load(name: str, path: Path):
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+places = _load("hermes_repo_shell_places", Path(__file__).resolve().parent / "places.py")
 
 GIT = "/usr/bin/git"
 ENV = "/usr/bin/env"  # finds the program named after it on the path
@@ -40,6 +58,11 @@ SETTINGS = ("core.hooksPath=/dev/null", "gc.pruneExpire=never", "protocol.allow=
             "credential.https://github.com.helper=!gh auth git-credential")
 UNPUBLISHED = ("--not", f"--glob={HEADS}*")  # a gate has every branch that is on GitHub
 PUSHED_BY = "repository_deliver sends it"  # no place, and what git names where a copy is pushed by hand
+_OPENCODE = places.SETTINGS_FOLDER
+# What a checkout leaves out of any copy: OpenCode's settings, but for the folders that stay open, each of which may be
+# a link as well, and a ``HEAD`` at the top that is no folder. What a commit's links add is ``_left_out``'s.
+SPARSE = ("/*", *(f"!/{name}" for name in (*places.SETTINGS_FILES, _OPENCODE)), f"/{_OPENCODE}/", f"!/{_OPENCODE}/*",
+          *(f"/{_OPENCODE}/{name}" for name in places.OPEN_SETTINGS), f"!/{places.GIT_HEAD}", f"/{places.GIT_HEAD}/")
 BRANCH = re.compile(r"(?!-)(?!.*(?:\.\.|//|@\{|\.lock(?:/|$)|/\.|\.$|/$))[A-Za-z0-9._/@+#-]{1,200}")
 KNOWN_NAME = "@github"  # an account that exists, so GitHub's renderer links it
 # A mention as that renderer writes it: a link of one of two classes, its text the name.
@@ -142,6 +165,46 @@ def _git(folder: Path, *words: str, seconds: int = LOCAL_SECONDS) -> str:
     return git([GIT, *(word for setting in SETTINGS for word in ("-c", setting))], folder, *words, seconds=seconds)
 
 
+def _on_disk(name: str) -> str:
+    """A name as the disk tells it from another: every spelling it takes for one file comes to the same."""
+    return unicodedata.normalize("NFD", name).casefold()
+
+
+def _left_out(entries: Sequence[tuple[str, str]]) -> list[str]:
+    """The patterns by which a checkout of a commit with these ``entries`` leaves out of a copy what a program outside
+    would go by. A link of the instructions' names at the top stays out wherever it leads, since git in the copy could
+    not make one again and would take it for deleted. A folder of OpenCode's agents or commands stays out whole where it
+    has a link: a pattern for each would let a link's own name write patterns."""
+    read = {_on_disk(name) for name in places.INSTRUCTION_FILES}
+    links = [path for mode, path in entries if mode == "120000"]
+    patterns = [*SPARSE, *(f"!/{path}" for path in links if _on_disk(path) in read)]
+    linked = {tuple(_on_disk(path).split("/")[:2]) for path in links}
+    return patterns + [f"!/{_OPENCODE}/{name}" for name in places.PROMPT_FOLDERS if (_OPENCODE, name) in linked]
+
+
+def _records_no_folder(entries: Sequence[tuple[str, str]], path: str) -> bool:
+    """Whether a commit with these ``entries`` has a file or a link where the folder ``path`` would be, by any name the
+    disk takes for that. A folder in its place would show there as a change."""
+    return any(_on_disk(found) == path and mode.startswith(("100", "120")) for mode, found in entries)
+
+
+def _settle_top(folder: Path, repository: places.Repository, entries: Sequence[tuple[str, str]]) -> None:
+    """Refuse a copy at whose top the checkout left what git or OpenCode would take for its own, under a name it did not
+    leave out, as the disk takes more spellings for one than git does. Then make the folder of OpenCode's settings and
+    in it those of its agents and commands, which no command can, each unless the commit checked out, with these
+    ``entries``, has a file or a link there."""
+    found = [name for name in places.SETTINGS_FILES if os.path.lexists(folder / name)]
+    found += [name for name in (places.SETTINGS_FOLDER, places.GIT_HEAD)
+              if os.path.lexists(folder / name) and ((folder / name).is_symlink() or not (folder / name).is_dir())]
+    if found:
+        raise Failed(f"{repository} holds at its top, as {found[0]}, a file that git or OpenCode would take for its "
+                     "own: no copy of it can be made.")
+    for path in (_OPENCODE, *(f"{_OPENCODE}/{name}" for name in places.MADE_PROMPT_FOLDERS)):
+        own = folder / path
+        if not os.path.lexists(own) and own.parent.is_dir() and not _records_no_folder(entries, path):
+            own.mkdir()
+
+
 class Commit(NamedTuple):
     sha: str
     subject: str
@@ -218,19 +281,30 @@ class Gate:
     def is_empty(self) -> bool:
         return not self._git("for-each-ref", "--count=1", HEADS)
 
-    def clone(self, folder: Path, branch: str, start: str | None, follows: bool) -> None:
-        """Make a copy at ``folder``, which must be new, on ``branch`` from the commit ``start``, or from nothing where
-        the repository is empty."""
+    def clone(self, folder: Path, copy: places.Copy, branch: str, start: str | None, follows: bool) -> None:
+        """Make ``copy`` at ``folder``, which must be new and from where it is moved to its own folder, on ``branch``
+        from the commit ``start``, or from nothing where the repository is empty."""
         self._git("clone", "--quiet", "--shared", "--no-checkout", str(self.folder), str(folder))
         _git(folder, "config", "remote.origin.url", self.address)
         _git(folder, "config", "remote.origin.pushurl", PUSHED_BY)
         _git(folder, "config", f"url.{self.folder}.insteadOf", self.address)
+        _git(folder, "config", "core.sparseCheckout", "true")
+        entries = self._entries(start) if start else []
+        sparse = folder / ".git/info/sparse-checkout"
+        sparse.parent.mkdir(exist_ok=True)
+        sparse.write_text("".join(f"{line}\n" for line in _left_out(entries)), encoding="utf-8")
         if start:
             _git(folder, "checkout", "--quiet", "--no-track", "-B", branch, start)
         else:
             _git(folder, "symbolic-ref", "HEAD", f"{HEADS}{branch}")
         if follows:
             _git(folder, "branch", "--quiet", f"--set-upstream-to=origin/{branch}")
+        _settle_top(folder, copy.repository, entries)
+
+    def _entries(self, start: str) -> list[tuple[str, str]]:
+        """The mode and the path of each file, link and submodule of the commit ``start``."""
+        listed = (entry.partition("\t") for entry in self._git("ls-tree", "-r", "-z", start).split("\0") if entry)
+        return [(about.partition(" ")[0], path) for about, _, path in listed]
 
     def take(self, copy: Path, branch: str, sandboxed: Sequence[str]) -> str:
         """Fetch a branch of a copy, and return its commit. ``sandboxed`` starts a program as the agent's own shell

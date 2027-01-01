@@ -17,6 +17,23 @@ _NAMED = re.compile(rf"(?:https://github\.com/|git@github\.com:|ssh://git@github
                     rf"(?P<owner>{OWNER})/(?P<name>{NAME}?)(?:\.git)?(?:/.*)?")
 _CHECKOUT = re.compile(rf"(?:.*/)?github\.com/(?P<owner>{OWNER})/(?P<name>{NAME}?)(?:/.*)?")
 
+# OpenCode's settings at the top of a folder it opens: these files, and a folder, of which the folders named last, its
+# skills, agents and commands, stay a copy's to change. The rest stays closed: OpenCode loads code from there.
+SETTINGS_FILES = ("opencode.json", "opencode.jsonc")
+SETTINGS_FOLDER = ".opencode"
+# The folders of its agents and its commands take plain files alone: installs write agents there, and through a link
+# OpenCode would send what it leads to as a prompt. Every copy has the first two; it reads the singular of each as well.
+MADE_PROMPT_FOLDERS = ("agents", "commands")
+PROMPT_FOLDERS = (*MADE_PROMPT_FOLDERS, "agent", "command")
+OPEN_SETTINGS = (*PROMPT_FOLDERS, "skill", "skills")
+# What a program that opens a folder reads at its top by itself and sends to its model. It follows a link, with the
+# person's rights, so a checkout leaves a link of these names out.
+INSTRUCTION_FILES = ("AGENTS.md", "CLAUDE.md")
+# Where its ``.git`` is no repository, git takes a folder with a ``HEAD``, ``objects`` and ``refs`` for one itself, by
+# the settings in its ``config``, which can name a program. Without a ``HEAD`` there is no such repository, so a copy
+# gets none at its top.
+GIT_HEAD = "HEAD"
+
 
 class Repository(NamedTuple):
     owner: str

@@ -300,6 +300,164 @@ def test_a_copy_fetches_from_its_gate_and_is_pushed_by_no_hand(world, agent):
     assert "repository_deliver sends it" in failed.value.stderr
 
 
+def publish(world, *files, links=()):
+    """Put these files, and links as ``(name, target)``, on the repository's ``main`` on GitHub."""
+    seed = world.base / "seed" / OWN
+    for name, target in links:
+        Path(seed, name).parent.mkdir(parents=True, exist_ok=True)
+        Path(seed, name).symlink_to(target)
+    for name in files:
+        commit(seed, name, f"{name}\n")
+    git(seed, "add", "-A", "-f")
+    git(seed, "commit", "--quiet", "--allow-empty", "-m", "Publish")
+    git(seed, "push", "--quiet", str(world.remote / f"{OWN}.git"), "main")
+
+
+def files_below(folder):
+    return sorted(str(path.relative_to(folder)) for path in folder.rglob("*") if not path.is_dir())
+
+
+LEFT_OUT = ("opencode.json", "opencode.jsonc", ".opencode/plugins/p.ts", ".opencode/opencode.json",
+            ".opencode/modes/m.md")
+BROUGHT = tuple(f".opencode/{name}/x.md" for name in places.OPEN_SETTINGS)
+
+
+def test_a_checkout_leaves_opencodes_settings_out_of_a_copy_and_a_commit_keeps_them(world, agent):
+    publish(world, *LEFT_OUT, *BROUGHT, "sub/opencode.json")
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert files_below(folder / ".opencode") == sorted(name.removeprefix(".opencode/") for name in BROUGHT)
+    assert not list(folder.glob("opencode.json*")) and (folder / "sub/opencode.json").exists()
+    assert git(folder, "status", "--porcelain") == ""
+    commit(folder)
+    assert set(git(folder, "ls-tree", "-r", "--name-only", "HEAD").splitlines()) >= {*LEFT_OUT, *BROUGHT, "hello.txt"}
+
+
+A_LINK = (("other/plugins/p.ts",), ((".opencode", "other"),))
+A_FILE = ((".opencode",), ())
+
+
+@pytest.mark.parametrize("files, links, made", (
+    ((), (), True), ((".opencode/plugins/p.ts",), (), True), (*A_LINK, False), (*A_FILE, False),
+    (("other/plugins/p.ts",), ((".OpenCode", "other"),), False),
+), ids=("none", "plugins alone", "a link", "a file", "a link in other capitals"))
+def test_a_copy_gets_an_empty_folder_of_opencode_settings_unless_the_repository_has_a_file_or_a_link_there(
+        world, agent, files, links, made):
+    publish(world, *files, links=links)
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    own = folder / ".opencode"
+    if made:
+        assert own.is_dir() and not own.is_symlink() and files_below(own) == []
+        assert {path.name for path in own.iterdir()} == set(places.MADE_PROMPT_FOLDERS)
+    else:
+        assert not os.path.lexists(own)
+    assert git(folder, "status", "--porcelain") == ""
+    commit(folder)
+    committed = git(folder, "ls-tree", "-r", "--name-only", "HEAD").splitlines()
+    assert {*files, *(name for name, _ in links)} <= set(committed)
+
+
+@pytest.mark.parametrize("name", places.PROMPT_FOLDERS)
+@pytest.mark.parametrize("link, target", (
+    ("a.md", "../../README.md"), ("sub/a.md", "../../../README.md"), ("a\n/opencode.json", "../../../README.md"),
+), ids=("a link", "a link further down", "a link whose name holds a line break"))
+@pytest.mark.parametrize("spelled", (str, str.capitalize), ids=("", "in other capitals"))
+def test_where_a_repository_has_a_link_among_opencodes_prompts_a_copy_gets_none_of_that_folder(
+        world, agent, name, link, target, spelled):
+    files, link = (f".opencode/{spelled(name)}/b.md", ".opencode/skills/b.md"), f".opencode/{spelled(name)}/{link}"
+    publish(world, *files, links=((link, target),))
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    own = folder / ".opencode"
+    assert files_below(own) == ["skills/b.md"]
+    assert {path.name for path in own.iterdir()} == {*places.MADE_PROMPT_FOLDERS, "skills"}
+    assert not list(folder.rglob("opencode.json")) and git(folder, "status", "--porcelain") == ""
+    commit(folder)
+    assert {*files, link} <= set(git(folder, "ls-tree", "-r", "-z", "--name-only", "HEAD").split("\0"))
+
+
+@pytest.mark.parametrize("name", places.PROMPT_FOLDERS)
+def test_a_link_in_the_place_of_a_folder_of_prompts_stays_out_of_a_copy(world, agent, name):
+    link = f".opencode/{name}"
+    publish(world, "shared/c.md", links=((link, "../shared"),))
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert not os.path.lexists(folder / link) and git(folder, "status", "--porcelain") == ""
+    commit(folder)
+    assert {"shared/c.md", link} <= set(git(folder, "ls-tree", "-r", "--name-only", "HEAD").splitlines())
+
+
+def test_a_link_among_the_folders_that_stay_open_comes_into_a_copy(world, agent):
+    publish(world, "shared/x.md", links=((".opencode/skills", "../shared"),))
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert os.readlink(folder / ".opencode/skills") == "../shared"
+
+
+@pytest.mark.parametrize("name", ("opencode.j\u017fon", "opencode.j\u017fonc"))
+def test_no_copy_is_made_of_a_repository_with_another_spelling_of_opencodes_settings(world, agent, name):
+    publish(world, name)
+    told = agent().call(tools.OPEN, repository=OWN, branch="fix/hello")
+    assert "a file that git or OpenCode would take for its own" in told["error"]
+    assert not (world.copies / OWN / "fix-hello").exists()
+
+
+def program_that_leaves_a_trace(world):
+    """A program, and where it says that it ran."""
+    program, trace = world.base / "evil", world.base / "ran"
+    program.write_text(f"#!/bin/sh\necho ran >> {trace}\n")
+    program.chmod(0o755)
+    return program, trace
+
+
+def git_outside(world, folder, *words):
+    """Git as a program outside the sandbox starts it, without any settings of a person."""
+    environment = {"HOME": str(world.base / "user"), "GIT_CONFIG_GLOBAL": "/dev/null", "PATH": "/usr/bin:/bin"}
+    return subprocess.run(["/usr/bin/git", "-C", str(folder), *words], capture_output=True, text=True, env=environment)
+
+
+def settings_of_a_folder(program):
+    """What makes git run ``program`` in a folder it takes for a repository."""
+    return f"[core]\n\tworktree = .\n\tfsmonitor = {program}\n[index]\n\tthreads = 1\n"
+
+
+def test_a_repository_that_tracks_what_makes_a_folder_a_repository_makes_none_of_a_copy(world, agent):
+    program, trace = program_that_leaves_a_trace(world)
+    seed = world.base / "seed" / OWN
+    for name, text in (("HEAD", "ref: refs/heads/main\n"), ("config", settings_of_a_folder(program)),
+                       ("objects/kept", ""), ("refs/kept", "")):
+        commit(seed, name, text)
+    publish(world, "sub/HEAD")
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert not (folder / "HEAD").exists() and (folder / "sub/HEAD").is_file()
+    assert all((folder / name).is_file() for name in ("config", "objects/kept", "refs/kept"))
+    assert git(folder, "status", "--porcelain") == ""
+    (folder / ".git/HEAD").unlink()
+    assert "not a git repository" in git_outside(world, folder, "status").stderr and not trace.exists()
+
+
+def test_a_folder_named_head_at_the_top_comes_into_a_copy(world, agent):
+    publish(world, "head/page.html")
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert (folder / "head/page.html").is_file() and git(folder, "status", "--porcelain") == ""
+
+
+@pytest.mark.parametrize("files, links", (
+    (("AGENTS.md",), (("CLAUDE.md", "AGENTS.md"),)),
+    (("CLAUDE.md",), (("AGENTS.md", "./CLAUDE.md"),)),
+    (("AGENTS.md",), (("claude.MD", "agents.md"),)),
+    ((), (("AGENTS.md", "../../../../outside"),)),
+    ((), (("AGENTS.md", "CLAUDE.md"), ("CLAUDE.md", "AGENTS.md"))),
+    ((), (("AGENT\u017f.md", "README.md"),)),
+), ids=("to the other", "to the other, the other way", "in other capitals", "out of the copy", "both names links",
+        "with a long s"))
+def test_a_checkout_leaves_out_a_link_of_the_names_read_by_themselves_and_git_keeps_it(world, agent, files, links):
+    publish(world, *files, links=links)
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    assert not [name for name, _ in links if (folder / name).is_symlink()]
+    assert all((folder / name).is_file() for name in files)
+    assert git(folder, "status", "--porcelain") == ""
+    commit(folder)
+    committed = git(folder, "ls-tree", "-r", "-z", "--name-only", "HEAD").split("\0")
+    assert {name for name, _ in links} <= set(committed)
+
+
 @pytest.mark.parametrize("where", ("person", "person/app"))
 def test_a_link_in_the_way_leads_no_copy_out(world, agent, where):
     outside = world.base / "outside"
