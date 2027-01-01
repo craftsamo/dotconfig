@@ -658,7 +658,7 @@ Commands: [README "Commands"](README.md#commands).
   `guards/github-tools-guard`, `guards/git-tools-guard`,
   `guards/cloudflare-tools-guard`, `guards/x-tools-guard`,
   `guards/google-tools-guard`, `guards/substack-tools-guard`,
-  `guards/writing-tools-guard`,
+  `guards/writing-tools-guard`, `guards/desk-tools-guard`,
   `guards/opencode-tools-guard`;
   decisions: [Signal](docs/decisions/signal-tools-plugin.md),
   [Telegram](docs/decisions/telegram-tools-plugin.md),

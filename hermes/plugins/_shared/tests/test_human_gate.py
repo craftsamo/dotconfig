@@ -273,6 +273,28 @@ def test_an_author_that_is_not_a_mapping_fails_closed(monkeypatch, author):
     assert hg.automatic_turn() == hg.UNREADABLE_TURN
 
 
+@pytest.mark.parametrize("signals", [
+    pytest.param({"env": {"HERMES_SESSION_SOURCE": "a2a"}}, id="by-source"),
+    pytest.param({"platform": "a2a"}, id="by-platform"),
+    pytest.param({"policy_platform": "a2a"}, id="by-policy"),
+    pytest.param({"policy_platform": "local", "forward": True}, id="handed-on"),
+])
+def test_a_peers_request_is_told_apart_however_it_came(monkeypatch, signals):
+    turn(monkeypatch, **signals)
+    assert hg.inbound_peer() is True
+
+
+@pytest.mark.parametrize("signals", [{}, *PERSON_TURNS.values(), {"cron": object()}, {"author": BOT_AUTHOR}])
+def test_any_other_turn_is_no_peers(monkeypatch, signals):
+    turn(monkeypatch, **signals)
+    assert hg.inbound_peer() is False
+
+
+def test_a_turn_that_cannot_be_read_counts_as_a_peers(monkeypatch):
+    turn(monkeypatch, broken=("gateway.session_policy", "active_policy"))
+    assert hg.inbound_peer() is True
+
+
 def test_no_human_names_an_automatic_turn_after_the_other_checks(monkeypatch):
     hermes(monkeypatch)
     turn(monkeypatch, author=BOT_AUTHOR)
