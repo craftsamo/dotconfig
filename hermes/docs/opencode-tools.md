@@ -23,7 +23,7 @@ requests, worktrees, notifications).
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Tools and skills                                  | the package, installed at `~/.hermes/plugins/opencode-tools`                                                                                                                               |
 | The pinned release                                | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                                                                                                |
-| Refusals by who started the turn, progress lines  | `plugins/guards/opencode-tools-guard`                                                                                                                                                      |
+| Who may drive a run and where, progress lines     | `plugins/guards/opencode-tools-guard`                                                                                                                                                      |
 | Roles, notes, rules, roots (`settings`)           | `plugins.entries.opencode-tools` in the caller's configuration                                                                                                                             |
 | A run's notice that stays hidden from the person  | a local patch of the runtime ([README "Runtime dependency: local patches"](../README.md#runtime-dependency-local-patches)); without it an app shows the notice among the person's messages |
 | What a session goes by that an agent commissioned | `opencode/AGENTS.md`, which knows such a run by the words "Hermes is the client commissioning this work" in its operating note                                                             |
@@ -104,8 +104,8 @@ command_allowlist:
 
 Hermes reads the list at every call, so a removed entry brings its card back at the
 next one. An answer names the tool, not its arguments, has no expiry, writes no log
-and does not know who started the turn: the guard is what keeps every other turn
-from using it. One for `opencode_request_reply` also means that nobody but the
+and does not know who started the turn: the guard is what decides which turns use
+it ("Guard"). One for `opencode_request_reply` also means that nobody but the
 caller reads a command that a run asks to run. What holds whatever is kept:
 `never_approve`, the rules' denies and `protected_dirs`.
 
@@ -113,27 +113,49 @@ caller reads a command that a run asks to run. What holds whatever is kept:
 
 The guard (`opencode-tools-guard`) adds:
 
-- **No card where no person can answer.** Every `opencode_*` tool that is not
-  a named read is refused under YOLO, `approvals.mode: off`, cron, a single
-  query and the unattended platforms (`plugins/_shared/human_gate.py`). A
-  tool a later release adds counts as a write.
-- **Nothing for an inbound A2A request**, the reads included.
-- **Only the person's input and a run's own notice write.** Hermes also starts
-  turns in an agent's own chat, where an answer kept in `command_allowlist`
-  would let a write through with nobody asked. `wakes.py` refuses every write
-  in them: a cron report delivered into the Bot Chat or waking a chat, a
-  `/loop`, a `/goal` continuation, a heartbeat, a Kanban event, a background
-  process's notification, which is also how a teammate's reply to
-  `message_agent` arrives, a delegation's result, another plugin's message,
-  and a turn the gateway resumes after a restart. A card's report, the Kanban
-  event, is also an automatic door, so `human_gate` refuses it first. It also
-  refuses a turn started by a prompt an app sends without showing it, and a
-  spoken request: a voice turn, or a task live voice hands over, whichever
-  client heard it. Such a request can be a transcript or the voice model's
-  restatement, and no card is left to read it on. The package's own notice goes
-  through, hidden or not: its run was started in a turn that passed this check.
-  The caller reads what arrived, reports, and goes on at the person's next typed
-  message.
+- **Nothing for an inbound A2A request**, the reads included. Every other turn
+  reads. Any `opencode_*` tool that is not a named read is a write, one a later
+  release adds too.
+- **Four kinds of turn write:** one the person typed or spoke, one a run's own
+  notice started, a scheduled job (one a webhook starts included, where the
+  runtime runs it as a cron job) and the run of a Kanban card. Every other turn
+  is refused. In a teammate's request and in a group chat the refusal says that
+  a change of code goes on a card, which the one who asked, or the person,
+  makes.
+- **In a scheduled job and a card's run** the caller starts, steers, interrupts
+  and answers runs, and makes no other write; a delegated child makes none. An
+  answer the person kept has to cover the call, never YOLO or approvals that are
+  off: the guard lets the call on where the profile keeps an answer for that
+  tool and the runtime's gate would refuse a call no answer covers
+  (`plugins/_shared/kept_answers.py`), and the gate then compares the target.
+  The person allows it by answering "always" on the same kind of call in their
+  own chat with the agent. The two start 20 runs a day together, counted in
+  `plugin-data/opencode-tools-guard/` of the agent's home; going on with a run
+  is not counted.
+- **A new run starts in one of the agent's copies of a repository alone**, in
+  every turn, a run that only reads too: the `directory` of a start without
+  `session` is, by its real path, a folder exactly three levels below
+  `worktree_root` (`<root>/<owner>/<name>/<folder>`, where `repository_open`
+  puts a copy), so `worktree_root` is the folder of the agent's copies and
+  without it no new run starts. A call with `session` goes on with a run the
+  package ties to its caller, and has no place to check. No turn enters or
+  leaves a worktree: those tools run git outside the sandbox that holds a copy.
+- **No card where no person can answer.** A write of the person's turn or a
+  notice's is refused under YOLO, `approvals.mode: off`, a single query and the
+  unattended platforms (`plugins/_shared/human_gate.py`).
+- **Hermes' own turns are refused.** Hermes also starts turns in an agent's own
+  chat, where an answer kept in `command_allowlist` would let a write through
+  with nobody asked. `wakes.py` refuses every write in them: a cron report
+  delivered into the Bot Chat or waking a chat, a `/loop`, a `/goal`
+  continuation, a heartbeat, a Kanban event, a background process's
+  notification, which is also how a teammate's reply to `message_agent`
+  arrives, a delegation's result, another plugin's message, and a turn the
+  gateway resumes after a restart. A card's report, the Kanban event, is also an
+  automatic door, so `human_gate` refuses it first. It also refuses a turn
+  started by a prompt an app sends without showing it. The package's own notice
+  goes through, hidden or not: its run was started where the person asked for it
+  or kept an answer for it. The caller reads what arrived, reports, and goes on
+  at the person's next typed or spoken message.
   - **Also refused, though the person asked for it:** a task typed as `/bg`, a
     click in an app that sends a prompt without showing it, the rest of a
     typed turn the gateway resumes after a restart, and a message that comes
@@ -151,20 +173,21 @@ The guard (`opencode-tools-guard`) adds:
     gateway run a turn of each kind the guard tells apart, through the
     runtime's own agent loop and tool call, with a stand-in for the model, and
     no approval is looked up for a refused write. The gateway admits most of
-    them. Six are built by the test, as the runtime builds their events: the
-    five only a messaging chat runs (a cron job's wake, a goal and a loop
-    handed to the chat's adapter, a voice channel's request, a resumed turn)
-    and a message a turn left over. A start the runtime adds later is not
-    among them until the guard is taught it. It runs with the continuity
-    check.
+    them, a scheduled job's runs as it admits a fire and a group chat's turn as
+    its room submits one. Six are built by the test, as the runtime builds their
+    events: the five only a messaging chat runs (a cron job's wake, a goal and a
+    loop handed to the chat's adapter, a voice channel's request, a resumed
+    turn) and a message a turn left over. A card's run is built too, with the
+    flags and the task its worker is given, since the test cannot spawn that
+    worker. A start the runtime adds later is not among them until the guard is
+    taught it. It runs with the continuity check.
   - **Limit:** some prompts sent without the person typing them pass as typed,
     since nothing on their turn marks them: a terminal client's own prompts
     (the client marks them, and the gateway keeps the mark from the turn); a
     `/loop` in a messaging chat whose text is itself a command (some of them pass, a plain
     one is refused); the first turn of a `/goal` that such a loop starts; and a
-    desktop plugin's prompts. Words spoken to a terminal client can pass the
-    same way. All of this is accepted. Look at each again when the caller gets a
-    messaging connector, and then at a voice note too.
+    desktop plugin's prompts. All of this is accepted. Look at each again when
+    the caller gets a messaging connector, and then at a voice note too.
   - **Limit:** a dashboard set to `dashboard.sessions: legacy` runs chats in
     its own process and marks no turn, so typed input and an automatic start
     pass alike there. By default it hands its chats to the gateway, and this

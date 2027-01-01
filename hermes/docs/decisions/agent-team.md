@@ -65,7 +65,10 @@ Owner doc: agents/README.md
   for such a save on its approval in their own chat with it: each makes something new
   that the person goes on with, a private draft or a note in their own tracker
   (`plugins/_shared/card_saves.py`, a table in code, since an agent may edit its own
-  settings).
+  settings). Beside these saves, an agent with the OpenCode tools starts, goes on
+  with, answers and stops runs of OpenCode in a Kanban run or a cron run, where the
+  person answered "always" for such a call, with a number of new runs a day
+  ([opencode-tools-plugin.md](opencode-tools-plugin.md)).
 - `message_agent` waits 30 minutes for the answer; after that the sender stops
   waiting and the reply stays in the recipient's chat. A production that runs
   longer is a card, whose report starts a turn in the chat that made it.
@@ -85,7 +88,8 @@ Owner doc: agents/README.md
 - Make any other external write in a turn another agent started, in a group-chat turn
   or in a Kanban run, even where the runtime could show a card there; only a
   turn the person started in a conversation with the agent writes. The exceptions
-  above stand, and a Kanban run's table takes no entry that rewrites, deletes,
-  publishes, schedules or sends.
+  above stand, a Kanban run's OpenCode runs beside its saves included, and the
+  table of saves takes no entry that rewrites, deletes, publishes, schedules or
+  sends.
 - Name a profile that an overlay adds; its row in the ownership table here says
   only that an overlay sets it.

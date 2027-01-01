@@ -19,18 +19,23 @@ commit. What this setup needs beyond it is configuration and a small guard.
 - **A write asks, and the answers for the worktree root may be kept.** The
   package's card is the only approval of a job's routine steps: the caller adds
   none on top ([approvals-by-reversibility.md](approvals-by-reversibility.md)).
-  Asked anew in every job's worktree it would decide nothing. A checkout and a
-  fork of a run still ask ([opencode-tools.md](../opencode-tools.md) "Kept
-  answers").
-- **A kept answer is used by the person's turns alone.** An answer does not know
-  who started the turn, so the guard refuses every write in a turn that neither
-  the person's typed input nor a run's own notice started. It remembers nothing
-  between turns: a memory of which turn started which process would follow the
-  runtime's internal events, and a slip in it would be a way past the guard
-  ([opencode-tools.md](../opencode-tools.md) "Guard").
-- **Builds never in the person's checkout.** `protected_dirs` holds `~/ghq`, so a
-  write run never starts in a source checkout, the live dotconfig checkout
-  included.
+  Asked anew in every job's copy it would decide nothing. A fork of a run still
+  asks ([opencode-tools.md](../opencode-tools.md) "Kept answers").
+- **The guard decides which turns use a kept answer**, since an answer does not
+  know who started the turn. The person's typed and spoken turns and a run's own
+  notice do; a scheduled job and a card's run do where the person allowed it
+  beforehand, with a number of new runs a day; every other turn does not. A job
+  the person set up and a card are work they asked for, and nothing a run makes
+  lands without them. A teammate's request and a group chat would let any text
+  that reaches them start runs, so such work goes on a card. The guard remembers
+  nothing between turns: a memory of which turn started which process would
+  follow the runtime's internal events, and a slip in it would be a way past the
+  guard ([opencode-tools.md](../opencode-tools.md) "Guard").
+- **Builds never in the person's checkout.** A new run starts in one of the
+  agent's copies of a repository alone, which the guard holds; `protected_dirs`,
+  with `~/ghq`, is the package's own stop beside it. No turn uses the worktree
+  tools: they run git outside the sandbox that holds a copy, and another job's
+  place is another copy.
 - **A run reaches none of the person's accounts.** OpenCode loads the packages of the
   accounts and of GitHub, and the package denies a run none of them. The caller's
   `rules` deny them and reopen reads alone, and `never_approve` holds them; a GitHub
@@ -38,10 +43,9 @@ commit. What this setup needs beyond it is configuration and a small guard.
 - **Grants off, `unattended` unset.** Grants are read only where no person can
   answer, `unattended` would refuse every write in a chat too, and a call a grant
   covers still asks in a conversation.
-- **A small guard.** It refuses writes where no person can answer and in a turn
-  Hermes started by itself, refuses every call of an inbound A2A request, and
-  draws progress lines. It has no terminal rule: the terminal reaches the service
-  itself.
+- **A small guard.** It decides which turns write and where a new run starts,
+  refuses every call of an inbound A2A request, and draws progress lines. It has
+  no terminal rule: the terminal reaches the service itself.
 
 ## Consequences
 
@@ -51,8 +55,8 @@ commit. What this setup needs beyond it is configuration and a small guard.
   before the caller approves it for a run. The caller reads each request whole;
   the rules' denies, `never_approve` and `protected_dirs` hold whatever it
   approves.
-- A `/loop`, a `/goal`, a teammate's reply or a spoken request carries no job: the
-  caller reports and waits for a typed message.
+- A `/loop`, a `/goal` or a teammate's reply carries no job: the caller reports
+  and waits for a typed or spoken message.
 - What a push or a GitHub write carries beyond its target cannot be held by a
   rule. What must be enforced belongs in the packages, never in a wider rule.
 
@@ -61,7 +65,8 @@ commit. What this setup needs beyond it is configuration and a small guard.
 - Enable the plugin without the guard, turn on `grants` or set `unattended`.
 - Keep an answer for these tools on a gateway that does not run the guard that
   refuses Hermes' own turns, or keep one for a fork of a run.
-- Let another automatic turn write because the job it belongs to is the person's.
+- Let an automatic turn beside a run's notice, a scheduled job and a card's run
+  write because the job it belongs to is the person's.
 - Widen `rules` with an `allow` or `ask` that overlaps a person's own deny: a
   session rule comes after the agent's and would reopen it.
 - Remove `~/ghq` from `protected_dirs`, add the home directory to `read_roots`, or

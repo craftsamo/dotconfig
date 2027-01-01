@@ -12,6 +12,9 @@ Owner doc: [agents/README.md](../../agents/README.md) "Working together"
 - **What another agent has to make goes on a card** of the Kanban board when it
   runs past 30 minutes or takes several steps
   ([kanban.md](../ops/kanban.md)).
+- **A change of code goes on a card, whatever it takes:** it is made in a run
+  that takes its time and is checked afterwards, and the asker need not wait for
+  it.
 - **A question for several agents goes to a group chat**, which the person opens
   ([rooms.md](../ops/rooms.md)). The agent says who should be in it. Work is not
   handed out there.
@@ -47,8 +50,9 @@ does not see that a teammate stands behind it, and only the text covers it.
   contract or memory, and only the tools both have.
 - Build a transport of our own beside `message_agent`.
 - Put on a card what needs an approval, but for
-  [the few saves](../access-common.md#approval-gate) the person allowed
-  beforehand: nobody watches its run.
+  [the few saves](../access-common.md#approval-gate) and the
+  [runs of OpenCode](../opencode-tools.md#guard) the person allowed beforehand:
+  nobody watches its run.
 - Give the root agent a card.
 - Use the runtime's review and attachments: a review is a card of its own, and a
   file lies in the card's folder, since most agents cannot open the board's.

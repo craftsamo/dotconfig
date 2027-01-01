@@ -12,7 +12,7 @@ What the runtime put on the running turn decides, and nothing is remembered betw
 which for a producer is the admission's identity (a JSON list that starts with the producer's name, or
 ``bot:<id>`` for a Bot Chat delivery), and what the client marked the submission with. A turn nothing ties to a
 submission is refused. The one producer that passes is ``opencode-tools`` itself: its notice says a run stopped,
-and a run starts only in a turn that passed this check.
+and the guard lets a run start only where the person asked for it or kept an answer for it.
 
 Known limit: some prompts sent without the person typing them pass as typed, since nothing on their turn marks
 them: a terminal client's own (the client marks it, and the gateway keeps the mark from the turn), some scheduled
@@ -118,8 +118,8 @@ def _runs_the_persons_chats() -> bool:
 
 
 def started_by_hermes() -> str | None:
-    """Why the running turn is not the person's or a run's notice, or None where it is. An accessor the runtime
-    renamed raises, and the guard blocks the write."""
+    """Why the running turn is neither typed input nor a run's notice, or None where it is one. A spoken request is
+    named too, which ``unasked`` takes for the person's. An accessor the runtime renamed raises."""
     from gateway.session_context import _SESSION_TURN_EVENT
 
     event = _SESSION_TURN_EVENT.get()
@@ -140,6 +140,7 @@ def unasked() -> str | None:
 
 def refusal(tool: str, reason: str) -> str:
     """The message a refused write ends with: what did not happen, why, and what lets the work go on."""
-    return (f"{tool}: not done: {reason}. An OpenCode run is changed only in a turn the person typed or a run's own "
-            "notice started. Nothing was started, sent or changed. Report what arrived and what you would do next, "
-            "then end the turn: a message the person types in this chat lets the work go on.")
+    return (f"{tool}: not done: {reason}. An OpenCode run is changed only in a turn the person typed or spoke, one a "
+            "run's own notice started, a scheduled job or a card's run. Nothing was started, sent or changed. Report "
+            "what arrived and what you would do next, then end the turn: a message the person types or speaks in this "
+            "chat lets the work go on.")

@@ -345,16 +345,18 @@ user keys.
   to ask a teammate and when to finish alone, and refuses two kinds of
   `message_agent` calls, saying what to do instead: in a turn a teammate's
   message started, or one that cannot be read, every call but the one that takes
-  back an own request; in every turn, one that names the root agent. It takes no
-  setting and registers no tool. Enabled in every agent, and not in the root
+  back an own request; in every turn, one that names the root agent. The section
+  also says that a change of code is asked of no teammate and goes on a card. It
+  takes no setting and registers no tool. Enabled in every agent, and not in the root
   home, whose agent owns no work
   ([decision](../decisions/working-together.md)).
 
 ### Guards
 
-- **guards/opencode-tools-guard** holds the third-party OpenCode package's
-  refusals where no person can answer or started the turn, and its progress
-  lines:
+- **guards/opencode-tools-guard** decides which turns drive a run of the
+  third-party OpenCode package (the person's, a run's own notice, a scheduled
+  job and a card's run, the last two on a kept answer and a number a day), that
+  a new run starts in a copy of a repository, and what its progress lines show:
   [`../opencode-tools.md`](../opencode-tools.md). No agent enables it; its
   `wakes.py` serves the guards below and `terminal/repo-shell`.
 - **guards/keystow-interactive** keeps the terminal tool from opening
@@ -480,6 +482,7 @@ true` is required, or Hermes keeps its own tool) so a job the agent creates
   fields that change its model, place or way of running; an agent makes 20 a day
   (counted in `plugin-data/kanban-cards/` of its home). A call that cannot be
   checked is refused. It also puts a short section in the system prompt on how
-  to work with cards, for a chat and for a card's run. It takes no setting and
+  to work with cards, for a chat and for a card's run; the chat's says what goes
+  on a card, every change of code included. It takes no setting and
   registers no tool. Enabled in the seven core agents, not in the root home
   ([`kanban.md`](./kanban.md)).

@@ -85,9 +85,9 @@ UNCHECKED = "This call could not be checked. Say in your answer what is left and
 CHAT_SECTION = "\n".join((
     "# Cards: work you hand to another agent",
     "",
-    "- What another agent has to make goes on a card when it runs past 30 minutes or takes several steps:"
-    " `kanban_create`, found with `tool_search` where you do not see it. One result a card. Where a card needs"
-    " another's result, name that one in `parents`: it waits, and receives the report.",
+    "- What another agent has to make goes on a card when it runs past 30 minutes or takes several steps, and a change"
+    " of code whatever it takes: `kanban_create`, found with `tool_search` where you do not see it. One result a card."
+    " Where a card needs another's result, name that one in `parents`: it waits, and receives the report.",
     "- The agent sees the card alone. Its body holds the goal, what the result must respect, the files to read and what"
     " comes back.",
     "- `workspace_kind` is `dir`, `workspace_path` a folder of its own below the job's folder. `max_runtime_seconds` is"
@@ -114,9 +114,9 @@ WORKER_SECTION = "\n".join((
     " `needs_input` and one question, your guess beside it.",
     "- Make no card and change no other. Name in the summary what should follow, and whose work it is.",
     "- No approval card reaches the person here. Of what needs one only these go through, where they once answered"
-    " \"always\" to one for that account or repository: a new draft on note, on Substack or in Gmail, and an issue, or a"
-    " comment on one, in their own repository. Leave everything else ready, and say in the summary which agent's chat"
-    " to ask in.",
+    " \"always\" to one for that account, repository or folder of copies: a new draft on note, on Substack or in Gmail,"
+    " an issue, or a comment on one, in their own repository, and, if you have the OpenCode tools, a run of OpenCode."
+    " Leave everything else ready, and say in the summary which agent's chat to ask in.",
 ))
 # The most characters either text asks the runtime for. In place of a longer one a prompt gets a pointer to a file.
 MAX_CHARS = 1_500

@@ -530,7 +530,8 @@ alone ([README "Runtime dependency: local patches"](README.md#runtime-dependency
    `tests/test_wakes_runtime.py` (in the continuity check too) fails when a
    turn it has the gateway run is no longer told apart as before, or when the
    runtime looks a kept answer up before a plugin's block; the turns it lists
-   as `BUILT` it makes itself, so a re-pin can change those unseen.
+   as `BUILT`, and a card's runs, it makes itself, so a re-pin can change those
+   unseen.
 
 ## Maintenance loop
 
@@ -592,10 +593,12 @@ Commands: [README "Commands"](README.md#commands).
   are the control — never let anything but such a card widen them
   ([Hyperliquid](docs/decisions/hyperliquid-mandates.md)).
   Of the first case, what a Kanban run may write too, with nobody there, is the table
-  in `plugins/_shared/card_saves.py` and nothing else: an entry added there runs
-  unattended at once where such an answer is kept already, so it takes only what makes
-  something new that the person goes on with, a private draft or a note in their own
-  tracker ([agent team](docs/decisions/agent-team.md)).
+  in `plugins/_shared/card_saves.py` and the OpenCode runs that
+  `guards/opencode-tools-guard` lets a card's run and a scheduled job drive, and
+  nothing else: an entry added to the table runs unattended at once where such an
+  answer is kept already, so it takes only what makes something new that the person
+  goes on with, a private draft or a note in their own tracker
+  ([agent team](docs/decisions/agent-team.md)).
 
 ## Commits
 
