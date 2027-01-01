@@ -4,10 +4,8 @@ Hermes design docs — index: [`../PROFILES.md`](../PROFILES.md). Why:
 [`../docs/decisions/agent-team.md`](../docs/decisions/agent-team.md).
 
 This tree is what the installers build the Hermes homes from, and this document
-is the topology of the running team. Where it says "today", it means the
-profiles from before the switch, which
-[`../docs/topology.md`](../docs/topology.md) describes. How the team is built,
-tried and switched over: [`build.md`](build.md).
+says who the agents are and how they work together. Where each piece of an agent
+lies, and how a change of one is tried: [`build.md`](build.md).
 
 ## Principles
 
@@ -78,12 +76,10 @@ with `mobile_device` off, so its cards and replies reach the phone.
 
 ## Each agent
 
-What each agent takes from today's skills. "Folded in" means the useful
-steps of a dropped skill move into the named leaf; a dropped skill's
-references that hold acceptance or evidence rules go with them.
+Each is built on a contract, the `agent.system_prompt` of its configuration, and
+starts without a skill.
 
-- **Assistant.** Built as Searcher, Researcher and Writer are, on a contract. It
-  takes the person's messages, mail, files, sheets, records, payments and
+- **Assistant.** It takes the person's messages, mail, files, sheets, records, payments and
   reminders, answers whatever reading can answer, in any field, thinks up a name, a
   plan or what to make with what the person settled before, and hands over what
   another agent makes or changes. A message that wants an answer comes back
@@ -110,8 +106,7 @@ references that hold acceptance or evidence rules go with them.
   design in OpenCode, which no agent drives. Engineer and the Assistant write and send
   their own issues, mail and chat. It keeps the files a request leaves in the Group's
   `.agent/`.
-- **Writer.** Built as Searcher and Researcher are, on a contract. It writes,
-  edits and judges any text, whoever puts it out: mail and messages are still
+- **Writer.** It writes, edits and judges any text, whoever puts it out: mail and messages are still
   the Assistant's to send, and a pull request Engineer's to open. It writes the
   whole text in the turn that asked, with no outline or tone agreed first,
   looks up the facts it lacks, and follows the person's own voice where the
@@ -142,15 +137,13 @@ references that hold acceptance or evidence rules go with them.
   tools keep to a job folder (`guards/file-scope`), a turn another party or
   Hermes itself started makes no job, and no way in gives it a terminal or a
   browser.
-- **Researcher.** Built as Searcher is, on a contract and with no skill of its
-  own. It takes a question whole and ends the turn on a conclusion: one side,
+- **Researcher.** It takes a question whole and ends the turn on a conclusion: one side,
   how sure it is, and the strongest case against it. It reads X, YouTube, note
   and Substack itself, through the same read-only access as Searcher, so it
   finishes without another agent's answer. It reads with the model that judges,
   and uses children only for a list of dozens. It may look at an image, under
   the same guard as a file.
-- **Creator.** Built as Searcher, Researcher and Writer are, on a contract, and
-  one agent for all that is seen or heard
+- **Creator.** One agent for all that is seen or heard
   ([decision](../docs/decisions/one-creator.md)). It takes any picture, film or
   sound, whoever asks: an icon, a cover, a diagram, a promotion, an explanation,
   a loop, a short out of footage, a narration, an effect, music, a mix, a
@@ -208,32 +201,19 @@ references that hold acceptance or evidence rules go with them.
 
 ## Memory
 
-- **Work memory** is divided by domain: each entry of today's `MEMORY.md` files
-  goes to the agent that now owns its domain, and the person reviews the
-  division before the switch.
 - **What the person confirmed** is one entry in Git, with the agents that read it:
   in [`user.yaml`](user.yaml) who the person is, in [`memory.yaml`](memory.yaml) the
   setup and the work, here or in the overlay. What an agent learns by itself, about
   the person too, stays in its own home until a review
   ([`../docs/ops/memory.md`](../docs/ops/memory.md)).
-- **Learned skills** go to the owner of their domain or are dropped, in the
-  same review.
+- **A learned skill** stays in the home of the agent that wrote it, and waits for
+  the person's answer before it is used
+  ([`../docs/ops/skills.md`](../docs/ops/skills.md)).
 
-## Not carried over
+## Left out on purpose
 
-- `specialist-call`, the resident runner and its handoff scripts, the
-  specialist roster files, and the rules that make the Assistant the only
-  front door.
-- The A2A listeners and the `a2a_agents` peer entries: the agents reach each
-  other through `message_agent`, and no other framework calls them.
-- The Assistant's mirror workflows of Researcher's, Searcher's and Marketer's
-  (`research/*`, `marketing/*`), its
-  `creative/commission/*` wrappers and its `research-commissioning`,
-  `writer-commissioning` and `creative-commissioning` technics, once their
-  subject questions and acceptance rules are folded into the owners' contracts
-  or leaves.
-- Writes through a signed-in browser for Writer's and Marketer's domains: X,
+- **A way in for other agent frameworks.** The agents reach each other through
+  `message_agent`, and none of them serves A2A.
+- **Writes through a signed-in browser** for Writer's and Marketer's domains: X,
   Zenn and YouTube Studio. Each needs a login the person keeps alive, and X
   prohibits scripting its website.
-- Grants, approvals and mandates in force: what they cover is approved again on
-  the new owner's cards.

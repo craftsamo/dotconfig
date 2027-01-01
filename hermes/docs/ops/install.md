@@ -184,9 +184,9 @@ keystow set global/PARALLEL_API_KEY type=api-key
 keystow set global/FIRECRAWL_API_KEY type=api-key
 ```
 
-Other optional keys: `FAL_KEY` (image/video generation fallback, paid SFX/music;
-resolved through the scoped secrets helper — no `.env`, provider-key terminal
-passthrough or ElevenLabs subscription setup is needed for SFX),
+Other optional keys: `FAL_KEY` (image/video generation fallback, paid SFX;
+resolved through the scoped secrets helper — no `.env` or provider-key terminal
+passthrough is needed),
 `ELEVENLABS_API_KEY` (premium TTS / Scribe STT), `XAI_API_KEY` (x_search /
 video_gen), `BROWSERBASE_API_KEY` (cloud browser). Bot tokens go in the per-bot
 folders (see "Secrets mechanics" above). The web-search backends are in
