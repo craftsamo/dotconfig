@@ -285,7 +285,13 @@
           ]
         }
       }
-    }
+    },
+    // Keeps the sessions of the agent Engineer's copies of repositories in the
+    // sandbox that holds its shell, and asks nothing there (lib/agent-copies;
+    // README "Sessions in an agent's copies"). Every other folder it leaves
+    // alone. Keep it last: a later plugin could turn its decisions around, or
+    // add tools behind its back.
+    { "package": "./lib/agent-copies", "options": { "folders": ["~/Worktrees/engineer"] } }
   ],
   // No "instructions" array, by choice (V2 loads one since 2.0.30). All global
   // rules live in AGENTS.md, which both V1 and V2 read.

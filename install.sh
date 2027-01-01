@@ -612,6 +612,9 @@ for p in "$DOTFILES/hermes/agents"/*/; do
   link "$DOTFILES/hermes/.no-bundled-skills" "$h/.no-bundled-skills"
   link "$HOME/.hermes/plugins" "$h/plugins"
 done
+# OpenCode's settings in Engineer's copies of repositories (opencode/README.md,
+# "Sessions in an agent's copies").
+link "$DOTFILES/opencode/lib/agent-copies/opencode.jsonc" "$HOME/Worktrees/engineer/opencode.jsonc"
 
 # ~/.gitconfig holds the person's identity, never this tree's. It must exist:
 # without it `git config --global` writes into ~/.config/git/config, the

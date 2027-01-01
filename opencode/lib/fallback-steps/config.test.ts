@@ -31,7 +31,7 @@ const optionsAt = (index: number): Options => {
 }
 const routes: Record<string, string[]> = optionsAt(fallbackAt).routes ?? {}
 
-test("opencode.jsonc lists the model fallback last, after Quota, at the version package.json depends on", async () => {
+test("opencode.jsonc lists the model fallback last but for lib/agent-copies, after Quota, at the version package.json depends on", async () => {
   const pkg = JSON.parse(
     await Bun.file(new URL("../../package.json", import.meta.url)).text(),
   ) as { dependencies: Record<string, string> }
@@ -39,7 +39,7 @@ test("opencode.jsonc lists the model fallback last, after Quota, at the version 
   expect(fallbackAt).toBeGreaterThanOrEqual(0)
   expect(quota).toBeGreaterThanOrEqual(0)
   expect(fallbackAt).toBeGreaterThan(quota)
-  expect(fallbackAt).toBe(names.length - 1)
+  expect(names.slice(fallbackAt + 1)).toEqual(["./lib/agent-copies"])
   expect(names[fallbackAt]).toBe(
     `${FALLBACK_PACKAGE}@${pkg.dependencies[FALLBACK_PACKAGE]}`,
   )
