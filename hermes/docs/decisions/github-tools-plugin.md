@@ -45,7 +45,7 @@ loads the same release from npm.
   grant lets a GitHub write run where no person can answer.
 - **A branch of Engineer's and its pull request go out by another tool.**
   `repository_deliver` sends the two together, without a card on the person's own
-  repositories ([engineer-works-itself.md](engineer-works-itself.md)). Everything else
+  repositories ([engineer-commissions-opencode.md](engineer-commissions-opencode.md)). Everything else
   on GitHub is this package's, on its cards: an issue, a review, a merge, a release.
 - **Its skills arrive whole.** The package registers every skill it ships.
 

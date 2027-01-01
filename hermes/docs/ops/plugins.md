@@ -72,13 +72,12 @@ directories are in [`../../AGENTS.md`](../../AGENTS.md) "Skills".
   (`delegation.backend: model_map`). Its second mode, which runs a child as
   another agent, stays unused: the child would get that agent's logins without
   its contract or its memory. The Assistant, Researcher, Searcher and Writer
-  enable it, each with one route (`reading`) that is the default of its helpers,
-  and Engineer with one route (`review`) and no default, so a child that names
-  no route runs on Engineer's own model and chain. All five disable its
-  `model-routing` skill, whose helper script starts programs. `/delegation` and
+  enable it, each with one route (`reading`) that is the default of its helpers.
+  All four disable its `model-routing` skill, whose helper script starts
+  programs. `/delegation` and
   `hermes delegation config` write the configuration, which is a link into the
   private overlay, so a route is changed through both repositories and never
-  through them. No agent enables `opencode-tools`, which is kept for later use.
+  through them.
 - **No unattended plugin updates.** Every home sets `plugins.auto_apply:
 false`. The runtime's update check runs per served profile and applies what
   it finds unless that key says no, and all homes share one plugins tree, so
@@ -274,7 +273,7 @@ user keys.
 
 - **terminal/repo-shell** (`terminal.backend: repo_shell`, toolset `repo_shell`) is
   the workplace of an agent that develops in repositories
-  ([decision](../decisions/engineer-works-itself.md)): a shell in macOS's sandbox,
+  ([decision](../decisions/engineer-commissions-opencode.md)): a shell in macOS's sandbox,
   with the rules it shares with `terminal/job-shell` in `terminal/_shared`, and a tool
   for each way in and out. Enabled by Engineer.
   - **What a command reaches.** It reads the person's checkouts
@@ -361,8 +360,9 @@ user keys.
     workflow, a branch that was on GitHub before and has no open pull request, since
     something may be served from it, and a title or a body that mentions somebody, by the
     rule for [a Kanban card's issue](../github-tools.md#what-a-card-may-file). Every call
-    says what the change touches. Where that is access, money, stored data or concurrency
-    it also says what the review found, or nothing is sent. `settings.checks`
+    says what the change touches. Where that is access, money, stored data or
+    concurrency, or a fault whose cause had to be found, it also says what the review
+    found, or nothing is sent. `settings.checks`
     names a program of the person's for a repository, which gets the commits and the
     words first and can turn them down. It takes the words as a commit message, so a
     line of theirs that begins with `#`, a heading, reaches it one space in.
@@ -404,7 +404,7 @@ user keys.
   third-party OpenCode package (the person's, a run's own notice, a scheduled
   job and a card's run, the last two on a kept answer and a number a day), that
   a new run starts in a copy of a repository, and what its progress lines show:
-  [`../opencode-tools.md`](../opencode-tools.md). No agent enables it; its
+  [`../opencode-tools.md`](../opencode-tools.md). Enabled by Engineer; its
   `wakes.py` serves the guards below and `terminal/repo-shell`.
 - **guards/keystow-interactive** keeps the terminal tool from opening
   [keystow's writable interface](../access-common.md#bypass-guard-ways-around-the-tool)

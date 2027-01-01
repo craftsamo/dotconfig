@@ -453,7 +453,7 @@ lacks goes where [core-agents.md](docs/decisions/core-agents.md) says.
 ## Engineer's shell
 
 Contract: [docs/ops/plugins.md](docs/ops/plugins.md) "Shell of the agent that changes
-code"; why: [decision](docs/decisions/engineer-works-itself.md). Keep these (each fails
+code"; why: [decision](docs/decisions/engineer-commissions-opencode.md). Keep these (each fails
 silently otherwise):
 
 - **The plugin starts git in a copy only inside the sandbox.** A command there can leave a
@@ -481,10 +481,20 @@ silently otherwise):
 
 ## OpenCode integration
 
-No agent drives OpenCode. The opencode-tools package and its guard are kept for
-later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
-`guards/file-scope`, `guards/cron-manifests`, `guards/kanban-cards` and
-`terminal/repo-shell` read the guard's `wakes.py`. These hold still:
+Runs of OpenCode make Engineer's changes
+([docs/opencode-tools.md](docs/opencode-tools.md); why:
+[decision](docs/decisions/engineer-commissions-opencode.md)). Keep these (each fails
+silently otherwise):
+
+- **One folder holds Engineer's copies, and five places name it**: `settings.copies` of
+  `terminal/repo-shell` (its default), the package's `worktree_root`, the `folders` of
+  `opencode/lib/agent-copies` in `opencode/opencode.jsonc`, the link `install.sh` puts
+  there, and `git/config`. One that names another leaves runs refused, or git outside
+  the sandbox.
+- **A kept answer for a run goes in once the gateway has loaded the guard**: Hermes reads
+  the list at the next call and a plugin at a restart only.
+- **`guards/file-scope`, `guards/cron-manifests`, `guards/kanban-cards` and
+  `terminal/repo-shell` read the guard's `wakes.py`.** A change there is theirs too.
 
 - **`session-history/opencode_api.py` reaches OpenCode only through
   `opencode api`** (output to files, minimal environment): a piped reply is cut

@@ -11,12 +11,12 @@ only before what cannot be taken back. Their approval is the one thing the
 other steps go without. Four things can stand in front of a step, and only
 the first needs the person:
 
-| In front of a step   | Needs                     | Where it is kept, for a change to code                                                                     |
-| -------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The person's consent | the person                | a card, for what cannot be taken back                                                                      |
-| An inspection        | eyes that did not make it | a child given the request and the diff alone, for a change to access, money, stored data or concurrency    |
-| A mechanical limit   | nobody                    | the tool that sends the work: a secret, a private name, the default branch, somebody else's branch, the CI |
-| A procedure          | nobody                    | the order of the work in the agent's contract                                                              |
+| In front of a step   | Needs                     | Where it is kept, for a change to code                                                                                                                                   |
+| -------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The person's consent | the person                | a card, for what cannot be taken back                                                                                                                                    |
+| An inspection        | eyes that did not make it | a run on another maker's model given the request and the diff alone, for a change to access, money, stored data or concurrency and for a fix whose cause had to be found |
+| A mechanical limit   | nobody                    | the tool that sends the work: a secret, a private name, the default branch, somebody else's branch, the CI                                                               |
+| A procedure          | nobody                    | the order of the work in the agent's contract                                                                                                                            |
 
 - **A check comes before what it guards.** `repository_deliver` reads every commit and
   the pull request's words before it sends the first of them.

@@ -1,22 +1,21 @@
 # OpenCode is driven through an upstream package, guarded here
 
-Status: kept for later use. No agent drives OpenCode now
-([engineer-works-itself.md](engineer-works-itself.md)), and one that is given it
-goes by this
+Status: in force. Engineer drives OpenCode by it
+([engineer-commissions-opencode.md](engineer-commissions-opencode.md))
 Owner doc: docs/opencode-tools.md
 
 ## Decision
 
 The person's OpenCode service is driven through the third-party package
 craft-agent/opencode-tools (runs bound to a conversation, roles, session
-rulesets, requests, worktrees, history, notifications), pinned to a release
-commit. What this setup needs beyond it is configuration and a small guard.
+rulesets, requests, notifications), pinned to a release commit. What this setup
+needs beyond it is configuration, a small guard and a plugin of OpenCode's.
 
 - **Settings hold what this setup adds** (roles, notes, rules, the requests the
-  caller may only reject, roots): `plugins.entries.opencode-tools.settings` in the
-  caller's configuration. What each decides is in the
-  [owner doc](../opencode-tools.md).
-- **A write asks, and the answers for the worktree root may be kept.** The
+  caller may only reject, the folder of the copies):
+  `plugins.entries.opencode-tools.settings` in the caller's configuration. What each
+  decides is in the [owner doc](../opencode-tools.md).
+- **A write asks, and the answers for the folder of the copies may be kept.** The
   package's card is the only approval of a job's routine steps: the caller adds
   none on top ([approvals-by-reversibility.md](approvals-by-reversibility.md)).
   Asked anew in every job's copy it would decide nothing. A fork of a run still
@@ -32,33 +31,32 @@ commit. What this setup needs beyond it is configuration and a small guard.
   follow the runtime's internal events, and a slip in it would be a way past the
   guard ([opencode-tools.md](../opencode-tools.md) "Guard").
 - **Builds never in the person's checkout.** A new run starts in one of the
-  agent's copies of a repository alone, which the guard holds; `protected_dirs`,
-  with `~/ghq`, is the package's own stop beside it. No turn uses the worktree
-  tools: they run git outside the sandbox that holds a copy, and another job's
-  place is another copy.
+  agent's copies of a repository alone, which the guard holds. No turn uses the
+  worktree tools: they run git outside the sandbox that holds a copy, and another
+  job's place is another copy.
+- **The sandbox holds a run, and no rule does.** A rule matches the text of a command
+  and sees a tool and its target, never what the call carries. In a copy OpenCode's
+  plugin `opencode/lib/agent-copies` puts commands and files into the sandbox of the
+  caller's own shell and answers every permission at once. The rules are there for the
+  day it is missing: a run then stops at its first command.
 - **A run reaches none of the person's accounts.** OpenCode loads the packages of the
-  accounts and of GitHub, and the package denies a run none of them. The caller's
-  `rules` deny them and reopen reads alone, and `never_approve` holds them; a GitHub
-  write that a run is to make is allowed by name, for one owner.
+  accounts and of GitHub, and the package denies a run none of them. That plugin names
+  a session's tools one by one, and none writes to an account or to GitHub.
 - **Grants off, `unattended` unset.** Grants are read only where no person can
   answer, `unattended` would refuse every write in a chat too, and a call a grant
   covers still asks in a conversation.
 - **A small guard.** It decides which turns write and where a new run starts,
   refuses every call of an inbound A2A request, and draws progress lines. It has
-  no terminal rule: the terminal reaches the service itself.
+  no terminal rule: the caller's shell reaches no other program's port.
 
 ## Consequences
 
 - A new release is a pin change in `scripts/external-plugins.json` alone: the
   package is not installed into OpenCode, which a run could otherwise call.
-- With an answer kept for `opencode_request_reply`, no person sees a command
-  before the caller approves it for a run. The caller reads each request whole;
-  the rules' denies, `never_approve` and `protected_dirs` hold whatever it
-  approves.
+- Nobody allows what a run asks for. An answer kept for `opencode_request_reply`
+  answers its questions, and `never_approve` holds every permission.
 - A `/loop`, a `/goal` or a teammate's reply carries no job: the caller reports
   and waits for a typed or spoken message.
-- What a push or a GitHub write carries beyond its target cannot be held by a
-  rule. What must be enforced belongs in the packages, never in a wider rule.
 
 ## Do not
 
@@ -67,10 +65,7 @@ commit. What this setup needs beyond it is configuration and a small guard.
   refuses Hermes' own turns, or keep one for a fork of a run.
 - Let an automatic turn beside a run's notice, a scheduled job and a card's run
   write because the job it belongs to is the person's.
-- Widen `rules` with an `allow` or `ask` that overlaps a person's own deny: a
-  session rule comes after the agent's and would reopen it.
-- Remove `~/ghq` from `protected_dirs`, add the home directory to `read_roots`, or
-  allow a directory outside the worktree in `rules` (`external_directory`): a
-  shell command's directory is checked under the same action.
-- Let a run merge, release or deploy, push from the shell or write GitHub for a second
-  owner, or take the account tools or `github_*` out of `never_approve`.
+- Take the `ask` for every command out of `rules`, or `*` out of `never_approve`:
+  where OpenCode's plugin is missing, a run would work with the person's rights.
+- Give a run a tool that writes to an account or to GitHub, or let it push, merge,
+  release or deploy. What leaves a copy leaves by `repository_deliver`.

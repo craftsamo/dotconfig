@@ -29,7 +29,7 @@ stable, so a pointer such as `docs/ops/skills.md "Skill placement"` keeps resolv
 | [Workspace layout](./docs/workspace-layout.md)              | where the Workspaces root is and which areas it holds                                                          |
 | [Workspace repos](./docs/workspace-repos.md)                | the read-only view of the repositories                                                                         |
 | [Screen listen](./docs/screen-listen.md)                    | hearing what an allowed app (Discord) plays on this Mac: the helper, its consent, bounds and the STT handoff   |
-| [OpenCode tools](./docs/opencode-tools.md)                  | the package an agent would drive OpenCode with (none does): its pin, its guard, and what else reads that guard |
+| [OpenCode tools](./docs/opencode-tools.md)                  | the package Engineer has its changes made with: its pin, its guard, its settings, and what else reads that guard |
 
 ## Access plugins (`docs/`)
 
@@ -82,7 +82,7 @@ look arbitrary.
   [Memory in two layers](./docs/decisions/memory-in-two-layers.md) ·
   [Skill writes wait](./docs/decisions/skill-writes-wait.md) ·
   [One Creator](./docs/decisions/one-creator.md) ·
-  [Engineer works itself](./docs/decisions/engineer-works-itself.md) ·
+  [Engineer commissions from OpenCode](./docs/decisions/engineer-commissions-opencode.md) ·
   [Researcher's and the Assistant's models](./docs/decisions/researcher-fable-assistant-astra.md)
 - **What asks, and what holds**:
   [Approvals by reversibility](./docs/decisions/approvals-by-reversibility.md) ·

@@ -1,113 +1,100 @@
 # OpenCode tools
 
-The package that lets an agent start, follow, steer and answer sessions of the
-person's OpenCode, and what this repository adds to it: a pin, a guard and the
-limits that its settings have. Read it before an agent gets the tools, and before
-changing the guard, whose `wakes.py` other plugins read. Part of the Hermes design
-docs — index: [`PROFILES.md`](../PROFILES.md).
-
-> **No agent enables it today.** Engineer changes code itself
-> ([decision](decisions/engineer-works-itself.md)), and OpenCode is the person's
-> own. The package and its guard stay, pinned and tested, for an agent that is
-> given them ([decision](decisions/opencode-tools-plugin.md)); until then
-> `agents/ownership.yaml` lists the package as dropped. Below, "the caller" is the
-> agent that has the tools.
+The package by which Engineer has its changes made: it starts, follows, steers and
+answers sessions of the person's OpenCode. And what this repository adds to it: a pin,
+a guard, a sandbox for the sessions, and the settings. Why Engineer works this way:
+[decision](decisions/engineer-commissions-opencode.md). Why through this package:
+[decision](decisions/opencode-tools-plugin.md). Part of the Hermes design docs — index:
+[`PROFILES.md`](../PROFILES.md).
 
 It runs on [craft-agent/opencode-tools](https://github.com/craft-agent/opencode-tools),
 whose README is the contract for the tools themselves (runs, roles, rulesets,
-requests, worktrees, notifications).
+requests, notifications). Below, "the caller" is the agent that has the tools, which is
+Engineer alone.
 
 ## Shape
 
-| Piece                                             | Home                                                                                                                                                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tools and skills                                  | the package, installed at `~/.hermes/plugins/opencode-tools`                                                                                                                               |
-| The pinned release                                | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                                                                                                |
-| Who may drive a run and where, progress lines     | `plugins/guards/opencode-tools-guard`                                                                                                                                                      |
-| Roles, notes, rules, roots (`settings`)           | `plugins.entries.opencode-tools` in the caller's configuration                                                                                                                             |
-| A run's notice that stays hidden from the person  | a local patch of the runtime ([README "Runtime dependency: local patches"](../README.md#runtime-dependency-local-patches)); without it an app shows the notice among the person's messages |
-| What a session goes by that an agent commissioned | `opencode/AGENTS.md`, which knows such a run by the words "Hermes is the client commissioning this work" in its operating note                                                             |
+| Piece                                             | Home                                                                                                                                                                                                                                    |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tools and skills                                  | the package, installed at `~/.hermes/plugins/opencode-tools`                                                                                                                                                                            |
+| The pinned release                                | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                                                                                                                                             |
+| Who may drive a run and where, progress lines     | `plugins/guards/opencode-tools-guard`                                                                                                                                                                                                   |
+| The sandbox a run works in                        | the launcher of `plugins/terminal/repo-shell` ([plugins.md](ops/plugins.md#shell-of-the-agent-that-changes-code)) and OpenCode's plugin `opencode/lib/agent-copies` ([OpenCode](../../opencode/README.md#sessions-in-an-agents-copies)) |
+| Roles, note, rules, roots (`settings`)            | `plugins.entries.opencode-tools` in Engineer's configuration                                                                                                                                                                            |
+| A run's notice that stays hidden from the person  | a local patch of the runtime ([README "Runtime dependency: local patches"](../README.md#runtime-dependency-local-patches)); without it an app shows the notice among the person's messages                                              |
+| What a session goes by that an agent commissioned | `opencode/AGENTS.md`, which knows such a run by the words "Hermes is the client commissioning this work" in its operating note                                                                                                          |
 
 The package is not installed into OpenCode: a session it starts could otherwise
-call it. The caller enables `opencode-tools` and `opencode-tools-guard` in
-`plugins.enabled`, and the toolsets
-`opencode-tools-{service,run,request,instruction,worktree,history}` in `toolsets`
-and the `cli` list of `platform_toolsets` (which a Hermes app chat uses).
+call it. Engineer has its toolsets `opencode-tools-{service,run,request}`, in a chat
+and in a job. The others stay off: another job's place is another copy, and what a run
+goes by is its brief and the settings' note.
 
 ## Settings
 
-| Setting                                 | What it decides                                                                                                                                           |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `roles`                                 | each kind of work with the OpenCode agent that does it, read-only or write, its model and a note of its own                                               |
-| `note`                                  | what every run is told                                                                                                                                    |
-| `rules`                                 | for each policy (read-only, write), after the package's own: what a run is denied, allowed or asked about                                                 |
-| `never_approve`                         | the requests that the caller can only reject                                                                                                              |
-| `protected_dirs`                        | `~/ghq`: no write run in a source checkout, the live one of this repository included                                                                      |
-| `read_roots`                            | what a read-only run may read outside the folder it works in                                                                                              |
-| `worktree_root`, `target_worktree_root` | the worktree root, and that a write in a worktree below it names the root as its target ("Kept answers"); a value that is not a boolean registers no tool |
-| `wait_seconds`                          | how long one call may take, a wait for a run included; it stays inside the caller's tool limit                                                            |
-| `notify`                                | with the entry's `allow_gateway_injection`: a run's next stop starts a turn in the chat that started it                                                   |
-| `require_plugins`                       | `[opencode-tools-guard]`: no write while the guard is not loaded                                                                                          |
+| Setting                                                                | What it decides here                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roles`                                                                | `build` (write) makes a change, with OpenCode's agent of that name and its model; `review` (read-only) reads one by itself, with the same agent on a model of another maker                                                                                                 |
+| `note`                                                                 | what every run is told: who commissions it, that no permission is granted, that it stops a test after two minutes and leaves that to Engineer, that it commits in the copy and publishes nothing, and what its last reply holds, the pull request's title and body among it |
+| `never_approve`                                                        | `*`: a request for a permission can only be turned down                                                                                                                                                                                                                     |
+| `rules`                                                                | for each policy, after the package's own: that every command and edit asks ("How a run is held")                                                                                                                                                                            |
+| `worktree_root`, `target_worktree_root`, `target_worktree_root_clones` | the folder of Engineer's copies, and that a write in any copy below it names that folder as its target ("Kept answers"). Nothing but copies lies there, since git cannot tell one from a checkout of the person's                                                           |
+| `wait_seconds`                                                         | how long one call may take, a wait for a run included; it stays inside the caller's tool limit (`timeouts.tools.sequential_call`)                                                                                                                                           |
+| `notify`                                                               | with the entry's `allow_gateway_injection`: a run's next stop starts a turn in the chat that started it                                                                                                                                                                     |
+| `require_plugins`                                                      | `[opencode-tools-guard]`: no write while the guard is not loaded                                                                                                                                                                                                            |
 
 The `grants` toolset stays off and `unattended` unset: a grant is read only where
 no person can answer, and `unattended` would refuse every write in a chat too.
 
-**How rules meet.** A session's rules come after the agent's own and reach its
-subagents, and the last match wins. So an `allow` or `ask` that overlaps a
-person's own deny would reopen it, and an `ask` that the caller can only reject
-would stall the run: what `never_approve` holds is denied or allowed, never asked.
-What every run is denied whatever the settings (shell pushes, git configuration,
-forced discards, secret files, its own tools) is the package's. A rule matches the
-text of a command and is no sandbox: it closes the ordinary way, not every
-spelling of it.
+## How a run is held
 
-**What a run must not reach.** OpenCode loads the packages of the person's accounts
-and of GitHub, and the package denies a run none of them. So the caller's `rules`
-deny every account tool and the whole `github_*` action, and reopen the reads a run
-needs; a write that a run is to make itself is allowed by name and for one owner.
-`never_approve` holds the same tools, so that no answer of the caller's lets one
-through.
-
-**What no rule sees.** A rule sees a tool and its target, never what the call
-carries: which branches a push names and whether it replaces commits, a file
-attached to a pull request, a label, whom an edit assigns. Such a limit rests on
-the run's note and on the caller, who reads the request before it answers. The
-package shows a request's arguments as its `text` and the prompt a person would
-read as its `tool_message`. A run's subagents take the rules without the note.
-
-**Reads outside the worktree.** A write run asks for every read outside its
-worktree, and no root changes that: OpenCode checks the directory of a shell
-command under the same action as a read (`external_directory`), so a root would let
-the run work there. For the same reason `rules` allow no directory outside the
-worktree, for either policy: an allow for the Hermes runtime's checkout would let a
-run's shell work, unasked, in the code the gateway runs. What a run needs much of,
-it copies once into the temporary directory that OpenCode gives every run, which
-the package allows for both policies.
+- **The sandbox decides, not a rule.** In one of the copies OpenCode's plugin starts
+  every command through the launcher, opens every file inside the sandbox, names the
+  session's tools one by one, and answers each request for a permission at once. None of
+  these tools writes to an account or to GitHub.
+- **Without that plugin a run changes nothing.** The settings' `rules` have every command
+  ask, and every edit of a write run, one by an absolute path included, which the package
+  denies. The plugin answers both, and the sandbox says where a file may be written. Where
+  the plugin is missing, the run reads the copy and stops at its first command or edit.
+  Engineer can only turn that down, and its contract has it stop the run and say so.
+- **The last rule that matches wins.** So that `ask` opens again what the package denies
+  a run that only reads, the commands by which git writes, and the same denies follow it.
+- **What every run is denied whatever the settings** (shell pushes, git configuration,
+  forced discards, secret files, its own tools) is the package's, and comes after these
+  rules. A rule matches the text of a command and closes the ordinary way. The sandbox
+  closes the others.
+- **A run's subagents** take the rules without the note, and work in the same copy. A
+  review has none: OpenCode's own agent `review` hands the reading on to others, and a
+  GPT model that waits for them there can go on thinking that it waits until its
+  connection ends, half an hour later.
+- **What a run changed** Engineer reads with git in its own shell. OpenCode keeps no
+  snapshots in a copy, so the method `changes` of `opencode_run_read` shows nothing.
 
 ## Kept answers
 
-Every write of the package asks for its approval card: a start, a steer, an
-interrupt, a fork, a reply to a run's request, an instruction entry and a worktree
-change. An answer the person keeps covers one tool on one target. With
-`target_worktree_root` that target is the worktree root for every job below it, so
-one answer for each tool covers the next job too. A checkout keeps a target of its
-own, and a fork of a run is asked about every time.
+Every write of the package asks for its approval card: a start, a steer, an interrupt, a
+fork and a reply to a run's request. An answer the person keeps covers one tool on one
+target, which for every copy is the folder that holds them all, so one answer for each
+tool covers the next job too. A fork of a run is asked about every time.
 
-A kept answer is an entry of `command_allowlist` in the caller's configuration,
-named after the tool and its target, as an absolute path with a `/` at the end of
-the root:
+A kept answer is an entry of `command_allowlist` in the caller's configuration, named
+after the tool and its target, as an absolute path with a `/` at the end. `${HOME}` in it
+is filled in as the configuration is read, in a card's run too:
 
 ```yaml
 command_allowlist:
-  - 'plugin_rule:opencode-tools:opencode_run_start_write:["/path/to/Worktrees/"]'
+  - 'plugin_rule:opencode-tools:opencode_run_start_write:["${HOME}/Worktrees/engineer/"]'
 ```
+
+Engineer works with one for `opencode_run_start`, `opencode_run_start_write`,
+`opencode_run_steer`, `opencode_run_interrupt` and `opencode_request_reply` each. Without
+them its chat shows a card for every such call, and a job and a card's run start nothing.
 
 Hermes reads the list at every call, so a removed entry brings its card back at the
 next one. An answer names the tool, not its arguments, has no expiry, writes no log
 and does not know who started the turn: the guard is what decides which turns use
-it ("Guard"). One for `opencode_request_reply` also means that nobody but the
-caller reads a command that a run asks to run. What holds whatever is kept:
-`never_approve`, the rules' denies and `protected_dirs`.
+it ("Guard"). What holds whatever is kept: `never_approve`, so that an answer for
+`opencode_request_reply` answers questions alone, the package's denies, the guard and
+the sandbox.
 
 ## Guard
 
@@ -199,8 +186,15 @@ The guard (`opencode-tools-guard`) adds:
 - **Progress lines** that show a read's method or a fixed label, never a
   brief, a message or a path.
 
-It has no terminal rule: the terminal reaches the OpenCode service itself, so
-a rule on the package's command line alone would protect nothing.
+It has no terminal rule: Engineer's shell reaches no other program's port, so not
+the OpenCode service either.
+
+**How the result gets back.** In the person's chat the package promises a notice at the
+run's next stop and tells the caller to end its turn. No app shows the notice, nor
+anything of the turn it starts where the answer is `NO_REPLY` alone: between the start
+and the handover Engineer says only what it needs the person for. A scheduled job and a
+card's run get no notice: there the caller waits for the run (`opencode_run_read`) and
+finishes in the same turn.
 
 **Who reads `wakes.py` beside it:** `guards/file-scope`, `guards/cron-manifests`,
 `guards/kanban-cards` and `terminal/repo-shell` ask it whether the person started
@@ -215,20 +209,20 @@ with the installed one. Never install another commit by hand or link a
 checkout. A new release: change `version` and `commit`, run `install`, then
 restart the gateway (`launchd/gateway-launchctl.sh restart`).
 
-## Giving it to an agent
+On a machine where nothing of it is there yet, and after a change of the guard:
 
-1. Run `../install.sh` on the merged checkout, so the guard is linked into
-   `~/.hermes/plugins`, and install the package (above).
-2. In `agents/ownership.yaml` take the package out of `dropped` and give it a row
-   with the agent as its owner. In the agent's configuration enable the plugin, its
-   guard and the toolsets, with the settings above.
-3. Restart the gateway, and check that `hermes -p <agent> plugins list` shows both
-   plugins loaded before a run starts.
-4. Only then add the kept answers to that agent's configuration. Hermes reads
-   that list at the next call but loads the guard only at a restart, so an entry
-   that lands first is used by turns the guard would refuse. The same order
-   holds whenever the guard changes together with the entries.
+1. Run `../install.sh` on the merged checkout: it links the guard into
+   `~/.hermes/plugins`, and OpenCode's settings into the folder of the copies. Install
+   the package (above).
+2. Run `opencode reload`, by which OpenCode reads its settings and plugins anew, and
+   restart the gateway. `hermes -p engineer plugins list` then shows the package and its
+   guard loaded.
+3. Have Engineer open a copy. That makes the launcher, without which no session works
+   there.
+4. Only then keep the answers, by "always" on the cards or as entries of Engineer's
+   configuration. Hermes reads that list at the next call but loads the guard only at a
+   restart, so an entry that lands first is used by turns the guard would refuse. The
+   same order holds whenever the guard changes together with the entries.
 
 How OpenCode's past sessions are read is the session history's
-([session-history.md](./session-history.md)); the package's `opencode_history_read`
-answers the same questions to the caller.
+([session-history.md](./session-history.md)).
