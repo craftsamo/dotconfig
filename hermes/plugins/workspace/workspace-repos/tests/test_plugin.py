@@ -316,19 +316,19 @@ class Ctx:
         self.commands.append(name)
 
 
-def test_registers_only_for_the_assistant():
+def test_registers_only_for_the_owner():
     for profile, expected in (("engineer", 0), ("assistant", 1), ("creator", 0)):
-        ctx = Ctx(profile)
+        ctx = Ctx(profile, owner="assistant")
         plugin.register(ctx)
         assert len(ctx.tools) == expected and ctx.commands == ["repos"] * expected
-    schema = Ctx("assistant")
+    schema = Ctx("assistant", owner="assistant")
     plugin.register(schema)
     assert schema.tools[0]["schema"]["parameters"]["properties"]["action"]["enum"] == ["summary", "prs", "issues", "commits"]
 
 
 @pytest.mark.parametrize("profile, settings, expected", [
     ("engineer", {"owner": "engineer"}, 1), ("assistant", {"owner": "engineer"}, 0), ("creator", {"owner": "engineer"}, 0),
-    ("assistant", {}, 1), ("engineer", {}, 0),
+    ("assistant", {}, 0), ("engineer", {}, 0),
     *[(profile, {"owner": value}, 0) for profile in ("assistant", "engineer") for value in ("", "Not An Id", 7, ["assistant"])],
 ])
 def test_the_configured_owner_alone_gets_the_tool(profile, settings, expected):
@@ -338,8 +338,8 @@ def test_the_configured_owner_alone_gets_the_tool(profile, settings, expected):
 
 
 def test_two_profiles_with_different_owners_keep_their_own_policy():
-    owner_ctx, other, default = Ctx("engineer", owner="engineer"), Ctx("assistant", owner="engineer"), Ctx("assistant")
-    for ctx in (owner_ctx, other, default):
+    contexts = (Ctx("engineer", owner="engineer"), Ctx("assistant", owner="engineer"),
+                Ctx("assistant", owner="assistant"))
+    for ctx in contexts:
         plugin.register(ctx)
-    assert [len(ctx.tools) for ctx in (owner_ctx, other, default)] == [1, 0, 1]
-    assert plugin.PROFILES == {"assistant"}
+    assert [len(ctx.tools) for ctx in contexts] == [1, 0, 1]

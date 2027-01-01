@@ -1,18 +1,17 @@
 name: google-tools-guard
 version: 1.0.0
 description: >-
-  Guard for the third-party google-tools plugin. Blocks its writes (Sheets,
-  Gmail, Drive, comments, Cloud Run, YouTube, grants) where no person can answer
-  an approval card (but for a new Gmail draft a Kanban run makes on a kept
-  answer), for inbound A2A requests and for a delegated child, limits
-  google_youtube_read per profile (the Assistant and the Marketer read every
-  method, any other profile public YouTube only, an inbound A2A request only
-  through the Marketer in its own home), refuses an upload of a file in a
-  sensitive Workspaces area that the profile's encryption settings do not cover
-  and any mail attachment or YouTube file from such an area, and blocks
-  the terminal and file tools from reaching Google around its tools (the
-  package's CLI, install, state and variables, gcloud, gsutil and bq outside a
-  project's own tooling, OAuth tokens, the Keychain) and from reaching the
-  machine's other Google credentials (gcloud's login, the age identity, the
-  Google Workspace skill scripts and their token files).
+  Guard for the third-party google-tools plugin. Blocks every one of its tools,
+  reads included, for inbound A2A requests, blocks its writes (Sheets, Gmail,
+  Drive, comments, Cloud Run, YouTube, grants) where no person can answer an
+  approval card (but for a new Gmail draft a Kanban run makes on a kept answer)
+  and for a delegated child, limits google_youtube_read per profile (the
+  Marketer reads every method, any other profile public YouTube only), refuses
+  an upload of a file in a sensitive Workspaces area that the profile's
+  encryption settings do not cover and any mail attachment or YouTube file from
+  such an area, and blocks the terminal and file tools from reaching Google
+  around its tools (the package's CLI, install, state and variables, gcloud,
+  gsutil and bq outside a project's own tooling, OAuth tokens, the Keychain) and
+  from reaching the machine's other Google credentials (gcloud's login, the age
+  identity, the Google Workspace skill scripts and their token files).
 kind: standalone

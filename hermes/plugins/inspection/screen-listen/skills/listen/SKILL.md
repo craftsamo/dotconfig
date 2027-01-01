@@ -9,7 +9,7 @@ The Mac becomes a viewer: the app joins the channel or opens the stream,
 `screen_listen` records what the app plays (never the microphone, never the
 whole screen) and returns text or files, `computer_use` does the joining and
 looking. No API, no bot, nothing the user's account does that they could not
-do by clicking. Registered for the Assistant as `screen-listen:listen`.
+do by clicking.
 
 Two kinds of knowledge, kept apart:
 

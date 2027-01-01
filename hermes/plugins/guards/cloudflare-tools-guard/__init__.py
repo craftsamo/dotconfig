@@ -6,8 +6,8 @@ leaves "is a person there to answer the card" to Hermes, which approves a card u
 ``approvals.mode: off``, cron and ``hermes -z``. This plugin stays separate so that a plugin update
 never touches the policy, and it adds what that plugin does not do:
 
-- a ``cloudflare_*`` write is refused where nobody can answer a card (``human_gate``), to an inbound A2A
-  request and to a delegated child; the reads stay open to all three (a specialist serves them over A2A). The
+- every ``cloudflare_*`` tool, reads included, is refused to an inbound A2A request. A write is also refused
+  where nobody can answer a card (``human_gate``) and to a delegated child; the reads stay open to both. The
   reads are named one by one, never by a ``_read`` suffix, and a tool that is not a named read counts as a
   write, so a tool the plugin adds later fails closed.
 - the terminal and file tools may not reach Cloudflare around its tools: the Cloudflare CLIs (``wrangler``,
@@ -523,10 +523,10 @@ def _block(message: str) -> dict[str, str]:
 
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if tool.startswith(PREFIX):
-        if not _is_write(tool):
-            return None
         if human_gate.inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
+        if not _is_write(tool):
+            return None
         refused = human_gate.write_refusal(tool)
         if refused:
             return _block(refused)
@@ -540,8 +540,8 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for a cloudflare_* write nobody can answer, for a write of an inbound A2A
-    request or a delegated child, and for ways around the tools. Where the check itself fails, a write, the
+    """pre_tool_call: a block for any cloudflare_* call of an inbound A2A request, for a write nobody can answer
+    or a delegated child makes, and for ways around the tools. Where the check itself fails, a write, the
     terminal and the file tools are blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:

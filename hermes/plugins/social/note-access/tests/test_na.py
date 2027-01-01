@@ -839,8 +839,8 @@ def test_saves_refuse_marks_a_reader_would_see(note):
 
 
 def test_an_action_outside_the_profile_is_refused_by_the_engine(note):
-    with pytest.raises(na.NoteError, match="only check"):
-        na.execute({"action": "drafts"}, allowed=na.OFFLINE)
+    with pytest.raises(na.NoteError, match="action must be one of status, search"):
+        na.execute({"action": "drafts"}, allowed=("status", "search"))
     with pytest.raises(na.NoteError, match="read note but not write"):
         na.execute({"action": "create_draft", "title": "T", "body": "x"}, can_write=True, allowed=na.READS)
     assert note.calls == []

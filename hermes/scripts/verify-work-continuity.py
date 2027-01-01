@@ -122,8 +122,8 @@ RUNTIME_PYTEST_FILES = (
     "tests/gateway/test_dm_topics.py",
     "tests/gateway/test_auto_voice_reply_format.py",
     "tests/pm/test_runtime_journal_safety.py",
-    # The CLI as a gateway client: _shared/turn_env.py reads hermes_cli.gateway_agent's presence as turns running in the
-    # gateway, and the OpenCode guard's probe reads what its GatewayAgent submits for a prompt over the wire contract.
+    # The CLI as a gateway client: the OpenCode guard's probe reads what its GatewayAgent submits for a prompt over the
+    # wire contract.
     "tests/gateway/test_canonical_wire_contract.py",
     "tests/gateway/test_session_authority_cancel_settlement.py",
     "tests/hermes_cli/test_gateway_agent.py",

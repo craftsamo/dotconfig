@@ -244,7 +244,7 @@ class StyleContractTest(unittest.TestCase):
 
 
 class RegistrationTest(unittest.TestCase):
-    """Creator speaks, and Audio and Video Creator of the old tree; no other profile does."""
+    """Creator speaks; no other profile does."""
 
     class FakeContext:
         def __init__(self, profile_name: str) -> None:
@@ -256,13 +256,12 @@ class RegistrationTest(unittest.TestCase):
             self.tools.append(name)
             self.toolsets.append(toolset)
 
-    def test_registered_for_the_agents_that_speak_and_no_other(self) -> None:
-        for profile in ("creator", "audio-creator", "video-creator"):
-            context = self.FakeContext(profile)
-            MODULE.register(context)
-            self.assertEqual(["character_voices", "character_text_to_speech"], context.tools)
-            self.assertEqual(["character_voice", "character_voice"], context.toolsets)
-        for profile in ("image-creator", "assistant"):
+    def test_registered_for_the_agent_that_speaks_and_no_other(self) -> None:
+        context = self.FakeContext("creator")
+        MODULE.register(context)
+        self.assertEqual(["character_voices", "character_text_to_speech"], context.tools)
+        self.assertEqual(["character_voice", "character_voice"], context.toolsets)
+        for profile in ("assistant", "writer", "marketer"):
             context = self.FakeContext(profile)
             MODULE.register(context)
             self.assertEqual([], context.tools)
@@ -271,7 +270,7 @@ class RegistrationTest(unittest.TestCase):
 def test_the_progress_line_is_a_fixed_label(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
-    MODULE.register(RegistrationTest.FakeContext("audio-creator"))
+    MODULE.register(RegistrationTest.FakeContext("creator"))
     line = display.build_tool_preview(
         "character_text_to_speech", {"voice": "irodori-tts:someone", "text": "the private manuscript"}, max_len=0
     )

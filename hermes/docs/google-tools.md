@@ -161,23 +161,23 @@ are not covered ([decision](decisions/drive-upload-encryption.md)).
   `google_drive_read`, `google_comments_read`, `google_run_read`,
   `google_youtube_read`, `google_grant_read`) is refused under YOLO, `approvals.mode: off`, cron, a
   single query and the unattended platforms (`plugins/_shared/human_gate.py`),
-  for an inbound A2A request and in a delegated child, which sees none of its
-  parent's rules. A new tool fails closed as a write. A Kanban run is refused
+  and in a delegated child, which sees none of its parent's rules. A new tool
+  fails closed as a write. A Kanban run is refused
   too, but for `google_gmail_draft_create` where an answer for it is kept and
   the runtime's gate would refuse any other account
   (`plugins/_shared/card_saves.py`); that gate then compares the target, and the
   sensitive-file checks run as anywhere.
+- **Nothing for inbound A2A.** Every call of the package's tools, reads
+  included, is refused for an inbound A2A request.
 - **`google_youtube_read` by profile.** The reads above stay open, but this one
   is judged by the profile of the turn's home (the folder under `profiles/`,
   read at each call, because one multiplex gateway serves every profile). The
-  Assistant and the Marketer read every method; the Searcher and the Researcher,
-  and any profile the table does not name (the root home, or a home that cannot
-  be told), read public YouTube only: `search`, `videos`, `channels`, `playlist`
-  and `comments`, where `comments` with a `held` argument other than `false`
-  (the channel's own review queue) is refused. `my_channel`, `my_videos`,
-  `captions` and `analytics` are the channel's own and are refused them, as is a
-  missing or unknown `method`. An inbound A2A request reads it only through the
-  Marketer, in its own home. A check that fails blocks the call.
+  Marketer reads every method; any other profile (the root home, or a home that
+  cannot be told, included) reads public YouTube only: `search`, `videos`,
+  `channels`, `playlist` and `comments`, where `comments` with a `held` argument
+  other than `false` (the channel's own review queue) is refused. `my_channel`,
+  `my_videos`, `captions` and `analytics` are the channel's own and are refused
+  them, as is a missing or unknown `method`. A check that fails blocks the call.
 - **The sensitive-file checks** above.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `google-tools-cli`, `gcloud`, `gsutil` or `bq` directly (a

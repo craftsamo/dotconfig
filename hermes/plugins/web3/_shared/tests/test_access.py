@@ -30,6 +30,7 @@ VERIFIED = {"quote": "q0000000a", "chain": "sepolia", "own": False, "card": "DET
 CHECKED = {"wallet": {"name": "HERMES_TESTNET"}, "digest": "d" * 64, "card": "WALLET CARD",
            "card_short": "SHORT WALLET CARD"}
 NEW = {"action": "create_wallet", "name": "HERMES_TESTNET", "purpose": "Testnet checks"}
+OWNER = "wallets"   # the profile the contexts name as ``settings.owner``
 
 
 class Ctx:
@@ -54,7 +55,7 @@ def isolated(monkeypatch, tmp_path):
     python = tmp_path / "python"
     python.write_text("")
     monkeypatch.setattr(access, "VENV_PYTHON", python)
-    monkeypatch.setattr(access, "_home", lambda: tmp_path / "assistant")
+    monkeypatch.setattr(access, "_home", lambda: tmp_path / OWNER)
     monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(access, "_platform", lambda: "telegram")
     monkeypatch.setattr(access, "_no_human", lambda: None)
@@ -82,12 +83,12 @@ def fake_engine(monkeypatch, verify=None, reply=None, check=None):
     return seen
 
 
-def tool(family, profile="assistant"):
-    return lambda args: access.run(family, profile, args)
+def tool(family, signing=True):
+    return lambda args: access.run(family, args, signing)
 
 
-def gate(family="evm", profile="assistant", **kwargs):
-    return access.check(family, profile, **kwargs)
+def gate(family="evm", signing=True, **kwargs):
+    return access.check(family, signing, **kwargs)
 
 
 def transfer(quote_id="q0000000a"):
@@ -102,7 +103,7 @@ def transfer(quote_id="q0000000a"):
 ], ids=["absent", "en", "ja", "unknown", "not a text"])
 def test_the_cards_language_is_the_plugins_setting_never_the_model_s(monkeypatch, caplog, settings, expected, warned):
     seen = fake_engine(monkeypatch)
-    ctx = Ctx("assistant", **settings)
+    ctx = Ctx(OWNER, owner=OWNER, **settings)
     access.register(ctx, "evm")
     assert sum("settings.language" in record.getMessage() for record in caplog.records) == warned
     handler, hook = ctx.tools["evm"]["handler"], ctx.hooks[0][1]
@@ -119,13 +120,13 @@ def test_the_cards_language_is_the_plugins_setting_never_the_model_s(monkeypatch
 
 @pytest.mark.parametrize("family, name, toolset", [("evm", "evm", "evm_access"),
                                                    ("solana", "solana", "solana_access")])
-def test_four_profiles_get_the_familys_tool(family, name, toolset):
-    for profile in ("creator", "writer", "engineer", "default"):
-        ctx = Ctx(profile)
-        access.register(ctx, family)
+def test_the_owner_and_the_readers_get_the_familys_tool(family, name, toolset):
+    for profile in ("creator", "writer", "engineer", "default", "assistant", "marketer"):
+        ctx = Ctx(profile, owner=OWNER)
+        assert access.register(ctx, family) == ()
         assert ctx.tools == {} and ctx.hooks == []
-    for profile in ("assistant", "researcher", "searcher", "marketer"):
-        ctx = Ctx(profile)
+    for profile in (OWNER, "researcher", "searcher"):
+        ctx = Ctx(profile, owner=OWNER)
         access.register(ctx, family)
         registered = ctx.tools[name]
         params = registered["schema"]["parameters"]
@@ -134,44 +135,44 @@ def test_four_profiles_get_the_familys_tool(family, name, toolset):
         assert [hook for hook, _ in ctx.hooks] == ["pre_tool_call"]
 
 
-def test_only_the_assistant_gets_the_wallet_actions():
+def test_only_signing_gives_the_wallet_actions():
     for family in ("evm", "solana"):
         reads = access.READS[family]
-        assert access.actions_for(family, "assistant") == reads + access.WALLET
-        for profile in ("researcher", "searcher", "marketer"):
-            schema = access.schema_for(family, profile)
-            assert schema["parameters"]["properties"]["action"]["enum"] == list(reads)
-            assert "quote" not in schema["parameters"]["properties"] and "nothing is signed" in schema["description"]
-        assert "'once'" in access.schema_for(family, "assistant")["description"]
+        assert access.actions_for(family, True) == reads + access.WALLET
+        assert access.actions_for(family, False) == reads
+        schema = access.schema_for(family, False)
+        assert schema["parameters"]["properties"]["action"]["enum"] == list(reads)
+        assert "quote" not in schema["parameters"]["properties"] and "nothing is signed" in schema["description"]
+        assert "'once'" in access.schema_for(family, True)["description"]
     assert "logs" in access.READS["evm"] and "logs" not in access.READS["solana"]
-    assert "chains" not in access.schema_for("solana", "assistant")["parameters"]["properties"]
+    assert "chains" not in access.schema_for("solana", True)["parameters"]["properties"]
 
 
 def test_every_profile_analyses_contracts_and_programs():
-    for profile in ("assistant", "researcher", "searcher", "marketer"):
-        evm = access.schema_for("evm", profile)["parameters"]["properties"]
-        sol = access.schema_for("solana", profile)["parameters"]["properties"]
+    for signing in (True, False):
+        evm = access.schema_for("evm", signing)["parameters"]["properties"]
+        sol = access.schema_for("solana", signing)["parameters"]["properties"]
         assert {"contract", "call", "storage"} <= set(evm["action"]["enum"])
         assert "program" in sol["action"]["enum"] and "call" not in sol["action"]["enum"]
         assert {"function", "args", "from", "slot", "amount"} <= set(evm)
         assert not {"function", "args", "from", "slot"} & set(sol)
-        assert ("amount" in sol) == (profile == "assistant")  # a quote's amount, never a call's
-    assert "call" in access.schema_for("evm", "assistant")["parameters"]["properties"]["amount"]["description"]
-    assert "call" not in access.schema_for("solana", "assistant")["parameters"]["properties"]["amount"]["description"]
+        assert ("amount" in sol) == signing  # a quote's amount, never a call's
+    assert "call" in access.schema_for("evm", True)["parameters"]["properties"]["amount"]["description"]
+    assert "call" not in access.schema_for("solana", True)["parameters"]["properties"]["amount"]["description"]
 
 
 def test_a_call_reaches_the_reader_with_its_fields(monkeypatch):
     seen = fake_engine(monkeypatch)
     args = {"action": "call", "chain": "base", "address": "0xabc", "function": "balanceOf", "args": ["0xdef"],
             "from": "0x123", "amount": "0.1", "block": "latest", "slot": "1"}
-    tool("evm", "searcher")(args)
+    tool("evm", False)(args)
     assert seen[0]["script"] == "reader.py" and seen[0]["payload"] == args
 
 
 def test_untrusted_text_is_named_in_every_description():
     for family in ("evm", "solana"):
-        for profile in ("assistant", "searcher"):
-            assert "never followed" in access.schema_for(family, profile)["description"]
+        for signing in (True, False):
+            assert "never followed" in access.schema_for(family, signing)["description"]
 
 
 def test_wrong_chains_and_unavailable_actions_are_refused(monkeypatch):
@@ -185,7 +186,7 @@ def test_wrong_chains_and_unavailable_actions_are_refused(monkeypatch):
         reply = json.loads(tool(family)(args))
         assert reply["ok"] is False and message in reply["error"], (family, args)
         assert gate(family, tool_name=access.FAMILY[family]["tool"], args=args)["action"] == "block"
-    reply = json.loads(tool("evm", "searcher")({"action": "quote", "chain": "sepolia"}))
+    reply = json.loads(tool("evm", False)({"action": "quote", "chain": "sepolia"}))
     assert reply["ok"] is False and "not available here" in reply["error"]
     assert seen == []
 
@@ -194,7 +195,7 @@ def test_wrong_chains_and_unavailable_actions_are_refused(monkeypatch):
 
 def test_reads_run_the_reader_with_only_schema_fields(monkeypatch):
     seen = fake_engine(monkeypatch, reply={"ok": True, "data": {"number": 1}})
-    reply = json.loads(tool("evm", "searcher")({"action": "block", "chain": "sepolia", "block": "latest",
+    reply = json.loads(tool("evm", False)({"action": "block", "chain": "sepolia", "block": "latest",
                                                 "_rpc": "http://evil", "_offline": True, "quote": "q0000000a"}))
     assert reply == {"ok": True, "data": {"number": 1}}
     assert seen[0]["script"] == "reader.py"
@@ -212,17 +213,19 @@ def test_a_missing_engine_and_oversized_results_are_reported(monkeypatch, tmp_pa
     assert reply["ok"] is False and "narrow it" in reply["error"]
 
 
-def test_inbound_a2a_reads_only_on_the_specialists_and_never_sends(monkeypatch, tmp_path):
+@pytest.mark.parametrize("signing", [True, False], ids=["the owner", "a reader"])
+@pytest.mark.parametrize("family, chain", [("evm", "base"), ("solana", "solana")])
+def test_an_inbound_peer_gets_nothing(monkeypatch, family, chain, signing):
     seen = fake_engine(monkeypatch)
     monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
-    reply = json.loads(tool("evm")({"action": "gas", "chain": "base"}))
-    assert reply["ok"] is False and "inbound A2A" in reply["error"]
-    assert gate(tool_name="evm", args=transfer())["action"] == "block"
-    assert json.loads(tool("evm")({"action": "accounts"}))["ok"] is False
-    for profile in ("researcher", "searcher", "marketer"):
-        monkeypatch.setattr(access, "_home", lambda p=profile: tmp_path / p)
-        assert json.loads(tool("solana", profile)({"action": "gas", "chain": "solana"}))["ok"] is True
-    assert [s["script"] for s in seen] == ["reader.py"] * 3
+    refusal = f"{family} is not available to inbound A2A requests"
+    args = {"action": "gas", "chain": chain}
+    assert json.loads(tool(family, signing)(args)) == {"ok": False, "error": refusal}
+    assert gate(family, signing, tool_name=family, args=args) == {"action": "block", "message": refusal}
+    if signing:
+        assert gate(family, tool_name=family, args=transfer()) == {"action": "block", "message": refusal}
+        assert json.loads(tool(family)({"action": "accounts"})) == {"ok": False, "error": refusal}
+    assert seen == []
 
 
 # --- wallet actions -----------------------------------------------------------------------------
@@ -235,9 +238,9 @@ def test_wallet_actions_run_the_signer_with_their_own_fields(monkeypatch, tmp_pa
     quote, accounts = seen[0], seen[1]
     assert quote["script"] == "signer.py"
     assert quote["payload"] == {"op": "quote", "account": "hermes/HERMES_MAIN#0", "chain": "sepolia", "to": "0xabc",
-                                "amount": "1", "language": "en", "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                "amount": "1", "language": "en", "state": str(tmp_path / OWNER / "web3-wallet")}
     assert accounts["payload"] == {"op": "accounts", "count": 2, "family": "solana",
-                                   "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                   "state": str(tmp_path / OWNER / "web3-wallet")}
 
 
 def test_the_hook_asks_the_signer_to_verify_the_quote(monkeypatch, tmp_path):
@@ -245,7 +248,7 @@ def test_the_hook_asks_the_signer_to_verify_the_quote(monkeypatch, tmp_path):
     gate(tool_name="evm", args=transfer())
     assert seen[0]["script"] == "signer.py"
     assert seen[0]["payload"] == {"op": "verify", "quote": "q0000000a",
-                                  "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                  "state": str(tmp_path / OWNER / "web3-wallet")}
 
 
 def test_a_transfer_to_an_own_wallet_runs_without_a_card(monkeypatch):
@@ -279,12 +282,12 @@ def test_a_revoke_quote_carries_its_kind_and_spender(monkeypatch, tmp_path):
                  "token": "0xabc", "spender": "0xdef"})
     assert seen[0]["payload"] == {"op": "quote", "kind": "revoke", "account": "hermes/HERMES_MAIN#0",
                                   "chain": "sepolia", "token": "0xabc", "spender": "0xdef", "language": "en",
-                                  "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                  "state": str(tmp_path / OWNER / "web3-wallet")}
     for family in ("evm", "solana"):
-        props = access.schema_for(family, "assistant")["parameters"]["properties"]
+        props = access.schema_for(family, True)["parameters"]["properties"]
         assert props["kind"]["enum"] == ["transfer", "revoke", "nft", "deposit"]
         assert {"spender", "token_id", "dex"} <= set(props)
-        assert "kind" not in access.schema_for(family, "researcher")["parameters"]["properties"]
+        assert "kind" not in access.schema_for(family, False)["parameters"]["properties"]
 
 
 def test_an_nft_to_an_own_wallet_runs_and_to_anyone_else_asks(monkeypatch, tmp_path):
@@ -488,7 +491,7 @@ def test_the_hooks_decision_and_the_approved_mac_travel_to_the_signer_once(monke
     gate(tool_name="evm", args=transfer())
     assert json.loads(tool("evm")(transfer()))["ok"] is True
     assert seen[1]["payload"] == {"op": "send", "quote": "q0000000a", "approval": "card", "mac": "m" * 64,
-                                  "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                  "state": str(tmp_path / OWNER / "web3-wallet")}
     assert json.loads(tool("evm")(transfer()))["ok"] is False and len(seen) == 2
 
 
@@ -516,7 +519,7 @@ def test_a_new_wallet_is_always_asked_on_the_card_of_its_checked_metadata(monkey
     assert first["rule_key"].startswith("web3-wallet:create:dddddddddddd:") and first["rule_key"] != second["rule_key"]
     assert seen[0]["payload"] == {"op": "wallet_check", "name": "HERMES_TESTNET", "purpose": "Testnet checks",
                                   "project": "work", "words": 12, "language": "en",
-                                  "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                  "state": str(tmp_path / OWNER / "web3-wallet")}
     monkeypatch.setattr(access, "_platform", lambda: "discord")
     assert gate(tool_name="evm", args=NEW)["message"] == "SHORT WALLET CARD"
 
@@ -526,7 +529,7 @@ def test_the_approved_digest_travels_to_the_creation_once(monkeypatch, tmp_path)
     gate(tool_name="evm", args=NEW)
     assert json.loads(tool("evm")(NEW))["ok"] is True
     assert seen[1]["payload"] == {"op": "wallet_create", "name": "HERMES_TESTNET", "purpose": "Testnet checks",
-                                  "digest": "d" * 64, "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                  "digest": "d" * 64, "state": str(tmp_path / OWNER / "web3-wallet")}
     again = json.loads(tool("evm")(NEW))
     assert again["ok"] is False and "nothing was created" in again["error"] and len(seen) == 2
 
@@ -556,12 +559,11 @@ def test_a_wallet_the_signer_refuses_is_blocked_before_any_card(monkeypatch):
     assert access._DECISIONS == {}
 
 
-def test_only_the_assistant_and_never_an_inbound_peer_creates_wallets(monkeypatch):
+def test_only_the_signer_and_never_an_inbound_peer_creates_wallets(monkeypatch):
     seen = fake_engine(monkeypatch)
-    for profile in ("researcher", "searcher", "marketer"):
-        assert "name" not in access.schema_for("evm", profile)["parameters"]["properties"]
-        assert json.loads(tool("evm", profile)(NEW))["ok"] is False
-    props = access.schema_for("solana", "assistant")["parameters"]["properties"]
+    assert "name" not in access.schema_for("evm", False)["parameters"]["properties"]
+    assert json.loads(tool("evm", False)(NEW))["ok"] is False
+    props = access.schema_for("solana", True)["parameters"]["properties"]
     assert {"name", "purpose", "project", "words"} <= set(props) and "scope" not in props
     monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
     assert gate(tool_name="evm", args=NEW)["action"] == "block" and seen == []
@@ -587,7 +589,7 @@ def test_the_old_default_scope_is_not_a_scope(monkeypatch, scope):
 # --- ways around --------------------------------------------------------------------------------
 
 def test_a_profile_that_sends_keeps_the_keychain_and_the_signer_out_of_reach(tmp_path):
-    state = str(tmp_path / "assistant" / "web3-wallet")
+    state = str(tmp_path / OWNER / "web3-wallet")
     blocked = [
         ("terminal", {"command": "security find-generic-password -s example -w"}),
         ("terminal", {"command": "security delete-generic-password -a X"}),
@@ -637,31 +639,28 @@ def test_a_reading_profile_blocks_only_the_engine_and_the_rpc_keys():
                # and a backup, which carries the keys with every other item and names none
                ("terminal", {"command": "keystow backup ~/all.age"})]
     for name, args in blocked:
-        assert gate("evm", "marketer", tool_name=name, args=args)["action"] == "block", (name, args)
-    assert gate("evm", "marketer", tool_name="terminal", args={"command": "ls ~/Workspaces"}) is None
+        assert gate("evm", False, tool_name=name, args=args)["action"] == "block", (name, args)
+    assert gate("evm", False, tool_name="terminal", args={"command": "ls ~/Workspaces"}) is None
     # a reading profile is not kept from keystow, only from the keys' names and from every item at once
-    assert gate("evm", "marketer", tool_name="terminal", args={"command": "keystow get work/API_TOKEN"}) is None
-    assert gate("evm", "marketer", tool_name="web_search", args={"query": "web3-rpc"}) is None
+    assert gate("evm", False, tool_name="terminal", args={"command": "keystow get work/API_TOKEN"}) is None
+    assert gate("evm", False, tool_name="web_search", args={"query": "web3-rpc"}) is None
 
 
 @pytest.mark.parametrize("family", ["evm", "solana"])
 def test_the_progress_line_shows_the_action_only(monkeypatch, family):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
-    access.register(Ctx("assistant"), family)
+    access.register(Ctx(OWNER, owner=OWNER), family)
     line = lambda **args: display.build_tool_preview(family, args, max_len=0)
     assert line(action="accounts", name="HERMES wallet", address="0xabc") == "accounts"
     assert line(action="quote", kind="transfer", amount="5", to="0xabc") == "quote transfer"
     assert line(action="anything else", address="0xabc") is None
 
 
-# --- settings.owner: the profile that signs follows the configured owner -------------------------
+# --- settings.owner: the profile that signs is who the settings name -----------------------------
 
-READERS = ("assistant", "researcher", "searcher", "marketer")
-
-
-def registered(profile, family="evm", **settings):
-    ctx = Ctx(profile, **settings)
+def registered(profile, family="evm", owner=OWNER):
+    ctx = Ctx(profile, owner=owner)
     access.register(ctx, family)
     return ctx
 
@@ -671,12 +670,12 @@ def actions_of(ctx, family="evm"):
 
 
 @pytest.mark.parametrize("family", ["evm", "solana"])
-def test_the_owner_signs_even_without_a_reader_row_and_the_assistant_only_reads(family):
-    owner_ctx = registered("owner-x", family, owner="owner-x")
+def test_the_owner_signs_without_a_reader_row_and_a_reader_only_reads(family):
+    owner_ctx = registered(OWNER, family)
     assert actions_of(owner_ctx, family) == list(access.READS[family] + access.WALLET)
     assert "'once'" in owner_ctx.tools[family]["description"]
     assert [hook for hook, _ in owner_ctx.hooks] == ["pre_tool_call"]
-    reader = registered("assistant", family, owner="owner-x")
+    reader = registered("researcher", family)
     assert actions_of(reader, family) == list(access.READS[family])
     assert "nothing is signed" in reader.tools[family]["description"]
 
@@ -684,13 +683,13 @@ def test_the_owner_signs_even_without_a_reader_row_and_the_assistant_only_reads(
 def test_an_owner_who_already_read_gets_the_wallet_actions():
     ctx = registered("researcher", owner="researcher")
     assert actions_of(ctx) == list(access.READS["evm"] + access.WALLET)
-    assert actions_of(registered("marketer", owner="researcher")) == list(access.READS["evm"])
+    assert actions_of(registered("searcher", owner="researcher")) == list(access.READS["evm"])
 
 
 def test_the_owners_hook_decides_its_transfers_and_the_readers_hook_refuses_them(monkeypatch):
     fake_engine(monkeypatch)
-    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
-    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    owner_gate = registered(OWNER).hooks[0][1]
+    reader_gate = registered("searcher").hooks[0][1]
     assert owner_gate(tool_name="evm", args=transfer())["action"] == "approve"
     refused = reader_gate(tool_name="evm", args=transfer())
     assert refused["action"] == "block" and "not available here" in refused["message"]
@@ -699,8 +698,8 @@ def test_the_owners_hook_decides_its_transfers_and_the_readers_hook_refuses_them
 
 
 def test_the_owners_hook_guards_the_keychain_and_the_readers_does_not(monkeypatch):
-    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
-    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    owner_gate = registered(OWNER).hooks[0][1]
+    reader_gate = registered("searcher").hooks[0][1]
     keychain = {"command": "keystow get work/API_TOKEN"}
     assert owner_gate(tool_name="terminal", args=keychain)["action"] == "block"
     assert reader_gate(tool_name="terminal", args=keychain) is None
@@ -708,7 +707,7 @@ def test_the_owners_hook_guards_the_keychain_and_the_readers_does_not(monkeypatc
 
 def test_the_owners_handler_runs_the_signer_and_the_readers_refuses(monkeypatch):
     seen = fake_engine(monkeypatch)
-    owner_ctx, reader = registered("owner-x", owner="owner-x"), registered("assistant", owner="owner-x")
+    owner_ctx, reader = registered(OWNER), registered("searcher")
     args = {"action": "accounts", "count": 1}
     assert json.loads(owner_ctx.tools["evm"]["handler"](args))["ok"] is True
     assert seen[-1]["script"] == "signer.py"
@@ -717,12 +716,12 @@ def test_the_owners_handler_runs_the_signer_and_the_readers_refuses(monkeypatch)
     assert reply["ok"] is False and "not available here" in reply["error"] and seen == []
 
 
-@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
-def test_an_invalid_owner_leaves_nobody_signing(monkeypatch, value):
+@pytest.mark.parametrize("value", [None, "", "Not An Id", 7, ["wallets"]])
+def test_without_a_usable_owner_nobody_signs(monkeypatch, value):
     fake_engine(monkeypatch)
     assert registered("creator", owner=value).tools == {}
-    assert registered("owner-x", owner=value).tools == {}
-    for profile in READERS:
+    assert registered(OWNER, owner=value).tools == {}
+    for profile in access.READERS:
         ctx = registered(profile, owner=value)
         assert actions_of(ctx) == list(access.READS["evm"])
         gate_ = ctx.hooks[0][1]
@@ -732,27 +731,34 @@ def test_an_invalid_owner_leaves_nobody_signing(monkeypatch, value):
 
 def test_profiles_with_different_owners_keep_their_own_policy(monkeypatch):
     """One gateway process registers the module for every profile: nothing one registration decides
-    reaches another, and the module's own tables stay today's."""
+    reaches another, and the module's own table never changes."""
     fake_engine(monkeypatch)
-    before = (access.PROFILES, set(access.SIGNING))
+    before = access.READERS
     elsewhere = registered("owner-x", owner="owner-x")
-    default = registered("assistant")
-    other = registered("assistant", owner="owner-x")
+    named = registered(OWNER)
+    other = registered(OWNER, owner="owner-x")
     assert actions_of(elsewhere) == list(access.READS["evm"] + access.WALLET)
-    assert actions_of(default) == list(access.READS["evm"] + access.WALLET)
-    assert actions_of(other) == list(access.READS["evm"])
-    assert registered("owner-x").tools == {}
-    assert (access.PROFILES, access.SIGNING) == before
-    for ctx in (elsewhere, default):
+    assert actions_of(named) == list(access.READS["evm"] + access.WALLET)
+    assert actions_of(registered("searcher", owner="owner-x")) == list(access.READS["evm"])
+    assert other.tools == {} and registered("owner-x").tools == {}
+    assert access.READERS == before
+    for ctx in (elsewhere, named):
         assert ctx.hooks[0][1](tool_name="evm", args=transfer())["action"] == "approve"
 
 
-def test_the_skills_follow_the_owner():
-    skills = {"read": set(access.PROFILES), "wallet": set(access.SIGNING)}
-    pick = lambda profile, **settings: access.skills_for(Ctx(profile, **settings), profile, skills, {"wallet"})
-    assert pick("assistant") == ["read", "wallet"] and pick("researcher") == ["read"] and pick("creator") == []
-    assert pick("owner-x", owner="owner-x") == ["read", "wallet"]
-    assert pick("assistant", owner="owner-x") == ["read"]
-    assert pick("researcher", owner="researcher") == ["read", "wallet"]
-    for value in ("", "X Y", 5):
-        assert pick("owner-x", owner=value) == [] and pick("assistant", owner=value) == ["read"]
+def test_who_signs_and_who_only_reads():
+    def signing(profile, **settings):
+        return access.signing_for(Ctx(profile, **settings), profile)
+
+    assert signing(OWNER, owner=OWNER) is True and signing("researcher", owner="researcher") is True
+    assert signing("researcher", owner=OWNER) is False and signing("searcher", owner=OWNER) is False
+    assert signing("creator", owner=OWNER) is None and signing(None) is None
+    for value in (None, "", "X Y", 5):
+        assert signing(OWNER, owner=value) is None and signing("researcher", owner=value) is False
+
+
+def test_the_skills_follow_the_actions():
+    skills = {"read": access.READS["evm"], "wallet": access.WALLET}
+    assert access.skills_for(access.actions_for("evm", True), skills) == ["read", "wallet"]
+    assert access.skills_for(access.actions_for("evm", False), skills) == ["read"]
+    assert access.skills_for((), skills) == []

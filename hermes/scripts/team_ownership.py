@@ -62,7 +62,7 @@ PUBLIC_TABLE_KEYS = ("agents", "capabilities", "support", "dropped")
 OVERLAY_TABLE_KEYS = ("agents", "capabilities")
 ROW_FIELDS = ("owner", "users")
 # The plugins that read `plugins.entries.<id>.settings.owner` (plugins/_shared/owner.py): the profile that
-# is their write owner, `assistant` where unset. Each is also a capability of the same name, or dropped by the
+# is their write owner; where unset, nobody is. Each is also a capability of the same name, or dropped by the
 # team. A test holds this list equal to the plugins that load that module.
 OWNER_SETTING_PLUGINS = (
     "evm-access",

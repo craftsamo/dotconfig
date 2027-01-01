@@ -327,20 +327,20 @@ skills.
   ([docs/ops/plugins.md](docs/ops/plugins.md) "Progress lines").
 - **A plugin's mechanics skill ships inside the plugin, in a directory named
   `skills/`.** `plugins/<group>/<name>/skills/<skill>/SKILL.md` is registered
-  by the plugin's `register_skills` from its `SKILLS` table (skill → profiles)
-  as `<plugin>:<skill>`; a bare name does not resolve. The plugin is the
+  by the plugin's `register_skills` from its `SKILLS` table (skill → the actions
+  it describes) as `<plugin>:<skill>`; a bare name does not resolve. The plugin is the
   subject, so the skill's name is `<how>` or `<how>-<object>`
-  (`stripe-access:manage`, `youtube-access:configure-studio`) and never repeats it;
+  (`stripe-access:manage`, `screen-listen:attend-discord`) and never repeats it;
   `read` is the read-only skill, `manage` the one that writes, and a step with
   a procedure of its own gets its verb (`collect-history`). It is read-only to
   Hermes (`skill_manage` cannot find it) and the `skill-topology` guard
   protects the path only because a path element is literally `skills` — never
   rename the directory. A profile gets a skill only if its tool can do what the
   skill describes, so a read-only profile never sees write procedures: split a
-  skill by capability (`read` / `configure-studio`), never by
+  skill by capability (`read` / `run-strategy`), never by
   `references/` (a loaded skill's references are readable by anyone who loads
   it). A procedure the model follows through a step (`collect-history`,
-  `configure-studio`) is a skill of its own, not a `references/` file: after a
+  `run-strategy`) is a skill of its own, not a `references/` file: after a
   context compaction only a skill name can be reloaded, a reference only
   through its parent's name. `references/` keeps lookup knowledge (a design
   guide, a coordinate table). A registered plugin skill is also listed in the
@@ -388,12 +388,11 @@ skills.
   solana-access are thin entry points over `access.py` and share its one
   in-memory record of approval decisions; hyperliquid-access reaches it
   through `hl_access.py`, which must load it under the same module name
-  (`hermes_web3_access`), or it gets a second record of its own. Messaging's `unpacked_guard` keys on
-  the `.unpacked` folder name that `extract` gives an unpacked archive, and the
-  skills the messaging plugins ship name it too: rename it everywhere or the
-  guard stops matching without a failure. Keep each sender's own file rules
-  passed in rather than copied there ([docs/access-common.md](docs/access-common.md#chat-files-and-archives),
-  [docs/web3.md](docs/web3.md)).
+  (`hermes_web3_access`), or it gets a second record of its own
+  ([docs/web3.md](docs/web3.md)). `unpacked_guard.py` keys on the `.unpacked` folder
+  name that the four chat packages give an unpacked archive: should a release rename
+  it, the guard stops matching without a failure
+  ([docs/access-common.md](docs/access-common.md#chat-files-and-archives)).
 - **A card's rule key comes from `plugins/_shared/approval_tier.py`.** An action
   not in its table gets the exact key. To let one answer cover later calls to a
   target, add a `standing` rule there and to the snapshot in
@@ -489,12 +488,6 @@ kept for later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
   off with exit status zero, `--param` drops query parameters (queries go in the
   path), and a service the command starts keeps its environment for every
   session — never widen `ENV_NAMES` to a secret.
-- **Per-turn resident values come from `plugins/_shared/turn_env.py` only.** It
-  answers from the process environment only where the turn runs in the CLI
-  process; reading `RESIDENT_*` from `os.environ` directly inside a gateway reads
-  the gateway's own, possibly stale, values. `opencode-tools-guard` reads
-  `RESIDENT_TURN_KIND` through it to keep a reconcile-only turn to reads and
-  interrupts.
 
 ## Candidates and cutover
 

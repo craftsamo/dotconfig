@@ -24,10 +24,6 @@ def handler(name, **args):
     return lambda module: getattr(module, name)(args)
 
 
-def profile_gate(tool):
-    return lambda module: module.make_gate("assistant")(tool_name=tool, args={"action": "status"})
-
-
 # A plugin's module, and a call of it that no peer gets.
 CALLERS = {
     "guards/cloudflare-tools-guard/__init__.py": gate("cloudflare_future_write"),
@@ -44,12 +40,28 @@ CALLERS = {
     "guards/x-tools-guard/__init__.py": gate("x_grant_create"),
     "inspection/screen-listen/__init__.py": handler("screen_listen", action="status"),
     "orchestration/session-history/__init__.py": handler("hermes_history", action="list"),
-    "social/note-access/__init__.py": profile_gate("note"),
+    "social/note-access/__init__.py":
+        lambda module: module.make_gate(module.na.ACTIONS)(tool_name="note", args={"action": "status"}),
     "social/youtube-access/__init__.py":
-        lambda module: module.gate("assistant", tool_name="youtube", args={"action": "status"}),
-    "stripe-access/__init__.py": profile_gate("stripe"),
-    "web3/_shared/access.py": lambda module: module.refused("evm", "assistant", {"action": "transfer"}),
+        lambda module: module.gate(module.ya.ACTIONS, tool_name="youtube", args={"action": "status"}),
+    "stripe-access/__init__.py": lambda module: module.make_gate()(tool_name="stripe", args={"action": "status"}),
+    "web3/_shared/access.py": lambda module: module.refused("evm", {"action": "transfer"}, True),
     "workspace/workspace-repos/__init__.py": handler("workspace_repos", action="summary"),
+}
+# A guard of a package, and a read of it that no peer gets either.
+READS = {
+    "guards/cloudflare-tools-guard/__init__.py": gate("cloudflare_zone_read"),
+    "guards/desk-tools-guard/__init__.py": gate("desk_drafts_read"),
+    "guards/discord-tools-guard/__init__.py": gate("discord_message_read"),
+    "guards/github-tools-guard/__init__.py": gate("github_pr_read"),
+    "guards/google-tools-guard/__init__.py": gate("google_sheets_read"),
+    "guards/opencode-tools-guard/__init__.py": gate("opencode_run_read"),
+    "guards/signal-tools-guard/__init__.py": gate("signal_chat_read"),
+    "guards/substack-tools-guard/__init__.py": gate("substack_post_read"),
+    "guards/telegram-tools-guard/__init__.py": gate("telegram_chat_read"),
+    "guards/whatsapp-tools-guard/__init__.py": gate("whatsapp_chat_read"),
+    "guards/writing-tools-guard/__init__.py": gate("writing_text_read"),
+    "guards/x-tools-guard/__init__.py": gate("x_post_read"),
 }
 # What a handler runs after its check: stopped, so that no call reads this machine.
 RUNNERS = {
@@ -72,34 +84,40 @@ def runtime(name):
     return pytest.importorskip(name, reason="needs the Hermes runtime")
 
 
-def answer(monkeypatch, path):
+def answer(monkeypatch, path, call):
     module = load(path)
     monkeypatch.setattr(module.human_gate, "no_human", lambda allow=(): "stopped for this test")
     if path in RUNNERS:
         owner, _, name = RUNNERS[path].rpartition(".")
         monkeypatch.setattr(getattr(module, owner) if owner else module, name, lambda *args: {"stopped": True})
-    return str(CALLERS[path](module))
+    return str(call(module))
 
 
-@pytest.mark.parametrize("path", sorted(CALLERS))
-def test_a_request_that_was_handed_on_is_refused(monkeypatch, path):
+def every_call():
+    """Each row of both tables, as (plugin path, call)."""
+    return [pytest.param(path, call, id=f"{kind}-{path}")
+            for kind, table in (("call", CALLERS), ("read", READS)) for path, call in sorted(table.items())]
+
+
+@pytest.mark.parametrize("path, call", every_call())
+def test_a_request_that_was_handed_on_is_refused(monkeypatch, path, call):
     monkeypatch.setattr(runtime("gateway.session_a2a"), "is_forward_policy", lambda policy: True)
-    assert PEER_WORDS in answer(monkeypatch, path)
+    assert PEER_WORDS in answer(monkeypatch, path, call)
 
 
-@pytest.mark.parametrize("path", sorted(CALLERS))
-def test_a_turn_that_cannot_be_read_is_refused_as_a_peers(monkeypatch, path):
+@pytest.mark.parametrize("path, call", every_call())
+def test_a_turn_that_cannot_be_read_is_refused_as_a_peers(monkeypatch, path, call):
     def boom():
         raise RuntimeError("boom")
 
     monkeypatch.setattr(runtime("gateway.session_policy"), "active_policy", boom)
-    assert PEER_WORDS in answer(monkeypatch, path)
+    assert PEER_WORDS in answer(monkeypatch, path, call)
 
 
-@pytest.mark.parametrize("path", sorted(CALLERS))
-def test_a_persons_own_turn_is_not_taken_for_a_peers(monkeypatch, path):
+@pytest.mark.parametrize("path, call", every_call())
+def test_a_persons_own_turn_is_not_taken_for_a_peers(monkeypatch, path, call):
     runtime("gateway.session_policy")
-    assert PEER_WORDS not in answer(monkeypatch, path)
+    assert PEER_WORDS not in answer(monkeypatch, path, call)
 
 
 def test_no_plugin_tells_a_peer_apart_by_itself():

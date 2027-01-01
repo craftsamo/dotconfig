@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -12,6 +14,7 @@ def _load(name, path):
 
 
 plugin = _load("web3_hyperliquid_access_plugin_test", ROOT / "__init__.py")
+OWNER = "wallets"   # the profile the contexts name as ``settings.owner``
 
 
 class Ctx:
@@ -36,48 +39,43 @@ class Ctx:
         self.hooks.append((name, callback))
 
 
+def registered(profile, owner=OWNER):
+    ctx = Ctx(profile, owner=owner)
+    plugin.register(ctx)
+    return ctx
+
+
 def test_the_plugin_registers_the_hyperliquid_tool_from_the_shared_logic():
-    for profile in ("assistant", "researcher", "searcher", "marketer"):
-        ctx = Ctx(profile)
-        plugin.register(ctx)
+    for profile in (OWNER, "researcher", "searcher"):
+        ctx = registered(profile)
         assert set(ctx.tools) == {"hyperliquid"} and ctx.tools["hyperliquid"]["toolset"] == "hyperliquid_access"
         assert "review" in ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
-    ctx = Ctx("creator")
-    plugin.register(ctx)
+    ctx = registered("creator")
     assert ctx.tools == {} and ctx.skills == {}
-
-
-def test_the_trade_skill_reaches_only_the_profile_that_signs():
-    expected = {"assistant": {"read", "trade", "configure-strategy", "run-strategy", "manage-strategy"},
-                "researcher": {"read"},
-                "searcher": {"read"}, "marketer": {"read"}, "creator": set()}
-    for profile, names in expected.items():
-        ctx = Ctx(profile)
-        plugin.register(ctx)
-        assert set(ctx.skills) == names
-        if not ctx.tools:
-            continue
-        description = ctx.tools["hyperliquid"]["description"]
-        assert 'hyperliquid-access:read"' in description
-        assert ('hyperliquid-access:trade"' in description) == (profile == "assistant")
-        assert ('hyperliquid-access:configure-strategy"' in description) == (profile == "assistant")
-        actions = ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
-        assert ("submit" in actions) == (profile == "assistant")
-    for profile in ("researcher", "searcher", "marketer"):
-        ctx = Ctx(profile)
-        plugin.register(ctx)
-        body = ctx.skills["read"].read_text().lower()
-        assert not any(word in body for word in ("`quote`", "`submit`", "mandate", "approval card", "use: sign"))
-        assert "trading" not in ctx.tools["hyperliquid"]["description"].lower()
 
 
 OWNER_ONLY = {"trade", "configure-strategy", "run-strategy", "manage-strategy"}
 
 
-def registered(profile, **settings):
-    ctx = Ctx(profile, **settings)
-    plugin.register(ctx)
-    return ctx
+def test_the_trade_skill_reaches_only_the_profile_that_signs():
+    expected = {OWNER: {"read"} | OWNER_ONLY, "researcher": {"read"}, "searcher": {"read"},
+                "marketer": set(), "creator": set()}
+    for profile, names in expected.items():
+        ctx = registered(profile)
+        assert set(ctx.skills) == names
+        if not ctx.tools:
+            continue
+        description = ctx.tools["hyperliquid"]["description"]
+        assert 'hyperliquid-access:read"' in description
+        assert ('hyperliquid-access:trade"' in description) == (profile == OWNER)
+        assert ('hyperliquid-access:configure-strategy"' in description) == (profile == OWNER)
+        actions = ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
+        assert ("submit" in actions) == (profile == OWNER)
+    for profile in ("researcher", "searcher"):
+        ctx = registered(profile)
+        body = ctx.skills["read"].read_text().lower()
+        assert not any(word in body for word in ("`quote`", "`submit`", "mandate", "approval card", "use: sign"))
+        assert "trading" not in ctx.tools["hyperliquid"]["description"].lower()
 
 
 def test_the_trade_skills_and_actions_follow_the_configured_owner():
@@ -85,23 +83,23 @@ def test_the_trade_skills_and_actions_follow_the_configured_owner():
     assert set(owner_ctx.skills) == {"read"} | OWNER_ONLY
     assert "submit" in owner_ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
     assert 'hyperliquid-access:trade"' in owner_ctx.tools["hyperliquid"]["description"]
-    reader = registered("assistant", owner="owner-x")
-    assert set(reader.skills) == {"read"} and "trading" not in reader.tools["hyperliquid"]["description"].lower()
+    gone = registered(OWNER, owner="owner-x")
+    assert gone.tools == {} and gone.skills == {}
     assert set(registered("researcher", owner="researcher").skills) == {"read"} | OWNER_ONLY
-    assert set(registered("marketer", owner="researcher").skills) == {"read"}
+    assert set(registered("searcher", owner="researcher").skills) == {"read"}
 
 
-def test_an_invalid_owner_leaves_nobody_the_trade_skills():
-    for value in ("", "Not An Id", 7):
-        assert registered("owner-x", owner=value).skills == {}
-        for profile in ("assistant", "researcher", "searcher", "marketer"):
-            ctx = registered(profile, owner=value)
-            assert set(ctx.skills) == {"read"}
-            assert "submit" not in ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
+@pytest.mark.parametrize("value", [None, "", "Not An Id", 7])
+def test_without_a_usable_owner_nobody_has_the_trade_skills(value):
+    assert registered(OWNER, owner=value).skills == {}
+    for profile in ("researcher", "searcher"):
+        ctx = registered(profile, owner=value)
+        assert set(ctx.skills) == {"read"}
+        assert "submit" not in ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
 
 
 def test_profiles_with_different_owners_keep_their_own_skills():
-    elsewhere, default, other = (registered("owner-x", owner="owner-x"), registered("assistant"),
-                                 registered("assistant", owner="owner-x"))
-    assert set(elsewhere.skills) == set(default.skills) == {"read"} | OWNER_ONLY and set(other.skills) == {"read"}
-    assert plugin.SKILLS["trade"] == {"assistant"}
+    elsewhere, named, other = (registered("owner-x", owner="owner-x"), registered(OWNER),
+                               registered(OWNER, owner="owner-x"))
+    assert set(elsewhere.skills) == set(named.skills) == {"read"} | OWNER_ONLY and other.skills == {}
+    assert plugin.SKILLS["trade"] == plugin.hl_access.TRADES

@@ -18,34 +18,34 @@ HERMES = Path(__file__).resolve().parents[2]
 AGENTS_DIR = HERMES / "agents"
 DESCRIPTION_BUDGET = 260
 
-ALL_READERS = {"assistant", "marketer", "searcher", "researcher"}
+OWNER = "example"  # stands for the plugin's owner, whoever its `settings.owner` names
+PUBLIC_READERS = {"searcher", "researcher"}
 EXPECTED = {
     "social/youtube-access": {
-        "read": ALL_READERS | {"creator"},
-        "configure-studio": {"assistant"},
+        "read": {OWNER, "creator"} | PUBLIC_READERS,
     },
     "social/note-access": {
-        "read": ALL_READERS,
-        "check-format": {"assistant", "marketer", "writer"},
-        "draft": {"assistant"},
+        "read": {OWNER, "marketer"} | PUBLIC_READERS,
+        "check-format": {OWNER, "marketer"},
+        "draft": {OWNER},
     },
     "web3/evm-access": {
-        "read": {"assistant", "researcher", "searcher", "marketer"},
-        "manage-wallets": {"assistant"},
+        "read": {OWNER} | PUBLIC_READERS,
+        "manage-wallets": {OWNER},
     },
     "web3/solana-access": {
-        "read": {"assistant", "researcher", "searcher", "marketer"},
-        "wallet": {"assistant"},
+        "read": {OWNER} | PUBLIC_READERS,
+        "wallet": {OWNER},
     },
     "web3/hyperliquid-access": {
-        "read": {"assistant", "researcher", "searcher", "marketer"},
-        "trade": {"assistant"},
-        "configure-strategy": {"assistant"},
-        "run-strategy": {"assistant"},
-        "manage-strategy": {"assistant"},
+        "read": {OWNER} | PUBLIC_READERS,
+        "trade": {OWNER},
+        "configure-strategy": {OWNER},
+        "run-strategy": {OWNER},
+        "manage-strategy": {OWNER},
     },
-    "stripe-access": {"read": {"assistant", "researcher", "marketer"}, "manage": {"assistant"}},
-    "inspection/screen-listen": {"listen": {"assistant"}, "attend-discord": {"assistant"}},
+    "stripe-access": {"read": {OWNER}, "manage": {OWNER}},
+    "inspection/screen-listen": {"listen": {OWNER}, "attend-discord": {OWNER}},
 }
 
 
@@ -53,10 +53,20 @@ class Ctx:
     def __init__(self, profile, **settings):
         self.profile_name = profile
         self.settings = settings
+        self.tools = []
         self.skills = {}
 
     def get_config(self, key, default=None):
         return self.settings.get(key, default)
+
+    def register_tool(self, **kwargs):
+        self.tools.append(kwargs["name"])
+
+    def register_hook(self, name, callback):
+        pass
+
+    def register_command(self, name, handler, **kwargs):
+        pass
 
     def register_skill(self, name, path, description="", frontmatter=None):
         assert path.is_file() and frontmatter["name"] == name and description
@@ -113,58 +123,30 @@ def test_every_shipped_skill_is_in_the_table():
 @pytest.mark.parametrize("plugin", sorted(EXPECTED))
 def test_each_profile_gets_exactly_its_skills(plugin):
     module = load(plugin)
-    assert set(profiles()) >= set().union(*EXPECTED[plugin].values())
-    for profile in profiles():
-        ctx = Ctx(profile)
+    assert set(profiles()) | {OWNER} >= set().union(*EXPECTED[plugin].values())
+    for profile in [*profiles(), OWNER]:
+        ctx = Ctx(profile, owner=OWNER)
         module.register_skills(ctx, profile)
         assert set(ctx.skills) == {n for n, who in EXPECTED[plugin].items() if profile in who}, (plugin, profile)
 
 
-OWNER = "example"
-# Plugins whose Assistant row is also a reader's: when another profile is the configured owner the
-# Assistant keeps the skills it reads with, and only the owner-only ones move. Everywhere else the
-# Assistant's row is the owner's, and every skill of it moves with the owner.
-READER_ROW_PLUGINS = {"social/youtube-access", "web3/evm-access", "web3/solana-access", "web3/hyperliquid-access"}
-
-
-def audience_with_owner(plugin, who, owner):
-    """``who``, the default audience of a skill, once ``owner`` is the plugin's configured owner."""
-    if plugin in READER_ROW_PLUGINS and who != {"assistant"}:
-        return who | {owner}
-    return {owner if profile == "assistant" else profile for profile in who}
-
-
-def audience_without_owner(plugin, who):
-    """``who`` when the configured owner is invalid: nobody holds the owner's row."""
-    return who if plugin in READER_ROW_PLUGINS and who != {"assistant"} else who - {"assistant"}
-
-
 @pytest.mark.parametrize("plugin", sorted(EXPECTED))
-def test_a_configured_owner_gets_the_assistants_skills(plugin):
+@pytest.mark.parametrize("settings", [{}, {"owner": ""}, {"owner": "Not An Id"}, {"owner": 7}],
+                         ids=["absent", "empty", "not an id", "not a text"])
+def test_without_a_usable_owner_the_owners_skills_reach_nobody(plugin, settings):
     module = load(plugin)
     for profile in [*profiles(), OWNER]:
-        ctx = Ctx(profile, owner=OWNER)
+        ctx = Ctx(profile, **settings)
         module.register_skills(ctx, profile)
         assert set(ctx.skills) == {
-            n for n, who in EXPECTED[plugin].items() if profile in audience_with_owner(plugin, who, OWNER)
-        }, (plugin, profile)
-
-
-@pytest.mark.parametrize("plugin", sorted(EXPECTED))
-@pytest.mark.parametrize("value", ["", "Not An Id", 7])
-def test_an_invalid_owner_leaves_the_owner_only_skills_with_nobody(plugin, value):
-    module = load(plugin)
-    for profile in [*profiles(), OWNER]:
-        ctx = Ctx(profile, owner=value)
-        module.register_skills(ctx, profile)
-        assert set(ctx.skills) == {
-            n for n, who in EXPECTED[plugin].items() if profile in audience_without_owner(plugin, who)
+            n for n, who in EXPECTED[plugin].items() if profile in who - {OWNER}
         }, (plugin, profile)
 
 
 @pytest.mark.parametrize("plugin", sorted(EXPECTED))
 def test_a_skill_never_reaches_a_profile_without_the_tool(plugin):
     module = load(plugin)
-    profiles_with_tool = set(getattr(module, "PROFILES", None) or module.access.PROFILES)
-    for name, who in EXPECTED[plugin].items():
-        assert who <= profiles_with_tool, (plugin, name)
+    for profile in [*profiles(), OWNER]:
+        ctx = Ctx(profile, owner=OWNER)
+        module.register(ctx)
+        assert ctx.tools or not ctx.skills, (plugin, profile)

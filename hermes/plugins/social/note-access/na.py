@@ -1,4 +1,4 @@
-"""note-access engine: note.com for the Assistant (read, and save unpublished drafts) and Marketer (read).
+"""note-access engine: note.com, read and saved to as unpublished drafts (``__init__.py`` says who may do what).
 
 Public reads (search, articles, an article, a creator, comments, hashtags) go out from here with
 no cookie at all. Everything signed in — the user's own drafts and stats, creating and saving a
@@ -136,8 +136,6 @@ def not_allowed(action: str, allowed) -> str:
     """Why a profile cannot run an action its schema does not offer."""
     if action in WRITES and set(READS) & set(allowed):
         return READ_ONLY
-    if tuple(allowed) == OFFLINE:
-        return "this profile can only check a draft body's format (action check); it cannot read or save note"
     return "action must be one of " + ", ".join(allowed)
 
 

@@ -36,7 +36,6 @@ KNOWN_WRITES = (
     "opencode_grant_revoke",
 )
 WRITES = (*KNOWN_WRITES, "opencode_future_write", "opencode_future_read", "opencode_")
-RECONCILE_BLOCKED = tuple(tool for tool in WRITES if tool != "opencode_run_interrupt")
 PRIVATE = "private brief"
 NO_HUMAN_REASON = "yolo mode is on"
 
@@ -58,7 +57,6 @@ def isolated(monkeypatch):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
     monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda allow=(): None)     # no automatic door
-    monkeypatch.setattr(plugin.turn_env, "value", lambda name, default="": default)   # an ordinary turn
 
 
 def gate(tool, **args):
@@ -73,12 +71,6 @@ def no_human(monkeypatch, reason=NO_HUMAN_REASON):
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: reason)
 
 
-def reconcile(monkeypatch):
-    monkeypatch.setattr(
-        plugin.turn_env, "value", lambda name, default="": "reconcile" if name == "RESIDENT_TURN_KIND" else default
-    )
-
-
 def boom(*args, **kwargs):
     raise RuntimeError("boom")
 
@@ -87,13 +79,16 @@ def test_the_reads_are_exactly_the_six_named_ones():
     assert plugin.READS == READ_TOOLS
 
 
-def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
+def test_every_read_passes_with_no_human(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="list", query=PRIVATE) is None
+
+
+@pytest.mark.parametrize("tool", sorted(READ_TOOLS))
+def test_reads_are_blocked_for_an_inbound_peer(monkeypatch, tool):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="list", query=PRIVATE) is None
+    assert gate(tool, method="list", query=PRIVATE) == block_with(f"{tool} is not available to inbound A2A requests")
 
 
 @pytest.mark.parametrize("tool", WRITES)
@@ -139,10 +134,8 @@ def test_the_adapter_lane_and_the_forwarded_lane_are_both_an_inbound_peer(monkey
     monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: [door])
     assert REAL_INBOUND_PEER() is True
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", REAL_INBOUND_PEER)
-    for tool in WRITES:
+    for tool in (*WRITES, *sorted(READ_TOOLS)):
         assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests")
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="list") is None
 
 
 @pytest.mark.parametrize("reason", ["another agent's message_agent request started this turn",
@@ -326,45 +319,9 @@ def test_a_turn_whose_event_cannot_be_read_blocks_a_write(monkeypatch):
     assert gate("opencode_run_read", method="get") is None
 
 
-@pytest.mark.parametrize("tool", RECONCILE_BLOCKED)
-def test_a_reconcile_turn_blocks_every_write_but_interrupt(monkeypatch, tool):
-    reconcile(monkeypatch)
-    assert gate(tool, brief="a brief") == block_with(f"{tool}: {plugin.RECONCILE_MESSAGE}")
-
-
-def test_a_reconcile_turn_lets_interrupt_and_the_reads_through(monkeypatch):
-    reconcile(monkeypatch)
-    assert plugin.RECONCILE_ALLOWED == {"opencode_run_interrupt"}
-    assert gate("opencode_run_interrupt") is None
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="list") is None
-
-
-def test_another_turn_kind_is_not_a_reconcile_turn(monkeypatch):
-    monkeypatch.setattr(plugin.turn_env, "value", lambda name, default="": "work")
-    assert gate("opencode_run_steer", message=PRIVATE) is None
-
-
-def test_a_peer_gets_the_a2a_message_even_in_a_reconcile_turn(monkeypatch):
-    reconcile(monkeypatch)
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    for tool in ("opencode_run_steer", "opencode_run_interrupt"):
-        assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests")
-
-
-def test_reconcile_comes_before_the_human_gate(monkeypatch):
-    reconcile(monkeypatch)
-    no_human(monkeypatch)
-    assert gate("opencode_run_start") == block_with(f"opencode_run_start: {plugin.RECONCILE_MESSAGE}")
-    assert gate("opencode_run_interrupt") == block_with(
-        plugin.human_gate.refusal("opencode_run_interrupt", NO_HUMAN_REASON)
-    )
-
-
 @pytest.mark.parametrize("tool", ("terminal", "read_file", "web_search", "x_post_read", "write", "opencode"))
 def test_other_tools_are_untouched(monkeypatch, tool):
     no_human(monkeypatch)
-    reconcile(monkeypatch)
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, command="ls") is None
 
@@ -382,15 +339,6 @@ def test_a_failing_check_blocks_a_write_but_not_a_read(monkeypatch):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("opencode_run_steer") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("opencode_run_read", method="get") is None
-    assert gate("terminal", command="ls") is None
-
-
-def test_a_failing_turn_kind_read_blocks_a_write_but_not_a_read(monkeypatch):
-    monkeypatch.setattr(plugin.turn_env, "value", boom)
-    for tool in WRITES:
-        assert gate(tool) == block_with(plugin.UNCHECKED_MESSAGE)
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="list") is None
     assert gate("terminal", command="ls") is None
 
 

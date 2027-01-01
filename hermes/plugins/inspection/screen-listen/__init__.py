@@ -2,7 +2,8 @@
 recorded for a bounded time and transcribed.
 
 The engine wrapper is ``listen.py`` beside this file; the recorder is the helper app built
-from ``engines/screen-listen``. Assistant only. Contract: docs/screen-listen.md.
+from ``engines/screen-listen``. The plugin's owner (``settings.owner``) alone has it.
+Contract: docs/screen-listen.md.
 """
 
 from __future__ import annotations
@@ -36,11 +37,9 @@ TOOL = "screen_listen"
 ACTIONS = (*listen.ACTIONS, "windows", "record_start", "record_status", "record_mic", "record_stop", "recordings",
            "transcribe")
 PLUGIN = "screen-listen"
-# Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
-PROFILES = {"assistant"}
-# Skill -> the profiles it is registered for (read-only to Hermes). The Assistant alone has both
-# this tool and computer_use, which the skill's choreography needs: both skills go to the owner alone.
-SKILLS = {"listen": set(PROFILES), "attend-discord": set(PROFILES)}
+# Skill -> the actions it describes: a profile holding one of them is given it (read-only to Hermes). Their
+# choreography also needs computer_use.
+SKILLS = {"listen": ACTIONS, "attend-discord": ACTIONS}
 
 DESCRIPTION = (
     "Hear what an allowed application is playing on this Mac (Discord by default: a Go Live stream or a "
@@ -164,9 +163,10 @@ SCHEMA = {
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    if profile != owner.resolve(ctx):
-        return
-    for name in SKILLS:
+    actions = owner.rows(ctx, {}, ACTIONS).get(profile, ())
+    for name, described in SKILLS.items():
+        if not set(actions) & set(described):
+            continue
         try:
             from agent.skill_utils import parse_frontmatter
 

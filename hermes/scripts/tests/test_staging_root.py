@@ -487,8 +487,8 @@ def test_plugins_are_linked_the_way_the_public_installer_lays_them_out(installed
             assert (plugins / plugin_id.split("/")[0]).is_dir() and not (plugins / plugin_id.split("/")[0]).is_symlink()
     shared = plugins / "_shared"
     assert shared.is_symlink() and shared.resolve() == (HERMES / "plugins" / "_shared").resolve()
-    assert (plugins / "messaging" / "_shared").is_symlink()
-    assert not any((plugins / "messaging").glob("__pycache__"))
+    assert (plugins / "web3" / "_shared").is_symlink()
+    assert not any((plugins / "web3").glob("__pycache__"))
 
 
 def test_third_party_packages_are_never_linked_from_the_tree_or_the_live_root(installed):

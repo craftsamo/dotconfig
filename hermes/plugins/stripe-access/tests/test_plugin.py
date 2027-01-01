@@ -12,6 +12,7 @@ sta = plugin.sta
 
 
 CUSTOMER = {"id": "cus_1", "object": "customer", "name": "Ada", "email": "ada@example.com"}
+OWNER = "assistant"   # the profile the contexts name as ``settings.owner``
 
 
 @pytest.fixture(autouse=True)
@@ -66,68 +67,49 @@ class Ctx:
         self.hooks.append((name, callback))
 
 
-def registered(profile, **settings):
-    ctx = Ctx(profile, **settings)
+def registered(profile, owner=OWNER):
+    ctx = Ctx(profile, owner=owner)
     plugin.register(ctx)
     return ctx
 
 
-def handler_and_gate(profile, **settings):
-    ctx = registered(profile, **settings)
+def handler_and_gate(profile, owner=OWNER):
+    ctx = registered(profile, owner=owner)
     return ctx.tools["stripe"]["handler"], ctx.hooks[0][1]
 
 
 def test_the_progress_line_shows_the_action_and_mode_only(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
-    registered("researcher")
+    registered(OWNER)
     line = lambda **args: display.build_tool_preview("stripe", args, max_len=0)
     assert line(action="customers", mode="live", query="email:'someone@example.com'") == "customers live"
     assert line(action="status") == "status"
     assert line(action="anything", mode="prod", query="secret") is None
 
 
-def test_assistant_researcher_and_marketer_get_the_tool_others_nothing():
-    for profile in ("searcher", "writer", "creator", "default", "engineer"):
+def test_the_owner_gets_the_tool_others_nothing():
+    for profile in ("searcher", "researcher", "marketer", "writer", "creator", "default", "engineer"):
         ctx = registered(profile)
         assert ctx.tools == {} and ctx.hooks == [] and ctx.skills == {}
-    for profile in ("assistant", "researcher", "marketer"):
-        ctx = registered(profile)
-        tool = ctx.tools["stripe"]
-        assert tool["toolset"] == "stripe_access" and tool["schema"]["name"] == "stripe"
-        params = tool["schema"]["parameters"]
-        assert params["additionalProperties"] is False and params["required"] == ["action"]
-        assert params["properties"]["action"]["enum"] == list(plugin.PROFILES[profile])
-        assert params["properties"]["mode"]["enum"] == ["live", "test"]
-        assert 'skill_view(name="stripe-access:read")' in tool["description"]
-        assert [name for name, _ in ctx.hooks] == ["pre_tool_call"]
-    assistant = registered("assistant")
-    assert set(assistant.skills) == {"read", "manage"}
-    tool = assistant.tools["stripe"]
-    properties = tool["schema"]["parameters"]["properties"]
+    ctx = registered(OWNER)
+    tool = ctx.tools["stripe"]
+    assert tool["toolset"] == "stripe_access" and tool["schema"]["name"] == "stripe"
+    params = tool["schema"]["parameters"]
+    assert params["additionalProperties"] is False and params["required"] == ["action"]
+    assert params["properties"]["action"]["enum"] == list(sta.ACTIONS)
+    assert params["properties"]["mode"]["enum"] == ["live", "test"]
+    assert 'skill_view(name="stripe-access:read")' in tool["description"]
+    assert [name for name, _ in ctx.hooks] == ["pre_tool_call"]
+    assert set(ctx.skills) == {"read", "manage"}
+    properties = params["properties"]
     assert {"items", "metadata", "percent_off", "proration", "preview", "reason"} <= set(properties)
     assert "refund_create" in tool["description"] and 'name="stripe-access:manage"' in tool["description"]
     assert "refund_create" in properties["payment"]["description"]
-    for profile in ("researcher", "marketer"):
-        ctx = registered(profile)
-        tool = ctx.tools["stripe"]
-        properties = tool["schema"]["parameters"]["properties"]
-        assert set(ctx.skills) == {"read"}
-        assert not {"items", "metadata", "percent_off", "preview"} & set(properties)
-        assert "refund_create" not in tool["description"] and "manage" not in tool["description"]
-
-
-def test_the_read_profiles_hold_reads_only():
-    for profile in ("researcher", "marketer"):
-        assert set(plugin.PROFILES[profile]) == set(sta.READS)
-        assert not set(plugin.PROFILES[profile]) & set(sta.WRITES)
-    assert set(plugin.PROFILES["assistant"]) == set(sta.READS + sta.WRITES)
-    assert "assistant" not in plugin.A2A
-    assert not any(set(actions) & set(sta.WRITES) for actions in plugin.A2A.values())
 
 
 def test_a_read_reaches_the_engine(isolated):
-    handler, gate = handler_and_gate("researcher")
+    handler, gate = handler_and_gate(OWNER)
     args = {"action": "invoices", "mode": "live", "status": "open"}
     assert gate(tool_name="stripe", args=args) is None
     result = json.loads(handler(args))
@@ -135,41 +117,37 @@ def test_a_read_reaches_the_engine(isolated):
     assert isolated[-1]["path"] == "/v1/invoices" and ["status", "open"] in isolated[-1]["params"]
 
 
-def test_an_action_outside_the_schema_is_refused_by_gate_and_handler(isolated):
-    handler, gate = handler_and_gate("marketer")
-    args = {"action": "refund_create", "mode": "live"}
-    assert gate(tool_name="stripe", args=args)["action"] == "block"
-    assert json.loads(handler(args))["ok"] is False
+def test_an_action_that_does_not_exist_is_refused_by_gate_handler_and_engine(isolated):
+    handler, gate = handler_and_gate(OWNER)
+    args = {"action": "payout_create", "mode": "live"}
+    assert gate(tool_name="stripe", args=args)["message"].startswith("stripe: action must be one of status, ")
+    assert json.loads(handler(args))["error"].startswith("action must be one of status, ")
+    with pytest.raises(sta.StripeError, match="action must be one of"):
+        sta.execute(args)
     assert isolated == []
 
 
-def test_inbound_a2a_reads_only_on_the_profile_it_is_bound_to(monkeypatch, isolated):
+def test_an_inbound_peer_gets_nothing(monkeypatch, isolated):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    args = {"action": "balance", "mode": "live"}
-    handler, gate = handler_and_gate("assistant")
-    directive = gate(tool_name="stripe", args=args)
-    assert directive["action"] == "block" and "A2A" in directive["message"]
-    assert "A2A" in json.loads(handler(args))["error"]
-    handler, gate = handler_and_gate("researcher")
-    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/marketer"))
-    assert gate(tool_name="stripe", args=args)["action"] == "block"
-    monkeypatch.setattr(plugin, "_home", lambda: None)
-    assert gate(tool_name="stripe", args=args)["action"] == "block"
-    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/researcher"))
-    assert gate(tool_name="stripe", args=args) is None
-    assert json.loads(handler(args))["ok"] is True
-    assert [c["op"] for c in isolated] == ["call"]
+    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles") / OWNER)
+    handler, gate = handler_and_gate(OWNER)
+    refusal = "stripe is not available to inbound A2A requests"
+    for args in ({"action": "balance", "mode": "live"}, {"action": "status"},
+                 {"action": "customer_update", "mode": "live", "id": "cus_1", "email": "a@b.example"}):
+        assert gate(tool_name="stripe", args=args, tool_call_id="p1") == {"action": "block", "message": refusal}
+        assert json.loads(handler(args)) == {"ok": False, "error": refusal}
+    assert isolated == []
 
 
 def test_a_result_too_long_asks_to_narrow(monkeypatch):
     monkeypatch.setattr(plugin, "LIMIT", 10)
-    handler, _ = handler_and_gate("assistant")
+    handler, _ = handler_and_gate(OWNER)
     result = json.loads(handler({"action": "customers", "mode": "live"}))
     assert result["ok"] is False and "narrow it" in result["error"]
 
 
 def test_engine_errors_come_back_as_json():
-    handler, _ = handler_and_gate("assistant")
+    handler, _ = handler_and_gate(OWNER)
     result = json.loads(handler({"action": "customers"}))
     assert result == {"ok": False, "error": "mode is required: live (real money) or test (a test or sandbox key)"}
     assert json.loads(handler(None))["ok"] is False
@@ -183,7 +161,7 @@ def sends(calls):
 
 
 def test_a_change_runs_only_after_its_card(isolated):
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     assert json.loads(handler(dict(UPDATE)))["error"].startswith("not done: this write did not pass its approval card")
     assert sends(isolated) == []
     directive = gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")
@@ -201,7 +179,7 @@ def test_a_change_runs_only_after_its_card(isolated):
 
 
 def test_an_approval_covers_only_its_own_call(isolated):
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="another-call")
     assert "did not pass" in json.loads(handler(dict(UPDATE)))["error"]
     gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")
@@ -210,7 +188,7 @@ def test_an_approval_covers_only_its_own_call(isolated):
 
 
 def test_money_moving_cards_are_never_covered_by_always(isolated, monkeypatch):
-    _, gate = handler_and_gate("assistant")
+    _, gate = handler_and_gate(OWNER)
     keys = {gate(tool_name="stripe", args=dict(UPDATE), tool_call_id=str(n))["rule_key"] for n in range(2)}
     assert len(keys) == 1   # an identical customer edit may repeat under "always"
     plan = {"action": "refund_create"}
@@ -220,7 +198,7 @@ def test_money_moving_cards_are_never_covered_by_always(isolated, monkeypatch):
 
 
 def test_stripe_approval_tier(isolated):
-    _, gate = handler_and_gate("assistant")
+    _, gate = handler_and_gate(OWNER)
 
     # (a) Eligible SAFE calls in test mode share standing key per account
     plan1 = {"action": "customer_create", "mode": "test", "account": "work", "name": "Alice"}
@@ -262,7 +240,7 @@ def test_stripe_approval_tier(isolated):
 
 @pytest.mark.parametrize("reason", ["yolo mode is on", "this is a cron job", "nobody is present to answer"])
 def test_no_person_no_change_in_the_gate_and_the_handler(isolated, monkeypatch, reason):
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: reason)
     directive = gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")
     assert directive["action"] == "block" and reason in directive["message"] and "Nothing was sent" in directive["message"]
@@ -278,7 +256,7 @@ def test_no_person_no_change_in_the_gate_and_the_handler(isolated, monkeypatch, 
 
 def test_a_delegated_child_cannot_change_anything(isolated, monkeypatch):
     monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: f"{tool}: a delegated child")
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     assert gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1") == {
         "action": "block", "message": "stripe: a delegated child"}
     assert json.loads(handler(dict(UPDATE))) == {"ok": False, "error": "stripe: a delegated child"}
@@ -289,7 +267,7 @@ def test_a_delegated_child_cannot_change_anything(isolated, monkeypatch):
     assert preview["preview"] is True and "ada@new.example" in preview["card"]
     assert gate(tool_name="stripe", args={**UPDATE, "preview": True}) is None
     assert sends(isolated) == []
-    assert "a delegated child change nothing" in registered("assistant").tools["stripe"]["description"]
+    assert "a delegated child change nothing" in registered(OWNER).tools["stripe"]["description"]
 
 
 def test_the_genuine_check_refuses_a_change_in_this_headless_test_run(isolated, monkeypatch):
@@ -297,19 +275,19 @@ def test_the_genuine_check_refuses_a_change_in_this_headless_test_run(isolated, 
     real = importlib.util.module_from_spec(spec_)
     spec_.loader.exec_module(real)
     monkeypatch.setattr(plugin, "human_gate", real)
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     assert gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")["action"] == "block"
     assert json.loads(handler(dict(UPDATE)))["ok"] is False and sends(isolated) == []
 
 
 def test_a_malformed_preview_counts_as_a_change(isolated):
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     directive = gate(tool_name="stripe", args={**UPDATE, "preview": "yes"}, tool_call_id="call-1")
     assert directive["action"] == "block" and "preview must be true or false" in directive["message"]
 
 
 def test_a_change_that_would_fail_is_blocked_before_any_card(isolated):
-    _, gate = handler_and_gate("assistant")
+    _, gate = handler_and_gate(OWNER)
     directive = gate(tool_name="stripe", args={"action": "customer_update", "mode": "live", "id": "cus_1"},
                      tool_call_id="call-1")
     assert directive["action"] == "block" and "needs a change" in directive["message"]
@@ -318,67 +296,42 @@ def test_a_change_that_would_fail_is_blocked_before_any_card(isolated):
     assert sta._approved == {}
 
 
-def test_read_profiles_cannot_change_or_preview(isolated):
-    for profile in ("researcher", "marketer"):
-        handler, gate = handler_and_gate(profile)
-        for args in (dict(UPDATE), {**UPDATE, "preview": True}):
-            assert gate(tool_name="stripe", args=args, tool_call_id="call-1")["action"] == "block"
-            assert json.loads(handler(args))["ok"] is False
-    assert sends(isolated) == [] and sta._approved == {}
-
-
 def test_the_hook_blocks_ways_around_the_tool():
-    _, gate = handler_and_gate("marketer")
+    _, gate = handler_and_gate(OWNER)
     directive = gate(tool_name="terminal", args={"command": "stripe invoices list"})
     assert directive == {"action": "block", "message": sta.BYPASS_MESSAGE}
     assert gate(tool_name="read_file", args={"path": "/Users/x/.stripe-access/state.json"})["action"] == "block"
     assert gate(tool_name="terminal", args={"command": "ls"}) is None
 
 
-# --- settings.owner: the Assistant's row follows the configured owner ---------------------------
+# --- settings.owner: the owner is who the settings name -------------------------------------------
 
-def test_the_owner_changes_through_its_own_card_and_the_assistant_loses_the_row(isolated):
+def test_the_named_owner_changes_through_its_own_card_and_nobody_else_keeps_the_tool(isolated):
     handler, gate = handler_and_gate("engineer", owner="engineer")
     ctx = registered("engineer", owner="engineer")
     assert ctx.tools["stripe"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(sta.ACTIONS)
     assert set(ctx.skills) == {"read", "manage"} and 'name="stripe-access:manage"' in ctx.tools["stripe"]["description"]
     directive = gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")
     assert directive["action"] == "approve" and json.loads(handler(dict(UPDATE)))["ok"] is True
-    gone = registered("assistant", owner="engineer")
+    gone = registered(OWNER, owner="engineer")
     assert gone.tools == {} and gone.hooks == [] and gone.skills == {}
 
 
-def test_an_owner_who_was_a_reader_has_its_row_replaced(isolated):
-    ctx = registered("researcher", owner="researcher")
-    assert ctx.tools["stripe"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(sta.ACTIONS)
-    assert set(ctx.skills) == {"read", "manage"}
-    handler, gate = ctx.tools["stripe"]["handler"], ctx.hooks[0][1]
-    assert gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")["action"] == "approve"
-    assert set(registered("marketer", owner="researcher").skills) == {"read"}
-    assert json.loads(handler({"action": "customers", "mode": "live"}))["ok"] is True
-
-
-@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
-def test_an_invalid_owner_leaves_nobody_able_to_change(isolated, value):
-    assert registered("assistant", owner=value).tools == {}
-    assert registered("engineer", owner=value).tools == {}
-    for profile in ("researcher", "marketer"):
-        handler, gate = handler_and_gate(profile, owner=value)
-        assert gate(tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")["action"] == "block"
-        assert json.loads(handler(dict(UPDATE)))["ok"] is False
-        assert set(registered(profile, owner=value).skills) == {"read"}
-    assert sends(isolated) == []
+@pytest.mark.parametrize("value", [None, "", "Not An Id", 7, ["assistant"]])
+def test_without_a_usable_owner_nobody_has_the_tool(value):
+    for profile in (OWNER, "engineer", "researcher", "marketer"):
+        ctx = registered(profile, owner=value)
+        assert ctx.tools == {} and ctx.hooks == [] and ctx.skills == {}
 
 
 def test_profiles_with_different_owners_keep_their_own_policy(isolated):
     """One gateway process registers the module for every profile: nothing one registration decides
-    reaches another, and the module's own table stays today's."""
-    before = dict(plugin.PROFILES)
+    reaches another."""
     engineer = registered("engineer", owner="engineer")
-    assistant = registered("assistant")
-    other = registered("assistant", owner="engineer")
+    assistant = registered(OWNER)
+    other = registered(OWNER, owner="engineer")
     assert set(engineer.skills) == {"read", "manage"} and set(assistant.skills) == {"read", "manage"}
-    assert other.tools == {} and plugin.PROFILES == before
+    assert other.tools == {}
     for ctx in (engineer, assistant):
         assert ctx.hooks[0][1](tool_name="stripe", args=dict(UPDATE), tool_call_id="call-1")["action"] == "approve"
     assert registered("engineer").tools == {}

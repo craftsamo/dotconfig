@@ -2,14 +2,14 @@
 
 Pure Python in Hermes' own interpreter, loaded by path by the plugin (this directory has no
 ``plugin.yaml``: it is code, not a plugin). One tool, ``hyperliquid`` (toolset
-``hyperliquid_access``): every profile of ``access.PROFILES`` reads Hyperliquid's markets and any
-account through the public ``/info`` endpoint (``hl.py``); the plugin's owner (the Assistant unless
-``settings.owner`` names another profile, which then has the tool too) also trades from its Hermes
-wallets (``quote`` and ``submit``, through ``hl_trader.py``). Each runs once per call with the web3
-venv's interpreter and a minimal environment.
+``hyperliquid_access``): the plugin's owner (``settings.owner``) and the profiles in ``access.READERS``
+read Hyperliquid's markets and any account through the public ``/info`` endpoint (``hl.py``); the owner
+alone also trades from its Hermes wallets (``quote`` and ``submit``, through ``hl_trader.py``). Each runs
+once per call with the web3 venv's interpreter and a minimal environment. An inbound A2A request is
+refused every action.
 
 It shares ``access.py`` — the same module object the evm and solana plugins load — for the engine
-bridge, the A2A rule, the presence check (``_no_human``), the in-memory record of approval decisions
+bridge, who signs (``signing_for``), the presence check (``_no_human``), the in-memory record of approval decisions
 and the guard against ways around the tools. The ``pre_tool_call`` hook decides every ``submit`` from
 the quote as the trader verifies it: an action that can only lower exposure runs, anything else asks
 on its authentic card under a rule key of its own and is blocked where no human can answer; in a turn
@@ -240,46 +240,40 @@ TRADE_ONLY_COIN = "candles / funding / book / export / backtest: the market; mar
                   "review: only this coin; quote: the market to trade"
 
 
-def actions_for(profile: str, signing: bool | None = None) -> tuple[str, ...]:
-    if not access.admits(profile, signing):
-        return ()
-    return READS + (TRADES if access.can_sign(profile, signing) else ())
+def actions_for(signing: bool) -> tuple[str, ...]:
+    return READS + (TRADES if signing else ())
 
 
-def schema_for(profile: str, signing: bool | None = None) -> dict:
-    trading = access.can_sign(profile, signing)
-    properties = {"action": {"type": "string", "enum": list(actions_for(profile, trading))}, **PROPERTIES}
-    if trading:
+def schema_for(signing: bool) -> dict:
+    properties = {"action": {"type": "string", "enum": list(actions_for(signing))}, **PROPERTIES}
+    if signing:
         properties.update(TRADE_PROPERTIES)
         properties["oid"] = {**PROPERTIES["oid"], "description": TRADE_ONLY_OID}
         properties["coin"] = {**PROPERTIES["coin"], "description": TRADE_ONLY_COIN}
-    scope = "reading, and trading from the user's Hermes wallets" if trading else "read-only; nothing is signed or sent"
+    scope = "reading, and trading from the user's Hermes wallets" if signing else "read-only; nothing is signed or sent"
     description = (
         f"Hyperliquid perps and spot — {scope}. Every call names an action and a network (submit takes its "
-        "quote's). " + READ_HELP + UNTRUSTED + (TRADE_HELP if trading else "")
+        "quote's). " + READ_HELP + UNTRUSTED + (TRADE_HELP if signing else "")
         + f' Before sustained reading, load skill_view(name="{SKILL}")'
         + (f', before trading, skill_view(name="{TRADE_SKILL}") and, before setting up a strategy, '
-           f'skill_view(name="{STRATEGY_SKILL}").' if trading else "."))
+           f'skill_view(name="{STRATEGY_SKILL}").' if signing else "."))
     return {"name": TOOL, "description": description, "parameters": {
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
 
 
-def refused(profile: str, args: dict, signing: bool | None = None) -> str | None:
+def refused(args: dict, signing: bool) -> str | None:
     """Why this call may not run here, or None."""
     action = args.get("action")
-    allowed = actions_for(profile, signing)
+    allowed = actions_for(signing)
     if action not in allowed:
         return f"{TOOL}: {action!r} is not available here; use one of " + ", ".join(allowed)
     if action in READS + ("quote",) and args.get("network") not in NETWORKS:
         return f"{TOOL}: network must be mainnet or testnet"
     if action == "mandates" and args.get("network") not in (None, *NETWORKS):
         return f"{TOOL}: network must be mainnet or testnet"
-    if not access.human_gate.inbound_peer():
-        return None
-    home = access._home()
-    if action in READS and profile in access.A2A_PROFILES and home is not None and Path(home).name == profile:
-        return None
-    return f"{TOOL}: {'trading' if action in TRADES else 'reading'} is not available to inbound A2A requests here"
+    if access.human_gate.inbound_peer():
+        return f"{TOOL} is not available to inbound A2A requests"
+    return None
 
 
 def _timed_out(reply: dict) -> bool:
@@ -294,9 +288,9 @@ def _reply(reply: dict) -> str:
     return text
 
 
-def run(profile: str, args, signing: bool | None = None, language: str = access.words.DEFAULT) -> str:
+def run(args, signing: bool, language: str = access.words.DEFAULT) -> str:
     args = args if isinstance(args, dict) else {}
-    refusal = refused(profile, args, signing)
+    refusal = refused(args, signing)
     if refusal:
         return json.dumps({"ok": False, "error": refusal})
     action = args["action"]
@@ -399,39 +393,39 @@ def revocation() -> dict | None:
                                           f"own chat, and {automatic}; nothing was changed"}
 
 
-def check(profile: str, signing: bool | None = None, **kwargs):
+def check(signing: bool, **kwargs):
     """pre_tool_call: this tool's rules, the submit and revoke decisions, and a block for ways around the web3
     tools."""
     tool = kwargs.get("tool_name")
     args = kwargs.get("args") if isinstance(kwargs.get("args"), dict) else {}
     if tool == TOOL:
-        refusal = refused(profile, args, signing)
+        refusal = refused(args, signing)
         if refusal:
             return {"action": "block", "message": refusal}
         if args.get("action") == "submit":
             return approval(args)
         return revocation() if args.get("action") == "revoke_mandate" else None
-    signing = access.can_sign(profile, signing)
     state = access._state() if signing else None
     message = access.guard.bypass(tool, args, wallet=signing, state_dir=str(state) if state else None)
     return {"action": "block", "message": message} if message else None
 
 
-def register(ctx) -> None:
-    profile = ctx.profile_name
-    signing = access.owner.is_owner(ctx)
-    if not access.admits(profile, signing):
-        return
-    schema = schema_for(profile, signing)
+def register(ctx) -> tuple[str, ...]:
+    """Register the tool and hook where this profile has them; returns the actions it was given."""
+    signing = access.signing_for(ctx, ctx.profile_name)
+    if signing is None:
+        return ()
+    schema = schema_for(signing)
     cards_in = access.language(ctx)
 
     def handler(args, **kwargs):
-        return run(profile, args, signing, cards_in)
+        return run(args, signing, cards_in)
 
     def gate(**kwargs):
-        return check(profile, signing, **kwargs)
+        return check(signing, **kwargs)
 
     ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=handler, description=schema["description"], schema=schema,
                       emoji="📈")
     tool_preview.enums("hyperliquid", schema, "action", "kind")
     ctx.register_hook("pre_tool_call", gate)
+    return actions_for(signing)

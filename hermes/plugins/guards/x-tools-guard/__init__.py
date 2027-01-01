@@ -7,13 +7,12 @@ read X through a reading account's cookies. Nothing it does writes to X: its wri
 approves a card unasked under YOLO, ``approvals.mode: off``, cron and ``hermes -z``. This plugin stays separate
 so that a plugin update never touches the policy, and it adds what that plugin does not do:
 
-- an ``x-tools`` write is refused where nobody can answer a card (``human_gate``) and to an inbound A2A
-  request; the reads stay open to both (a profile's ``platform_toolsets`` decide whether a specialist serves
-  them over A2A). The reads are named one by one, never by a ``_read`` suffix, and an ``x_*`` tool that is
-  neither a named read nor a named foreign tool counts as an ``x-tools`` write, so a tool the plugin adds
-  later fails closed. Hermes has a built-in ``x_search`` (xAI) that is not from ``x-tools``: it is read-only
-  and this guard leaves it alone entirely (``OTHER_TOOLS``). A new foreign ``x_`` tool must be added there,
-  or it counts as a write; that failure is the safe one.
+- every ``x-tools`` tool, reads included, is refused to an inbound A2A request. A write is also refused where
+  nobody can answer a card (``human_gate``); the reads stay open there. The reads are named one by one, never by
+  a ``_read`` suffix, and an ``x_*`` tool that is neither a named read nor a named foreign tool counts as an
+  ``x-tools`` write, so a tool the plugin adds later fails closed. Hermes has a built-in ``x_search`` (xAI) that
+  is not from ``x-tools``: it is read-only and this guard leaves it alone entirely (``OTHER_TOOLS``). A new
+  foreign ``x_`` tool must be added there, or it counts as a write; that failure is the safe one.
 - the terminal and file tools may not reach X around the tools: the plugin's CLI (``x-tools-cli``: engine
   install, login, remove are the user's), its install and state (the reading account's cookies, the engine,
   FxTwitter's record, the grants), ``twscrape`` (the engine's library) and FxTwitter with its mirrors, the
@@ -389,9 +388,11 @@ def _block(message: str) -> dict[str, str]:
 
 
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
-    if _is_write(tool):
+    if tool.startswith(PREFIX) and tool not in OTHER_TOOLS:
         if human_gate.inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
+        if not _is_write(tool):
+            return None
         reason = human_gate.no_human()
         if reason:
             return _block(human_gate.refusal(tool, reason))
@@ -408,9 +409,9 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for an x-tools write nobody can answer, for a write of an inbound A2A
-    request, and for ways around the tools. Where the check itself fails, a write, the terminal and the
-    file tools are blocked and every other call goes on."""
+    """pre_tool_call: a block for any x-tools call of an inbound A2A request, for a write nobody can answer,
+    and for ways around the tools. Where the check itself fails, a write, the terminal and the file tools are
+    blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool, args, str(kwargs.get("task_id") or ""), str(kwargs.get("session_id") or ""))

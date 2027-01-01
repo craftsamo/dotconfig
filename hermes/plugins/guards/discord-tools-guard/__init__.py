@@ -144,7 +144,7 @@ def _load(name: str, path: Path):
 human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.py")
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
-archives = _load("hermes_archive_check", PLUGINS / "messaging" / "_shared" / "archive_check.py")
+unpacked = _load("hermes_unpacked_guard", PLUGINS / "_shared" / "unpacked_guard.py")
 
 
 def _is_write(tool: str) -> bool:
@@ -335,7 +335,7 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
         return None
     if tool == "terminal" or tool in FILE_TOOLS:
         cwd = _terminal_cwd(args, task_id, session_id) if tool == "terminal" and isinstance(args, dict) else None
-        message = bypass(tool, args, cwd=cwd) or archives.unpacked_guard(tool, args)
+        message = bypass(tool, args, cwd=cwd) or unpacked.unpacked_guard(tool, args)
         if message:
             return _block(message)
     return None

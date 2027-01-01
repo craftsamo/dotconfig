@@ -3,13 +3,12 @@
 Pure Python in Hermes' own interpreter, loaded by path by both plugins (this directory has no
 ``plugin.yaml``: it is code, not a plugin). One tool per chain family, as the other access plugins
 have one tool per platform: ``evm`` (toolset ``evm_access``) and ``solana`` (toolset
-``solana_access``). Every profile in ``PROFILES`` reads; the plugin's owner (the Assistant unless
-``settings.owner`` names another profile, which then has the tool too) also has the wallet actions
-(``accounts``, ``quote``, ``transfer``, ``status``, ``create_wallet``). Reads run ``reader.py`` and wallet
-actions run
-``signer.py``, once per call, with the web3 venv's interpreter and a minimal environment.
+``solana_access``). The plugin's owner (``settings.owner``) reads and has the wallet actions
+(``accounts``, ``quote``, ``transfer``, ``status``, ``create_wallet``); the profiles in ``READERS`` read.
+Reads run ``reader.py`` and wallet actions run ``signer.py``, once per call, with the web3 venv's
+interpreter and a minimal environment.
 
-The ``pre_tool_call`` hook applies the inbound A2A rule (reads only, only on the A2A specialists),
+The ``pre_tool_call`` hook refuses every call of an inbound A2A request,
 decides every ``transfer`` from the quote as the signer verifies it — a transfer to one of the Hermes
 wallets' own addresses runs, any other asks on that authentic approval card under a rule key of its
 own and is blocked outright where no human can answer — puts every ``create_wallet`` on a card of
@@ -54,11 +53,8 @@ QUOTE_ID = re.compile(r"^q[0-9a-f]{8}$")
 COMPACT_PLATFORMS = {"discord"}  # platforms whose approval reason is cut at 300 units
 UNATTENDED = {"webhook", "msgraph_webhook", "api_server"}
 
-# Today's table: the profiles that read, and the one that signs unless the plugin's ``settings.owner``
-# names another (see ``can_sign``; a registration never changes these, one process serves many profiles).
-PROFILES = ("assistant", "researcher", "searcher", "marketer")
-SIGNING = {"assistant"}
-A2A_PROFILES = {"researcher", "searcher", "marketer"}  # inbound A2A may read there, never send
+# The profiles that only read; the plugin's owner (``settings.owner``) reads and signs (``signing_for``).
+READERS = ("researcher", "searcher")
 READS = {
     "evm": ("block", "tx", "address", "portfolio", "activity", "logs", "token", "allowances", "decode", "gas",
             "price", "contract", "call", "storage", "risk"),
@@ -265,36 +261,26 @@ def language(ctx) -> str:
     return words.DEFAULT
 
 
-def can_sign(profile: str, signing: bool | None = None) -> bool:
-    """Whether ``profile`` has the wallet actions: the registration's decision, else today's table."""
-    return profile in SIGNING if signing is None else signing
+def signing_for(ctx, profile: str) -> bool | None:
+    """Whether ``profile`` signs in this registration: True for the plugin's owner, False for a reader, None for
+    anyone else, who has no tool."""
+    return owner.rows(ctx, dict.fromkeys(READERS, False), True).get(profile)
 
 
-def admits(profile: str, signing: bool | None = None) -> bool:
-    """Whether ``profile`` has the tool: a reader, or the profile that signs."""
-    return profile in PROFILES or can_sign(profile, signing)
+def skills_for(actions, skills: dict[str, tuple]) -> list[str]:
+    """The names in a plugin's ``skills`` table (skill -> the actions it describes) that ``actions`` are given."""
+    return [name for name, described in skills.items() if set(actions) & set(described)]
 
 
-def skills_for(ctx, profile: str, skills: dict[str, set], owner_skills: set) -> list[str]:
-    """The names in a plugin's ``skills`` table this profile is given. The skills in ``owner_skills`` (the
-    wallet and trade procedures) go to the plugin's owner alone; the rest to its readers and the owner."""
-    signer = owner.resolve(ctx)
-    return [name for name, profiles in skills.items()
-            if (profile == signer if name in owner_skills else profile in profiles or profile == signer)]
+def actions_for(family: str, signing: bool) -> tuple[str, ...]:
+    return READS[family] + (WALLET if signing else ())
 
 
-def actions_for(family: str, profile: str, signing: bool | None = None) -> tuple[str, ...]:
-    if not admits(profile, signing):
-        return ()
-    return READS[family] + (WALLET if can_sign(profile, signing) else ())
-
-
-def schema_for(family: str, profile: str, signing: bool | None = None) -> dict:
+def schema_for(family: str, signing: bool) -> dict:
     spec = FAMILY[family]
-    signing = can_sign(profile, signing)
     reads = {k: v for k, v in READ_PROPERTIES.items() if not (family == "solana" and k in EVM_ONLY)}
     wallet = {k: v for k, v in WALLET_PROPERTIES.items() if signing and k not in reads}
-    properties = {"action": {"type": "string", "enum": list(actions_for(family, profile, signing))},
+    properties = {"action": {"type": "string", "enum": list(actions_for(family, signing))},
                   "chain": {"type": "string", "enum": spec["chains"]}, **reads, **wallet}
     testnets = [c for c in spec["chains"] if chains.info(c)["testnet"]]
     mainnets = [c for c in spec["chains"] if not chains.info(c)["testnet"]]
@@ -377,11 +363,11 @@ def _no_human() -> str | None:
         return "Hermes' approval context could not be read"
 
 
-def refused(family: str, profile: str, args: dict, signing: bool | None = None) -> str | None:
+def refused(family: str, args: dict, signing: bool) -> str | None:
     """Why this call may not run here, or None."""
     tool = FAMILY[family]["tool"]
     action = args.get("action")
-    allowed = actions_for(family, profile, signing)
+    allowed = actions_for(family, signing)
     if action not in allowed:
         return f"{tool}: {action!r} is not available here; use one of " + ", ".join(allowed)
     chain = args.get("chain")
@@ -391,12 +377,9 @@ def refused(family: str, profile: str, args: dict, signing: bool | None = None) 
         return f"{tool}: chain must be one of " + ", ".join(FAMILY[family]["chains"])
     if action == "create_wallet" and args.get("scope") not in NO_SCOPE_VALUES:
         return f"{tool}: {NO_SCOPE}"
-    if not human_gate.inbound_peer():
-        return None
-    home = _home()
-    if action in READS[family] and profile in A2A_PROFILES and home is not None and Path(home).name == profile:
-        return None
-    return f"{tool}: {'sending' if action in WALLET else 'reading'} is not available to inbound A2A requests here"
+    if human_gate.inbound_peer():
+        return f"{tool} is not available to inbound A2A requests"
+    return None
 
 
 # --- engine -------------------------------------------------------------------------------------
@@ -526,9 +509,9 @@ def wallet_approval(family: str, args: dict, language: str = words.DEFAULT) -> d
 
 # --- the tool and the hook ----------------------------------------------------------------------
 
-def run(family: str, profile: str, args, signing: bool | None = None, language: str = words.DEFAULT) -> str:
+def run(family: str, args, signing: bool, language: str = words.DEFAULT) -> str:
     args = args if isinstance(args, dict) else {}
-    refusal = refused(family, profile, args, signing)
+    refusal = refused(family, args, signing)
     if refusal:
         return json.dumps({"ok": False, "error": refusal})
     tool = FAMILY[family]["tool"]
@@ -568,13 +551,13 @@ def run(family: str, profile: str, args, signing: bool | None = None, language: 
     return text
 
 
-def check(family: str, profile: str, signing: bool | None = None, language: str = words.DEFAULT, **kwargs):
+def check(family: str, signing: bool, language: str = words.DEFAULT, **kwargs):
     """pre_tool_call: the rules for this family's tool, the transfer decision, and a block for ways
     around the tools."""
     tool = kwargs.get("tool_name")
     args = kwargs.get("args") if isinstance(kwargs.get("args"), dict) else {}
     if tool == FAMILY[family]["tool"]:
-        refusal = refused(family, profile, args, signing)
+        refusal = refused(family, args, signing)
         if refusal:
             return {"action": "block", "message": refusal}
         if args.get("action") == "transfer":
@@ -582,27 +565,27 @@ def check(family: str, profile: str, signing: bool | None = None, language: str 
         if args.get("action") == "create_wallet":
             return wallet_approval(family, args, language)
         return None
-    signing = can_sign(profile, signing)
     state = _state() if signing else None
     message = guard.bypass(tool, args, wallet=signing, state_dir=str(state) if state else None)
     return {"action": "block", "message": message} if message else None
 
 
-def register(ctx, family: str) -> None:
-    profile = ctx.profile_name
-    signing = owner.is_owner(ctx)
-    if not admits(profile, signing):
-        return
-    schema = schema_for(family, profile, signing)
+def register(ctx, family: str) -> tuple[str, ...]:
+    """Register the family's tool and hook where this profile has them; returns the actions it was given."""
+    signing = signing_for(ctx, ctx.profile_name)
+    if signing is None:
+        return ()
+    schema = schema_for(family, signing)
     cards_in = language(ctx)
 
     def handler(args, **kwargs):
-        return run(family, profile, args, signing, cards_in)
+        return run(family, args, signing, cards_in)
 
     def gate(**kwargs):
-        return check(family, profile, signing, cards_in, **kwargs)
+        return check(family, signing, cards_in, **kwargs)
 
     ctx.register_tool(name=FAMILY[family]["tool"], toolset=FAMILY[family]["toolset"], handler=handler,
                       description=schema["description"], schema=schema, emoji=FAMILY[family]["emoji"])
     tool_preview.enums(FAMILY[family]["tool"], schema, "action", "kind")
     ctx.register_hook("pre_tool_call", gate)
+    return actions_for(family, signing)

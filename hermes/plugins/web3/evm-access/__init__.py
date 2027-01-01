@@ -1,12 +1,12 @@
-"""evm-access: EVM chains for the Assistant, Researcher, Searcher and Marketer.
+"""evm-access: EVM chains for its owner (``settings.owner``), Researcher and Searcher.
 
 One tool, ``evm`` (toolset ``evm_access``): blocks, transactions, addresses, portfolios, logs,
 tokens, allowances, decoding, gas and prices on the EVM chains of ``_shared/chains.py`` (Ethereum,
-the major L2s and sidechains, and their testnets); the Assistant also lists the user's wallets and sends coins and
+the major L2s and sidechains, and their testnets); the owner also lists the user's wallets and sends coins and
 ERC-20 tokens, each external transfer on an approval card. The logic is shared with solana-access
 in ``../_shared/access.py``. The plugin ships read-only skills (``skills/``), registered as
 ``evm-access:<skill>``: reading for every profile with the tool, the wallet procedure for the
-Assistant alone. Contract: docs/web3.md.
+owner alone. Contract: docs/web3.md.
 """
 
 from __future__ import annotations
@@ -32,16 +32,14 @@ access = _load("hermes_web3_access", SHARED / "access.py")
 FAMILY = "evm"
 PLUGIN = "evm-access"
 logger = logging.getLogger(__name__)
-# Skill -> the profiles it is registered for. A skill is read-only to Hermes (not editable through
-# skill_manage); the wallet procedure reaches only the profile that can sign: today's table here,
-# the plugin's configured owner at registration (``access.skills_for``).
-SKILLS = {"read": set(access.PROFILES), "manage-wallets": set(access.SIGNING)}
-OWNER_SKILLS = {"manage-wallets"}
+# Skill -> the actions it describes: a profile holding one of them is given it. A skill is read-only to Hermes
+# (not editable through skill_manage).
+SKILLS = {"read": access.READS[FAMILY], "manage-wallets": access.WALLET}
 
 
-def register_skills(ctx, profile):
-    """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name in access.skills_for(ctx, profile, SKILLS, OWNER_SKILLS):
+def _register_earned(ctx, actions):
+    """Register the skills ``actions`` are given; a skill that cannot be read is logged and never costs the tool."""
+    for name in access.skills_for(actions, SKILLS):
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -52,6 +50,11 @@ def register_skills(ctx, profile):
             logger.warning("%s skill %s not registered: %s", PLUGIN, name, exc)
 
 
+def register_skills(ctx, profile):
+    """Register this profile's skills."""
+    signing = access.signing_for(ctx, profile)
+    _register_earned(ctx, () if signing is None else access.actions_for(FAMILY, signing))
+
+
 def register(ctx):
-    access.register(ctx, FAMILY)
-    register_skills(ctx, ctx.profile_name)
+    _register_earned(ctx, access.register(ctx, FAMILY))

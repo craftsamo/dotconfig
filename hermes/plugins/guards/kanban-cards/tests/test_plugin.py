@@ -130,7 +130,7 @@ def test_the_reads_are_open_in_every_turn(monkeypatch, tool, found):
     assert call(tool, task_id="t_other") is None
 
 
-@pytest.mark.parametrize("tool", ["write_file", "terminal", "kanban", "specialist_call", "", None])
+@pytest.mark.parametrize("tool", ["write_file", "terminal", "kanban", "delegate_task", "", None])
 def test_every_other_tool_goes_on(monkeypatch, tool):
     started_by(monkeypatch, doors.CRON)
     assert plugin.gate(tool_name=tool, args={"board": "other"}) is None

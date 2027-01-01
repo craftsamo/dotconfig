@@ -70,19 +70,19 @@ def test_nothing_waiting_is_silence(tmp_path: Path, monkeypatch, capsys, made) -
 
 def test_the_alert_lists_each_agent(tmp_path: Path, monkeypatch, capsys) -> None:
     profiles = tmp_path / "profiles"
-    stage(profiles / "video-creator", "9c0d1e2f", "delete 'old-notes'", noon(25))
+    stage(profiles / "writer", "9c0d1e2f", "delete 'old-notes'", noon(25))
     stage(profiles / "engineer", "5e6f7a8b", "patch 'ci-triage' SKILL.md (+4/-1 lines)", noon(25))
     stage(profiles / "engineer", "1a2b3c4d", "create 'release-notes' — How to write release notes (3 KB)", noon(24))
     out, err = run(monkeypatch, capsys, tmp_path)
     assert err == ""
     assert out == (
-        "3 skill writes wait for your answer: engineer 2, video-creator 1\n"
+        "3 skill writes wait for your answer: engineer 2, writer 1\n"
         "\n"
         "**engineer**\n"
         "- `1a2b3c4d`: `create 'release-notes' — How to write release notes (3 KB)`, since 2026-12-24\n"
         "- `5e6f7a8b`: `patch 'ci-triage' SKILL.md (+4/-1 lines)`, since 2026-12-25\n"
         "\n"
-        "**video-creator**\n"
+        "**writer**\n"
         "- `9c0d1e2f`: `delete 'old-notes'`, since 2026-12-25\n"
         "\n"
         f"{FOOTER}\n"

@@ -1,15 +1,13 @@
-"""stripe-access: Stripe for the Assistant (read and change) and Researcher and Marketer (read).
+"""stripe-access: Stripe for its owner (``settings.owner``) alone, who reads and changes it.
 
 One tool, ``stripe`` (toolset ``stripe_access``), run by ``sta.py`` beside this file. Every request
 to Stripe goes through ``bridge.py``, the only process that reads an API key from the Keychain (one
-key per account label and mode, live or test). Each profile is offered the actions ``PROFILES``
-lists for it, checked again by the gate, the handler and the engine; inbound A2A gets only what
-``A2A`` lists for the profile, never a change. A ``pre_tool_call`` hook holds every change for
+key per account label and mode, live or test). The action is checked by the gate, the handler and
+the engine; an inbound A2A request gets nothing. A ``pre_tool_call`` hook holds every change for
 Hermes' human approval gate (the card names the account, the mode and what changes); a run with no
 person to answer it (cron, YOLO, a single query, a webhook) and a delegated child cannot change
 anything. The hook also blocks terminal and file calls that would go around the tool. The plugin
-ships read-only skills (``skills/``), registered as ``stripe-access:<skill>`` for the profiles whose
-actions need them.
+ships read-only skills (``skills/``), registered as ``stripe-access:<skill>`` for the owner.
 Contract: docs/stripe-access.md.
 """
 
@@ -42,33 +40,14 @@ human_gate = _load("hermes_human_gate", HERE.parent / "_shared" / "human_gate.py
 tool_preview = _load("hermes_tool_preview", HERE.parent / "_shared" / "tool_preview.py")
 owner = _load("hermes_plugin_owner", HERE.parent / "_shared" / "owner.py")
 
-# The actions each profile's schema offers (checked again by the gate, the handler and the engine),
-# and the ones an inbound A2A request may run there. The Assistant alone changes anything and never
-# serves a peer; Researcher and Marketer read, for reports and analysis. The Assistant's row is the
-# owner's: ``settings.owner`` moves it to another profile (``profiles_for``), and this table stays today's.
-PROFILES = {"assistant": sta.ACTIONS, "researcher": sta.READS, "marketer": sta.READS}
-A2A = {"researcher": sta.READS, "marketer": sta.READS}
-
-
-SKILL_ACTIONS = {"read": sta.READS, "manage": sta.WRITES}
-
-
-def earns(actions, skill: str) -> bool:
-    """Whether a profile holding ``actions`` is given ``skill``: it can do what the skill describes."""
-    return bool(set(actions) & set(SKILL_ACTIONS[skill]))
-
-
-# Skill -> the profiles it is registered for, by the actions they hold. A skill is read-only to Hermes
+# Skill -> the actions it describes: a profile holding one of them is given it. A skill is read-only to Hermes
 # (not editable through skill_manage); a profile that cannot do what a skill describes is not given it.
 SKILLS = {
-    "read": {p for p, actions in PROFILES.items() if earns(actions, "read")},
-    "manage": {p for p, actions in PROFILES.items() if earns(actions, "manage")},
+    "read": sta.READS,
+    "manage": sta.WRITES,
 }
-
-
-def profiles_for(ctx) -> dict:
-    """The table this registration serves: ``PROFILES`` with the owner's row on the configured owner."""
-    return owner.rows(ctx, PROFILES)
+SKILL_HINT = (' For anything past a single lookup, first load skill_view(name="stripe-access:read").'
+              ' Before any change, load skill_view(name="stripe-access:manage").')
 
 READ_DESCRIPTION = (
     "Stripe, read through the user's own API keys. mode (live = real money, test = a "
@@ -196,11 +175,9 @@ WRITE_ALSO = {
 }
 
 
-def schema_parts(actions) -> tuple[str, dict]:
-    """(description, properties) for the actions a profile is offered."""
-    properties = {"action": {"type": "string", "enum": list(actions)}, **READ_PROPERTIES}
-    if not set(actions) & set(sta.WRITES):
-        return READ_DESCRIPTION, properties
+def schema_parts() -> tuple[str, dict]:
+    """(description, properties) of the tool."""
+    properties = {"action": {"type": "string", "enum": list(sta.ACTIONS)}, **READ_PROPERTIES}
     for key, spec in WRITE_PROPERTIES.items():
         if key in properties:
             spec = {**properties[key], "description": properties[key]["description"] + "; " + spec["description"]}
@@ -230,22 +207,14 @@ def _home():
         return None
 
 
-def _refusal(profile: str, args, profiles: dict | None = None) -> str | None:
-    """Why this call may not run for this profile at all: an action its schema does not offer, or an
-    inbound A2A request for anything but what ``A2A`` lists. ``profiles`` is the registration's table
-    (``profiles_for``), today's ``PROFILES`` when none is given."""
-    allowed = (PROFILES if profiles is None else profiles).get(profile, ())
-    action = args.get("action") if isinstance(args, dict) else None
-    if action not in allowed:
-        return sta.not_allowed(action, allowed)
+def _refusal(args) -> str | None:
+    """Why this call may not run at all: an action that does not exist, or an inbound A2A request."""
+    try:
+        sta.action_of(args if isinstance(args, dict) else {})
+    except sta.StripeError as exc:
+        return str(exc)
     if human_gate.inbound_peer():
-        if not A2A.get(profile):
-            return f"{TOOL} is not available to inbound A2A requests"
-        if action not in A2A[profile]:
-            return f"{TOOL}: {action} is not available to inbound A2A requests; " + ", ".join(A2A[profile]) + " are"
-        home = _home()
-        if home is None or Path(home).name != profile:   # fail closed unless the turn is bound to this profile
-            return f"{TOOL} is not available to inbound A2A requests here"
+        return f"{TOOL} is not available to inbound A2A requests"
     return None
 
 
@@ -260,23 +229,18 @@ def _is_write(args) -> bool:
         return True
 
 
-def make_handler(profile: str, profiles: dict | None = None):
-    profiles = PROFILES if profiles is None else profiles
-    allowed = profiles[profile]
-    can_write = bool(set(allowed) & set(sta.WRITES))
-
+def make_handler():
     def stripe(args, **kwargs):
         try:
             args = args if isinstance(args, dict) else {}
-            refusal = _refusal(profile, args, profiles)
+            refusal = _refusal(args)
             if refusal:
                 raise sta.StripeError(refusal)
             if _is_write(args):
                 refused = human_gate.write_refusal(TOOL)
                 if refused:
                     return json.dumps({"ok": False, "error": refused})
-            text = json.dumps(sta.execute(args, home=_home(), call_id=_call_id(), can_write=can_write,
-                                          allowed=allowed), ensure_ascii=False)
+            text = json.dumps(sta.execute(args, home=_home(), call_id=_call_id()), ensure_ascii=False)
             if len(text) > LIMIT:
                 return json.dumps({"ok": False, "error": f"result is {len(text)} characters; narrow it with a "
                                                          "smaller limit, a filter or one id"})
@@ -286,18 +250,14 @@ def make_handler(profile: str, profiles: dict | None = None):
     return stripe
 
 
-def make_gate(profile: str, profiles: dict | None = None):
-    profiles = PROFILES if profiles is None else profiles
-    can_write = bool(set(profiles[profile]) & set(sta.WRITES))
-
+def make_gate():
     def gate(**kwargs):
-        """pre_tool_call: approval for every change, a block for actions the profile is not offered,
-        inbound A2A beyond what it may run, changes that would fail or that no person can approve, and
-        ways around the tool."""
+        """pre_tool_call: approval for every change, a block for actions that do not exist, inbound A2A
+        requests, changes that would fail or that no person can approve, and ways around the tool."""
         tool = kwargs.get("tool_name")
         args = kwargs.get("args")
         if tool == TOOL:
-            refusal = _refusal(profile, args, profiles)
+            refusal = _refusal(args)
             if refusal:
                 return {"action": "block", "message": refusal if refusal.startswith(TOOL) else f"{TOOL}: {refusal}"}
             if not _is_write(args):
@@ -306,8 +266,7 @@ def make_gate(profile: str, profiles: dict | None = None):
             if refused:
                 return {"action": "block", "message": refused}
             try:
-                request = sta.approval_request(args, call_id=str(kwargs.get("tool_call_id") or ""),
-                                               can_write=can_write)
+                request = sta.approval_request(args, call_id=str(kwargs.get("tool_call_id") or ""))
             except Exception as exc:
                 return {"action": "block", "message": f"{TOOL}: not done: {exc}"}
             if request:
@@ -321,15 +280,14 @@ def make_gate(profile: str, profiles: dict | None = None):
     return gate
 
 
-def skills_for(profile, profiles: dict | None = None):
-    """The profile's skill names, the reading skill first; from ``profiles`` (``profiles_for``) when given."""
-    actions = (PROFILES if profiles is None else profiles).get(profile, ())
-    return [name for name in SKILLS if earns(actions, name)]
+def skills_for(actions) -> list[str]:
+    """The names of the skills a profile holding ``actions`` is given, the reading skill first."""
+    return [name for name, described in SKILLS.items() if set(actions) & set(described)]
 
 
 def register_skills(ctx, profile):
     """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name in skills_for(profile, profiles_for(ctx)):
+    for name in skills_for(owner.rows(ctx, {}, sta.ACTIONS).get(profile, ())):
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -341,19 +299,14 @@ def register_skills(ctx, profile):
 
 
 def register(ctx):
-    profile = ctx.profile_name
-    profiles = profiles_for(ctx)
-    if not profiles.get(profile):
+    if not owner.is_owner(ctx):
         return
-    skills = skills_for(profile, profiles)
-    description, properties = schema_parts(profiles[profile])
-    description += f' For anything past a single lookup, first load skill_view(name="stripe-access:{skills[0]}").'
-    if "manage" in skills:
-        description += ' Before any change, load skill_view(name="stripe-access:manage").'
+    description, properties = schema_parts()
+    description += SKILL_HINT
     schema = {"name": TOOL, "description": description, "parameters": {
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
-    ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=make_handler(profile, profiles), description=description,
+    ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=make_handler(), description=description,
                       schema=schema, emoji="💳")
     tool_preview.enums(TOOL, schema, "action", "mode")
-    ctx.register_hook("pre_tool_call", make_gate(profile, profiles))
-    register_skills(ctx, profile)
+    ctx.register_hook("pre_tool_call", make_gate())
+    register_skills(ctx, ctx.profile_name)

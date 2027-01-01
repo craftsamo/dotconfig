@@ -50,7 +50,6 @@ def isolated(monkeypatch, tmp_path):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
-    monkeypatch.setattr(plugin, "_hermes_home", lambda: tmp_path / "home" / ".hermes")
     monkeypatch.setattr(human_gate, "no_human", lambda: None)     # a person is there to answer cards
     monkeypatch.setattr(human_gate, "child_refusal", lambda tool: None)        # the agent's own call
     return tmp_path
@@ -81,14 +80,8 @@ def tracked(monkeypatch, cwd):
 
 
 def as_profile(monkeypatch, isolated, name):
-    """Run the turn in the home of the profile ``name``, as a multiplex gateway answers it per turn."""
-    home = isolated / "home" / ".hermes" / "profiles" / name
-    monkeypatch.setattr(plugin, "_hermes_home", lambda: home)
-    return home
-
-
-def refused(tool):
-    return block_with(plugin.A2A_MESSAGE.format(tool=tool))
+    """Run the turn in the home of the profile ``name``."""
+    monkeypatch.setenv("HERMES_HOME", str(isolated / "home" / ".hermes" / "profiles" / name))
 
 
 def test_the_reads_are_exactly_the_six_named_ones():
@@ -112,7 +105,7 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
 def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, isolated, tool):
     inbound(monkeypatch)
     assert gate(tool, title="a title") == block_with(f"{tool} is not available to inbound A2A requests")
-    as_profile(monkeypatch, isolated, "marketer")        # not even the one profile that reads
+    as_profile(monkeypatch, isolated, "marketer")
     assert gate(tool, title="a title") == block_with(f"{tool} is not available to inbound A2A requests")
 
 
@@ -177,64 +170,19 @@ def test_the_writes_listed_are_exactly_the_labelled_ones():
     assert not set(KNOWN_WRITES) & plugin.READS
 
 
-@pytest.mark.parametrize("profile", ("marketer",))
-def test_an_inbound_peer_reads_through_the_marketer(monkeypatch, isolated, profile):
-    inbound(monkeypatch)
-    as_profile(monkeypatch, isolated, profile)
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="view") is None, tool
-
-
-@pytest.mark.parametrize("profile", ("assistant", "searcher", "worker"))
-def test_an_inbound_peer_is_refused_a_read_by_any_other_profile(monkeypatch, isolated, profile):
-    inbound(monkeypatch)
-    as_profile(monkeypatch, isolated, profile)
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="view") == refused(tool), (profile, tool)
-
-
-@pytest.mark.parametrize("home", (
-    "home/.hermes",                                 # the root (default) home
-    "home/marketer",                                # a name outside profiles/
-    "home/.hermes/profiles/marketer/..",            # resolves to the profiles folder itself
-    "home/.hermes/profiles/.marketer",              # a hidden folder is no profile
-    "home/.hermes/profiles/Marketer",               # names are matched as written
-    "home/.hermes/profiles/marketer/skills",        # a folder inside a profile is not its home
-    "home/.hermes/profiles/assistant/../worker",
-))
-def test_an_inbound_peer_is_refused_a_read_in_an_unknown_profile(monkeypatch, isolated, home):
-    path = isolated / home
-    monkeypatch.setattr(plugin, "_hermes_home", lambda: path)
+@pytest.mark.parametrize("profile", ("marketer", "assistant", "searcher", None))
+def test_reads_are_blocked_for_an_inbound_peer(monkeypatch, isolated, profile):
+    if profile:
+        as_profile(monkeypatch, isolated, profile)
     inbound(monkeypatch)
     for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="view") == refused(tool), (home, tool)
-
-
-def test_an_inbound_peer_in_an_unreadable_home_is_refused_a_read(monkeypatch):
-    def boom():
-        raise RuntimeError("no home")
-
-    monkeypatch.setattr(plugin, "_hermes_home", boom)
-    assert plugin._profile_name() is None
-    inbound(monkeypatch)
-    assert gate("substack_post_read", method="view") == refused("substack_post_read")
-
-
-def test_the_profile_is_taken_from_the_home_at_each_call(monkeypatch, isolated):
-    inbound(monkeypatch)
-    as_profile(monkeypatch, isolated, "assistant")
-    assert gate("substack_inbox_read") == refused("substack_inbox_read")
-    as_profile(monkeypatch, isolated, "marketer")           # another profile's turn in the same process
-    assert gate("substack_inbox_read") is None
-    as_profile(monkeypatch, isolated, "searcher")
-    assert gate("substack_inbox_read") == refused("substack_inbox_read")
+        assert gate(tool, method="view") == block_with(f"{tool} is not available to inbound A2A requests"), tool
 
 
 @pytest.mark.parametrize("profile", ("marketer", "assistant", "searcher", None))
 def test_off_a2a_every_read_passes_for_every_profile(monkeypatch, isolated, profile):
     if profile:
         as_profile(monkeypatch, isolated, profile)
-    assert plugin._profile_name() == profile
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="view") is None, tool
     no_human(monkeypatch)
@@ -734,21 +682,10 @@ def test_a_session_that_cannot_be_read_blocks_every_substack_tool(monkeypatch):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", REAL_INBOUND_PEER)
     monkeypatch.setitem(sys.modules, SESSION_READER, None)      # the import raises ImportError
     for tool in sorted(READ_TOOLS):
-        assert gate(tool) == refused(tool), tool
+        assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests"), tool
     for tool in WRITES:
         assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests"), tool
     assert gate("web_search", query="x") is None
-
-
-def test_a_failing_profile_check_blocks_a_read_of_an_inbound_peer(monkeypatch):
-    def boom(*args, **kwargs):
-        raise RuntimeError("boom")
-
-    inbound(monkeypatch)
-    monkeypatch.setattr(plugin, "_profile_name", boom)
-    assert gate("substack_post_read", method="view") == block_with(plugin.UNCHECKED_MESSAGE)
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
-    assert gate("substack_post_read", method="view") is None
 
 
 def test_a_failing_command_reader_blocks_the_terminal(monkeypatch):

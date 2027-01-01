@@ -20,6 +20,7 @@ def _load(name, path):
 hl_access = _load("web3_hl_access_test", ROOT / "hl_access.py")
 access = hl_access.access
 REAL_AUTOMATIC_TURN = access._automatic_turn
+OWNER = "wallets"   # the profile the contexts name as ``settings.owner``
 
 
 class Ctx:
@@ -44,7 +45,7 @@ def isolated(monkeypatch, tmp_path):
     python = tmp_path / "python"
     python.write_text("")
     monkeypatch.setattr(access, "VENV_PYTHON", python)
-    monkeypatch.setattr(access, "_home", lambda: tmp_path / "assistant")
+    monkeypatch.setattr(access, "_home", lambda: tmp_path / OWNER)
     monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(access, "_platform", lambda: "telegram")
     monkeypatch.setattr(access, "_no_human", lambda: None)
@@ -99,13 +100,13 @@ def test_the_tool_offers_the_kinds_the_trader_builds():
     assert tuple(json.loads(proc.stdout)) == hl_access.KINDS
 
 
-def test_the_four_reading_profiles_get_the_tool_and_others_nothing():
-    for profile in ("creator", "writer", "engineer", "default"):
-        ctx = Ctx(profile)
-        hl_access.register(ctx)
+def test_the_owner_and_the_readers_get_the_tool_and_others_nothing():
+    for profile in ("creator", "writer", "engineer", "default", "assistant", "marketer"):
+        ctx = Ctx(profile, owner=OWNER)
+        assert hl_access.register(ctx) == ()
         assert ctx.tools == {} and ctx.hooks == []
-    for profile in ("assistant", "researcher", "searcher", "marketer"):
-        ctx = Ctx(profile)
+    for profile in (OWNER, "researcher", "searcher"):
+        ctx = Ctx(profile, owner=OWNER)
         hl_access.register(ctx)
         registered = ctx.tools["hyperliquid"]
         params = registered["schema"]["parameters"]
@@ -114,7 +115,7 @@ def test_the_four_reading_profiles_get_the_tool_and_others_nothing():
         assert params["properties"]["network"]["enum"] == ["mainnet", "testnet"]
         assert 'skill_view(name="hyperliquid-access:read")' in registered["description"]
         assert [hook for hook, _ in ctx.hooks] == ["pre_tool_call"]
-        trading = profile == "assistant"
+        trading = profile == OWNER
         trades = ["quote", "submit", "mandates", "revoke_mandate"] if trading else []
         assert params["properties"]["action"]["enum"] == list(hl_access.READS) + trades
         assert ("max_exposure_usd" in params["properties"]) == trading
@@ -131,16 +132,16 @@ def test_the_four_reading_profiles_get_the_tool_and_others_nothing():
 ])
 def test_calls_outside_the_tool_are_refused_before_the_engine(monkeypatch, args, needle):
     seen = fake_engine(monkeypatch)
-    reply = json.loads(hl_access.run("assistant", args))
+    reply = json.loads(hl_access.run(args, True))
     assert not reply["ok"] and needle in reply["error"] and seen == []
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=args)["action"] == "block"
+    assert hl_access.check(True, tool_name="hyperliquid", args=args)["action"] == "block"
 
 
 def test_a_read_runs_the_engine_with_only_its_own_fields_and_a_minimal_environment(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"markets": []}})
     args = {"action": "markets", "network": "testnet", "sort": "oi", "chain": "base", "quote": "q00000000"}
-    assert hl_access.check("researcher", tool_name="hyperliquid", args=args) is None
-    assert json.loads(hl_access.run("researcher", args)) == {"ok": True, "data": {"markets": []}}
+    assert hl_access.check(False, tool_name="hyperliquid", args=args) is None
+    assert json.loads(hl_access.run(args, False)) == {"ok": True, "data": {"markets": []}}
     assert seen[0]["script"] == "hl.py"
     assert seen[0]["payload"] == {"action": "markets", "network": "testnet", "sort": "oi"}
     assert set(seen[0]["env"]) == {"HOME", "PATH", "LANG", "PYTHONDONTWRITEBYTECODE"}
@@ -148,36 +149,38 @@ def test_a_read_runs_the_engine_with_only_its_own_fields_and_a_minimal_environme
 
 def test_a_result_too_long_is_refused(monkeypatch):
     fake_engine(monkeypatch, {"ok": True, "data": {"rows": "x" * (access.LIMIT + 10)}})
-    reply = json.loads(hl_access.run("assistant", {"action": "candles", "network": "mainnet", "coin": "BTC"}))
+    reply = json.loads(hl_access.run({"action": "candles", "network": "mainnet", "coin": "BTC"}, True))
     assert not reply["ok"] and "narrow it" in reply["error"]
 
 
 def test_a_timed_out_read_says_nothing_moved(monkeypatch):
     fake_engine(monkeypatch, {"ok": False, "error": "the web3 engine did not finish within 150s; narrow a read. A "
                                                     "transfer may already have been sent"})
-    reply = json.loads(hl_access.run("researcher", {"action": "review", "network": "mainnet", "address": "0x" + "1" * 40}))
+    reply = json.loads(hl_access.run({"action": "review", "network": "mainnet", "address": "0x" + "1" * 40}, False))
     assert not reply["ok"] and "Hyperliquid read did not finish" in reply["error"]
     assert "transfer" not in reply["error"] and "wallet" not in reply["error"]
 
 
-def test_inbound_a2a_reads_only_on_the_a2a_specialists(monkeypatch, tmp_path):
+@pytest.mark.parametrize("signing", [True, False], ids=["the owner", "a reader"])
+def test_an_inbound_peer_gets_nothing(monkeypatch, signing):
+    seen = fake_engine(monkeypatch)
     monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
+    refusal = "hyperliquid is not available to inbound A2A requests"
     args = {"action": "markets", "network": "mainnet"}
-    assert "inbound A2A" in hl_access.refused("assistant", args)
-    monkeypatch.setattr(access, "_home", lambda: tmp_path / "researcher")
-    assert hl_access.refused("researcher", args) is None
-    assert "inbound A2A" in hl_access.refused("searcher", args)  # a home that is not the searcher's
+    assert json.loads(hl_access.run(args, signing)) == {"ok": False, "error": refusal}
+    assert hl_access.check(signing, tool_name="hyperliquid", args=args) == {"action": "block", "message": refusal}
+    assert seen == []
 
 
 def test_ways_around_the_tools_are_blocked_on_every_reading_profile():
-    blocked = hl_access.check("researcher", tool_name="terminal", args={"command": "ls ~/.hermes/local/web3"})
+    blocked = hl_access.check(False, tool_name="terminal", args={"command": "ls ~/.hermes/local/web3"})
     assert blocked["action"] == "block"
-    spelled = hl_access.check("researcher", tool_name="terminal", args={"command": "ls $HERMES_LOCAL/web3"})
+    spelled = hl_access.check(False, tool_name="terminal", args={"command": "ls $HERMES_LOCAL/web3"})
     assert spelled["action"] == "block"
     keychain = {"command": "keystow get wallets/work/HERMES_MAIN"}
-    assert hl_access.check("assistant", tool_name="terminal", args=keychain)["action"] == "block"
-    assert hl_access.check("researcher", tool_name="terminal", args={"command": "ls"}) is None
-    assert hl_access.check("assistant", tool_name="web_search", args={"query": "keystow get"}) is None
+    assert hl_access.check(True, tool_name="terminal", args=keychain)["action"] == "block"
+    assert hl_access.check(False, tool_name="terminal", args={"command": "ls"}) is None
+    assert hl_access.check(True, tool_name="web_search", args={"query": "keystow get"}) is None
 
 
 @pytest.mark.parametrize("command", [
@@ -196,37 +199,36 @@ def test_ways_around_the_tools_are_blocked_on_every_reading_profile():
     "python /tmp/hl_moves.py",
 ])
 def test_ways_around_trading_are_blocked_on_the_wallet_profile(command):
-    blocked = hl_access.check("assistant", tool_name="terminal", args={"command": command})
+    blocked = hl_access.check(True, tool_name="terminal", args={"command": command})
     assert blocked["action"] == "block" and "hyperliquid" in blocked["message"]
 
 
 def test_reading_the_public_endpoint_and_the_plugin_source_stays_open():
     command = {"command": "curl -X POST https://api.hyperliquid.xyz/info -d '{\"type\":\"allMids\"}'"}
-    assert hl_access.check("assistant", tool_name="terminal", args=command) is None
+    assert hl_access.check(True, tool_name="terminal", args=command) is None
     source = {"path": "/Users/me/.config/hermes/plugins/web3/_shared/hl_trader.py"}
-    assert hl_access.check("assistant", tool_name="read_file", args=source) is None
+    assert hl_access.check(True, tool_name="read_file", args=source) is None
     edit = {"path": "/Users/me/.config/hermes/plugins/web3/_shared/hl_trader.py", "content": "x"}
-    assert hl_access.check("assistant", tool_name="write_file", args=edit)["action"] == "block"
+    assert hl_access.check(True, tool_name="write_file", args=edit)["action"] == "block"
 
 
 # --- trading ------------------------------------------------------------------------------------
 
-def test_only_the_assistant_trades(monkeypatch):
+def test_only_the_signer_trades(monkeypatch):
     seen = fake_engine(monkeypatch)
-    for profile in ("researcher", "searcher", "marketer"):
-        for action in ("quote", "submit"):
-            args = {"action": action, "network": "testnet", "quote": "h0000000a"}
-            assert "not available here" in json.loads(hl_access.run(profile, args))["error"]
-            assert hl_access.check(profile, tool_name="hyperliquid", args=args)["action"] == "block"
+    for action in ("quote", "submit"):
+        args = {"action": action, "network": "testnet", "quote": "h0000000a"}
+        assert "not available here" in json.loads(hl_access.run(args, False))["error"]
+        assert hl_access.check(False, tool_name="hyperliquid", args=args)["action"] == "block"
     assert seen == []
 
 
-def test_inbound_a2a_never_trades(monkeypatch):
+def test_an_inbound_peer_never_trades(monkeypatch):
     seen = fake_engine(monkeypatch)
     monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
     for args in ({"action": "quote", "network": "testnet"}, submit()):
-        assert "trading is not available to inbound A2A" in hl_access.refused("assistant", args)
-        assert hl_access.check("assistant", tool_name="hyperliquid", args=args)["action"] == "block"
+        assert "not available to inbound A2A" in hl_access.refused(args, True)
+        assert hl_access.check(True, tool_name="hyperliquid", args=args)["action"] == "block"
     assert seen == []
 
 
@@ -234,53 +236,53 @@ def test_a_quote_reaches_the_trader_with_only_its_own_fields(monkeypatch, tmp_pa
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"quote": "h0000000a"}})
     args = {"action": "quote", "network": "testnet", "account": "hermes/HERMES_MAIN#0", "coin": "BTC", "side": "buy",
             "usd": "100", "type": "market", "hours": 5, "quote": "h0000000b", "approval": "reduce", "mac": "x"}
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=args) is None
-    json.loads(hl_access.run("assistant", args))
+    assert hl_access.check(True, tool_name="hyperliquid", args=args) is None
+    json.loads(hl_access.run(args, True))
     assert seen[0]["script"] == "hl_trader.py"
     assert seen[0]["payload"] == {"op": "quote", "network": "testnet", "account": "hermes/HERMES_MAIN#0",
                                   "coin": "BTC", "side": "buy", "usd": "100", "type": "market", "language": "en",
-                                  "state": str(tmp_path / "assistant" / "web3-wallet")}
+                                  "state": str(tmp_path / OWNER / "web3-wallet")}
 
 
 def test_a_reduce_runs_without_a_card_even_with_nobody_present(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=REDUCE)
     monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
-    assert json.loads(hl_access.run("assistant", submit()))["data"] == {"submitted": True}
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit()) is None
+    assert json.loads(hl_access.run(submit(), True))["data"] == {"submitted": True}
     sent = seen[-1]["payload"]
     assert sent["op"] == "submit" and sent["approval"] == "reduce" and sent["mac"] == "m" * 64
 
 
 def test_an_increase_shows_its_card_under_a_fresh_key(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}})
-    first = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
-    second = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    first = hl_access.check(True, tool_name="hyperliquid", args=submit())
+    second = hl_access.check(True, tool_name="hyperliquid", args=submit())
     assert first["action"] == "approve" and first["message"] == "DETAILED CARD"
     assert first["rule_key"].startswith("hyperliquid:submit:h0000000a:") and first["rule_key"] != second["rule_key"]
-    json.loads(hl_access.run("assistant", submit()))
+    json.loads(hl_access.run(submit(), True))
     assert seen[-1]["payload"]["approval"] == "card"
     monkeypatch.setattr(access, "_platform", lambda: "discord")
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit())["message"] == "SHORT CARD"
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit())["message"] == "SHORT CARD"
 
 
 @pytest.mark.parametrize("reason", ["yolo mode is on", "this is a cron job", "Hermes' approval context could not be read"])
 def test_an_increase_is_blocked_where_nobody_can_answer(monkeypatch, reason):
     seen = fake_engine(monkeypatch)
     monkeypatch.setattr(access, "_no_human", lambda: reason)
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=submit())
     assert blocked["action"] == "block" and reason in blocked["message"] and "nothing was sent" in blocked["message"]
-    reply = json.loads(hl_access.run("assistant", submit()))
+    reply = json.loads(hl_access.run(submit(), True))
     assert not reply["ok"] and "not decided by the approval hook" in reply["error"]
     assert [s["payload"]["op"] for s in seen] == ["verify"]
 
 
 def test_a_submit_the_hook_did_not_decide_never_reaches_the_trader(monkeypatch):
     seen = fake_engine(monkeypatch)
-    reply = json.loads(hl_access.run("assistant", submit()))
+    reply = json.loads(hl_access.run(submit(), True))
     assert not reply["ok"] and "not decided by the approval hook" in reply["error"] and seen == []
-    hl_access.check("assistant", tool_name="hyperliquid", args=submit())
-    hl_access.run("assistant", submit())
-    reply = json.loads(hl_access.run("assistant", submit()))  # the decision was taken once
+    hl_access.check(True, tool_name="hyperliquid", args=submit())
+    hl_access.run(submit(), True)
+    reply = json.loads(hl_access.run(submit(), True))  # the decision was taken once
     assert not reply["ok"] and "not decided" in reply["error"]
 
 
@@ -292,7 +294,7 @@ def test_a_submit_the_hook_did_not_decide_never_reaches_the_trader(monkeypatch):
 ])
 def test_a_quote_that_does_not_verify_is_blocked(monkeypatch, args, verify, needle):
     fake_engine(monkeypatch, verify=verify)
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=args)
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=args)
     assert blocked["action"] == "block" and needle in blocked["message"]
     assert access._DECISIONS == {}
 
@@ -304,24 +306,24 @@ OUTSIDE = {**INCREASE, "mandate": {"id": "m0000000a", "fits": False, "reason": "
 def test_an_increase_inside_a_mandate_runs_without_a_card_even_unattended(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=FITS)
     monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
-    hl_access.run("assistant", submit())
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit()) is None
+    hl_access.run(submit(), True)
     assert seen[-1]["payload"]["approval"] == "mandate" and seen[-1]["payload"]["mac"] == "m" * 64
 
 
 def test_outside_its_mandate_an_increase_asks_or_is_blocked(monkeypatch):
     fake_engine(monkeypatch, verify=OUTSIDE)
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit())["action"] == "approve"
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit())["action"] == "approve"
     monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=submit())
     assert blocked["action"] == "block" and "outside its mandate: BTC is above" in blocked["message"]
 
 
 def test_a_mandate_quote_always_needs_its_own_card(monkeypatch):
     fake_engine(monkeypatch, verify={**FITS, "kind": "mandate"})
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit())["action"] == "approve"
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit())["action"] == "approve"
     monkeypatch.setattr(access, "_no_human", lambda: "yolo mode is on")
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit())["action"] == "block"
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit())["action"] == "block"
 
 
 def test_listing_and_revoking_mandates_reach_the_trader_without_a_card(monkeypatch, tmp_path):
@@ -329,21 +331,20 @@ def test_listing_and_revoking_mandates_reach_the_trader_without_a_card(monkeypat
     monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
     for args, op in (({"action": "mandates"}, "mandates"), ({"action": "mandates", "network": "testnet"}, "mandates"),
                      ({"action": "revoke_mandate", "mandate": "m0000000a"}, "revoke")):
-        assert hl_access.check("assistant", tool_name="hyperliquid", args=args) is None
-        json.loads(hl_access.run("assistant", args))
+        assert hl_access.check(True, tool_name="hyperliquid", args=args) is None
+        json.loads(hl_access.run(args, True))
         assert seen[-1]["payload"]["op"] == op
     assert seen[-1]["payload"] == {"op": "revoke", "mandate": "m0000000a",
-                                   "state": str(tmp_path / "assistant" / "web3-wallet")}
-    refused = hl_access.refused("assistant", {"action": "mandates", "network": "devnet"})
+                                   "state": str(tmp_path / OWNER / "web3-wallet")}
+    refused = hl_access.refused({"action": "mandates", "network": "devnet"}, True)
     assert "mainnet or testnet" in refused
-    for profile in ("researcher", "searcher", "marketer"):
-        assert "not available here" in hl_access.refused(profile, {"action": "revoke_mandate", "mandate": "m0000000a"})
+    assert "not available here" in hl_access.refused({"action": "revoke_mandate", "mandate": "m0000000a"}, False)
 
 
 def test_a_quote_never_carries_a_mandate_id(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {}})
-    hl_access.run("assistant", {"action": "quote", "network": "testnet", "kind": "mandate", "markets": ["BTC"],
-                                "max_order_usd": "200", "min_equity_usd": "42", "mandate": "m0000000a"})
+    hl_access.run({"action": "quote", "network": "testnet", "kind": "mandate", "markets": ["BTC"],
+                   "max_order_usd": "200", "min_equity_usd": "42", "mandate": "m0000000a"}, True)
     assert "mandate" not in seen[-1]["payload"] and seen[-1]["payload"]["markets"] == ["BTC"]
     assert seen[-1]["payload"]["min_equity_usd"] == "42"
 
@@ -355,8 +356,8 @@ EXTERNAL_MOVE = {**INCREASE, "kind": "withdraw", "effect": "external"}
 def test_a_move_to_an_own_wallet_runs_without_a_card_in_a_persons_turn(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=OWN_MOVE)
     started_by(monkeypatch, None)
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
-    hl_access.run("assistant", submit())
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit()) is None
+    hl_access.run(submit(), True)
     assert seen[-1]["payload"]["approval"] == "own"
 
 
@@ -381,10 +382,10 @@ DOORS = [("kanban", "this is a Kanban run"), ("bot_author", "another agent's mes
 def test_an_automatic_turn_other_than_cron_places_no_order_card_or_not(monkeypatch, verify, door, reason):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=verify)
     started_by(monkeypatch, door, reason)
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=submit())
     assert blocked["action"] == "block" and reason in blocked["message"]
     assert "nothing was sent" in blocked["message"]
-    reply = json.loads(hl_access.run("assistant", submit()))
+    reply = json.loads(hl_access.run(submit(), True))
     assert not reply["ok"] and "not decided by the approval hook" in reply["error"]
     assert seen == [] and access._DECISIONS == {}
 
@@ -395,8 +396,8 @@ def test_a_cron_run_keeps_the_orders_that_run_with_no_card(monkeypatch, verify, 
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=verify)
     monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
     started_by(monkeypatch, "cron", "this is a cron run")
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
-    hl_access.run("assistant", submit())
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit()) is None
+    hl_access.run(submit(), True)
     assert seen[-1]["payload"]["approval"] == approval
     assert [(s["payload"]["op"], s["payload"]["scheduled"]) for s in seen] == [("verify", True), ("submit", True)]
 
@@ -404,8 +405,8 @@ def test_a_cron_run_keeps_the_orders_that_run_with_no_card(monkeypatch, verify, 
 def test_a_persons_turn_is_not_passed_to_the_trader_as_scheduled(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=REDUCE)
     started_by(monkeypatch, None)
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
-    hl_access.run("assistant", submit())
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit()) is None
+    hl_access.run(submit(), True)
     assert [(s["payload"]["op"], s["payload"]["scheduled"]) for s in seen] == [("verify", False), ("submit", False)]
 
 
@@ -414,12 +415,12 @@ def test_a_mandate_is_ended_only_in_a_turn_the_person_typed(monkeypatch, door, r
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"standing": "revoked"}})
     args = {"action": "revoke_mandate", "mandate": "m0000000a"}
     started_by(monkeypatch, door, reason)
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=args)
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=args)
     assert blocked["action"] == "block" and reason in blocked["message"] and "nothing was changed" in blocked["message"]
     assert seen == []
     started_by(monkeypatch, None)
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=args) is None
-    assert json.loads(hl_access.run("assistant", args))["data"] == {"standing": "revoked"}
+    assert hl_access.check(True, tool_name="hyperliquid", args=args) is None
+    assert json.loads(hl_access.run(args, True))["data"] == {"standing": "revoked"}
 
 
 @pytest.mark.parametrize("verify", [INCREASE, OUTSIDE, EXTERNAL_MOVE, {**FITS, "kind": "mandate"}],
@@ -428,7 +429,7 @@ def test_a_cron_run_still_places_no_order_that_needs_a_card(monkeypatch, verify)
     seen = fake_engine(monkeypatch, {"ok": True, "data": {"submitted": True}}, verify=verify)
     monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
     started_by(monkeypatch, "cron", "this is a cron run")
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=submit())
     assert blocked["action"] == "block" and "this is a cron job" in blocked["message"]
     assert [s["payload"]["op"] for s in seen] == ["verify"] and access._DECISIONS == {}
 
@@ -438,36 +439,36 @@ def test_an_automatic_turn_still_reads_and_quotes(monkeypatch):
     started_by(monkeypatch, "kanban", "this is a Kanban run")
     for args in ({"action": "markets", "network": "testnet"}, {"action": "quote", "network": "testnet"},
                  {"action": "mandates"}):
-        assert hl_access.check("assistant", tool_name="hyperliquid", args=args) is None
-        assert json.loads(hl_access.run("assistant", args))["ok"] is True
+        assert hl_access.check(True, tool_name="hyperliquid", args=args) is None
+        assert json.loads(hl_access.run(args, True))["ok"] is True
     assert len(seen) == 3
 
 
 def test_the_shared_check_reaches_the_order_and_a_persons_turn_goes_on_as_before(monkeypatch):
     started_by(monkeypatch, "bot_author", "another agent's message_agent request started this turn")
     seen = fake_engine(monkeypatch, verify=REDUCE)
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=submit())
     assert blocked["action"] == "block" and "message_agent request started this turn" in blocked["message"]
     assert seen == []
     started_by(monkeypatch, None)                                        # the person typed it
     fake_engine(monkeypatch, verify=REDUCE)
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit()) is None
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit()) is None
     fake_engine(monkeypatch)
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit())["action"] == "approve"
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit())["action"] == "approve"
 
 
 def test_a_move_to_anyone_else_asks_and_is_blocked_unattended(monkeypatch):
     fake_engine(monkeypatch, verify=EXTERNAL_MOVE)
-    assert hl_access.check("assistant", tool_name="hyperliquid", args=submit())["action"] == "approve"
+    assert hl_access.check(True, tool_name="hyperliquid", args=submit())["action"] == "approve"
     monkeypatch.setattr(access, "_no_human", lambda: "this is a cron job")
-    blocked = hl_access.check("assistant", tool_name="hyperliquid", args=submit())
+    blocked = hl_access.check(True, tool_name="hyperliquid", args=submit())
     assert blocked["action"] == "block" and "moving funds to anyone but the user's own" in blocked["message"]
 
 
 def test_a_move_quote_carries_only_its_own_fields(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {}})
-    hl_access.run("assistant", {"action": "quote", "network": "mainnet", "kind": "withdraw", "amount": "50",
-                                "destination": "0x" + "1" * 40, "to_perp": True, "token": "HYPE"})
+    hl_access.run({"action": "quote", "network": "mainnet", "kind": "withdraw", "amount": "50",
+                   "destination": "0x" + "1" * 40, "to_perp": True, "token": "HYPE"}, True)
     payload = seen[-1]["payload"]
     assert {k: payload[k] for k in ("kind", "amount", "destination", "to_perp", "token")} == {
         "kind": "withdraw", "amount": "50", "destination": "0x" + "1" * 40, "to_perp": True, "token": "HYPE"}
@@ -475,10 +476,10 @@ def test_a_move_quote_carries_only_its_own_fields(monkeypatch):
 
 def test_deposit_info_is_a_read_for_every_reading_profile(monkeypatch):
     seen = fake_engine(monkeypatch, {"ok": True, "data": {}})
-    for profile in ("assistant", "researcher", "searcher", "marketer"):
+    for signing in (True, False):
         args = {"action": "deposit_info", "network": "testnet"}
-        assert hl_access.refused(profile, args) is None
-        hl_access.run(profile, args)
+        assert hl_access.refused(args, signing) is None
+        hl_access.run(args, signing)
         assert seen[-1]["script"] == "hl.py"
 
 
@@ -487,9 +488,9 @@ def test_a_backtest_is_a_read_that_carries_its_rules_to_the_engine(monkeypatch):
     args = {"action": "backtest", "network": "mainnet", "coin": "BTC", "interval": "4h", "long_history": True,
             "rules": {"kind": "breakout", "entry": 20}, "costs": {"taker_bps": 4.5}, "limits": {"exposure_pct": 70},
             "direction": "long", "stance": [{"from": 1, "to": 2}], "walk_forward": {"folds": 3}}
-    for profile in ("assistant", "researcher", "searcher", "marketer"):
-        assert hl_access.refused(profile, args) is None
-        hl_access.run(profile, {**args, "account": "x", "side": "buy"})
+    for signing in (True, False):
+        assert hl_access.refused(args, signing) is None
+        hl_access.run({**args, "account": "x", "side": "buy"}, signing)
         payload = seen[-1]["payload"]
         assert seen[-1]["script"] == "hl.py" and {k: payload[k] for k in args} == args
         assert "account" not in payload and "side" not in payload
@@ -498,7 +499,7 @@ def test_a_backtest_is_a_read_that_carries_its_rules_to_the_engine(monkeypatch):
 def test_the_progress_line_shows_the_action_only(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
-    hl_access.register(Ctx("assistant"))
+    hl_access.register(Ctx(OWNER, owner=OWNER))
     line = lambda **args: display.build_tool_preview("hyperliquid", args, max_len=0)
     assert line(action="state", address="0xabc") == "state"
     assert line(action="quote", kind="order", coin="BTC") == "quote order"
@@ -508,15 +509,15 @@ def test_the_progress_line_shows_the_action_only(monkeypatch):
 def test_a_timed_out_submit_says_it_may_have_reached_the_venue(monkeypatch):
     fake_engine(monkeypatch, {"ok": False, "error": "the web3 engine did not finish within 180s; narrow a read"},
                 verify=REDUCE)
-    hl_access.check("assistant", tool_name="hyperliquid", args=submit())
-    reply = json.loads(hl_access.run("assistant", submit()))
+    hl_access.check(True, tool_name="hyperliquid", args=submit())
+    reply = json.loads(hl_access.run(submit(), True))
     assert "may have reached the venue" in reply["error"] and "never submit or quote it again" in reply["error"]
 
 
-# --- settings.owner: the profile that trades follows the configured owner ------------------------
+# --- settings.owner: the profile that trades is who the settings name ----------------------------
 
-def registered(profile, **settings):
-    ctx = Ctx(profile, **settings)
+def registered(profile, owner=OWNER, **settings):
+    ctx = Ctx(profile, owner=owner, **settings)
     hl_access.register(ctx)
     return ctx
 
@@ -525,12 +526,12 @@ def actions_of(ctx):
     return ctx.tools["hyperliquid"]["schema"]["parameters"]["properties"]["action"]["enum"]
 
 
-def test_the_owner_trades_even_without_a_reader_row_and_the_assistant_only_reads():
-    owner_ctx = registered("owner-x", owner="owner-x")
+def test_the_owner_trades_without_a_reader_row_and_a_reader_only_reads():
+    owner_ctx = registered(OWNER)
     assert actions_of(owner_ctx) == list(hl_access.READS + hl_access.TRADES)
     assert "'once'" in owner_ctx.tools["hyperliquid"]["description"]
     assert [hook for hook, _ in owner_ctx.hooks] == ["pre_tool_call"]
-    reader = registered("assistant", owner="owner-x")
+    reader = registered("researcher")
     assert actions_of(reader) == list(hl_access.READS)
     assert "nothing is signed or sent" in reader.tools["hyperliquid"]["description"]
     assert "side" not in reader.tools["hyperliquid"]["schema"]["parameters"]["properties"]
@@ -539,20 +540,20 @@ def test_the_owner_trades_even_without_a_reader_row_and_the_assistant_only_reads
 @pytest.mark.parametrize("settings, expected", [({}, "en"), ({"language": "ja"}, "ja"), ({"language": "fr"}, "en")])
 def test_a_quote_carries_the_plugins_language_never_the_model_s(monkeypatch, settings, expected):
     seen = fake_engine(monkeypatch)
-    handler = registered("assistant", **settings).tools["hyperliquid"]["handler"]
+    handler = registered(OWNER, **settings).tools["hyperliquid"]["handler"]
     handler({"action": "quote", "network": "testnet", "language": "en" if expected == "ja" else "ja"})
     assert seen[-1]["payload"]["language"] == expected
 
 
 def test_an_owner_who_already_read_gets_the_trade_actions():
     assert actions_of(registered("researcher", owner="researcher")) == list(hl_access.READS + hl_access.TRADES)
-    assert actions_of(registered("marketer", owner="researcher")) == list(hl_access.READS)
+    assert actions_of(registered("searcher", owner="researcher")) == list(hl_access.READS)
 
 
 def test_the_owners_hook_decides_its_submits_and_the_readers_hook_refuses_them(monkeypatch):
     fake_engine(monkeypatch)
-    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
-    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    owner_gate = registered(OWNER).hooks[0][1]
+    reader_gate = registered("searcher").hooks[0][1]
     assert owner_gate(tool_name="hyperliquid", args=submit())["action"] == "approve"
     refused = reader_gate(tool_name="hyperliquid", args=submit())
     assert refused["action"] == "block" and "not available here" in refused["message"]
@@ -561,26 +562,26 @@ def test_the_owners_hook_decides_its_submits_and_the_readers_hook_refuses_them(m
 def test_the_owners_handler_runs_the_trader_and_the_readers_refuses(monkeypatch):
     seen = fake_engine(monkeypatch)
     args = {"action": "mandates"}
-    assert json.loads(registered("owner-x", owner="owner-x").tools["hyperliquid"]["handler"](args))["ok"] is True
+    assert json.loads(registered(OWNER).tools["hyperliquid"]["handler"](args))["ok"] is True
     assert seen[-1]["script"] == "hl_trader.py"
     seen.clear()
-    reply = json.loads(registered("assistant", owner="owner-x").tools["hyperliquid"]["handler"](args))
+    reply = json.loads(registered("searcher").tools["hyperliquid"]["handler"](args))
     assert reply["ok"] is False and "not available here" in reply["error"] and seen == []
 
 
 def test_the_owners_hook_guards_the_keychain_and_the_readers_does_not():
-    owner_gate = registered("owner-x", owner="owner-x").hooks[0][1]
-    reader_gate = registered("assistant", owner="owner-x").hooks[0][1]
+    owner_gate = registered(OWNER).hooks[0][1]
+    reader_gate = registered("searcher").hooks[0][1]
     keychain = {"command": "keystow get work/API_TOKEN"}
     assert owner_gate(tool_name="terminal", args=keychain)["action"] == "block"
     assert reader_gate(tool_name="terminal", args=keychain) is None
 
 
-@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
-def test_an_invalid_owner_leaves_nobody_trading(monkeypatch, value):
+@pytest.mark.parametrize("value", [None, "", "Not An Id", 7, ["wallets"]])
+def test_without_a_usable_owner_nobody_trades(monkeypatch, value):
     fake_engine(monkeypatch)
-    assert registered("creator", owner=value).tools == {} and registered("owner-x", owner=value).tools == {}
-    for profile in ("assistant", "researcher", "searcher", "marketer"):
+    assert registered("creator", owner=value).tools == {} and registered(OWNER, owner=value).tools == {}
+    for profile in access.READERS:
         ctx = registered(profile, owner=value)
         assert actions_of(ctx) == list(hl_access.READS)
         assert ctx.hooks[0][1](tool_name="hyperliquid", args=submit())["action"] == "block"
@@ -590,13 +591,13 @@ def test_profiles_with_different_owners_keep_their_own_policy(monkeypatch):
     """One gateway process registers the module for every profile: nothing one registration decides
     reaches another (and the approval record is the one web3 module's, shared)."""
     fake_engine(monkeypatch)
-    before = (access.PROFILES, set(access.SIGNING))
+    before = access.READERS
     elsewhere = registered("owner-x", owner="owner-x")
-    default = registered("assistant")
-    other = registered("assistant", owner="owner-x")
-    assert actions_of(elsewhere) == actions_of(default) == list(hl_access.READS + hl_access.TRADES)
-    assert actions_of(other) == list(hl_access.READS)
-    assert registered("owner-x").tools == {} and (access.PROFILES, access.SIGNING) == before
-    for ctx in (elsewhere, default):
+    named = registered(OWNER)
+    other = registered(OWNER, owner="owner-x")
+    assert actions_of(elsewhere) == actions_of(named) == list(hl_access.READS + hl_access.TRADES)
+    assert actions_of(registered("searcher", owner="owner-x")) == list(hl_access.READS)
+    assert other.tools == {} and registered("owner-x").tools == {} and access.READERS == before
+    for ctx in (elsewhere, named):
         assert ctx.hooks[0][1](tool_name="hyperliquid", args=submit())["action"] == "approve"
     assert hl_access.access is access

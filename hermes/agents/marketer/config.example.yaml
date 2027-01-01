@@ -609,8 +609,7 @@ goals:
 skills:
   external_dirs: []
   create_dir: skills/learned
-  disabled:
-  - youtube-access:configure-studio
+  disabled: []
   template_vars: true
   inline_shell: false
   inline_shell_timeout: 10

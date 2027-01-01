@@ -2,7 +2,7 @@
 
 Pure Python, loaded by path in Hermes' own interpreter by the evm, solana and hyperliquid tools. A pattern match
 on the text of a terminal, code or file-tool call, not a sandbox: it stops ordinary use, not a
-determined script. A profile that can send (the Assistant) passes ``wallet=True`` for the stricter
+determined script. A profile that can send (the plugins' owner) passes ``wallet=True`` for the stricter
 set: the signer, the Hyperliquid trader and their state, the Keychain itself, signing CLIs, the
 venue's signed endpoint and its SDK.
 """

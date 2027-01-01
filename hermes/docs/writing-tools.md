@@ -76,8 +76,9 @@ The guard (`writing-tools-guard`) adds:
   the manuscript; the grant tools show fixed labels.
 - **No card where no person can answer.** Every `writing_*` tool that is not a
   read is refused under YOLO, `approvals.mode: off`, cron, a single query and
-  the unattended platforms (`plugins/_shared/human_gate.py`), and for an
-  inbound A2A request.
+  the unattended platforms (`plugins/_shared/human_gate.py`).
+- **Nothing for inbound A2A.** Every call of the package's tools, reads
+  included, is refused for an inbound A2A request.
 
 There are no terminal or file bypass rules: the package reaches no account or
 network service. The pin `requires` the guard and `require_plugins` names it.

@@ -13,6 +13,7 @@ spec.loader.exec_module(plugin)
 na = plugin.na
 CHILD_REFUSAL = plugin.human_gate.child_refusal   # the real one: ``isolated`` stands in for it
 NEW_DRAFT_KEY = "note-access:new-draft:writer"
+OWNER = "writer"   # the profile the contexts name as ``settings.owner``
 
 DRAFT = {"id": 5, "key": "n0000000000a1", "status": "draft", "is_my_note": True, "is_published": False,
          "separator": None, "user": {"urlname": "writer"}, "name": "T",
@@ -70,8 +71,8 @@ class Ctx:
         self.hooks.append((name, callback))
 
 
-def registered(profile, **settings):
-    ctx = Ctx(profile, **settings)
+def registered(profile, owner=OWNER):
+    ctx = Ctx(profile, owner=owner)
     plugin.register(ctx)
     return ctx
 
@@ -79,7 +80,7 @@ def registered(profile, **settings):
 def test_the_progress_line_shows_the_action_only(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
-    registered("writer")
+    registered(OWNER)
     registered("marketer")
     line = lambda **args: display.build_tool_preview("note", args, max_len=0)
     assert line(action="check", text="the private message") == "check"
@@ -87,11 +88,11 @@ def test_the_progress_line_shows_the_action_only(monkeypatch):
     assert line(action="anything else", query="someone's name") is None
 
 
-def test_assistant_writes_marketer_reads_writer_checks_others_get_nothing():
-    for profile in ("creator", "engineer", "default"):
+def test_the_owner_writes_marketer_reads_others_get_nothing():
+    for profile in ("creator", "engineer", "default", "assistant"):
         ctx = registered(profile)
         assert ctx.tools == {} and ctx.hooks == []
-    ctx = registered("assistant")
+    ctx = registered(OWNER)
     tool = ctx.tools["note"]
     assert tool["toolset"] == "note_access" and tool["schema"]["name"] == "note"
     params = tool["schema"]["parameters"]
@@ -115,26 +116,15 @@ def test_assistant_writes_marketer_reads_writer_checks_others_get_nothing():
 def test_the_card_is_the_one_approval_of_a_draft():
     """Neither text a saving profile reads has it agree the draft with the user before the card."""
     skill = (Path(plugin.__file__).parent / "skills" / "draft" / "SKILL.md").read_text(encoding="utf-8")
-    description = registered("assistant").tools["note"]["description"]
+    description = registered(OWNER).tools["note"]["description"]
     assert "that card is the one approval, so ask for none before it" in description
     assert "agree nothing before the card" in skill
 
 
 def test_only_a_profile_that_saves_is_sent_to_the_skill_of_a_save():
     load = 'Before a save, load skill_view(name="note-access:draft").'
-    assert load in registered("assistant").tools["note"]["description"]
-    assert load in registered("writer", owner="writer").tools["note"]["description"]
+    assert load in registered(OWNER).tools["note"]["description"]
     assert load not in registered("marketer").tools["note"]["description"]
-
-
-def test_writer_gets_the_format_check_only():
-    tool = registered("writer").tools["note"]
-    assert tool["toolset"] == "note_access"
-    params = tool["schema"]["parameters"]["properties"]
-    assert params["action"]["enum"] == ["check"]
-    assert set(params) == {"action", "title", "body", "eyecatch", "path"}
-    assert "never contacts note" in tool["description"] and "create_draft" not in tool["description"]
-    assert "[[image|embed|table" in tool["description"]
 
 
 PRIVATE_ACTIONS = ("drafts", "draft", "stats", "create_draft", "update_draft", "check")
@@ -190,19 +180,35 @@ def test_a_public_reader_is_never_told_which_account_is_the_users(isolated, monk
     assert json.loads(marketer({"action": "status"}))["account"] == "@someone"
 
 
-@pytest.mark.parametrize("profile", PUBLIC_READERS)
-def test_inbound_a2a_never_reaches_a_public_reader(monkeypatch, profile):
+PEER_REFUSAL = "note is not available to inbound A2A requests"
+
+
+@pytest.mark.parametrize("profile", (OWNER, "marketer", *PUBLIC_READERS))
+def test_an_inbound_peer_gets_nothing(isolated, monkeypatch, profile):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles") / profile)
     handler, gate = handler_and_gate(profile)
-    for args in ({"action": "search", "query": "q"}, {"action": "status"}):
-        directive = gate(tool_name="note", args=args)
-        assert directive["action"] == "block" and "A2A" in directive["message"]
-        assert "A2A" in json.loads(handler(args))["error"]
+    for args in ({"action": "search", "query": "q"}, {"action": "status"},
+                 {"action": "articles", "creator": "@a"}):
+        assert gate(tool_name="note", args=args) == {"action": "block", "message": PEER_REFUSAL}
+        assert json.loads(handler(args)) == {"ok": False, "error": PEER_REFUSAL}
+    assert "action must be one of" in json.loads(handler({"action": "like"}))["error"]
+    assert isolated == []   # nothing reached the bridge
+
+
+def test_an_inbound_peer_can_neither_check_nor_save_for_the_owner(isolated, monkeypatch):
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
+    handler, gate = handler_and_gate(OWNER)
+    for args in ({"action": "check", "body": "x"}, {"action": "drafts"},
+                 {"action": "create_draft", "title": "T", "body": "x", "preview": True},
+                 {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"}):
+        assert gate(tool_name="note", args=args, tool_call_id="a1") == {"action": "block", "message": PEER_REFUSAL}
+        assert json.loads(handler(args)) == {"ok": False, "error": PEER_REFUSAL}
+    assert isolated == []
 
 
 def test_a_read_only_profile_gets_no_write_schema(monkeypatch):
-    monkeypatch.setitem(plugin.PROFILES, "marketer", na.READS)
+    monkeypatch.setitem(plugin.READERS, "marketer", na.READS)
     tool = registered("marketer").tools["note"]
     assert tool["schema"]["parameters"]["properties"]["action"]["enum"] == list(na.READS)
     assert not {"title", "body", "eyecatch", "base", "preview"} & set(tool["schema"]["parameters"]["properties"])
@@ -215,7 +221,7 @@ def handler_and_gate(profile):
 
 
 def test_a_read_only_profile_cannot_write_through_the_handler_or_the_gate(isolated, monkeypatch):
-    monkeypatch.setitem(plugin.PROFILES, "marketer", na.READS)
+    monkeypatch.setitem(plugin.READERS, "marketer", na.READS)
     handler, gate = handler_and_gate("marketer")
     args = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "x"}
     assert gate(tool_name="note", args=args)["action"] == "block"
@@ -225,7 +231,7 @@ def test_a_read_only_profile_cannot_write_through_the_handler_or_the_gate(isolat
 
 
 def test_the_gate_asks_for_writes_only():
-    _, gate = handler_and_gate("assistant")
+    _, gate = handler_and_gate(OWNER)
     assert gate(tool_name="note", args={"action": "drafts"}) is None
     directive = gate(tool_name="note", args={"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"},
                      tool_call_id="c1")
@@ -241,12 +247,12 @@ def test_the_gate_asks_for_writes_only():
     {"action": "create_draft", "title": "", "body": "x"},
 ])
 def test_the_gate_blocks_invalid_writes_without_asking(args):
-    _, gate = handler_and_gate("assistant")
+    _, gate = handler_and_gate(OWNER)
     assert gate(tool_name="note", args=args, tool_call_id="c1")["action"] == "block"
 
 
 def test_an_approved_update_is_saved_once(isolated, monkeypatch):
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     args = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"}
     assert gate(tool_name="note", args=args, tool_call_id="c1")["action"] == "approve"
     monkeypatch.setattr(plugin, "_call_id", lambda: "c1")
@@ -257,14 +263,14 @@ def test_an_approved_update_is_saved_once(isolated, monkeypatch):
 
 
 def test_a_write_without_the_gate_is_refused(isolated):
-    handler, _ = handler_and_gate("assistant")
+    handler, _ = handler_and_gate(OWNER)
     result = json.loads(handler({"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"}))
     assert result["ok"] is False and "approval card" in result["error"] and "save" not in isolated
 
 
 def test_unattended_runs_cannot_write_and_leave_the_save_to_the_person(isolated, monkeypatch):
     monkeypatch.setattr(plugin, "_unattended", lambda: True)
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     args = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"}
     directive = gate(tool_name="note", args=args)
     assert directive["action"] == "block" and "answer its card" in directive["message"]
@@ -289,7 +295,7 @@ def test_the_table_of_write_calls_covers_every_write():
 @pytest.mark.parametrize("action", sorted(WRITE_CALLS))
 def test_a_write_is_refused_before_any_card_where_nobody_can_answer(isolated, monkeypatch, action, reason):
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: reason)
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     args = WRITE_CALLS[action]
     directive = gate(tool_name="note", args=args, tool_call_id="c1")
     assert directive["action"] == "block" and reason in directive["message"]
@@ -302,7 +308,7 @@ def test_a_write_is_refused_before_any_card_where_nobody_can_answer(isolated, mo
 
 def test_reads_and_previews_are_not_affected_by_the_missing_person(isolated, monkeypatch):
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: "yolo mode is on")
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     for args in ({"action": "drafts"}, {"action": "check", "body": "## a\n\nb"},
                  {**WRITE_CALLS["create_draft"], "preview": True},
                  {**WRITE_CALLS["update_draft"], "preview": True}):
@@ -314,7 +320,7 @@ def test_reads_and_previews_are_not_affected_by_the_missing_person(isolated, mon
 @pytest.mark.parametrize("action", sorted(WRITE_CALLS))
 def test_a_delegated_child_cannot_save(isolated, monkeypatch, action):
     monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: f"{tool}: a delegated child")
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     args = WRITE_CALLS[action]
     assert gate(tool_name="note", args=args, tool_call_id="c1") == {
         "action": "block", "message": "note: a delegated child"}
@@ -322,11 +328,11 @@ def test_a_delegated_child_cannot_save(isolated, monkeypatch, action):
     assert json.loads(handler(dict(args))) == {"ok": False, "error": "note: a delegated child"}
     assert gate(tool_name="note", args={"action": "drafts"}) is None
     assert "save" not in isolated
-    assert "a delegated child cannot save" in registered("assistant").tools["note"]["description"]
+    assert "a delegated child cannot save" in registered(OWNER).tools["note"]["description"]
 
 
 def test_with_a_person_present_a_write_still_asks_for_its_card():
-    _, gate = handler_and_gate("assistant")
+    _, gate = handler_and_gate(OWNER)
     directive = gate(tool_name="note", args=WRITE_CALLS["update_draft"], tool_call_id="c1")
     assert directive["action"] == "approve" and directive["rule_key"].startswith("note-access:update_draft:")
 
@@ -338,7 +344,7 @@ def test_the_genuine_check_refuses_a_write_in_this_headless_test_run(isolated, m
     spec.loader.exec_module(genuine)
     monkeypatch.setattr(plugin.human_gate, "no_human", genuine.no_human)
     assert genuine.no_human() is not None
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     args = WRITE_CALLS["update_draft"]
     assert gate(tool_name="note", args=args, tool_call_id="c1")["action"] == "block"
     assert json.loads(handler(dict(args)))["ok"] is False
@@ -369,7 +375,7 @@ def card_run(monkeypatch, doors=None, card="t_1", child=False, kept=()):
 
 def saved_in(monkeypatch, args):
     """The gate's answer to ``args`` and the handler's to the same call, whatever the gate said."""
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     directive = gate(tool_name="note", args=args, tool_call_id="c1")
     monkeypatch.setattr(plugin, "_call_id", lambda: "c1")
     return directive, json.loads(handler(dict(args)))
@@ -393,7 +399,7 @@ def test_a_card_without_the_kept_answer_is_told_how_to_allow_it(isolated, monkey
 
 
 def test_a_card_never_changes_a_draft(isolated, monkeypatch):
-    _, gate = handler_and_gate("assistant")
+    _, gate = handler_and_gate(OWNER)
     key = gate(tool_name="note", args=WRITE_CALLS["update_draft"], tool_call_id="p")["rule_key"]
     for kept in ((), (key, NEW_DRAFT_KEY)):
         card_run(monkeypatch, kept=kept)
@@ -445,56 +451,8 @@ def test_marketer_can_neither_save_nor_preview_even_with_a_person(isolated, monk
     assert "save" not in isolated
 
 
-def test_inbound_a2a_never_reaches_the_assistant(monkeypatch):
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/assistant"))
-    handler, gate = handler_and_gate("assistant")
-    for args in ({"action": "drafts"}, {"action": "check", "body": "x"}):
-        directive = gate(tool_name="note", args=args)
-        assert directive["action"] == "block" and "A2A" in directive["message"]
-        result = json.loads(handler(args))
-        assert result["ok"] is False and "A2A" in result["error"]
-
-
-def test_inbound_a2a_lets_marketer_read_and_check_but_never_save(isolated, monkeypatch):
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/marketer"))
-    handler, gate = handler_and_gate("marketer")
-    assert gate(tool_name="note", args={"action": "status"}) is None
-    assert json.loads(handler({"action": "status"}))["ok"] is True
-    assert json.loads(handler({"action": "check", "body": "## a\n\nb"}))["ready"] is True
-    for args in ({"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"},
-                 {"action": "create_draft", "title": "T", "body": "x", "preview": True}):
-        assert gate(tool_name="note", args=args, tool_call_id="a1")["action"] == "block"
-        assert json.loads(handler(args))["ok"] is False
-    assert "save" not in isolated
-
-
-def test_inbound_a2a_fails_closed_unless_bound_to_the_profile(monkeypatch):
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    for home in (None, Path("/h/profiles/assistant")):
-        monkeypatch.setattr(plugin, "_home", lambda home=home: home)
-        handler, gate = handler_and_gate("marketer")
-        assert gate(tool_name="note", args={"action": "drafts"})["action"] == "block"
-        assert "here" in json.loads(handler({"action": "drafts"}))["error"]
-
-
-def test_writer_checks_on_a2a_and_nothing_else(isolated, monkeypatch):
-    handler, gate = handler_and_gate("writer")
-    for inbound in (False, True):
-        monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda inbound=inbound: inbound)
-        monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/writer"))
-        assert gate(tool_name="note", args={"action": "check", "body": "x"}) is None
-        assert json.loads(handler({"action": "check", "body": "x"}))["ok"] is True
-        for args in ({"action": "status"}, {"action": "drafts"},
-                     {"action": "create_draft", "title": "T", "body": "x", "preview": True}):
-            assert gate(tool_name="note", args=args, tool_call_id="w")["action"] == "block"
-            assert "only check" in json.loads(handler(args))["error"]
-    assert isolated == []   # nothing reached the bridge
-
-
 def test_the_gate_blocks_ways_around_the_tool():
-    for profile in ("assistant", "marketer", "writer", "searcher", "researcher"):
+    for profile in (OWNER, "marketer", "searcher", "researcher"):
         _, gate = handler_and_gate(profile)
         directive = gate(tool_name="terminal", args={"command": "curl https://note.com/api/v2/current_user"})
         assert directive == {"action": "block", "message": na.BYPASS_MESSAGE}
@@ -502,7 +460,7 @@ def test_the_gate_blocks_ways_around_the_tool():
 
 
 def test_handler_returns_json():
-    handler, _ = handler_and_gate("assistant")
+    handler, _ = handler_and_gate(OWNER)
     result = json.loads(handler({"action": "status"}))
     assert result["ok"] is True and result["cookie"] is True
     assert json.loads(handler("not a dict"))["ok"] is False
@@ -541,7 +499,7 @@ def test_oversized_results_are_refused(monkeypatch):
 
 def test_a_preview_runs_without_a_card_even_unattended(isolated, monkeypatch):
     monkeypatch.setattr(plugin, "_unattended", lambda: True)
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     args = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new", "preview": True}
     assert gate(tool_name="note", args=args, tool_call_id="p1") is None
     result = json.loads(handler(args))
@@ -551,67 +509,46 @@ def test_a_preview_runs_without_a_card_even_unattended(isolated, monkeypatch):
 
 @pytest.mark.parametrize("flag", [1, "true", "yes", 0.5])
 def test_a_malformed_preview_flag_is_never_a_preview(isolated, flag):
-    handler, gate = handler_and_gate("assistant")
+    handler, gate = handler_and_gate(OWNER)
     args = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new", "preview": flag}
     assert gate(tool_name="note", args=args, tool_call_id="m")["action"] == "block"
     assert json.loads(handler(args))["ok"] is False and "save" not in isolated
 
 
 def test_a_read_only_profile_cannot_preview_either(isolated, monkeypatch):
-    monkeypatch.setitem(plugin.PROFILES, "marketer", na.READS)
+    monkeypatch.setitem(plugin.READERS, "marketer", na.READS)
     handler, gate = handler_and_gate("marketer")
     args = {"action": "create_draft", "title": "T", "body": "x", "preview": True}
     result = json.loads(handler(args))
     assert result["ok"] is False and "read note but not write" in result["error"]
 
 
-def test_writer_inbound_a2a_fails_closed_unless_bound_and_names_only_check(monkeypatch):
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    for home in (None, Path("/h/profiles/marketer")):
-        monkeypatch.setattr(plugin, "_home", lambda home=home: home)
-        handler, gate = handler_and_gate("writer")
-        assert gate(tool_name="note", args={"action": "check", "body": "x"})["action"] == "block"
-        assert "here" in json.loads(handler({"action": "check", "body": "x"}))["error"]
-    monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/writer"))
-    handler, gate = handler_and_gate("writer")
-    for args in ({"action": "like"}, "not a dict", {"action": ["check"]}):
-        assert gate(tool_name="note", args=args)["action"] == "block"
-        assert "only check" in json.loads(handler(args))["error"]
-
-
 def test_each_skill_reaches_only_the_profiles_whose_actions_it_describes():
-    expected = {"assistant": {"read", "check-format", "draft"},
-                "marketer": {"read", "check-format"}, "writer": {"check-format"},
-                "searcher": {"read"}, "researcher": {"read"}}
+    expected = {OWNER: {"read", "check-format", "draft"},
+                "marketer": {"read", "check-format"}, "searcher": {"read"}, "researcher": {"read"}}
     for profile, names in expected.items():
-        ctx = Ctx(profile)
-        plugin.register(ctx)
+        ctx = registered(profile)
         assert set(ctx.skills) == names
         first = sorted(names, key=list(plugin.SKILLS).index)[0]
         assert f'note-access:{first}"' in ctx.tools["note"]["description"]
-    ctx = Ctx("creator")
-    plugin.register(ctx)
-    assert ctx.skills == {}
-    for profile in ("marketer", "searcher", "researcher", "writer"):
-        ctx = Ctx(profile)
-        plugin.register(ctx)
-        for path in ctx.skills.values():
+    assert registered("creator").skills == {}
+    for profile in ("marketer", "searcher", "researcher"):
+        for path in registered(profile).skills.values():
             assert "note-access:draft" not in path.read_text() and "create_draft" not in path.read_text()
 
 
-# --- settings.owner: the Assistant's row follows the configured owner ---------------------------
+# --- settings.owner: the owner is who the settings name -------------------------------------------
 
-OTHERS = {"marketer": {"read", "check-format"}, "writer": {"check-format"}, "searcher": {"read"},
-          "researcher": {"read"}}
+OTHERS = {"marketer": {"read", "check-format"}, "searcher": {"read"}, "researcher": {"read"}}
 DRAFT_ARGS = {"action": "update_draft", "draft": "n0000000000a1", "base": "t1", "body": "new"}
 
 
-def test_the_owner_gets_the_assistants_row_and_the_assistant_loses_it():
+def test_the_named_owner_has_every_action_and_nobody_else_keeps_it():
     ctx = registered("engineer", owner="engineer")
     assert ctx.tools["note"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(na.ACTIONS)
     assert "create_draft" in ctx.tools["note"]["description"]
     assert set(ctx.skills) == {"read", "check-format", "draft"} and [n for n, _ in ctx.hooks] == ["pre_tool_call"]
-    gone = registered("assistant", owner="engineer")
+    gone = registered(OWNER, owner="engineer")
     assert gone.tools == {} and gone.hooks == [] and gone.skills == {}
 
 
@@ -627,12 +564,12 @@ def test_an_owner_who_was_a_reader_has_its_row_replaced():
     ctx = registered("marketer", owner="marketer")
     assert ctx.tools["note"]["schema"]["parameters"]["properties"]["action"]["enum"] == list(na.ACTIONS)
     assert set(ctx.skills) == {"read", "check-format", "draft"}
-    assert set(registered("writer", owner="marketer").skills) == {"check-format"}
+    assert set(registered("searcher", owner="marketer").skills) == {"read"}
 
 
-@pytest.mark.parametrize("value", ["", "Not An Id", 7, ["assistant"]])
-def test_an_invalid_owner_leaves_nobody_with_the_owners_row(value):
-    for profile in ("assistant", "creator"):
+@pytest.mark.parametrize("value", [None, "", "Not An Id", 7, ["writer"]])
+def test_without_a_usable_owner_nobody_has_the_owners_actions(value):
+    for profile in (OWNER, "creator", "assistant"):
         assert registered(profile, owner=value).tools == {}
     for profile, skills in OTHERS.items():
         ctx = registered(profile, owner=value)
@@ -640,21 +577,21 @@ def test_an_invalid_owner_leaves_nobody_with_the_owners_row(value):
 
 
 def test_a_reader_is_unchanged_by_the_owner_setting():
-    default = registered("marketer").tools["note"]["schema"]
-    assert registered("marketer", owner="engineer").tools["note"]["schema"] == default
+    named = registered("marketer").tools["note"]["schema"]
+    assert registered("marketer", owner="engineer").tools["note"]["schema"] == named
+    assert registered("marketer", owner=None).tools["note"]["schema"] == named
 
 
 def test_profiles_with_different_owners_keep_their_own_policy(isolated):
     """One gateway process registers the module for every profile: nothing one registration decides
-    reaches another, and the module's own table stays today's."""
-    before = dict(plugin.PROFILES)
-    writer = registered("writer", owner="writer")
-    assistant = registered("assistant")                      # no setting: today's owner
-    other = registered("assistant", owner="writer")
+    reaches another, and the module's own table never changes."""
+    before = dict(plugin.READERS)
+    writer = registered(OWNER)
+    engineer = registered("engineer", owner="engineer")
+    other = registered(OWNER, owner="engineer")
     assert set(writer.skills) == {"read", "check-format", "draft"}
-    assert set(assistant.skills) == {"read", "check-format", "draft"} and other.tools == {}
-    assert plugin.PROFILES == before
-    for ctx in (writer, assistant):
+    assert set(engineer.skills) == {"read", "check-format", "draft"} and other.tools == {}
+    assert plugin.READERS == before
+    for ctx in (writer, engineer):
         gate = ctx.hooks[0][1]
         assert gate(tool_name="note", args=DRAFT_ARGS, tool_call_id="c2")["action"] == "approve"
-    assert registered("writer").tools["note"]["schema"]["parameters"]["properties"]["action"]["enum"] == ["check"]

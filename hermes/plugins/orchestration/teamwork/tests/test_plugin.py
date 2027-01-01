@@ -112,7 +112,7 @@ def test_the_plugin_registers_one_section_and_one_hook():
     assert ctx.tools == []
 
 
-@pytest.mark.parametrize("tool", ["write_file", "terminal", "specialist_call", "", None])
+@pytest.mark.parametrize("tool", ["write_file", "terminal", "delegate_task", "", None])
 def test_every_other_tool_goes_on(monkeypatch, tool):
     started_by(monkeypatch, TEAMMATE)
     assert plugin.gate(tool_name=tool, args={"target": "hermes"}) is None

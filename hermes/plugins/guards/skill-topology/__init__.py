@@ -25,9 +25,8 @@ waits for the person's answer is stored as its operations alone.
 The remaining policy: maintainer-owned skill files are read-only at
 runtime. ``write_file`` / ``patch`` and terminal writes that resolve into a
 tracked skill root (``<repo>/hermes/**/skills/…`` outside ``learned/``) are
-blocked. A hands leaf's procedure that no longer matches the runtime is
-REPORTED in the reply ("reported, never patched: the tree is the
-maintainer's"), and so is the fix.
+blocked. A procedure that no longer matches the runtime is REPORTED in the
+reply, never patched in place: the tree is the maintainer's, and so is the fix.
 
 A private overlay may own skill trees too; they resolve outside this repo, so
 its ``hermes/**/skills/…`` (outside ``learned/``) is guarded the same way.
@@ -400,7 +399,7 @@ def _terminal_managed_path(token: _ShellToken, cwd: Path | None, destructive: bo
             if parts and parts[-1] == "skills" and "skills" not in parts[:-1]:
                 return str(path)
             if destructive and (not parts or
-                                (len(parts) <= 2 and parts[0] in ("profiles", "agents"))):
+                                (len(parts) <= 2 and parts[0] == "agents")):
                 return str(path)
     return None
 

@@ -9,20 +9,17 @@ the a2a, api_server and webhook surfaces, and leaves "is a person there to answe
 approves a card unasked under YOLO, ``approvals.mode: off``, cron and ``hermes -z``. This plugin stays
 separate so that a plugin update never touches the policy, and it adds what that plugin does not do:
 
-- an ``opencode-tools`` write is refused where nobody can answer a card or a turn an automatic door started
-  (``human_gate``: another agent's delivery, a group chat, Kanban, a card's report, cron, a webhook) and to an
-  inbound A2A request, forwarded ones included; the reads stay open to all of them. The reads are named one by one,
-  and any other ``opencode_*`` tool counts as a write, so a tool the plugin adds later fails closed.
+- every ``opencode_*`` tool, reads included, is refused to an inbound A2A request, forwarded ones included. A
+  write is also refused where nobody can answer a card or a turn an automatic door started (``human_gate``:
+  another agent's delivery, a group chat, Kanban, a card's report, cron, a webhook); the reads stay open there.
+  The reads are named one by one, and any other ``opencode_*`` tool counts as a write, so a tool the plugin
+  adds later fails closed.
 - a write is refused in a turn Hermes started by itself in the agent's own chat (``wakes.py``: a delivered
   cron report, ``/loop``, ``/goal``, a heartbeat, a Kanban event, a background process's notification and with
   it a teammate's reply, a delegation's result), and in one a hidden prompt or a spoken request started.
   ``human_gate`` names none of these but a card's report, since a card raised there can still be answered; an
   approval kept for these tools in ``command_allowlist`` raises none. Only a turn the person typed and one a run's
   own notice started write.
-- a write in a resident reconcile-only turn is refused, except ``opencode_run_interrupt``: the turn may read
-  its runs and stop any that still run, never start, steer, fork, answer or change one. The turn kind is
-  ``RESIDENT_TURN_KIND``, which ``specialist-call`` sets for a reconcile turn and this guard reads through
-  ``plugins/_shared/turn_env.py``.
 - the progress line shows only the operation: the package registers no preview, so Hermes would print the
   first argument named ``text`` or ``name`` into the chat. Each read shows its ``method`` choice and each
   write a fixed label (``plugins/_shared/tool_preview.py``); a brief, message, reason or path never reaches it.
@@ -53,11 +50,6 @@ READS = frozenset({
     "opencode_grant_read",
 })
 
-# A resident reconcile-only turn reads its runs and stops those that still run; nothing else changes.
-RECONCILE_ALLOWED = frozenset({"opencode_run_interrupt"})
-TURN_KIND_ENV = "RESIDENT_TURN_KIND"
-RECONCILE_KIND = "reconcile"
-
 # Progress lines: the declared choices of a tool's `method`, and a fixed label for each other tool.
 METHODS = {
     "opencode_service_read": ("status", "agents", "providers", "models", "ready"),
@@ -82,10 +74,6 @@ LABELS = {
     "opencode_grant_revoke": "revoke grant",
 }
 
-RECONCILE_MESSAGE = (
-    "This resident turn is reconcile-only: read your runs and interrupt any that still run; "
-    "never start, steer, fork, answer or change a run."
-)
 UNCHECKED_MESSAGE = "The opencode-tools guard could not check this call, so it was not run."
 
 logger = logging.getLogger(__name__)
@@ -102,7 +90,6 @@ def _load(name: str, path: Path):
 
 human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.py")
-turn_env = _load("hermes_turn_env", PLUGINS / "_shared" / "turn_env.py")
 wakes = _load("hermes_opencode_tools_wakes", Path(__file__).resolve().parent / "wakes.py")
 
 
@@ -116,13 +103,13 @@ def _block(message: str) -> dict[str, str]:
 
 
 def _check(tool: str):
-    if not _is_write(tool):
+    if not tool.startswith(PREFIX):
         return None
     # The other automatic doors are left to the checks below.
     if human_gate.inbound_peer():
         return _block(f"{tool} is not available to inbound A2A requests")
-    if turn_env.value(TURN_KIND_ENV) == RECONCILE_KIND and tool not in RECONCILE_ALLOWED:
-        return _block(f"{tool}: {RECONCILE_MESSAGE}")
+    if not _is_write(tool):
+        return None
     reason = human_gate.automatic_turn()
     if reason:
         return _block(human_gate.refusal(tool, reason))
@@ -137,10 +124,9 @@ def _check(tool: str):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for an opencode-tools write nobody can answer, for a write of an inbound A2A
-    request, for a write other than an interrupt in a reconcile-only turn and for a write in a turn neither the
-    person typed nor a run's notice started. Where the check itself fails, a write is blocked and every other call
-    goes on."""
+    """pre_tool_call: a block for any opencode-tools call of an inbound A2A request, for a write nobody can
+    answer and for a write in a turn neither the person typed nor a run's notice started. Where the check itself
+    fails, a write is blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool)

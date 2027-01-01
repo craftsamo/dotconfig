@@ -705,13 +705,6 @@ platform_toolsets:
     - x_search
   telegram: []
   discord: []
-image_gen:
-  provider: img-xai-codex-fal
-video_gen:
-  provider: vid-xai-fal
-video_analyze:
-  provider: openrouter
-  model: google/gemini-3.8-flash
 plugins:
   auto_apply: false
   enabled:

@@ -8,10 +8,9 @@ there to answer the card" to Hermes, which approves a card unasked under YOLO, `
 and ``hermes -z``. This plugin stays separate so that a plugin update never touches the policy, and it adds
 what that plugin does not do:
 
-- a ``writing-tools`` write is refused where nobody can answer a card (``human_gate``) and to an inbound A2A
-  request; the reads stay open to both (a profile's ``platform_toolsets`` decide whether a specialist serves
-  them over A2A). The reads are named one by one, and any other ``writing_*`` tool counts as a write, so a
-  tool the plugin adds later fails closed.
+- every ``writing_*`` tool, reads included, is refused to an inbound A2A request. A write is also refused where
+  nobody can answer a card (``human_gate``); the reads stay open there. The reads are named one by one, and any
+  other ``writing_*`` tool counts as a write, so a tool the plugin adds later fails closed.
 - the progress line shows only the operation: the package registers no preview, so Hermes would print the
   first argument named ``text`` (the manuscript) into the chat. Each read shows its ``method`` choice and each
   write a fixed label (``plugins/_shared/tool_preview.py``).
@@ -71,10 +70,12 @@ def _block(message: str) -> dict[str, str]:
 
 
 def _check(tool: str):
-    if not _is_write(tool):
+    if not tool.startswith(PREFIX):
         return None
     if human_gate.inbound_peer():
         return _block(f"{tool} is not available to inbound A2A requests")
+    if not _is_write(tool):
+        return None
     reason = human_gate.no_human()
     if reason:
         return _block(human_gate.refusal(tool, reason))
@@ -82,8 +83,8 @@ def _check(tool: str):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for a writing-tools write nobody can answer and for a write of an inbound A2A
-    request. Where the check itself fails, a write is blocked and every other call goes on."""
+    """pre_tool_call: a block for any writing-tools call of an inbound A2A request and for a write nobody can
+    answer. Where the check itself fails, a write is blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool)

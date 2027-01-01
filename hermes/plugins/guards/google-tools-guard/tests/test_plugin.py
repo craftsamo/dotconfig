@@ -130,15 +130,19 @@ def test_the_reads_are_exactly_the_eight_named_ones():
     assert set(YOUTUBE_FILE_TOOLS) == plugin.YOUTUBE_FILE_TOOLS
 
 
-def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch, isolated):
-    # google_youtube_read is judged by profile (below): the Marketer's own home is the one a peer may read through
-    as_profile(monkeypatch, isolated, "marketer")
+def test_every_read_passes_with_no_human(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(plugin.READS):
         assert gate(tool, method="search" if tool == YOUTUBE_READ else "list") is None
+
+
+@pytest.mark.parametrize("profile", ("marketer", "assistant", "worker"))
+@pytest.mark.parametrize("tool", sorted(READ_TOOLS))
+def test_reads_are_blocked_for_an_inbound_peer(monkeypatch, isolated, tool, profile):
+    as_profile(monkeypatch, isolated, profile)
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    for tool in sorted(plugin.READS):
-        assert gate(tool, method="search" if tool == YOUTUBE_READ else "list") is None
+    method = "search" if tool == YOUTUBE_READ else "list"
+    assert gate(tool, method=method) == block_with(f"{tool} is not available to inbound A2A requests")
 
 
 @pytest.mark.parametrize("tool", WRITES)
@@ -174,12 +178,11 @@ def public_only(method):
 def test_the_youtube_methods_are_the_nine_the_package_reads():
     assert set(plugin.YOUTUBE_ALL_READS) == {*YOUTUBE_PUBLIC, *YOUTUBE_OWN}
     assert plugin.YOUTUBE_PUBLIC_READS == frozenset(YOUTUBE_PUBLIC)
-    assert set(plugin.YOUTUBE_PROFILE_READS) == {"assistant", "marketer", "searcher", "researcher"}
+    assert plugin.YOUTUBE_OWN_CHANNEL_PROFILE == "marketer"
 
 
-@pytest.mark.parametrize("profile", ("assistant", "marketer"))
-def test_the_assistant_and_the_marketer_read_every_youtube_method(monkeypatch, isolated, profile):
-    as_profile(monkeypatch, isolated, profile)
+def test_the_marketer_reads_every_youtube_method(monkeypatch, isolated):
+    as_profile(monkeypatch, isolated, "marketer")
     for method in (*YOUTUBE_PUBLIC, *YOUTUBE_OWN):
         assert gate(YOUTUBE_READ, method=method) is None, method
     assert gate(YOUTUBE_READ, method="comments", held=True) is None
@@ -188,9 +191,8 @@ def test_the_assistant_and_the_marketer_read_every_youtube_method(monkeypatch, i
     assert gate(YOUTUBE_READ, method="analytics") is None           # a read needs no person
 
 
-@pytest.mark.parametrize("profile", ("assistant", "marketer"))
-def test_the_full_profiles_still_refuse_a_method_the_package_does_not_have(monkeypatch, isolated, profile):
-    as_profile(monkeypatch, isolated, profile)
+def test_the_marketer_is_still_refused_a_method_the_package_does_not_have(monkeypatch, isolated):
+    as_profile(monkeypatch, isolated, "marketer")
     for args in ({"method": "delete"}, {"method": "list"}, {"method": ""}, {}, {"method": None}, {"method": 5},
                  {"method": ["search"]}):
         assert blocked(gate(YOUTUBE_READ, **args)), args
@@ -198,7 +200,7 @@ def test_the_full_profiles_still_refuse_a_method_the_package_does_not_have(monke
     assert blocked(plugin.gate(tool_name=YOUTUBE_READ, args="search"))
 
 
-PUBLIC_READERS = ("searcher", "researcher")
+PUBLIC_READERS = ("assistant", "searcher", "researcher")
 
 
 @pytest.mark.parametrize("profile", PUBLIC_READERS)
@@ -235,12 +237,12 @@ def test_a_public_reader_refuses_a_missing_or_unknown_method(monkeypatch, isolat
 
 @pytest.mark.parametrize("home", (
     "home/.hermes",                                 # the root (default) home
-    "home/.hermes/profiles/worker",                 # a profile the table does not name
-    "home/.hermes/profiles/Assistant",              # names are matched as written
-    "home/.hermes/profiles/.assistant",             # a hidden folder is no profile
-    "home/.hermes/profiles/assistant/..",           # resolves to the profiles folder itself
-    "home/.hermes/profiles/assistant/skills",       # a folder inside a profile is not its home
-    "home/assistant",                               # a name outside profiles/
+    "home/.hermes/profiles/worker",                 # a profile the rule does not name
+    "home/.hermes/profiles/Marketer",               # names are matched as written
+    "home/.hermes/profiles/.marketer",              # a hidden folder is no profile
+    "home/.hermes/profiles/marketer/..",            # resolves to the profiles folder itself
+    "home/.hermes/profiles/marketer/skills",        # a folder inside a profile is not its home
+    "home/marketer",                                # a name outside profiles/
     "home/.hermes/profiles/marketer/../worker",
 ))
 def test_an_unknown_profile_and_the_default_home_read_public_youtube_only(monkeypatch, isolated, home):
@@ -264,7 +266,7 @@ def test_a_home_that_cannot_be_read_is_an_unknown_profile(monkeypatch):
 
 
 def test_the_profile_is_taken_from_the_home_at_each_call(monkeypatch, isolated):
-    as_profile(monkeypatch, isolated, "assistant")
+    as_profile(monkeypatch, isolated, "marketer")
     assert gate(YOUTUBE_READ, method="analytics") is None
     as_profile(monkeypatch, isolated, "searcher")           # another profile's turn in the same process
     assert gate(YOUTUBE_READ, method="analytics") == public_only("analytics")
@@ -272,43 +274,7 @@ def test_the_profile_is_taken_from_the_home_at_each_call(monkeypatch, isolated):
     assert gate(YOUTUBE_READ, method="analytics") is None
 
 
-def test_an_inbound_peer_reads_youtube_only_through_the_marketer_in_its_own_home(monkeypatch, isolated):
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    as_profile(monkeypatch, isolated, "marketer")
-    for method in (*YOUTUBE_PUBLIC, *YOUTUBE_OWN):
-        assert gate(YOUTUBE_READ, method=method) is None, method
-    assert blocked(gate(YOUTUBE_READ, method="list"))                  # the method rules still apply
-    refused = block_with(plugin.YOUTUBE_A2A_MESSAGE)
-    for profile in ("assistant", "searcher", "worker"):
-        as_profile(monkeypatch, isolated, profile)
-        for method in (*YOUTUBE_PUBLIC, *YOUTUBE_OWN):
-            assert gate(YOUTUBE_READ, method=method) == refused, (profile, method)
-
-
-@pytest.mark.parametrize("home", (
-    "home/.hermes", "home/marketer", "home/.hermes/profiles/marketer/..", "home/.hermes/profiles/.marketer",
-    "home/.hermes/profiles/Marketer", "home/.hermes/profiles/assistant/../worker",
-))
-def test_an_inbound_peer_is_refused_in_a_home_that_is_not_the_marketers(monkeypatch, isolated, home):
-    # a Marketer registration is not enough: the turn's own home must be the Marketer's
-    path = isolated / home
-    monkeypatch.setattr(plugin, "_hermes_home", lambda: path)
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    assert gate(YOUTUBE_READ, method="search") == block_with(plugin.YOUTUBE_A2A_MESSAGE)
-    assert gate(YOUTUBE_READ, method="analytics") == block_with(plugin.YOUTUBE_A2A_MESSAGE)
-
-
-def test_an_inbound_peer_in_an_unreadable_home_is_refused(monkeypatch):
-    def boom():
-        raise RuntimeError("no home")
-
-    monkeypatch.setattr(plugin, "_hermes_home", boom)
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    assert gate(YOUTUBE_READ, method="search") == block_with(plugin.YOUTUBE_A2A_MESSAGE)
-
-
 def test_the_other_google_reads_are_not_judged_by_profile(monkeypatch, isolated):
-    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for profile in ("assistant", "marketer", "searcher", "worker"):
         as_profile(monkeypatch, isolated, profile)
         for tool in sorted(plugin.READS - {YOUTUBE_READ}):
@@ -1062,7 +1028,7 @@ def test_the_upload_check_runs_after_the_human_and_peer_checks(workspaces, isola
 
 def test_other_writes_and_reads_are_not_judged_by_a_path(workspaces, isolated, monkeypatch):
     _, files = workspaces
-    as_profile(monkeypatch, isolated, "assistant")
+    as_profile(monkeypatch, isolated, "marketer")
     configure(isolated)
     assert gate("google_drive_folder_create", path=str(files["personal"])) is None
     assert gate("google_sheets_edit", path=str(files["personal"]), attachments=[str(files["personal"])]) is None

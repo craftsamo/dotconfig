@@ -21,7 +21,6 @@ def _load(name, path):
 
 ya = _load("youtube_access_engine_test", ROOT / "ya.py")
 VID = "dQw4w9WgXcQ"
-TRANSCRIPT_READERS = ("searcher", "researcher")
 
 
 @pytest.fixture(autouse=True)
@@ -52,29 +51,18 @@ def stub_bridge(monkeypatch, reply):
 
 # --- the surface ----------------------------------------------------------------------------------
 
-def test_actions_per_profile():
-    assert ya.actions_for("assistant") == ("status", "transcript", "download")
-    assert ya.actions_for("marketer") == ("status", "transcript", "download")
-    assert ya.actions_for("searcher") == ("status", "transcript")
-    assert ya.actions_for("researcher") == ("status", "transcript")
-    assert ya.actions_for("creator") == ("status", "transcript", "download")
-    assert ya.actions_for("video-creator") == ("status", "transcript", "download")
-    assert ya.actions_for("writer") == () and ya.actions_for(None) == ()
-
-
 @pytest.mark.parametrize("action", ["search", "videos", "my_videos", "analytics", "update", "upload", "nope", None])
 def test_other_actions_are_refused(action):
     with pytest.raises(ya.YouTubeError, match="action must be one of status, transcript, download"):
-        ya.execute({"action": action, "video": VID}, profile="assistant")
+        ya.execute({"action": action, "video": VID})
 
 
-@pytest.mark.parametrize("profile", TRANSCRIPT_READERS)
-def test_a_transcript_reader_never_downloads(monkeypatch, profile):
+def test_a_caller_with_transcript_actions_never_downloads(monkeypatch):
     calls = stub_bridge(monkeypatch, {"ok": True, "data": {}})
     with pytest.raises(ya.YouTubeError, match="action must be one of status, transcript$"):
-        ya.execute({"action": "download", "video": VID}, profile=profile)
+        ya.execute({"action": "download", "video": VID}, actions=ya.TRANSCRIPT_ACTIONS)
     with pytest.raises(ya.YouTubeError):
-        ya.execute({"action": "status"}, profile="writer")
+        ya.execute({"action": "status"}, actions=())
     assert calls == []
 
 
@@ -149,7 +137,7 @@ def test_one_ytdlp_call_at_a_time(monkeypatch):
     monkeypatch.setattr(ya, "bridge", lambda *a, **k: (_ for _ in ()).throw(AssertionError("ran")))
     with ya._lock("ytdlp.lock"):
         with pytest.raises(ya.YouTubeError, match="another transcript or download"):
-            ya.execute({"action": "transcript", "video": VID}, profile="marketer")
+            ya.execute({"action": "transcript", "video": VID})
 
 
 # --- transcripts ----------------------------------------------------------------------------------
@@ -160,13 +148,14 @@ def test_transcript_formats_and_saves(tmp_path, monkeypatch):
         "track": {"language": "en-orig", "kind": "auto", "events": [[0, "hello"], [65000, "world"], [3725000, "late"]]}}})
     home = home_with(tmp_path, "model: x\n")
     out = ya.execute({"action": "transcript", "video": f"https://youtu.be/{VID}", "languages": ["en"]},
-                     home=home, profile="marketer")
+                     home=home)
     assert out["text"] == "[0:00] hello\n[1:05] world\n[1:02:05] late"
     assert Path(out["path"]) == home / "youtube-downloads" / VID / f"{VID}.en-orig.txt"
     assert Path(out["path"]).read_text().startswith("[0:00] hello")
     assert calls == [("transcript", ya.TRANSCRIPT_DEADLINE, {"id": VID, "languages": ["en"]})]
     assert "mishear" in out["note"] and out["video"]["title"] == "T" and out["truncated"] is False
-    plain = ya.execute({"action": "transcript", "video": VID, "timestamps": False}, home=home, profile="searcher")
+    plain = ya.execute({"action": "transcript", "video": VID, "timestamps": False}, home=home,
+                       actions=ya.TRANSCRIPT_ACTIONS)
     assert plain["text"] == "hello\nworld\nlate" and plain["path"].endswith(".plain.txt")
     assert ya.usage()["ytdlp"]["last_day"] == 2
 
@@ -176,25 +165,24 @@ def test_manual_and_translated_notes(monkeypatch):
         return {"ok": True, "data": {"info": {}, "track": {"language": "ja", "kind": kind, "events": [[0, "x"]]}},
                 "warnings": ["careful"]}
     stub_bridge(monkeypatch, reply("manual"))
-    out = ya.execute({"action": "transcript", "video": VID}, profile="assistant")
+    out = ya.execute({"action": "transcript", "video": VID})
     assert "mishear" not in out["note"] and out["warnings"] == ["careful"]
     stub_bridge(monkeypatch, reply("translated"))
-    assert "machine translation" in ya.execute({"action": "transcript", "video": VID}, profile="assistant")["note"]
+    assert "machine translation" in ya.execute({"action": "transcript", "video": VID})["note"]
 
 
 def test_a_long_transcript_is_clipped_but_saved_whole(monkeypatch, tmp_path):
     events = [[i * 1000, "word"] for i in range(ya.TRANSCRIPT_CLIP)]
     stub_bridge(monkeypatch, {"ok": True, "data": {"info": {}, "track": {"language": "en", "kind": "manual",
                                                                            "events": events}}})
-    out = ya.execute({"action": "transcript", "video": VID, "timestamps": False}, home=tmp_path / "h",
-                     profile="assistant")
+    out = ya.execute({"action": "transcript", "video": VID, "timestamps": False}, home=tmp_path / "h")
     assert out["truncated"] is True and len(out["text"]) == ya.TRANSCRIPT_CLIP
     assert len(Path(out["path"]).read_text()) == out["chars"] + 1
 
 
 def test_a_video_without_captions(monkeypatch):
     stub_bridge(monkeypatch, {"ok": True, "data": {"info": {"title": "T"}, "track": None}})
-    out = ya.execute({"action": "transcript", "video": VID}, profile="marketer")
+    out = ya.execute({"action": "transcript", "video": VID})
     assert out["ok"] is False and "no captions" in out["error"] and out["video"] == {"title": "T"}
 
 
@@ -209,13 +197,13 @@ def test_a_video_without_captions(monkeypatch):
 def test_transcript_arguments_are_checked_before_any_call(monkeypatch, args, match):
     calls = stub_bridge(monkeypatch, {"ok": True, "data": {}})
     with pytest.raises(ya.YouTubeError, match=match):
-        ya.execute({"action": "transcript", **args}, profile="marketer")
+        ya.execute({"action": "transcript", **args})
     assert calls == [] and ya.usage()["ytdlp"]["last_day"] == 0
 
 
 def test_a_single_language_string_is_accepted(monkeypatch):
     calls = stub_bridge(monkeypatch, {"ok": True, "data": {"info": {}, "track": None}})
-    ya.execute({"action": "transcript", "video": VID, "languages": "ja"}, profile="marketer")
+    ya.execute({"action": "transcript", "video": VID, "languages": "ja"})
     assert calls[0][2]["languages"] == ["ja"]
 
 
@@ -225,13 +213,13 @@ def test_download_lands_in_the_video_folder(tmp_path, monkeypatch):
     calls = stub_bridge(monkeypatch, {"ok": True, "data": {"info": {"title": "T"},
                                                            "files": [{"path": "/x.mp4", "bytes": 1}]}})
     home = home_with(tmp_path, "youtube_access:\n  download_dir: " + str(tmp_path / "inbox") + "\n")
-    out = ya.execute({"action": "download", "video": VID, "max_height": 720}, home=home, profile="assistant")
+    out = ya.execute({"action": "download", "video": VID, "max_height": 720}, home=home)
     (op, deadline, fields), = calls
     assert (op, deadline) == ("download", ya.DOWNLOAD_DEADLINE)
     assert fields == {"id": VID, "kind": "video", "max_height": 720, "dir": str(tmp_path / "inbox" / VID),
                       "max_bytes": ya.DOWNLOAD_MAX_BYTES, "max_seconds": ya.DOWNLOAD_MAX_SECONDS}
     assert out["files"] == [{"path": "/x.mp4", "bytes": 1}] and "someone else's work" in out["note"]
-    ya.execute({"action": "download", "video": VID, "kind": "audio"}, home=home, profile="marketer")
+    ya.execute({"action": "download", "video": VID, "kind": "audio"}, home=home)
     assert calls[-1][2]["kind"] == "audio" and calls[-1][2]["max_height"] == 1080
 
 
@@ -240,7 +228,7 @@ def test_download_lands_in_the_video_folder(tmp_path, monkeypatch):
 def test_download_arguments_are_checked_before_any_call(monkeypatch, args, match):
     calls = stub_bridge(monkeypatch, {"ok": True, "data": {}})
     with pytest.raises(ya.YouTubeError, match=match):
-        ya.execute({"action": "download", "video": VID, **args}, profile="assistant")
+        ya.execute({"action": "download", "video": VID, **args})
     assert calls == [] and ya.usage()["ytdlp"]["last_day"] == 0
 
 
@@ -248,7 +236,7 @@ def test_engine_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(ya, "VENV_PYTHON", tmp_path / "nope")
     for action in ("transcript", "download"):
         with pytest.raises(ya.YouTubeError, match="youtube-access.sh install"):
-            ya.execute({"action": action, "video": VID}, profile="assistant")
+            ya.execute({"action": action, "video": VID})
     assert ya.usage()["ytdlp"]["last_day"] == 0  # not counted
 
 
@@ -288,13 +276,13 @@ def test_bridge_gets_no_gateway_environment(monkeypatch):
 def test_status_reports_the_engine_and_the_pacing(tmp_path, monkeypatch):
     ya._pace_ytdlp()
     home = home_with(tmp_path, "model: x\n")
-    out = ya.execute({"action": "status"}, home=home, profile="searcher")
+    out = ya.execute({"action": "status"}, home=home, actions=ya.TRANSCRIPT_ACTIONS)
     assert out == {"ok": True, "engine_installed": True, "download_dir": str(home / "youtube-downloads"),
                    "usage": {"ytdlp": {"last_hour": 1, "last_day": 1, "hourly_cap": ya.HOURLY,
                                        "daily_cap": ya.DAILY}},
                    "actions": ["status", "transcript"], "note": None}
     monkeypatch.setattr(ya, "VENV_PYTHON", tmp_path / "nope")
-    out = ya.execute({"action": "status"}, home=home, profile="marketer")
+    out = ya.execute({"action": "status"}, home=home)
     assert out["engine_installed"] is False and "youtube-access.sh install" in out["note"]
     assert out["actions"] == ["status", "transcript", "download"]
 
