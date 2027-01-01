@@ -2,9 +2,10 @@ name: opencode-tools-guard
 version: 1.0.0
 description: >-
   Guard for the third-party opencode-tools plugin. Blocks every one of its tools,
-  reads included, for inbound A2A requests, blocks its writes (start, steer,
-  interrupt, fork, answer, instruction, worktree and grant changes) where no
-  person can answer an approval card and in a turn that neither the person's
-  typed input nor a run's own notice started, and keeps briefs and messages
-  passed to its tools out of the chat progress line.
+  reads included, for inbound A2A requests. Its writes go through in a turn the
+  person typed or spoke, in one a run's own notice started, and, to start, steer,
+  interrupt and answer a run, in a scheduled job or a Kanban card's run on an
+  answer the person kept, with a number of new runs a day. A new run starts only
+  in one of the agent's copies of a repository, no turn enters or leaves a
+  worktree, and briefs and messages stay out of the chat progress line.
 kind: standalone

@@ -4,10 +4,11 @@ runtime builds their events. A start the runtime adds later is not among them un
 
 A separate process, so the gateway it starts leaves nothing behind in the test run. The model is a stand-in, a server
 on this machine's loopback that asks for the writes and then ends the turn; all else is the runtime's own: the
-admission, the queue, the agent loop, the tool call, the ``pre_tool_call`` dispatch and the approval gate. The tool
-and the card its plugin would show are stand-ins too, with one card whose rule is kept in the home's
-``command_allowlist`` and one whose rule is not. Prints one JSON object of what it observed. Arguments: the guard's
-directory, and an empty directory to use as the home.
+admission, the queue, the agent loop, the tool call, the ``pre_tool_call`` dispatch and the approval gate, and for a
+scheduled job the run of it that the gateway admits. The tools and the card their plugin would show are stand-ins too,
+with one card whose rule is kept in the home's ``command_allowlist``, one whose rule is another target's and one for a
+tool with no kept answer. Each start names a copy below the configured root, but one names a checkout. Prints one JSON
+object of what it observed. Arguments: the guard's directory, and an empty directory to use as the home.
 
 It is kept from changing the installed Hermes. Importing the runtime can finish an update, install dependencies or
 repair the checkout it is imported from, so before the first import the caller's environment is dropped, the settings
@@ -82,6 +83,7 @@ os.environ.update(
     OPENAI_API_KEY=API_KEY)
 
 import asyncio  # noqa: E402 -- everything below may write, so it loads after the hook
+import contextlib  # noqa: E402
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 import importlib.util  # noqa: E402
 import itertools  # noqa: E402
@@ -91,12 +93,17 @@ import time  # noqa: E402
 import types  # noqa: E402
 from unittest import mock  # noqa: E402
 
-TOOL, TOOLSET, MODEL = "opencode_run_start", "opencode-probe", "probe-model"
+TOOL, UNKEPT_TOOL, TOOLSET, MODEL = "opencode_run_start", "opencode_run_start_write", "opencode-probe", "probe-model"
 CARD = "start a run"
 KEPT_RULE = f'opencode-tools:{TOOL}:["/example/Worktrees/"]'
 OTHER_RULE = f'opencode-tools:{TOOL}:["/example/checkout"]'
-# The writes of each turn: the kept card's hook before the guard's and after it, and a card nobody approved.
-CASES = ("kept_card_first", "kept_guard_first", "not_kept")
+UNKEPT_RULE = f'opencode-tools:{UNKEPT_TOOL}:["/example/Worktrees/"]'
+ROOT = HOME / "Worktrees"
+COPY, CHECKOUT = ROOT / "example" / "project" / "copy", HOME / "checkout"
+# The writes of each turn, each with its tool and directory: the kept card's hook before the guard's and after it, a
+# card nobody approved, a tool with no kept answer and a start in a checkout.
+CASES = {"kept_card_first": (TOOL, COPY), "kept_guard_first": (TOOL, COPY), "not_kept": (TOOL, COPY),
+         "no_answer": (UNKEPT_TOOL, COPY), "checkout": (TOOL, CHECKOUT)}
 ANSWER = '{"verdict": "done", "reason": "done"}'     # what the model ends a turn with, and any side request
 CARD_TIMEOUT = 1        # seconds the unanswered card waits
 TURN_DEADLINE = 60
@@ -112,12 +119,13 @@ def begin_turn():
     turn = {"text": None, "writes": {}}
     turns.append(turn)
     asked = []
-    for index, case in enumerate(CASES):
+    for index, (case, (tool, directory)) in enumerate(CASES.items()):
         call = f"{len(turns)}-{case}"
         calls[call] = turn["writes"][case] = {
             "turn": turn, "ran": False, "looked_up": 0, "result": None, "unasked": None}
+        arguments = json.dumps({"case": case, "call": call, "directory": str(directory)})
         asked.append({"index": index, "id": call, "type": "function", "function": {
-            "name": TOOL, "arguments": json.dumps({"case": case, "call": call})}})
+            "name": tool, "arguments": arguments}})
     return {"role": "assistant", "content": None, "tool_calls": asked}
 
 
@@ -155,12 +163,15 @@ server = ThreadingHTTPServer((LOOPBACK, 0), Model)
 model_address.append((LOOPBACK, server.server_port))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f"http://{LOOPBACK}:{server.server_port}/v1"
+COPY.mkdir(parents=True)
+CHECKOUT.mkdir()
 (HOME / "config.yaml").write_text(json.dumps({
     "approvals": {"mode": "manual", "timeout": CARD_TIMEOUT},
     "command_allowlist": [f"plugin_rule:{KEPT_RULE}"],
     "model": {"provider": "custom", "default": MODEL, "base_url": URL, "api_key": API_KEY, "context_length": 200000},
     "auxiliary": {"title_generation": {"enabled": False}, "background_review": {"enabled": False}},
-    "platform_toolsets": {platform: [TOOLSET] for platform in ("cli", "gui", "local", "tui")},
+    "platform_toolsets": {platform: [TOOLSET] for platform in ("cli", "cron", "gui", "local", "tui")},
+    "plugins": {"entries": {"opencode-tools": {"settings": {"worktree_root": str(ROOT)}}}},
 }), encoding="utf-8")       # JSON is YAML
 
 spec = importlib.util.spec_from_file_location("opencode_tools_guard_probe", GUARD / "__init__.py")
@@ -171,7 +182,8 @@ seen = {"no_gateway": guard.wakes.started_by_hermes()}
 from gateway.run import GatewayRunner  # noqa: E402 -- after the answer above, given with no gateway loaded
 from approval import context as approval_context, gate as approval_gate  # noqa: E402
 from gateway.config import GatewayConfig  # noqa: E402
-from gateway import run_loop_acceptance, session_bot, session_ingress  # noqa: E402
+from cron.jobs import create_job  # noqa: E402
+from gateway import run_loop_acceptance, session_bot, session_cron, session_ingress  # noqa: E402
 from gateway.platforms.event import MessageEvent  # noqa: E402
 from gateway.run_heartbeat_acceptance import admit_heartbeat  # noqa: E402
 from gateway.session_authority import initialize_session_authority  # noqa: E402
@@ -211,21 +223,27 @@ def card(rule):
 
 
 def card_before_guard(args=None, **_):
+    # The agent loop asks about its own tools too.
+    if not isinstance(args, dict) or args.get("call") not in calls:
+        return None
     event = _SESSION_TURN_EVENT.get()
     calls[args["call"]]["turn"]["text"] = event.text if event is not None else None
-    return {"kept_card_first": card(KEPT_RULE), "not_kept": card(OTHER_RULE)}.get(args["case"])
+    return {"kept_card_first": card(KEPT_RULE), "not_kept": card(OTHER_RULE), "no_answer": card(UNKEPT_RULE),
+            "checkout": card(KEPT_RULE)}.get(args["case"])
 
 
 def card_after_guard(args=None, **_):
-    return card(KEPT_RULE) if args["case"] == "kept_guard_first" else None
+    return card(KEPT_RULE) if isinstance(args, dict) and args.get("case") == "kept_guard_first" else None
 
 
 def install_tool():
-    """The tool, its hooks around the guard's, and a count of the approvals looked up for each call."""
-    registry.register(name=TOOL, toolset=TOOLSET, handler=run_tool, schema={
-        "name": TOOL, "description": "Start a run.", "parameters": {"type": "object", "properties": {
-            "case": {"type": "string"}, "call": {"type": "string"}}, "required": ["case", "call"]}})
-    create_custom_toolset(TOOLSET, "The probe's write.", [TOOL])
+    """The tools, their hooks around the guard's, and a count of the approvals looked up for each call."""
+    for tool in (TOOL, UNKEPT_TOOL):
+        registry.register(name=tool, toolset=TOOLSET, handler=run_tool, schema={
+            "name": tool, "description": "Start a run.", "parameters": {"type": "object", "properties": {
+                "case": {"type": "string"}, "call": {"type": "string"}, "directory": {"type": "string"}},
+                "required": ["case", "call", "directory"]}})
+    create_custom_toolset(TOOLSET, "The probe's writes.", [TOOL, UNKEPT_TOOL])
     plugins.discover_plugins()
     plugins.get_plugin_manager()._hooks["pre_tool_call"] = [card_before_guard, guard.gate, card_after_guard]
     approval_scope = approval_gate._approval_scope      # what the approval gate reads a kept answer through
@@ -330,6 +348,12 @@ async def main():
     await step("cron report", session_bot.deliver(
         types.SimpleNamespace(authority=authority, actor=viewer),
         {"id": "a" * 32, "profile": "default", "message": "cron report"}))
+    await step("teammate request", session_bot.deliver(
+        types.SimpleNamespace(authority=authority, actor=viewer),
+        {"id": "b" * 32, "profile": "default", "message": "teammate request",
+         "author": {"id": "bot:writer", "name": "writer", "is_bot": True}}))
+    await jobs(authority, step, submit, await session("card"))
+    await step("typed past the number", submit(ref, "typed past the number"))
 
     seen["unbound"] = guard.wakes.started_by_hermes()
     # Turns this local chat cannot be made to admit. Five only a messaging chat runs: a cron job's wake (a local
@@ -347,6 +371,61 @@ async def main():
             MessageEvent(text="resumed", source=live.source, internal=True),
             runner._carry_over_event(live.route, live.source, "left over")):
         await step(event.text, runner._handle_message(event))
+
+
+@contextlib.contextmanager
+def a_cards_worker():
+    """What a card's worker process holds that says it is one: its task. The gateway spawns that process, which the
+    probe may not, so a card's turn runs here, submitted with the flags the runtime puts on it: a finite turn that a
+    Hermes turn launched. The stand-in model ends no card, so the nudge that would ask it to is off."""
+    held = {"HERMES_KANBAN_TASK": "t_probe", "HERMES_KANBAN_STOP_NUDGE": "0"}
+    os.environ.update(held)
+    try:
+        yield
+    finally:
+        for name in held:
+            del os.environ[name]
+
+
+@contextlib.contextmanager
+def yolo():
+    """The process as a gateway started with ``--yolo`` reads it."""
+    approval_gate._YOLO_MODE_FROZEN = True
+    try:
+        yield
+    finally:
+        approval_gate._YOLO_MODE_FROZEN = False
+
+
+def use_up_the_number():
+    """Fill the guard's count of today to its number, after noting what the jobs before it had counted."""
+    count = HOME / guard.jobs.COUNT_FOLDER / f"{guard.jobs.COUNTED_IN}.json"
+    seen["counted"] = len(json.loads(count.read_text(encoding="utf-8"))["calls"])
+    count.write_text(json.dumps({"day": guard.jobs.daily_count.today(), "calls": [
+        f"earlier-{number}" for number in range(guard.jobs.RUNS_PER_DAY)]}), encoding="utf-8")
+
+
+async def jobs(authority, step, submit, card_ref):
+    """A scheduled job's runs, as the gateway admits them, and a card's runs (``a_cards_worker``): on the kept answers,
+    under yolo, and once the day's number is used."""
+    job = create_job(prompt="cron run", schedule="every 1d", deliver="local")
+    fires = itertools.count()
+
+    def cron_run():
+        return session_cron.operation(authority, "submit", {
+            "job_id": job["id"], "request_id": f"fire-{next(fires)}", "extra_prompt": None})
+
+    def card_run():
+        return submit(card_ref, "card run", finite=True, hermes_launched=True)
+
+    for suffix, around in (("", contextlib.nullcontext), (" under yolo", yolo),
+                           (" past the number", contextlib.nullcontext)):
+        if suffix == " past the number":
+            use_up_the_number()
+        with around():
+            await step(f"cron run{suffix}", cron_run())
+            with a_cards_worker():
+                await step(f"card run{suffix}", card_run())
 
 
 def reported(turn):

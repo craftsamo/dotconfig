@@ -114,9 +114,9 @@ WORKER_SECTION = "\n".join((
     " `needs_input` and one question, your guess beside it.",
     "- Make no card and change no other. Name in the summary what should follow, and whose work it is.",
     "- No approval card reaches the person here. Of what needs one only these go through, where they once answered"
-    " \"always\" to one for that account or repository: a new draft on note, on Substack or in Gmail, and an issue, or a"
-    " comment on one, in their own repository. Leave everything else ready, and say in the summary which agent's chat"
-    " to ask in.",
+    " \"always\" to one for that account, repository or folder of copies: a new draft on note, on Substack or in Gmail,"
+    " an issue, or a comment on one, in their own repository, and, if you have the OpenCode tools, a run of OpenCode."
+    " Leave everything else ready, and say in the summary which agent's chat to ask in.",
 ))
 # The most characters either text asks the runtime for. In place of a longer one a prompt gets a pointer to a file.
 MAX_CHARS = 1_500

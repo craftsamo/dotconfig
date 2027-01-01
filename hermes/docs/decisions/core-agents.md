@@ -50,7 +50,8 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   for good, who is mailed and when it goes out, stays the person's to say. In a
   turn another party or a schedule started the agent writes to no service, but
   for [the few saves](../access-common.md#approval-gate) of a Kanban run on an
-  answer the person kept, and a delegated child never does. One write goes
+  answer the person kept, or drives the OpenCode runs of a Kanban or cron run on
+  one, and a delegated child never does. One write goes
   without a card, whoever asked: a branch of Engineer's with its pull request on
   the person's own repositories
   ([engineer-works-itself.md](engineer-works-itself.md)).

@@ -34,7 +34,10 @@ lies, and how a change of one is tried: [`build.md`](build.md).
   makes [a few saves](../docs/access-common.md#approval-gate) of something new,
   a private draft or a note in the person's own tracker, where the person
   answered "always" for one in that agent's chat beforehand
-  ([decision](../docs/decisions/agent-team.md)). What Creator makes is no
+  ([decision](../docs/decisions/agent-team.md)). Beside these saves, an agent with
+  the OpenCode tools drives its runs in a Kanban run or a cron run, on an answer
+  kept the same way, with a number of new runs a day
+  ([decision](../docs/decisions/opencode-tools-plugin.md)). What Creator makes is no
   external write, whoever asked for it: pictures and clips come out of
   subscriptions, sounds and films are made on this Mac, and a number a day holds
   the generations and what a model hears or watches of the work

@@ -353,9 +353,10 @@ user keys.
 
 ### Guards
 
-- **guards/opencode-tools-guard** holds the third-party OpenCode package's
-  refusals where no person can answer or started the turn, and its progress
-  lines:
+- **guards/opencode-tools-guard** decides which turns drive a run of the
+  third-party OpenCode package (the person's, a run's own notice, a scheduled
+  job and a card's run, the last two on a kept answer and a number a day), that
+  a new run starts in a copy of a repository, and what its progress lines show:
   [`../opencode-tools.md`](../opencode-tools.md). No agent enables it; its
   `wakes.py` serves the guards below and `terminal/repo-shell`.
 - **guards/keystow-interactive** keeps the terminal tool from opening

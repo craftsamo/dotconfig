@@ -9,10 +9,12 @@ names, with its own model, memory, tools and guards. Nobody watches it, so it
 does nothing that needs an approval, but for what you allowed beforehand:
 [a few saves](../access-common.md#approval-gate) of something new, a private
 draft or a note in your own tracker, once you answered "always" on the approval
-of such a save in the owner's own chat. An "always" on one of these approvals
-counts for cards too, wherever you gave it: answer "once" where a card must not
-make that save. Removing the entry from the agent's `command_allowlist` takes it
-back.
+of such a save in the owner's own chat. An agent with the OpenCode tools also
+drives its runs on a card, once you answered "always" on such a call, with a
+number of new runs a day ([opencode-tools.md](../opencode-tools.md#guard)). An
+"always" on one of these approvals counts for cards too, wherever you gave it:
+answer "once" where a card must not make that save or call. Removing the entry
+from the agent's `command_allowlist` takes it back.
 Who may make a card and what a card says: [plugins.md "Guards"](plugins.md#guards).
 
 ## Limits

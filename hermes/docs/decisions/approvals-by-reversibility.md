@@ -42,7 +42,8 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   an agent does all up to the card and says what waits for it. A Kanban run alone
   also makes [a few saves](../access-common.md#approval-gate) of something new, a
   private draft or a note in the person's own tracker, where the person kept an
-  answer for one beforehand.
+  answer for one beforehand. On such an answer too, an agent with the OpenCode
+  tools drives its runs in a Kanban or cron run, with a number of new ones a day.
 
 ## Why
 

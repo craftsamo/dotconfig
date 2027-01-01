@@ -7,8 +7,9 @@ first when changing or adding an
 access plugin. Web3 follows the same approval and bypass-guard rules in its own
 doc ([web3.md](web3.md)). One kind of write skips its card, and only inside a
 mandate the user approved on a card of its own: a Hyperliquid order
-([hyperliquid.md](hyperliquid.md)). A few saves of a Kanban run also go out with
-nobody there, on an answer the user kept ([approval gate](#approval-gate)).
+([hyperliquid.md](hyperliquid.md)). A few saves of a Kanban run, and the OpenCode
+runs of a Kanban or cron run, also go out with nobody there, on an answer the
+user kept ([approval gate](#approval-gate)).
 Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
@@ -137,6 +138,11 @@ was changed.
   with an answer too. An issue is public at once where its repository is, so the
   GitHub guard also
   [looks at the call itself](github-tools.md#what-a-card-may-file).
+
+- **So do runs of OpenCode**, for an agent with those tools: it starts, steers,
+  answers and interrupts them in a Kanban or cron run, on an answer kept for the
+  tool, with a number of new runs a day
+  ([opencode-tools.md](opencode-tools.md#guard)).
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.
