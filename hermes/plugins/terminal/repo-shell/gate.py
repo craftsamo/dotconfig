@@ -194,7 +194,11 @@ class Gate:
             return empty
 
     def note(self, name: str, value: list | dict) -> None:
-        (self.folder / f"{name}.json").write_text(json.dumps(value), encoding="utf-8")
+        """Note ``value`` under ``name``, whole or not at all: a write that stops halfway leaves the note as it was."""
+        path = self.folder / f"{name}.json"
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(value), encoding="utf-8")
+        os.replace(temporary, path)
 
     def default_branch(self) -> str:
         return self._git("symbolic-ref", "HEAD").strip().removeprefix(HEADS)
