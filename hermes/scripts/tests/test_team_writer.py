@@ -37,8 +37,7 @@ TREE = source_tree.team_dir(HERMES) / AGENT
 SOUL = TREE / "SOUL.example.md"
 CONFIG = TREE / "config.example.yaml"
 TREE_FILES = ("SOUL.example.md", "config.example.yaml")
-LIVE_WRITER_CONFIG = source_tree.live_dir(HERMES) / AGENT / "config.example.yaml"
-LIVE_ASSISTANT_CONFIG = source_tree.live_dir(HERMES) / "assistant" / "config.example.yaml"
+ROOT_CONFIG = HERMES / "config.example.yaml"
 ASSISTANT_CONFIG = source_tree.team_dir(HERMES) / "assistant" / "config.example.yaml"
 SEARCHER_CONFIG = source_tree.team_dir(HERMES) / "searcher" / "config.example.yaml"
 RESEARCHER_CONFIG = source_tree.team_dir(HERMES) / "researcher" / "config.example.yaml"
@@ -109,9 +108,8 @@ WIDE_JOB = {
 }
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
-# The layers of web search that cost nothing, and the vendors the keyless ring walk may start at.
+# The layers of web search that cost nothing.
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
-RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
 
 # The `##` headings of the operating contract, in order, each with the phrases that carry its decisions. Its form and
 # length, and that it copies nothing, are every contract's (test_contracts.py).
@@ -319,10 +317,12 @@ def test_the_ownership_check_passes_the_configuration() -> None:
     assert errors == []
 
 
-def test_the_model_chain_is_the_live_writers() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_WRITER_CONFIG)
-    assert config["model"] == live["model"]
-    assert config["fallback_providers"] == live["fallback_providers"]
+def test_the_model_chain() -> None:
+    config = read_config(CONFIG)
+    assert [config["model"]["provider"], *(tier["provider"] for tier in config["fallback_providers"])] == [
+        "anthropic", "anthropic", "anthropic", "xai-oauth", "openai-codex", "openrouter",
+    ]
+    assert config["model"]["default"] == "claude-fable-5-2"
 
 
 def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() -> None:
@@ -333,23 +333,19 @@ def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() ->
     assert config["stt"] == assistant["stt"]
 
 
-def test_web_search_is_the_live_writers_free_layers_only() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_WRITER_CONFIG)
+def test_web_search_uses_the_free_layers_only() -> None:
+    config = read_config(CONFIG)
     settings = plugin_entry(config, "cascade")["settings"]
-    assert settings == plugin_entry(live, "cascade")["settings"]
+    assert settings == {"search": ["searxng", "ddgs"], "extract": ["local", "ring"]}
     assert config["web"]["search_backend"] == "cascade"
-    assert settings["search"][0] == "searxng"
     assert set(settings["search"]) | set(settings["extract"]) <= set(FREE_SEARCH_LAYERS)
-    assert config["web"]["provider_tier"] == live["web"]["provider_tier"]
-    (vendor, tier), = config["web"]["provider_tier"].items()
-    assert vendor in RING_VENDORS
-    assert tier == "free"
+    assert config["web"]["provider_tier"] == {"firecrawl": "free"}
 
 
-def test_x_search_is_the_live_assistants() -> None:
+def test_x_search_is_the_root_examples() -> None:
     config = read_config(CONFIG)
     assert "x_search" in config["toolsets"]
-    assert config["x_search"] == read_config(LIVE_ASSISTANT_CONFIG)["x_search"]
+    assert config["x_search"] == read_config(ROOT_CONFIG)["x_search"]
 
 
 def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> None:
@@ -486,9 +482,9 @@ def test_x_tools_is_a_reader_of_posts_with_the_searchers_caps_and_no_media_downl
     assert [name for name in config["toolsets"] if name.startswith("x-tools")] == ["x-tools-posts"]
 
 
-def test_writing_tools_is_a_reader_as_the_live_writers() -> None:
+def test_writing_tools_is_a_reader_as_the_assistants() -> None:
     config = read_config(CONFIG)
-    assert plugin_entry(config, "writing-tools") == plugin_entry(read_config(LIVE_WRITER_CONFIG), "writing-tools")
+    assert plugin_entry(config, "writing-tools") == plugin_entry(read_config(ASSISTANT_CONFIG), "writing-tools")
     settings = plugin_entry(config, "writing-tools")["settings"]
     assert settings["toolsets"] == ["text"]
     assert settings["read_only"] is True

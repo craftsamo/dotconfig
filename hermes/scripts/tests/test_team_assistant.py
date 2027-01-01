@@ -40,7 +40,6 @@ TREE_FILES = (
     "SOUL.example.md", "config.example.yaml", "cron.d/pending-writes/job.yaml", "cron.d/pending-writes/run.sh",
     "webhook.d/ping/route.yaml",
 )
-LIVE_CONFIG = source_tree.live_dir(HERMES) / AGENT / "config.example.yaml"
 SEARCHER_CONFIG = source_tree.team_dir(HERMES) / "searcher" / "config.example.yaml"
 WORKSPACES = "~/Workspaces"
 
@@ -280,20 +279,21 @@ def test_the_ownership_check_passes_the_configuration() -> None:
     assert errors == []
 
 
-def test_the_model_chain_is_the_live_examples() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_CONFIG)
-    assert config["model"] == live["model"]
-    assert config["fallback_providers"] == live["fallback_providers"]
+def test_the_model_chain() -> None:
+    config = read_config(CONFIG)
+    assert [config["model"]["provider"], *(tier["provider"] for tier in config["fallback_providers"])] == [
+        "anthropic", "anthropic", "openai-codex", "anthropic", "xai-oauth", "openai-codex", "openrouter",
+    ]
+    assert config["model"]["default"] == "claude-opus-5-6"
 
 
 def test_the_agent_speaks_its_replies() -> None:
     assert read_config(CONFIG)["voice"]["auto_tts"] is True
 
 
-def test_web_search_starts_with_the_live_examples_first_layer() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_CONFIG)
-    search = plugin_entry(config, "cascade")["settings"]["search"]
-    assert search[0] == plugin_entry(live, "cascade")["settings"]["search"][0]
+def test_web_search_starts_with_the_keyed_vendor() -> None:
+    config = read_config(CONFIG)
+    assert plugin_entry(config, "cascade")["settings"]["search"][0] == "exa"
     assert config["web"]["search_backend"] == "cascade"
 
 

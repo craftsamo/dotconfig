@@ -38,8 +38,6 @@ TREE = source_tree.team_dir(HERMES) / AGENT
 SOUL = TREE / "SOUL.example.md"
 CONFIG = TREE / "config.example.yaml"
 TREE_FILES = ("SOUL.example.md", "config.example.yaml")
-# The old tree's Video Creator, whose model chain and web vendor the agent has.
-LIVE_CONFIG = source_tree.live_dir(HERMES) / "video-creator" / "config.example.yaml"
 ASSISTANT_CONFIG = source_tree.team_dir(HERMES) / "assistant" / "config.example.yaml"
 SEARCHER_CONFIG = source_tree.team_dir(HERMES) / "searcher" / "config.example.yaml"
 RESEARCHER_CONFIG = source_tree.team_dir(HERMES) / "researcher" / "config.example.yaml"
@@ -127,9 +125,8 @@ WIDE_JOB = {
 }
 # Keys of the structure the team drops; none may appear anywhere in the configuration.
 OLD_CONFIG_KEYS = ("specialist_call", "a2a", "a2a_agents", "webapp")
-# The layers of web search that cost nothing, and the vendors the keyless ring walk may start at.
+# The layers of web search that cost nothing.
 FREE_SEARCH_LAYERS = ("searxng", "ddgs", "local", "ring")
-RING_VENDORS = ("exa", "parallel", "firecrawl", "keenable")
 
 # The `##` headings of the operating contract, in order, each with the phrases that carry its decisions. Its form and
 # length, and that it copies nothing, are every contract's (test_contracts.py).
@@ -421,10 +418,12 @@ def test_the_ownership_check_passes_the_configuration() -> None:
     assert errors == []
 
 
-def test_the_model_chain_is_the_live_video_creators() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_CONFIG)
-    assert config["model"] == live["model"]
-    assert config["fallback_providers"] == live["fallback_providers"]
+def test_the_model_chain() -> None:
+    config = read_config(CONFIG)
+    assert [config["model"]["provider"], *(tier["provider"] for tier in config["fallback_providers"])] == [
+        "anthropic", "anthropic", "anthropic", "xai-oauth", "openai-codex", "openrouter",
+    ]
+    assert config["model"]["default"] == "claude-opus-5-6"
 
 
 def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() -> None:
@@ -436,17 +435,14 @@ def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() ->
 
 
 def test_web_search_is_the_writers_free_layers_from_the_vendor_of_its_own() -> None:
-    config, writer, live = read_config(CONFIG), read_config(WRITER_CONFIG), read_config(LIVE_CONFIG)
+    config, writer = read_config(CONFIG), read_config(WRITER_CONFIG)
     settings = plugin_entry(config, "cascade")["settings"]
     assert settings == plugin_entry(writer, "cascade")["settings"]
     assert {**config["web"], "provider_tier": None} == {**writer["web"], "provider_tier": None}
-    assert config["web"]["provider_tier"] == live["web"]["provider_tier"]
+    assert config["web"]["provider_tier"] == {"parallel": "free"}
     assert config["web"]["search_backend"] == config["web"]["extract_backend"] == "cascade"
     assert settings["search"][0] == "searxng"
     assert set(settings["search"]) | set(settings["extract"]) <= set(FREE_SEARCH_LAYERS)
-    (vendor, tier), = config["web"]["provider_tier"].items()
-    assert vendor in RING_VENDORS
-    assert tier == "free"
 
 
 def test_the_shell_is_the_sandbox_and_starts_with_nothing_of_the_persons() -> None:

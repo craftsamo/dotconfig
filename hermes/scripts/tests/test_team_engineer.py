@@ -36,8 +36,6 @@ TREE = source_tree.team_dir(HERMES) / AGENT
 SOUL = TREE / "SOUL.example.md"
 CONFIG = TREE / "config.example.yaml"
 TREE_FILES = ("SOUL.example.md", "config.example.yaml")
-# The old tree's Assistant, whose model chain and package settings the agent has.
-LIVE_CONFIG = source_tree.live_dir(HERMES) / "assistant" / "config.example.yaml"
 ASSISTANT_CONFIG = source_tree.team_dir(HERMES) / "assistant" / "config.example.yaml"
 CREATOR_CONFIG = source_tree.team_dir(HERMES) / "creator" / "config.example.yaml"
 SECRETS_HELPER = f'"$HOME/.config/hermes/scripts/profile-secrets.sh" {AGENT}'
@@ -55,16 +53,17 @@ ENABLED_PLUGINS = (
     "clarify-context", "tracked-memory", "teamwork", "kanban-cards", "advanced-delegation", "cascade",
     "cron-manifests", "hermes-mobile-app-connector",
 )
-# The packages whose settings are the old Assistant example's, word for word.
-CARRIED_ENTRIES = ("github-tools", "cloudflare-tools")
 CLOUDFLARE_TOOLSETS = (
     "account", "zones", "dns", "rules", "analytics", "workers", "pages", "storage", "tunnels", "email", "queues",
     "hyperdrive", "vectorize", "turnstile", "access", "registrar",
 )
+GITHUB_TOOLSETS = ("issues", "pull_requests", "projects", "repos", "releases", "actions")
+# The packages the agent holds whole, each with the toolsets its settings name.
+WHOLE_PACKAGES = {"github-tools": GITHUB_TOOLSETS, "cloudflare-tools": CLOUDFLARE_TOOLSETS}
 TOOLSETS = (
     "web", "terminal", "file", "vision", "skills", "todo", "memory", "session_search", "clarify", "delegation",
     "cronjob", "repo_shell", "workspace_repos",
-    *(f"github-tools-{name}" for name in ("issues", "pull-requests", "projects", "repos", "releases", "actions")),
+    *(f"github-tools-{name.replace('_', '-')}" for name in GITHUB_TOOLSETS),
     *(f"cloudflare-tools-{name}" for name in CLOUDFLARE_TOOLSETS),
     "google-tools-account", "google-tools-run", "writing-tools-text",
 )
@@ -272,10 +271,10 @@ def test_the_ownership_check_passes_the_configuration() -> None:
     assert errors == []
 
 
-def test_the_model_chain_is_the_live_examples() -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_CONFIG)
-    assert config["model"] == live["model"]
-    assert config["fallback_providers"] == live["fallback_providers"]
+def test_the_model_chain_is_the_assistants() -> None:
+    config, assistant = read_config(CONFIG), read_config(ASSISTANT_CONFIG)
+    assert config["model"] == assistant["model"]
+    assert config["fallback_providers"] == assistant["fallback_providers"]
 
 
 def test_the_agent_answers_a_voice_message_with_voice_as_the_assistant_does() -> None:
@@ -377,10 +376,11 @@ def test_the_agent_enables_exactly_its_plugins() -> None:
     assert plugin_entry(config, "workspace-repos") == {"settings": {"owner": AGENT}}
 
 
-@pytest.mark.parametrize("plugin", CARRIED_ENTRIES)
-def test_a_package_has_the_live_examples_settings(plugin: str) -> None:
-    config, live = read_config(CONFIG), read_config(LIVE_CONFIG)
-    assert plugin_entry(config, plugin) == plugin_entry(live, plugin)
+@pytest.mark.parametrize("plugin", WHOLE_PACKAGES)
+def test_a_package_held_whole_has_exactly_its_settings(plugin: str) -> None:
+    assert plugin_entry(read_config(CONFIG), plugin) == {"settings": {
+        "language": "ja", "require_plugins": [f"{plugin}-guard"], "toolsets": list(WHOLE_PACKAGES[plugin]),
+    }}
 
 
 @pytest.mark.parametrize("plugin", PACKAGES)
