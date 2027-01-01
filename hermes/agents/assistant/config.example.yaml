@@ -722,6 +722,8 @@ approvals:
   mode: manual
   timeout: 60
   cron_mode: deny
+  deny:
+  - '*desk-tools-cli*trash empty*'
   mcp_reload_confirm: true
   destructive_slash_confirm: true
 command_allowlist: []
