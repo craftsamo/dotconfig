@@ -204,6 +204,7 @@ def baseline(root: Path) -> Path:
     return root
 
 
+@pytest.mark.outside_a_sandbox("Apple's git prints a new name into each output")
 def test_profiles_matches_the_installer_before_this_change(baseline: Path):
     before, after = Machine(baseline, "before"), Machine(baseline, "after")
     after.set_tree("profiles")
@@ -219,6 +220,7 @@ def test_profiles_matches_the_installer_before_this_change(baseline: Path):
     assert new_tree == old_tree
 
 
+@pytest.mark.outside_a_sandbox("Apple's git prints a new name into each output")
 def test_profiles_changes_nothing_in_homes_the_earlier_installer_built(baseline: Path):
     machine = Machine(baseline)
     status, output = machine.outcome(BASELINE_SCRIPT)

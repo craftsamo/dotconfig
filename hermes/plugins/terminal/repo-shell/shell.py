@@ -45,6 +45,10 @@ SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 # command gets one of its own in each, which the system makes.
 SYSTEM_FOLDERS = (65537, 65538)  # _CS_DARWIN_USER_TEMP_DIR and _CACHE_DIR, for which the os module has no names
 OWN_NAME = "ai.hermes.repo-shell"  # of those folders, and the mark of every process of a shell of this kind
+# What Apple's programs in ``/usr/bin`` read before they start the real ones: whether Xcode's licence was accepted, and
+# in the first of those folders where each program was found before. Every program of the person's goes by that, so a
+# command only reads it.
+LICENCE, FOUND_BEFORE = "/Library/Preferences/com.apple.dt.Xcode.plist", "xcrun_db"
 QUIET = {"NEXT_TELEMETRY_DISABLED": "1", "TURBO_TELEMETRY_DISABLED": "1", "DO_NOT_TRACK": "1",
          "HOMEBREW_NO_AUTO_UPDATE": "1"}
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
@@ -122,7 +126,8 @@ class Ground:
         layout = workspace_layout.load()
         root = layout.root.resolve()
         mise = [Path(name).expanduser() for name in machine.TOOL_ROOTS]
-        tools = (*PROGRAMS, *mise, self.apple.root, *self.settings.tool_roots, Path.home() / machine.BROWSERS)
+        apples = (self.apple.root, Path(LICENCE), Path(os.confstr(SYSTEM_FOLDERS[0]), FOUND_BEFORE))
+        tools = (*PROGRAMS, *mise, *apples, *self.settings.tool_roots, Path.home() / machine.BROWSERS)
         system = tuple(Path(os.confstr(number), OWN_NAME).resolve() for number in SYSTEM_FOLDERS)
         return seatbelt.Places(
             root=root, job_dir=workspace_layout.JOB_DIR, copies=self.places.copies, gates=self.places.gates,

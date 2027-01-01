@@ -62,6 +62,7 @@ PICTURES = (
     "home/cache/images/pic.png",
     "outside/picture.png",
 )
+NO_NESTING = "macOS starts no sandbox inside another one"
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 DATA_URL = f"data:image/png;base64,{base64.b64encode(PNG).decode()}"
@@ -100,9 +101,11 @@ def workspace(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture
-def task(workspace, monkeypatch):
+def task(workspace, monkeypatch, in_a_sandbox):
     """A task of a turn bound to the profile's terminal policy, as the gateway binds one, with the plugin's
     provider registered. The runtime's own cleanup ends the environment it made."""
+    if in_a_sandbox:
+        pytest.skip(f"in a sandbox: {NO_NESTING}")
     previous = terminal_env_registry.snapshot_registration("job_shell")
     plugin.register(types.SimpleNamespace(
         get_config=lambda key, default: default,

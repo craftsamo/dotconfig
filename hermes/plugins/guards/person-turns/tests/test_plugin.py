@@ -362,6 +362,7 @@ def test_a_relative_path_is_judged_where_the_task_anchors_it(base, monkeypatch, 
     assert blocked(write("add", "../../x.md", base, in_job))
 
 
+@pytest.mark.outside_a_sandbox("nice, which the runtime starts a command with, prints an error there")
 def test_the_runtimes_file_tools_write_only_what_a_card_may(base, monkeypatch, task_in):
     """Through the runtime's own call of the tools: the hook gets the arguments and the task, and what it lets through
     lands in the file it judged."""

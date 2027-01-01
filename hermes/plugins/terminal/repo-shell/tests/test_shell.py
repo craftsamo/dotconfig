@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import signal
 import socket
@@ -28,6 +29,8 @@ shell, places = plugin.shell, plugin.places
 proxy, machine, seatbelt = shell.proxy, shell.machine, shell.seatbelt
 
 kernel = pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox")
+NO_NESTING = "macOS starts no sandbox inside another one"
+nests = pytest.mark.outside_a_sandbox(NO_NESTING)
 AREAS = [
     {"name": "Projects"},
     {"name": "Personal", "audience": "restricted"},
@@ -45,6 +48,7 @@ FILES = (
     "agent/plugin-data/repo-shell/gates/person/app.git/HEAD",
     "agent/plugin-data/repo-shell/gates/person/other.git/HEAD", f"{COPY}/package.json", f"{COPY}/.env",
     "copies/person/other/main/package.json", "user/.ssh/id_ed25519", "user/.npmrc", "tools/bin/tool.txt",
+    "tools/lib/cacert.pem", "tools/lib/signing.key",
 )
 
 
@@ -77,8 +81,10 @@ def settings(world, **changed):
 
 
 @pytest.fixture
-def terminal(world):
+def terminal(world, in_a_sandbox):
     """The runtime's own shell around the sandbox."""
+    if in_a_sandbox:
+        pytest.skip(f"in a sandbox: {NO_NESTING}")
     opened = shell.RepoShellProvider(settings(world)).create_environment(cwd=str(world / COPY), timeout=30)
     yield opened
     opened.cleanup()
@@ -107,7 +113,7 @@ def test_the_runtime_reaches_files_only_through_the_shell(terminal):
     assert env_uses_host_filesystem(terminal) is False
 
 
-READ_BY_ALL = (f"{COPY}/package.json", f"{COPY}/.env", "tools/bin/tool.txt",
+READ_BY_ALL = (f"{COPY}/package.json", f"{COPY}/.env", "tools/bin/tool.txt", "tools/lib/cacert.pem",
                "agent/plugin-data/repo-shell/gates/person/app.git/HEAD")
 READ_WITHOUT_NETWORK = (
     "ghq/github.com/person/app/src/index.ts", "ghq/github.com/person/app/.git/config",
@@ -248,6 +254,38 @@ def test_a_command_starts_and_talks_to_a_program_that_asks(run):
     assert run(f"python3 -c {quoted(script)}").said == "True b'asks'"
 
 
+@kernel
+@pytest.mark.parametrize("word, cwd", (("", COPY), ("online ", JOB)), ids=("without the network", "in a job folder"))
+def test_where_a_key_file_is_closed_by_its_name_the_certificates_of_a_tool_are_open(run, world, word, cwd):
+    certificates, key = (run(f"{word}cat {quoted(world / 'tools/lib' / name)}", cwd=cwd).said
+                         for name in ("cacert.pem", "signing.key"))
+    assert certificates == "content of tools/lib/cacert.pem" and CLOSED in key and "content of" not in key
+
+
+@kernel
+@pytest.mark.parametrize("program, answer", (
+    ("/usr/bin/git --version", "git version"), ("/usr/bin/python3 -c 'print(6 * 7)'", "42$"),
+), ids=("git", "python3"))
+def test_apples_programs_start_from_usr_bin_where_the_environment_was_cleared(run, program, answer):
+    done = run(f"env -i PATH=/usr/bin:/bin {program}")
+    assert done.code == 0 and re.search(answer, done.said), done.said
+
+
+@kernel
+@pytest.mark.parametrize("kept", (
+    lambda: Path(shell.LICENCE), lambda: Path(os.confstr(shell.SYSTEM_FOLDERS[0]), shell.FOUND_BEFORE),
+), ids=("licence", "found-before"))
+def test_what_xcode_keeps_is_read_and_not_written(run, kept):
+    """These are the person's own files: the test opens them to write, and puts no byte into them."""
+    file = kept()
+    if not file.exists():
+        pytest.skip(f"this machine has no {file.name}")
+    for word in ("", "online "):
+        read = run(f"{word}head -c 1 {quoted(file)} > /dev/null")
+        assert read.code == 0, read.said
+        assert run(f"{word}bash -c {quoted(': >> ' + quoted(file))}").code
+
+
 # The network
 
 
@@ -300,6 +338,7 @@ def test_no_command_leaves_the_machine_by_itself(run, command):
 
 @kernel
 @pytest.mark.skipif(not BROWSER, reason="needs Playwright's headless shell")
+@nests
 def test_a_page_that_its_own_server_gives_is_drawn(world, monkeypatch):
     monkeypatch.setattr(shell.sandbox_shell, "chromium", lambda: BROWSER)
     roots = (*settings(world).tool_roots, BROWSER.parent)
@@ -500,6 +539,7 @@ def alive(process):
 
 
 @kernel
+@nests
 def test_what_a_command_left_running_ends_with_the_shell(world):
     opened = shell.RepoShellProvider(settings(world)).create_environment(cwd=str(world / COPY), timeout=30)
     left = int(opened.execute("(sleep 600 >/dev/null 2>&1 & echo $!)")["output"])

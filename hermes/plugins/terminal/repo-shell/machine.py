@@ -41,8 +41,8 @@ def tool_folders() -> tuple[str, ...]:
 
 
 class AppleTools(NamedTuple):
-    """Apple's compilers and git. The programs in ``/usr/bin`` only look for them, through a cache that lies in the
-    system's own folder for passing files, which is closed: so the shell names the real ones."""
+    """Apple's compilers and git. The programs in ``/usr/bin`` only stand for them, and print an error at each start,
+    since no command writes the cache they keep: so the shell names the real ones."""
 
     developer: Path
     programs: tuple[Path, ...]

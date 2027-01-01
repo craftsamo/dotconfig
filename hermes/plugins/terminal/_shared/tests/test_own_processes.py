@@ -9,7 +9,8 @@ import time
 
 import pytest
 
-pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox")
+pytestmark = [pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox"),
+              pytest.mark.outside_a_sandbox("macOS starts no sandbox inside another one")]
 
 PLACE = Path(__file__).resolve().parents[1] / "own_processes.py"
 spec = importlib.util.spec_from_file_location("own_processes_test", PLACE)

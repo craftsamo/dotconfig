@@ -33,6 +33,9 @@ HOMEBREW = tuple(f"/opt/homebrew/{name}" for name in ("include", "etc/ca-certifi
 SECRET_FILES = (r"/\.env(\.[^/]*)?$", r"/\.envrc$", r"/\.dev\.vars(\.[^/]*)?$",
                 r"\.(pem|key|p8|p12|pfx|jks|keystore)$")
 TEMPLATES = r"/(\.env|\.dev\.vars)\.(example|sample|template|dist)$"
+# The certificates a program trusts have such a name too. It brings them with it, or takes the system's: without them it
+# makes no client that speaks TLS, not even one for a test that asks nobody.
+CERTIFICATES, SYSTEM_CERTIFICATES = r"\.pem$", "/private/etc/ssl"
 # What Chromium asks of the machine's sleep, without which a browser test does not start.
 DEVICES = ("RootDomainUserClient",)
 # A development server watches its files through it.
@@ -76,6 +79,12 @@ class Online(NamedTuple):
 
 def _secrets(verb: str, action: str) -> str:
     return rules.rule(action, [rules.pattern(name) for name in SECRET_FILES], verb=verb)
+
+
+def _certificates(places: Places) -> str:
+    """The certificates among the programs, where a file of such a name came with one of them."""
+    programs = rules.subpaths((*rules.HOMEBREW, *HOMEBREW, SYSTEM_CERTIFICATES, *places.tools))
+    return f"(allow file-read-data (require-all {rules.pattern(CERTIFICATES)}\n  (require-any {' '.join(programs)})))"
 
 
 def _material(places: Places) -> tuple[str, ...]:
@@ -124,6 +133,7 @@ def profile(places: Places, closed_ports: Iterable[int] | None, online: Online |
                                   *rules.literals((*rules.DEVICES, "/")),  # no program starts without "/"
                                   *rules.subpaths((rules.DESCRIPTORS,))]),
         *(_one_folder(places, online) if online else _material(places)),
+        _certificates(places),
         rules.rule(OPEN, rules.subpaths(places.own)),
         rules.rule("file-write-data", [*rules.literals((*rules.DEVICES, rules.BASH_FOLDER)),
                                        *rules.subpaths((rules.DESCRIPTORS,))]),

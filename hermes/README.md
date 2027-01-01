@@ -210,7 +210,8 @@ Run from `~/.config/hermes`.
 
 **Validation and tests**
 
-- `./scripts/validate-profile-skills.py --all` — skill topology, metadata,
+- `./scripts/validate-profile-skills.py --all` (where `uv` cannot fetch, as in
+  Engineer's shell, `hermes-python --test` in front) — skill topology, metadata,
   routing registries, hands leaves, references and Git ownership. `--strict-git`
   in a staged or clean tree also fails on managed files that are untracked.
   `--all` ends with the agent team's pass (`scripts/team_ownership.py`): the
@@ -245,7 +246,8 @@ Run from `~/.config/hermes`.
   In a task worktree, run `../worktree-setup.sh` once first: the private
   overlay links are gitignored, so without them the overlay-dependent tests
   skip (or are not collected) rather than run. Tests needing `numpy` or
-  `fal_client`, which the test environment lacks, skip with that reason.
+  `fal_client`, which the test environment lacks, skip with that reason, and so
+  do the tests marked `outside_a_sandbox` where the suite runs in a sandbox.
 
 - `./scripts/verify-work-continuity.py --runtime <hermes-agent-checkout> --private <paired-private-checkout>`
   — before a cutover and after every upstream update; it installs, restarts and

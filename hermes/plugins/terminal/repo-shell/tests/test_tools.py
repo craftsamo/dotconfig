@@ -93,8 +93,12 @@ def commit(folder, name="hello.txt", text="hello\n", message="Say hello"):
 
 
 @pytest.fixture
-def world(tmp_path, monkeypatch):
+def world(tmp_path, monkeypatch, in_a_sandbox):
     """A Mac with a GitHub of its own: two repositories with a commit on main, and a ``gh`` that answers for it."""
+    if in_a_sandbox:
+        # macOS starts no sandbox inside another one, and these tests are about delivering: git goes without its own.
+        sandboxed = tools.shell.Ground.sandboxed
+        monkeypatch.setattr(tools.shell.Ground, "sandboxed", lambda ground, program: sandboxed(ground, program)[3:])
     base = tmp_path.resolve()
     remote, home = base / "github", base / "agent"
     for name in (OWN, OTHER):
@@ -561,6 +565,7 @@ def test_no_program_of_the_copy_runs_outside_the_sandbox(world, agent):
     assert not trace.exists()
 
 
+@pytest.mark.outside_a_sandbox("the sandbox around git, which keeps the link closed, starts in none")
 def test_a_copys_link_brings_out_nothing_the_agent_may_not_read(world, agent):
     engineer = agent()
     folder, _ = ready(engineer)
@@ -885,6 +890,7 @@ def test_no_card_is_shown_for_a_risk_without_its_review(world, agent):
 # Outside
 
 
+@pytest.mark.outside_a_sandbox("nice, which the runtime starts a command with, prints an error there")
 def test_a_command_outside_runs_as_the_card_showed_it(world, agent):
     engineer = agent()
     told = engineer.call(tools.OUTSIDE, command="pwd; echo it ran >&2; exit 3", folder=str(world.base),

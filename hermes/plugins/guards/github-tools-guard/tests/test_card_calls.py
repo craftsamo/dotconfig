@@ -48,7 +48,7 @@ KNOWN_LINK = '<a class="user-mention notranslate" href="https://github.com/githu
 # The person's own, made for commit messages: it leaves out a line that begins with ``#``.
 PROGRAM = """#!/bin/sh
 [ "$1" = message ] || exit 0
-git config --get remote.origin.url >> "$0.asked"
+git config --get remote.origin.url >> "$0.asked" 2>/dev/null
 grep -v "^#" "$2" | grep -q private-name && { echo "a private name" >&2; exit 1; }
 exit 0
 """

@@ -630,7 +630,9 @@ Commands: [README "Commands"](README.md#commands).
   (PM owns it; there is no venv path) and `--import-mode=importlib` is not
   optional (plugin suites share the `tests/test_plugin.py` basename in
   hyphenated, non-importable dirs). Private overlay tests likewise run with
-  `hermes-python --test -m unittest …`.
+  `hermes-python --test -m unittest …`. In Engineer's shell the tests marked
+  `outside_a_sandbox` are left out: where one covers what you changed, say that it
+  has not run.
 - A test that scopes the runtime's skill discovery builds its stub with
   `scripts/tests/skill_roots.py`, not a literal tuple: the runtime's skill
   scanner (`skill_search_dirs` / `find_all_skills`) changes its names and return

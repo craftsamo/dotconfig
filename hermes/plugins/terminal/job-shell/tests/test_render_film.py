@@ -36,6 +36,7 @@ BROWSER_CACHE = str(Path(plugin.sandbox_shell.CHROMIUM_CACHE).expanduser())
 in_macos = pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox")
 draws = pytest.mark.skipif(BROWSER is None or shutil.which("ffmpeg") is None,
                            reason="needs Playwright's headless Chromium and ffmpeg")
+NO_NESTING = "macOS starts no sandbox inside another one"
 
 WIDTH, HEIGHT = 240, 160
 SPEED = 200  # pixels a second, which every box of MOTIONS goes
@@ -406,6 +407,7 @@ def test_a_browser_that_does_not_run_is_said_and_the_earlier_film_stays(tmp_path
 @draws
 @pytest.mark.parametrize("sent", (signal.SIGTERM, signal.SIGKILL, None),
                          ids=("asked-to-stop", "killed", "browser-gone"))
+@pytest.mark.outside_a_sandbox("no process may look at the others there")
 def test_neither_the_drawing_nor_its_browser_outlives_the_other(tmp_path, sent):
     folder = tmp_path / "scratch"
     folder.mkdir()
@@ -440,8 +442,10 @@ def test_neither_the_drawing_nor_its_browser_outlives_the_other(tmp_path, sent):
 
 
 @pytest.fixture
-def sandbox(tmp_path_factory, monkeypatch):
+def sandbox(tmp_path_factory, monkeypatch, in_a_sandbox):
     """Runs a command in a job folder of its own, inside the sandbox; the folder is its ``job``."""
+    if in_a_sandbox:
+        pytest.skip(f"in a sandbox: {NO_NESTING}")
     base = tmp_path_factory.mktemp("workspace").resolve()
     root, job = base / "root", base / "root/.agent/20260101-job"
     job.mkdir(parents=True)

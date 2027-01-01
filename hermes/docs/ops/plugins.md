@@ -278,9 +278,11 @@ user keys.
     (`settings.source_roots`, by default `~/ghq` and `~/Worktrees`), the areas of the
     workspace that are not sensitive, what a chat was given, the machine's own tools
     (mise's and Homebrew's, Xcode's) and `settings.tool_roots`; a `.env`, a key file
-    and a login stay closed. It writes in its copies, in job folders, and in a home and
-    a scratch folder of its own, where a package manager keeps its cache. It gets none
-    of the person's settings, logins or variables but their name and address for a
+    and a login stay closed, and the certificates a tool brings are open. For Apple's
+    programs in `/usr/bin` it also reads whether Xcode's licence was accepted and where
+    `xcrun` found each of them before. It writes in its copies, in job folders, and in a
+    home and a scratch folder of its own, where a package manager keeps its cache. It gets
+    none of the person's settings, logins or variables but their name and address for a
     commit. It opens ports of this machine for its own servers, and reaches no other
     program's.
   - **`online`.** A command line that begins with this word, or with `cd <folder> &&`
@@ -320,6 +322,12 @@ user keys.
     [what a Kanban card files](../github-tools.md#what-a-card-may-file) on GitHub.
   - **`run_outside`** runs one command with the person's rights, on a card that shows
     the whole of it, in the person's turns alone.
+  - **This repository's tests and validator** run in the shell through
+    `hermes-python --test` ([README "Commands"](../../README.md#commands)). Without that
+    word `hermes-python` prepares the install first, which the shell only reads, and
+    stops. A test that needs what no command in a sandbox has, such as a sandbox of its
+    own or the list of processes, carries the marker `outside_a_sandbox`
+    (`conftest.py`): it is left out there and says why.
 
 ### Context
 
