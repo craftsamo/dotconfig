@@ -41,8 +41,8 @@ watching = loaded("job_shell_runtime_watching", ROOT.parents[1] / "inspection/vi
 files = loaded("job_shell_runtime_files", ROOT.parents[2] / "scripts/tests/runtime_files.py").file_modules().tool
 
 AREAS = [
-    {"name": "Projects", "role": "projects", "sensitive": False},
-    {"name": "Personal", "role": "personal", "sensitive": True},
+    {"name": "Projects"},
+    {"name": "Personal", "audience": "restricted"},
 ]
 JOB = ".agent/20260101-job"
 GROUP_JOB = "Projects/Group/.agent/20260101-job"
@@ -89,8 +89,8 @@ def workspace(tmp_path_factory, monkeypatch):
     (base / "user").mkdir()
     (home / "config.yaml").write_text(json.dumps({"terminal": {"backend": "job_shell", "cwd": str(root)}}))
     layout = base / "layout.json"
-    layout.write_text(json.dumps({"root": str(root), "areas": AREAS}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps({**plugin.workspace_layout.DEFAULT, "root": str(root), "areas": AREAS}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HOME", str(base / "user"))
     # A native read turned off would hide a runtime that takes these files for the host's.

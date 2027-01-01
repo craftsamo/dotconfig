@@ -54,7 +54,7 @@ YOUTUBE_READ = "google_youtube_read"
 YOUTUBE_PUBLIC = ("search", "videos", "channels", "playlist", "comments")
 YOUTUBE_OWN = ("my_channel", "my_videos", "captions", "analytics")
 ENV_NAMES = ("GOOGLE_TOOLS_STATE_DIR", "GOOGLE_TOOLS_GRANTS_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME",
-             "TERMINAL_CWD", "WORKSPACES_LAYOUT", "WORKSPACES_ROOT")
+             "TERMINAL_CWD", "DESK_TOOLS_LAYOUT_FILE", "WORKSPACES_ROOT")
 
 
 class Ctx:
@@ -993,14 +993,30 @@ def test_a_case_variant_path_is_still_a_sensitive_one(workspaces, isolated):
 def test_a_differently_normalized_name_is_still_a_sensitive_one(isolated, monkeypatch):
     area = "Résumé"
     layout = isolated / "layout.json"
-    layout.write_text(json.dumps({"root": str(isolated / "ws"), "areas": [
-        {"name": "Projects", "role": "projects"}, {"name": unicodedata.normalize("NFC", area), "role": "personal",
-                                                    "sensitive": True}]}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps({**plugin.workspace_layout.DEFAULT, "root": str(isolated / "ws"), "areas": [
+        {"name": "Projects"}, {"name": unicodedata.normalize("NFC", area), "audience": "restricted"}]}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     configure(isolated)
     decomposed = isolated / "ws" / unicodedata.normalize("NFD", area) / "cv.pdf"
     assert upload(decomposed) == block_with(plugin.UPLOAD_MESSAGE)
     assert upload(isolated / "ws" / "Projects" / "cv.pdf") is None
+
+
+def test_the_records_of_people_and_projects_never_leave_in_the_clear(workspaces, isolated, monkeypatch):
+    root, _ = workspaces
+    layout = isolated / "layout.json"
+    layout.write_text(json.dumps({**plugin.workspace_layout.DEFAULT, "inbox": {"folder": ".inbox", "audience": "restricted"},
+                                  "records": {"folder": ".records"}, "people": {"folder": ".people"}}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
+    covered(workspaces, isolated)
+    for closed in (root / ".people" / "jane-doe.json", root / ".PEOPLE" / "jane-doe.json",
+                   root / ".records" / "Personal" / "Budget.json",
+                   root / ".records" / ".trash" / "20260101T000000-abc" / "item" / "Budget.json"):
+        assert upload(closed) == block_with(plugin.UPLOAD_MESSAGE), closed
+        assert gate("google_gmail_send", to=["a@example.com"], body="b", attachments=[str(closed)]) == \
+            block_with(plugin.ATTACHMENT_MESSAGE), closed
+        assert send_to_youtube(YOUTUBE_FILE_TOOLS[0], closed, video="abc") == block_with(plugin.YOUTUBE_MESSAGE), closed
+    assert upload(root / ".inbox" / "mail" / "offer.pdf") is None      # closed on the desk, and still passed on
 
 
 def test_an_upload_of_a_file_that_is_not_in_a_sensitive_area_passes(workspaces, isolated):
@@ -1064,7 +1080,7 @@ def test_an_unreadable_layout_blocks_an_upload_and_an_attachment(workspaces, iso
     covered(workspaces, isolated)
     layout = isolated / "layout.json"
     layout.write_text("{ not json")
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     for message in (upload(files["projects"]), upload(files["outside"]),
                     gate("google_gmail_send", to=["a@example.com"], body="b", attachments=[str(files["outside"])]),
                     *(send_to_youtube(tool, files["outside"]) for tool in YOUTUBE_FILE_TOOLS)):
@@ -1240,10 +1256,9 @@ def test_youtube_judges_a_case_variant_a_differently_normalized_name_and_a_link_
     assert send_to_youtube(tool, root / "Projects" / ".." / "Personal" / "Group" / "data" / "notes.csv") == refused
     area = "Résumé"
     layout = isolated / "layout.json"
-    layout.write_text(json.dumps({"root": str(isolated / "ws"), "areas": [
-        {"name": "Projects", "role": "projects"}, {"name": unicodedata.normalize("NFC", area), "role": "personal",
-                                                    "sensitive": True}]}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps({**plugin.workspace_layout.DEFAULT, "root": str(isolated / "ws"), "areas": [
+        {"name": "Projects"}, {"name": unicodedata.normalize("NFC", area), "audience": "restricted"}]}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     assert send_to_youtube(tool, isolated / "ws" / unicodedata.normalize("NFD", area) / "cv.png") == refused
     assert send_to_youtube(tool, isolated / "ws" / "Projects" / "cv.png") is None
 

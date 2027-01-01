@@ -1,0 +1,8 @@
+name: desk-tools-guard
+version: 1.0.0
+description: >-
+  Guard for the third-party desk-tools plugin, which moves and records the
+  person's files. Blocks its writes where no person can answer an approval card
+  and to a delegated helper, blocks all of it for inbound A2A requests, and keeps
+  names and paths out of the chat progress line.
+kind: standalone

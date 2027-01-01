@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ws-layout — the Workspaces layout in force: the root and its areas, read from
-# ~/.config/workspaces/layout.json (public defaults when the file is absent).
+# ~/.config/desk-tools/layout.json (public defaults when the file is absent).
 #
 #   ws-layout                 the resolved layout as JSON
 #   ws-layout --root          the root only
@@ -11,7 +11,7 @@
 #
 # The code is shared by the Hermes workspace plugins (hermes/plugins/_shared/
 # workspace_layout.py). Contract: hermes/docs/workspace-layout.md.
-# Override: WS_LAYOUT_CLI, WORKSPACES_LAYOUT, WORKSPACES_ROOT.
+# Override: WS_LAYOUT_CLI, DESK_TOOLS_LAYOUT_FILE, WORKSPACES_ROOT.
 set -euo pipefail
 
 cli="${WS_LAYOUT_CLI:-$HOME/.config/hermes/plugins/_shared/workspace_layout.py}"

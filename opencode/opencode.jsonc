@@ -99,7 +99,8 @@
     // decide. The default toolsets and projects: people stays off, as grants
     // does (no unattended writes). Only a person empties the trash, in a
     // terminal, with the package's command line (mise/config.toml, the same
-    // release). The idle and waiting days are those of ws-drafts.
+    // release). Hermes' Assistant works on the same desk with the same release
+    // (hermes/scripts/external-plugins.json) and the same days.
     { "package": "@craftsamo/desk-tools@0.4.0", "options": { "toolsets": ["work", "filing", "trash", "projects"], "open_places": [".inbox"], "draft_idle_days": 14, "inbox_wait_days": 7, "language": "ja" } },
     // Rendered web UI (craft-agent/web-ui-tools): webui_page_read checks what
     // a running local or private page renders, webui_image_read measures an

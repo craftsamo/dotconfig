@@ -109,7 +109,7 @@ references that hold acceptance or evidence rules go with them.
   command its shell cannot run (`run_outside`). The person merges, and works out a
   design in OpenCode, which no agent drives. Engineer and the Assistant write and send
   their own issues, mail and chat. It keeps the files a request leaves in the Group's
-  `.agent/`, and the Assistant, which owns the registry, records a new repository.
+  `.agent/`.
 - **Writer.** Built as Searcher and Researcher are, on a contract. It writes,
   edits and judges any text, whoever puts it out: mail and messages are still
   the Assistant's to send, and a pull request Engineer's to open. It writes the

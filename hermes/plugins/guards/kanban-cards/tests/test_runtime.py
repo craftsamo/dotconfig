@@ -129,8 +129,8 @@ def world(tmp_path_factory):
     (base / "hermes").mkdir()
     (base / "hermes" / "config.yaml").write_text("kanban:\n  dispatch_profiles: [writer, researcher]\n")
     (base / "Workspaces" / ".agent" / "20260101-job").mkdir(parents=True)
-    (base / "layout.json").write_text(json.dumps({"root": str(base / "Workspaces"), "areas": [
-        {"name": "Projects", "role": "projects", "sensitive": False}]}))
+    (base / "layout.json").write_text(json.dumps(
+        {**plugin.workspace_layout.DEFAULT, "root": str(base / "Workspaces"), "areas": [{"name": "Projects"}]}))
     return SimpleNamespace(base=base, folder=base / "Workspaces" / ".agent" / "20260101-job" / "card")
 
 
@@ -138,7 +138,7 @@ def probe(world, code, **variables):
     pytest.importorskip("hermes_constants", reason="needs the Hermes runtime")
     env = {name: value for name, value in os.environ.items() if not name.startswith(INHERITED)}
     env |= {"HOME": str(world.base / "home"), "HERMES_HOME": str(world.base / "hermes"),
-            "HERMES_KANBAN_DB": str(world.base / "board.db"), "WORKSPACES_LAYOUT": str(world.base / "layout.json"),
+            "HERMES_KANBAN_DB": str(world.base / "board.db"), "DESK_TOOLS_LAYOUT_FILE": str(world.base / "layout.json"),
             **variables}
     done = subprocess.run([sys.executable, "-c", code, str(ROOT / "__init__.py"), str(world.folder)],
                           capture_output=True, text=True, env=env, cwd=str(world.base), timeout=PROBE_DEADLINE)

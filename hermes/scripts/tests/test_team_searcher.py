@@ -79,6 +79,7 @@ FOREIGN_TOOLSETS = (
     "x-tools-media", "evm_access", "solana_access", "hyperliquid_access",
 )
 FOREIGN_TOOLSET_PREFIXES = (
+    "desk-tools",
     "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "git-tools", "opencode-tools",
     "writing-tools", "cloudflare-tools", "image_gen", "video_gen",
 )

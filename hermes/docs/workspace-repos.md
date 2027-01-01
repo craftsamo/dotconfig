@@ -67,7 +67,7 @@ and an issue's relations are not read here; the Assistant reads them with
 - `/repos [prs|issues|commits] [today|week|month|N] [<group>]`, words in any
   order; `commits` alone means today, and a period without `commits`, `prs` or
   `issues` answers with those three. In Assistant sessions (a gateway chat
-  command, which a Hermes app chat runs like any plugin command) it answers without a model turn as plain Markdown, like `/drafts`: a per-Group
+  command, which a Hermes app chat runs like any plugin command) it answers without a model turn as plain Markdown: a per-Group
   table, the repos needing attention folded, and for `prs` / `issues` /
   `commits` one folded section per repository with linked items. A Group name
   matches case-insensitively by name, then prefix, then substring; an unknown

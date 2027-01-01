@@ -112,9 +112,9 @@ def world(tmp_path, monkeypatch):
     (programs / "gh").chmod(0o755)
     (base / "root/Projects").mkdir(parents=True)
     layout = base / "layout.json"
-    layout.write_text(json.dumps({"root": str(base / "root"),
-                                  "areas": [{"name": "Projects", "role": "projects", "sensitive": False}]}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps({**plugin.shell.workspace_layout.DEFAULT, "root": str(base / "root"),
+                                  "areas": [{"name": "Projects"}]}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setattr(gates, "GH_FOLDERS", str(programs))

@@ -31,9 +31,9 @@ NO_CARD = (*((door,) for door in OTHER_DOORS), *((KANBAN, door) for door in OTHE
            *((door, KANBAN) for door in OTHER_DOORS), (UNREADABLE,))
 
 AREAS = [
-    {"name": "Projects", "role": "projects", "sensitive": False},
-    {"name": "Open", "role": "personal", "sensitive": False},
-    {"name": "Private", "role": "personal", "sensitive": True},
+    {"name": "Projects"},
+    {"name": "Open"},
+    {"name": "Private", "audience": "restricted"},
 ]
 # Places are named relative to the fixture's base directory.
 JOB = "Workspaces/.agent/20260101-job"
@@ -85,8 +85,9 @@ def base(tmp_path, monkeypatch):
     (base / "Workspaces").mkdir()
     (base / "hermes").mkdir()
     layout = base / "layout.json"
-    layout.write_text(json.dumps({"root": str(base / "Workspaces"), "areas": AREAS}))
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(layout))
+    layout.write_text(json.dumps(
+        {**plugin.workspace_layout.DEFAULT, "root": str(base / "Workspaces"), "areas": AREAS}))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.setenv("HERMES_HOME", str(base / "hermes"))
     for name in ("WORKSPACES_ROOT", "TERMINAL_ENV", "TERMINAL_CWD", "HERMES_SESSION_KEY"):
         monkeypatch.delenv(name, raising=False)

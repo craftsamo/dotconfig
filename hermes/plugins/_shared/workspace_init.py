@@ -22,7 +22,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 REGISTRY = HERE.parent / "workspace" / "workspace-registry" / "registry.py"
-ROOT_DIRS = (".inbox", ".agent")
+ROOT_DIRS = ((".inbox", True), (".agent", False))      # each with whether it is private
 
 
 def _load(name, path):
@@ -41,7 +41,8 @@ def plan(layout) -> list:
     """(path, private) for every folder of the skeleton, root first."""
     folders = [(layout.root, True)]
     folders += [(layout.root / a.name, a.sensitive) for a in layout.areas]
-    folders += [(layout.root / name, False) for name in ROOT_DIRS]
+    folders += [(layout.root / name, private) for name, private in ROOT_DIRS]
+    folders += [(layout.root / name, True) for name in (layout.records, layout.people) if name]
     return folders
 
 

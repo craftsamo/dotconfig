@@ -9,6 +9,7 @@ provider+model pair, so a duplicate is a silently dead tier.
 
 from __future__ import annotations
 
+import fnmatch
 import os
 from pathlib import Path
 
@@ -25,6 +26,11 @@ MOBILE_CONNECTOR = "hermes-mobile-app-connector"
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 PERSON_TURNS_GUARD = "person-turns"
 TEAMWORK_PLUGIN = "teamwork"
+SANDBOXED_SHELLS = {"job-shell", "repo-shell"}
+EMPTY_TRASH = (
+    "desk-tools-cli trash empty",
+    "npx -y -p @craftsamo/desk-tools desk-tools-cli trash empty --older-than 30",
+)
 
 
 def _load(config: Path) -> dict:
@@ -150,6 +156,25 @@ def test_every_agent_is_told_how_to_work_with_the_others_and_the_root_is_not():
         assert [c.parent.name for c in agents if TEAMWORK_PLUGIN not in _enabled_plugins(c)] == [], name
         # The root agent owns no work.
         assert TEAMWORK_PLUGIN not in _enabled_plugins(hermes / name), name
+
+
+def test_no_agent_with_an_open_terminal_empties_the_trash_of_the_desk():
+    # What the trash holds goes for good by a person's own command alone. approvals.deny holds where
+    # approvals are skipped too; a sandboxed shell reaches no trash.
+    configs = [HERMES / "config.example.yaml", *HERMES.glob("agents/*/config.example.yaml")]
+    overlay = os.environ.get("HERMES_PRIVATE_ROOT")
+    if overlay:
+        private = Path(overlay) / "hermes"
+        configs += [private / "config.yaml", *private.glob("agents/*/config.yaml")]
+    open_terminals = [
+        c for c in configs
+        if "terminal" in _load(c)["toolsets"] and SANDBOXED_SHELLS.isdisjoint(_enabled_plugins(c))
+    ]
+    assert {HERMES / "config.example.yaml", HERMES / "agents" / "assistant" / "config.example.yaml"} <= set(open_terminals)
+    for config in open_terminals:
+        rules = _load(config)["approvals"].get("deny") or []
+        passing = [command for command in EMPTY_TRASH if not any(fnmatch.fnmatchcase(command, rule) for rule in rules)]
+        assert not passing, f"{config}: add a rule for {passing} to approvals.deny"
 
 
 def _assert_names_a_router(config: Path) -> None:

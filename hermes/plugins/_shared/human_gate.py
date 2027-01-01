@@ -24,7 +24,7 @@ passes as a person's turn: after a Hermes re-pin, teach ``automatic_turn`` the n
 
 ``child_refusal`` is for an agent that makes its writes itself: a ``delegate_task`` child runs inside the person's
 turn, with its parent's tools and none of its rules. ``write_refusal`` is both checks in one, for a write that
-waits for a card.
+waits for a card. ``inbound_peer`` is for a plugin whose reads are not for another agent's A2A request either.
 
 Shared by the plugins that return an ``approve`` directive (each loads this file by path; it is not a
 plugin and has no manifest). It fails closed: if Hermes' approval context or the turn's signals cannot
@@ -123,6 +123,15 @@ def automatic_turn(allow: Collection[str] = ()) -> str | None:
         return next((reason for door, reason in _read_doors() if door not in allow), None)
     except Exception:  # noqa: BLE001 - fail closed on any doubt
         return UNREADABLE_TURN
+
+
+def inbound_peer() -> bool:
+    """Whether a peer's A2A request started this turn, one that was handed on into a local session included. It fails
+    closed: a turn whose signals cannot be read counts as a peer's."""
+    try:
+        return any(door == A2A for door, _ in _read_doors())
+    except Exception:  # noqa: BLE001 - fail closed on any doubt
+        return True
 
 
 def no_human(allow: Collection[str] = ()) -> str | None:

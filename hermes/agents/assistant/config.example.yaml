@@ -40,8 +40,11 @@ toolsets:
 - computer_use
 - audio_analyze
 - screen_listen
-- workspace_registry
-- workspace_drafts
+- desk-tools-work
+- desk-tools-filing
+- desk-tools-trash
+- desk-tools-projects
+- desk-tools-people
 - session_history
 - google-tools-account
 - google-tools-sheets
@@ -73,8 +76,8 @@ agent:
 
     - Begin with the newest messages of the chat, and go back until the matter is
       clear. Open the files that belong to it.
-    - Settle who writes (`workspace_registry` `whois`, where you have it), what they
-      want from the person and by when, and what the person has answered already.
+    - Settle who writes (`desk_person_read` `find`, where you have it), what they want
+      from the person and by when, and what the person has answered already.
     - Look up what decides the answer, at its source (the records, the sheet, the
       repository, the service, the page), and stop once it is decided. Leave the
       person only what no source can answer.
@@ -111,14 +114,14 @@ agent:
       back and report: never repeat it on your own.
     - Delete, share, pay or refund only when asked for that very act, and name what
       it touches.
-    - Change the registry only when asked. Name what a job shows to be missing or
-      wrong in it.
+    - Change what is recorded of a person or a project only when asked. Name what a
+      job shows to be missing or wrong there.
     - Reach an account through its own tools. The terminal and the browser are for
       reading, reckoning and what the person asks to have done there. Print no
       secret and no environment.
     - In a turn a teammate, a group or a schedule started, read and answer, and
-      change nothing but a registry entry a teammate asks for. Hand over the text or
-      the values of the rest, and say the person asks for it in your own chat.
+      change nothing. Hand over the text or the values of a change, and say the person
+      asks for it in your own chat.
     - In a Kanban card's run, save a new Gmail draft as well, where the person allowed
       it, and report which mail has one, never its text.
 
@@ -148,8 +151,8 @@ agent:
     ## Memory, skills and jobs
 
     - Save to memory what lasts about the person and how they like things done. No
-      secret, no message, nothing of one project or of another person: people stand
-      in the registry.
+      secret, no message, nothing of one project or of another person: each has a
+      record of its own.
     - Write a skill only when the same kind of request came back and failed without
       one.
     - Make a reminder or a scheduled job as soon as the person asks for it in this
@@ -722,6 +725,8 @@ approvals:
   mode: manual
   timeout: 60
   cron_mode: deny
+  deny:
+  - '*desk-tools-cli*trash empty*'
   mcp_reload_confirm: true
   destructive_slash_confirm: true
 command_allowlist: []
@@ -857,8 +862,11 @@ platform_toolsets:
   cli:
   - audio_analyze
   - screen_listen
-  - workspace_registry
-  - workspace_drafts
+  - desk-tools-work
+  - desk-tools-filing
+  - desk-tools-trash
+  - desk-tools-projects
+  - desk-tools-people
   - session_history
   - google-tools-account
   - google-tools-sheets
@@ -883,7 +891,7 @@ platform_toolsets:
   - kanban
   - no_mcp
   cron:
-  - workspace_drafts
+  - desk-tools-work
   - session_history
   - google-tools-account
   - google-tools-sheets
@@ -900,7 +908,7 @@ platform_toolsets:
   - stripe_access
   - no_mcp
   api_server:
-  - workspace_drafts
+  - desk-tools-work
   - session_history
   - google-tools-account
   - google-tools-sheets
@@ -922,11 +930,17 @@ known_plugin_toolsets:
   cron:
   - audio_analyze
   - screen_listen
-  - workspace_registry
+  - desk-tools-filing
+  - desk-tools-trash
+  - desk-tools-projects
+  - desk-tools-people
   api_server:
   - audio_analyze
   - screen_listen
-  - workspace_registry
+  - desk-tools-filing
+  - desk-tools-trash
+  - desk-tools-projects
+  - desk-tools-people
 screen_listen:
   apps:
     discord: com.hnc.Discord
@@ -938,8 +952,8 @@ screen_listen:
 plugins:
   auto_apply: false
   enabled:
-  - workspace-registry
-  - workspace-drafts
+  - desk-tools
+  - desk-tools-guard
   - session-history
   - google-tools
   - google-tools-guard
@@ -972,12 +986,6 @@ plugins:
     guards/file-scope:
       settings:
         children_only: true
-    workspace/workspace-registry:
-      settings:
-        owner: assistant
-    workspace/workspace-drafts:
-      settings:
-        owner: assistant
     orchestration/session-history:
       settings:
         owner: assistant
@@ -1079,6 +1087,22 @@ plugins:
         unit_spacing: spaced
         require_plugins:
           - writing-tools-guard
+    desk-tools:
+      settings:
+        toolsets:
+          - work
+          - filing
+          - trash
+          - projects
+          - people
+        exclude_tools:
+          - desk_draft_ensure
+        clearance: restricted
+        draft_idle_days: 14
+        inbox_wait_days: 7
+        require_plugins:
+          - desk-tools-guard
+        language: ja
     web/cascade:
       settings:
         search:

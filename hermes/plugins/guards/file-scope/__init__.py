@@ -26,9 +26,9 @@ in a container or on a remote host is outside.
 - The local ``images`` of a ``delegate_task`` call, which the runtime reads for the child, follow the rule of a read,
   and so does the local file a ``vision_analyze`` call names in ``image_url``. That one is taken only as an absolute
   name, since the runtime opens a relative one in the process's directory, and is handed over as resolved.
-- No tool's ``path``, ``file_path`` or ``workdir`` names a place in a sensitive area, and a blocked call loses all
-  three. The runtime adds the ``AGENTS.md`` of the folder such an argument names, and of those above it, to the
-  call's result, to a blocked one as well.
+- No tool's ``path``, ``file_path`` or ``workdir`` names a place in a sensitive area or among the records
+  (``Layout.closed``), and a blocked call loses all three. The runtime adds the ``AGENTS.md`` of the folder such an
+  argument names, and of those above it, to the call's result, to a blocked one as well.
 
 What another tool reaches otherwise is not judged. The guard asks nobody and registers no tool. A call that names
 neither a file nor a place goes on; one that does is blocked where it cannot be checked.
@@ -266,7 +266,7 @@ def _check(tool: str, args: Mapping, task_id, home_dirs: tuple[str, ...], subjec
     layout = workspace_layout.load()
     root = layout.root.resolve()
     areas = [root / area.name for area in layout.areas if not area.sensitive]
-    sensitive = [root / area.name for area in layout.areas if area.sensitive]
+    sensitive = [root / name for name in layout.closed]
     try:
         targets = _targets(tool, args, task_id)
     except file_targets.UnclearHeader as exc:

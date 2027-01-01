@@ -29,8 +29,8 @@ proxy, machine, seatbelt = shell.proxy, shell.machine, shell.seatbelt
 
 kernel = pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox")
 AREAS = [
-    {"name": "Projects", "role": "projects", "sensitive": False},
-    {"name": "Personal", "role": "personal", "sensitive": True},
+    {"name": "Projects"},
+    {"name": "Personal", "audience": "restricted"},
 ]
 JOB = "root/Projects/Group/.agent/20260101-job"
 COPY = "copies/person/app/fix"
@@ -56,9 +56,10 @@ def world(tmp_path_factory, monkeypatch):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(f"content of {name}\n")
     (base / "agent/config.yaml").write_text(json.dumps({"terminal": {"backend": "repo_shell"}}))
-    (base / "layout.json").write_text(json.dumps({"root": str(base / "root"), "areas": AREAS}))
+    (base / "layout.json").write_text(json.dumps(
+        {**shell.workspace_layout.DEFAULT, "root": str(base / "root"), "areas": AREAS}))
     (base / "user/.gitconfig").write_text("[user]\n\tname = Person\n\temail = person@example.com\n[alias]\n\tx = y\n")
-    monkeypatch.setenv("WORKSPACES_LAYOUT", str(base / "layout.json"))
+    monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(base / "layout.json"))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(base / "agent"))
     monkeypatch.setenv("HOME", str(base / "user"))

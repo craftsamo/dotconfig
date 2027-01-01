@@ -21,7 +21,8 @@ that plugin does not do:
   a ``held`` argument other than ``false`` (the channel's own review queue) is refused them. A method outside
   the profile's set, or no method, is refused. An inbound A2A request reads it only through the Marketer in its
   own home.
-- a file of a sensitive Workspaces area never leaves in the clear. ``google_drive_upload`` encrypts a file
+- a file of a sensitive Workspaces area never leaves in the clear, nor does a record of a person or of a
+  project (``Layout.closed``). ``google_drive_upload`` encrypts a file
   with age only when it lies under an ``encrypt_dirs`` directory of the profile's settings and sends anything
   else as it is; the Gmail tools carry ``attachments`` that are never encrypted, and the YouTube tools that take
   a file in ``path`` (a video, a caption file, a thumbnail, a watermark) send it as it is and could not show an
@@ -261,17 +262,18 @@ CWD_MESSAGE = (
     "through the google_* tools. Run commands with a workdir outside that directory."
 )
 UPLOAD_MESSAGE = (
-    "A file in a sensitive Workspaces area goes to Drive only encrypted, and this profile's google-tools "
-    "settings (encrypt_dirs, age_recipients) do not cover it, so it was not uploaded. Setting them is the "
-    "user's job; do not send the file another way."
+    "A file in a sensitive Workspaces area or among the records goes to Drive only encrypted, and this "
+    "profile's google-tools settings (encrypt_dirs, age_recipients) do not cover it, so it was not uploaded. "
+    "Setting them is the user's job; do not send the file another way."
 )
 ATTACHMENT_MESSAGE = (
-    "Mail attachments go out in the clear, so a file in a sensitive Workspaces area is never attached. Upload "
-    "it to Drive with google_drive_upload instead, which encrypts it where the profile's settings allow."
+    "Mail attachments go out in the clear, so a file in a sensitive Workspaces area or among the records is "
+    "never attached. Upload it to Drive with google_drive_upload instead, which encrypts it where the profile's "
+    "settings allow."
 )
 YOUTUBE_MESSAGE = (
     "YouTube takes the file as it is and cannot hold an encrypted one, so a file in a sensitive Workspaces "
-    "area is never sent to it."
+    "area or among the records is never sent to it."
 )
 LAYOUT_MESSAGE = (
     "The Workspaces layout cannot be read, so whether a file lies in a sensitive area is unknown and the call "
@@ -695,12 +697,12 @@ def _real(text: str, cwd: str | None) -> str:
 
 
 def _sensitive(real: str, layout) -> bool:
-    """Whether the real path lies inside a sensitive area of the Workspaces layout: under its root, with
-    the first component below the root naming a sensitive area. The area folder itself is in none."""
+    """Whether the real path lies inside a folder that the Workspaces layout closes (``Layout.closed``): under its
+    root, with the first component below the root naming that folder. The folder itself does not."""
     below = _below(real, os.path.realpath(layout.root))
     if not below or len(below) < 2:
         return False
-    return any(area.sensitive and _area_key(area.name) == below[0] for area in layout.areas)
+    return below[0] in map(_area_key, layout.closed)
 
 
 def _encrypted(real: str, settings: dict) -> bool:

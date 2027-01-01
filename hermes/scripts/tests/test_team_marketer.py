@@ -92,6 +92,7 @@ FOREIGN_TOOLSETS = (
     "hyperliquid_access",
 )
 FOREIGN_TOOLSET_PREFIXES = (
+    "desk-tools",
     "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "git-tools", "opencode-tools",
     "image_gen", "video_gen",
 )
@@ -521,7 +522,7 @@ def test_the_channel_is_the_one_service_it_writes_to_and_behind_its_cards() -> N
 def test_an_upload_takes_files_only_from_what_the_agent_may_read() -> None:
     """An upload names its file to a service's tool, which ``guards/file-scope`` does not judge."""
     layout = workspace_layout.DEFAULT
-    readable = [area["name"] for area in layout["areas"] if not area["sensitive"]]
+    readable = [area["name"] for area in layout["areas"] if area.get("audience") != workspace_layout.CLOSED]
     assert UPLOAD_PLACES == [f"{layout['root']}/{name}" for name in (".agent", *readable)]
 
 

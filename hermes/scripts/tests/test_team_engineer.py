@@ -77,9 +77,11 @@ FOREIGN_TOOLSETS = (
     "connections", "x_search", "note_access",
 )
 FOREIGN_TOOLSET_PREFIXES = (
+    "desk-tools",
     "opencode-tools", "git-tools", "x-tools", "signal", "telegram-tools", "discord-tools", "whatsapp", "substack",
 )
 FOREIGN_PLUGINS = (
+    "desk-tools", "desk-tools-guard",
     "opencode-tools", "opencode-tools-guard", "git-tools", "git-tools-guard", "job-shell", "file-scope",
     "workspace-registry", "workspace-drafts", "session-history", "screen-listen", "stripe-access", "audio-analyze",
     "signal-tools", "telegram-tools", "discord-tools", "whatsapp-tools", "x-tools", "substack-tools",

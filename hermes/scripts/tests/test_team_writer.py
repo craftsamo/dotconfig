@@ -77,6 +77,7 @@ FOREIGN_TOOLSETS = (
     "x-tools-account", "x-tools-users", "x-tools-media", "evm_access", "solana_access", "hyperliquid_access",
 )
 FOREIGN_TOOLSET_PREFIXES = (
+    "desk-tools",
     "google-tools", "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "git-tools",
     "opencode-tools", "cloudflare-tools", "image_gen", "video_gen",
 )
@@ -449,7 +450,7 @@ def test_an_access_plugin_is_enabled_with_its_guard(plugin: str) -> None:
 def test_a_draft_takes_images_only_from_what_the_agent_may_read() -> None:
     """An upload names its file to a service's tool, which ``guards/file-scope`` does not judge."""
     layout = workspace_layout.DEFAULT
-    readable = [area["name"] for area in layout["areas"] if not area["sensitive"]]
+    readable = [area["name"] for area in layout["areas"] if area.get("audience") != workspace_layout.CLOSED]
     assert IMAGE_PLACES == [f"{layout['root']}/{name}" for name in (".agent", *readable)]
     config = read_config(CONFIG)
     assert config["note_access"] == {"attach_roots": IMAGE_PLACES}
