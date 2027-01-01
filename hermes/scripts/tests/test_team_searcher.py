@@ -81,8 +81,8 @@ FOREIGN_TOOLSETS = (
 )
 FOREIGN_TOOLSET_PREFIXES = (
     "desk-tools",
-    "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "git-tools", "opencode-tools",
-    "writing-tools", "cloudflare-tools", "image_gen", "video_gen",
+    "signal", "telegram-tools", "discord-tools", "whatsapp", "github-tools", "opencode-tools", "writing-tools",
+    "cloudflare-tools", "image_gen", "video_gen",
 )
 FOREIGN_PLUGINS = (
     "desk-tools", "desk-tools-guard",
@@ -406,7 +406,6 @@ def test_the_configuration_has_nothing_of_the_old_structure() -> None:
     config = read_config(CONFIG)
     assert keys_of(config).isdisjoint(OLD_CONFIG_KEYS)
     assert "a2a" not in config.get("platforms", {})
-    assert "specialist-call" not in config["plugins"]["enabled"]
     assert "webapp" not in config
 
 

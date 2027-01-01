@@ -98,11 +98,10 @@ was changed.
   a webhook or API-server run, inbound A2A), even where a card could be shown,
   so a write needs a turn
   the person started in a conversation with the agent. So does the guard of the
-  third-party Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X, Google and Substack packages
+  third-party Signal, Telegram, Discord, WhatsApp, GitHub, Cloudflare, X, Google and Substack packages
   ([signal-tools.md](signal-tools.md), [telegram-tools.md](telegram-tools.md),
   [discord-tools.md](discord-tools.md), [whatsapp-tools.md](whatsapp-tools.md),
-  [github-tools.md](github-tools.md),
-  [git-tools.md](git-tools.md), [cloudflare-tools.md](cloudflare-tools.md),
+  [github-tools.md](github-tools.md), [cloudflare-tools.md](cloudflare-tools.md),
   [x-tools.md](x-tools.md), [google-tools.md](google-tools.md),
   [substack-tools.md](substack-tools.md)). A
   `delegate_task` child runs inside that turn with its parent's tools, or those
@@ -289,10 +288,6 @@ engine would skip the hook; file tools may still read the plugin source. It is
 a pattern match on the call's text, not a sandbox: the approval gate is a
 guarantee for the tool and a policy for everything else. The patterns live in
 each plugin's module (named in its doc); never copy them into docs.
-
-The third-party git package's guard also restricts terminal git and protects
-its installed directory, including real paths and profile copies; its scope
-and limits are in [git-tools.md](git-tools.md).
 
 A CLI the plugin owns (`gcloud`, `wrangler`, `stripe`, `signal-cli`, `wacli`)
 counts where a command runs it: `plugins/_shared/shell_commands.py` reads the

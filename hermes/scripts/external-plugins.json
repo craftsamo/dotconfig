@@ -1,13 +1,4 @@
 {
-  "git-tools": {
-    "repo": "craft-agent/git-tools",
-    "version": "0.8.0",
-    "commit": "1ab50f88de6f8f2a6111ff7ac84a6f11f2fa401d",
-    "npm": "@craftsamo/git-tools",
-    "skills": ["repo", "commit", "rebase", "worktree", "push"],
-    "requires": ["git-tools-guard"],
-    "requires_setting": "require_plugins"
-  },
   "github-tools": {
     "repo": "craft-agent/github-tools",
     "version": "0.21.0",

@@ -44,8 +44,6 @@ release from npm.
   `opencode/opencode.jsonc`, `mise/config.toml`); tests hold them equal.
 - The registry's tags, permissions and review marks have no counterpart. No agent
   of the team read them.
-- The plugins `workspace-drafts` and `workspace-registry` stay in the repository
-  for a rollback to the old `profiles/` tree, which needs them, and go with it.
 
 ## Do not
 

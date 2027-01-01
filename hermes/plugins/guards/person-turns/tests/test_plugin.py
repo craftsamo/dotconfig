@@ -16,7 +16,7 @@ spec.loader.exec_module(plugin)
 HANDS = ("terminal", "process_manage", "execute_code", "computer_use", "write_file", "patch", "screen_listen",
          "browser_exec", "browser_vault", "browser_cdp", "browser_dialog")
 OTHERS = ("read_file", "search_files", "web_search", "web_extract", "vision_analyze", "signal_chat_read",
-          "google_gmail_read", "workspace_registry", "cronjob_manage", "delegate_task", "message_agent", "tool_call")
+          "google_gmail_read", "desk_project_read", "cronjob_manage", "delegate_task", "message_agent", "tool_call")
 FILE_READS = ("read_file", "search_files")
 PROBE_DEADLINE = 120
 
