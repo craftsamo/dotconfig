@@ -14,9 +14,6 @@ import pytest
 PLUGINS = Path(__file__).resolve().parents[2]
 PEER_WORDS = "inbound A2A"
 OWN_CHECKS = {"_inbound_peer", "inbound_peer"}
-# It reads the caller's route to decide how an answer goes back, and keeps its tool from nobody by that.
-EXCEPTIONS = {("orchestration/specialist-call/__init__.py", expression)
-              for expression in ("platform == 'a2a'", "source == 'a2a'")}
 
 
 def gate(tool):
@@ -130,4 +127,4 @@ def test_no_plugin_tells_a_peer_apart_by_itself():
                     word in text.lower() for word in ("platform", "source")):
                 compared.add((path, text))
     assert checks == set()
-    assert compared == EXCEPTIONS
+    assert compared == set()

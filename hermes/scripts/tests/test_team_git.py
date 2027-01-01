@@ -121,6 +121,14 @@ def test_learned_skills_that_a_home_keeps_in_a_repository_are_refused(sources, t
     assert check(sources, tmp_path) == ([expected], [])
 
 
+def test_the_root_homes_learned_skills_are_held_to_it_too(sources, tmp_path: Path) -> None:
+    learned = tmp_path / "skills" / "learned"
+    learned.parent.mkdir()
+    learned.symlink_to(sources.hermes.parent, target_is_directory=True)
+    expected = f"the root home: learned skills must lie outside the repositories: {learned}"
+    assert check(sources, tmp_path) == ([expected], [])
+
+
 def test_learned_skills_in_a_home_of_their_own_pass(sources, tmp_path: Path) -> None:
     (source_tree.team_dir(sources.hermes) / "example").mkdir(parents=True)
     (tmp_path / "homes" / "example" / "skills" / "learned").mkdir(parents=True)

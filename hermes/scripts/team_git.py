@@ -8,8 +8,8 @@ checks:
 - no ignore rule covers a skill file outside ``learned/``, tracked or not: the next file beside it would be
   left out of the repository without a word;
 - Git tracks nothing below ``learned/``;
-- no agent's runtime home keeps its learned skills inside either repository (a link into a checkout), where
-  what the agent writes would be published or lost with the checkout.
+- no runtime home, an agent's or the root one, keeps its learned skills inside either repository (a link into a
+  checkout), where what is written there would be published or lost with the checkout.
 
 A skill file that Git neither tracks nor ignores is returned rather than reported: new work that is not
 committed yet is no error unless the caller says so (``--strict-git``).
@@ -126,9 +126,9 @@ def _check_repository(root: Path, agents: list[Path], errors: list[str]) -> list
 def validate_team_git(
     errors: list[str], sources: team.Sources | None = None, homes: Path | None = None
 ) -> list[str]:
-    """The Git pass: both ``hermes/`` roots, then where each agent's home keeps its learned skills.
+    """The Git pass: both ``hermes/`` roots, then where each home keeps its learned skills.
 
-    ``homes`` holds the agents' runtime homes. Returns the skill files outside ``learned/`` that Git neither
+    ``homes`` holds the agents' runtime homes, and the root home holds it. Returns the skill files outside ``learned/`` that Git neither
     tracks nor ignores, as absolute paths, sorted.
     """
     sources = sources or team.default_sources()
@@ -142,8 +142,8 @@ def validate_team_git(
         untracked.extend(_check_repository(root, agents, errors))
 
     repositories = [root.parent.resolve() for root in roots]
-    for name in sorted(names):
-        learned = homes / name / SKILLS_DIR / LEARNED_DIR
+    for owner, home in [("the root home", homes.parent), *((f"agent {name}", homes / name) for name in sorted(names))]:
+        learned = home / SKILLS_DIR / LEARNED_DIR
         if any(learned.resolve().is_relative_to(repository) for repository in repositories):
-            errors.append(f"agent {name}: learned skills must lie outside the repositories: {learned}")
+            errors.append(f"{owner}: learned skills must lie outside the repositories: {learned}")
     return sorted(untracked)

@@ -9,8 +9,7 @@ agents/tests/**/*.md
 claude/CLAUDE.md
 copilot/copilot-instructions.md
 gemini/GEMINI.md
-hermes/profiles/**/*.md
+hermes/agents/*/skills/**/*.md
 hermes/scripts/tests/**/*.md
-hermes/skills/**/*.md
 opencode/agents/**/*.md
 opencode/skills/**/*.md

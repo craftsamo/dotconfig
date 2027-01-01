@@ -62,9 +62,9 @@ brew "deno"                    # youtube-access plugin: yt-dlp's YouTube challen
 brew "steipete/tap/remindctl"  # apple-reminders skill (hermes-agent skills/apple)
 cask "xdevplatform/tap/xurl"   # xurl skill (hermes-agent skills/social-media)
 
-# --- Hermes Agent: video-creator tour (OCR text anchors) ---
-brew "tesseract"      # tour.py locates targets by OCR
-brew "tesseract-lang" # jpn traineddata for jpn / eng+jpn anchors
+# --- OpenCode: web-ui-tools ---
+brew "tesseract"      # webui_image_read reads the text of an image with it
+brew "tesseract-lang" # jpn traineddata for jpn / eng+jpn
 
 # --- Shared video and image skills (~/.agents/skills) ---
 brew "whisper.cpp" # whisper-cli — transcription / captions
@@ -81,7 +81,7 @@ cask "codex-app"          # Codex desktop app
 cask "copilot-cli"        # GitHub Copilot CLI
 cask "github-copilot-app" # GitHub Copilot desktop app
 cask "brave-browser"  # Hermes real-profile browsing clones it — see hermes/scripts/brave-agent-sync.sh
-cask "google-chrome"  # creator brand-asset-sourcing scripts hardcode its path
+cask "google-chrome"  # scripts of the shared motion skills (~/.agents/skills) start it by its path
 cask "docker-desktop" # docker CLI (~/.docker/bin) launched through bin/command-shim
 cask "tailscale-app"  # `tailscale serve` exposes the OpenCode web server — see tmux/README.md
 # NOTE: Grok Build CLI (xAI) is NOT installed via the grok-build cask: binaries under

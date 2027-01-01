@@ -180,8 +180,7 @@ def test_the_team_tree_is_reached_through_the_setting(tmp_path: Path) -> None:
     root = tmp_path / "hermes"
     assert source_tree.team_dir(root) == root / source_tree.TEAM
     assert source_tree.team_table(root) == root / source_tree.TEAM / "ownership.yaml"
-    assert source_tree.live_dir(root) == root / source_tree.LIVE
-    assert (source_tree.LIVE, source_tree.TEAM) == ("profiles", "agents")
+    assert source_tree.TEAM == "agents"
     assert source_tree.hermes_root() == HERMES
 
 

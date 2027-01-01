@@ -48,14 +48,7 @@ EXPECTED = {
     "workspace/workspace-drafts": {"inventory": {"assistant"}},
     "workspace/workspace-registry": {"manage": {"assistant"}},
     "inspection/screen-listen": {"listen": {"assistant"}, "attend-discord": {"assistant"}},
-    "orchestration/specialist-call": {"manage-conversations": {"assistant", "creator", "marketer"}},
 }
-
-
-@pytest.fixture(autouse=True)
-def public_roster(tmp_path, monkeypatch):
-    """A private overlay may add callers to specialist-call's roster; the table is the public one."""
-    monkeypatch.setenv("HOME", str(tmp_path))
 
 
 class Ctx:
@@ -134,9 +127,6 @@ OWNER = "example"
 # Assistant keeps the skills it reads with, and only the owner-only ones move. Everywhere else the
 # Assistant's row is the owner's, and every skill of it moves with the owner.
 READER_ROW_PLUGINS = {"social/youtube-access", "web3/evm-access", "web3/solana-access", "web3/hyperliquid-access"}
-# specialist-call has a roster of its own, not an owner.
-NOT_OWNED = {"orchestration/specialist-call"}
-OWNED = sorted(set(EXPECTED) - NOT_OWNED)
 
 
 def audience_with_owner(plugin, who, owner):
@@ -151,7 +141,7 @@ def audience_without_owner(plugin, who):
     return who if plugin in READER_ROW_PLUGINS and who != {"assistant"} else who - {"assistant"}
 
 
-@pytest.mark.parametrize("plugin", OWNED)
+@pytest.mark.parametrize("plugin", sorted(EXPECTED))
 def test_a_configured_owner_gets_the_assistants_skills(plugin):
     module = load(plugin)
     for profile in [*profiles(), OWNER]:
@@ -162,7 +152,7 @@ def test_a_configured_owner_gets_the_assistants_skills(plugin):
         }, (plugin, profile)
 
 
-@pytest.mark.parametrize("plugin", OWNED)
+@pytest.mark.parametrize("plugin", sorted(EXPECTED))
 @pytest.mark.parametrize("value", ["", "Not An Id", 7])
 def test_an_invalid_owner_leaves_the_owner_only_skills_with_nobody(plugin, value):
     module = load(plugin)

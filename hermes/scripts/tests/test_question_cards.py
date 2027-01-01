@@ -24,12 +24,9 @@ QUESTION_KEYS = {"question", "choices", "multi_select"}
 # A text that sends what a question is about into a field of the question.
 INTO_A_FIELD = re.compile(
     r"(?:question(?:'s)?|card(?:'s)?|its|whose) `context`|`context` of (?:a|the) `clarify`|`clarify`[^.]{0,80} `context`")
-# What a kernel that names the tool says of it: how a card opens, and why nothing is left beside the call.
-KERNEL_RULES = ("on a line of its own", "may not reach")
 GUARD = "clarify-context"
 
 TEXTS = sorted(path for tree in TREES for path in tree.rglob("*.md"))
-KERNELS = [path for path in TEXTS if path.match("*/skills/pipeline/SKILL.md") and "`clarify`" in path.read_text("utf-8")]
 CONFIGS = sorted(path for tree in TREES for path in tree.glob("*/config*.yaml"))
 
 
@@ -52,16 +49,13 @@ def test_the_runtime_marks_the_first_choice_as_the_recommended_one() -> None:
     assert clarify.mark_recommended(["one", "two"]) == [f"one {clarify.RECOMMENDED_LABEL}", "two"]
 
 
+def test_there_are_texts_and_contracts_to_read() -> None:
+    assert TEXTS and CONFIGS
+
+
 @pytest.mark.parametrize("path", [*TEXTS, *CONFIGS], ids=label)
 def test_no_text_puts_the_matter_into_a_field_of_the_question(path: Path) -> None:
     assert INTO_A_FIELD.findall(folded(path)) == []
-
-
-@pytest.mark.parametrize("kernel", KERNELS, ids=label)
-def test_a_kernel_that_asks_says_how_a_card_stands_alone(kernel: Path) -> None:
-    text = folded(kernel)
-    for rule in KERNEL_RULES:
-        assert rule in text, rule
 
 
 @pytest.mark.parametrize("config", CONFIGS, ids=label)

@@ -109,16 +109,14 @@ a real file: it prints `WARN … not overwriting` and skips.
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
 | `config.yaml`, `SOUL.md`         | a link an overlay made, else seeded from the examples                                         |
 | `mcp.json`, `.no-bundled-skills` | link to `hermes/<file>`                                                                       |
-| `skills/`                        | real dir: `pipeline` → `hermes/skills/pipeline`; `learned/` and Hermes' bookkeeping beside it |
 | `plugins/<group>/`               | real dirs: each `<name>` → `hermes/plugins/<group>/<name>`; the overlay's plugins beside them |
 
-For every `hermes/profiles/<name>/`, `install.sh` wires the same pieces into
-`~/.hermes/profiles/<name>/`: `config.yaml` and `SOUL.md` as above;
-`profile.yaml`, `mcp.json` and `.no-bundled-skills` as links; `skills/` as a
-real directory holding one link per tracked directory (`pipeline`,
-`technic`, and the Assistant's domain directories; learned skills land beside
+For every `hermes/agents/<agent>/`, `install.sh` wires the same pieces into the
+agent's home, `~/.hermes/profiles/<agent>/`: `config.yaml` and `SOUL.md` as above;
+`mcp.json` and the one `hermes/.no-bundled-skills` as links; `skills/` as a real
+directory holding one link per tracked skill directory (learned skills land beside
 them); `cron.d/` and `webhook.d/` as real directories holding one
-link per tracked job or route directory (the overlay's and the profile's own
+link per tracked job or route directory (the overlay's and the agent's own
 beside them; the installer's last steps derive `cron/jobs.json` and the root
 home's `webhook_subscriptions.json` from the whole set,
 [`docs/ops/cron.md`](docs/ops/cron.md), [`docs/ops/webhook.md`](docs/ops/webhook.md));
@@ -127,16 +125,8 @@ home's `webhook_subscriptions.json` from the whole set,
 their real paths and refuses a script outside the directory, so a link cannot
 serve; the repo is the source, re-run `install.sh` after editing); and
 `plugins` as a link to the one `~/.hermes/plugins` tree (plugin discovery is
-`HERMES_HOME`-scoped). It never links `cron/`.
-
-[`installed-tree`](installed-tree) says which tree those homes are built from:
-`agents`, the [agent team](agents/README.md). `profiles` (above) is the setup
-from before the switch, kept for a rollback; the setting goes with it. With `agents`,
-`hermes/agents/<name>/` is wired the same way, except that
-`profile.yaml` is a file written from the ownership table, `.no-bundled-skills`
-is the one in `hermes/`, and `~/.hermes/skills/` has no `pipeline`. Neither
-installer changes anything under `~/.hermes` while a home there still links into
-the other tree ([`agents/build.md`](agents/build.md) "The tree").
+`HERMES_HOME`-scoped). It never links `cron/`. `profile.yaml` is a file of the home,
+written from the ownership table ([`agents/build.md`](agents/build.md) "The tree").
 
 An overlay (the sibling `private-dotconfig` checkout), when present, runs its
 own `install.sh` last and links its files straight into `~/.hermes`. A seed the
@@ -151,24 +141,23 @@ config.example.yaml    default profile: models, providers, toolsets; the real co
 mcp.json               MCP servers ({} = none)
 SOUL.example.md        persona template; the real SOUL.md is private and untracked
 setup.sh               installs the binary only
-skills/                pipeline/ (shared) and learned/ (runtime-authored, ignored)
 plugins/               grouped plugins: messaging/ social/ web3/ orchestration/ workspace/
                        guards/ inspection/ context/ and the media families (image_gen/
                        video_gen/ audio_gen/ tts/ transcription/); _shared/ dirs are code,
                        not plugins
-profiles/<name>/       one HERMES_HOME each: config.example.yaml, profile.yaml, SOUL.example.md,
-                       skills/pipeline/ (the Assistant also skills/<domain>/), scripts/
-                       (see docs/ops/skills.md), cron.d/<job>/
-                       (tracked cron jobs, see docs/ops/cron.md), webhook.d/<route>/
-                       (tracked webhook routes, see docs/ops/webhook.md)
+agents/<agent>/        the sources of one agent's home: config.example.yaml, SOUL.example.md,
+                       skills/ and scripts/ where it has any, cron.d/<job>/ (tracked cron
+                       jobs, see docs/ops/cron.md), webhook.d/<route>/ (tracked webhook
+                       routes, see docs/ops/webhook.md); beside them the tables of who owns
+                       what and of the memory kept in Git (see agents/README.md)
 launchd/               LaunchAgent templates and launcher scripts
 engines/               hash-locked pins for the local engines (TTS, SFX, scraping, ...) and
                        the screen-listen helper's Swift source
 scripts/               helpers, validators and tests/ (see "Commands")
 docs/                  design contracts (index: PROFILES.md) and docs/ops/ mechanics
-archive/               retired material no profile reads
-                       (machine-local installs — engine venvs, weights, the browser clone —
-                       live outside the repository at ~/.hermes/local/; HERMES_LOCAL overrides)
+
+(machine-local installs — engine venvs, weights, the browser clone — live outside the
+repository at ~/.hermes/local/; HERMES_LOCAL overrides)
 ```
 
 What is tracked and what is ignored, and who owns each kind of skill:
@@ -211,29 +200,17 @@ Run from `~/.config/hermes`.
 **Validation and tests**
 
 - `./scripts/validate-profile-skills.py --all` (where `uv` cannot fetch, as in
-  Engineer's shell, `hermes-python --test` in front) — skill topology, metadata,
-  routing registries, hands leaves, references and Git ownership. `--strict-git`
-  in a staged or clean tree also fails on managed files that are untracked.
-  `--all` ends with the agent team's pass (`scripts/team_ownership.py`): the
-  ownership table, with the overlay's table read on top when it is present
-  (`HERMES_PRIVATE_ROOT`, else the default checkout), and each agent
-  configuration of the team tree against it, with the guards that every home
-  and every pinned package needs; then each agent's skills, public
-  and overlay (`scripts/team_skills.py`): frontmatter, no links, unique names
-  (with its `skills.external_dirs`), every `skill_view` and `skills.auto_load`
-  entry resolving for the agent under each of its configurations (plugin
-  skills through the plugin's own audience), and local links; then what Git
-  holds of them (`scripts/team_git.py`): no skill file is ignored, no learned
-  one is tracked. The tree is
-  reached through the one setting in `scripts/source_tree.py`; the checks above
-  cover `profiles/` only and go with it
-  ([`agents/build.md`](agents/build.md)).
-- `hermes-python --test scripts/audit-hands-references.py --root .. --json`
-  (or `--leaf <repo-relative leaf dir>` for one leaf; needs PyYAML) — the
-  option-backed reference catalogs of the image, video and audio hands: orphan
-  files, empty backing, missing loading links, and the card renderer's
-  destination and style contracts. Exit 0 is structural only; findings still
-  need reading.
+  Engineer's shell, `hermes-python --test` in front) — the setup of every agent, here
+  and in the overlay when it is present (`HERMES_PRIVATE_ROOT`, else the default
+  checkout). It checks the skills that the plugins ship and the learned ones in the
+  homes; the ownership table, and each configuration against it, with the guards that
+  every home and every pinned package needs (`scripts/team_ownership.py`); each agent's
+  skills (`scripts/team_skills.py`): frontmatter, no links, unique names (with its
+  `skills.external_dirs`), every `skill_view` and `skills.auto_load` entry resolving
+  for the agent under each of its configurations (plugin skills through the plugin's
+  own audience), and local links; the memory kept in Git (`scripts/team_memory.py`);
+  and what Git holds of the skills (`scripts/team_git.py`): none ignored, no learned one
+  tracked. `--strict-git` also fails on a managed file that is untracked.
 - Full test suite:
 
   ```sh

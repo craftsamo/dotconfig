@@ -20,7 +20,7 @@ and keeps every other key; a changed title also advances ``_ui_meta_revisions.he
 gateway's own writer does, so that a client holding the earlier one cannot write it back. A file
 that already holds the three is not touched. A link is refused, since the Webapp's agent editor
 would write through it into whatever it points at. Nothing here depends on the staging root: the
-staging installer and the switch's installers both call it with the homes they have made.
+staging installer and ``../install.sh`` both call it with the homes they have made.
 
   team-profile-meta.py --list                       the agents of the merged table, one per line
   team-profile-meta.py --tree                       the team tree's directory name under hermes/

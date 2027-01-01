@@ -7,7 +7,7 @@
 # A capability is a plugin, a plugin toolset (`<plugin>/<toolset>`), a native
 # toolset, a browser identity, a tracked job or route, or a collaboration
 # surface. `support` lists the plugins that hold no domain, and `dropped` what
-# the team does not carry over.
+# no agent of the team may enable.
 #
 # An overlay's table (its own hermes/agents/ownership.yaml) is read on top of
 # this one: an `owner` there replaces `overlay` here, its `users` are added to
@@ -154,11 +154,9 @@ support:
   - advanced-delegation # routes for the helpers of an agent that has some
 
 dropped:
-  - specialist-call
   - a2a
   - opencode-tools
   - git-tools
-  - music-gen
   - sfx-gen
   - media-inspect
   - workspace-registry

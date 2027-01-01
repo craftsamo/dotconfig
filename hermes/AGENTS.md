@@ -32,11 +32,11 @@ skills.
 
 ## Repository and install
 
-- **The installed agents come from `agents/`, not `profiles/`**
-  ([`installed-tree`](installed-tree) says so). `profiles/` is the setup from
-  before the switch, kept only so that a rollback can install it: an edit there
-  reaches no running agent and shows no error. Where a rule below names
-  `profiles/<p>/`, read `agents/<p>/`, until the old tree is removed.
+- **An agent is a directory of `agents/`; `profiles/` names the homes.** The
+  sources of an agent are `agents/<agent>/`, here and in the private overlay, and
+  its runtime home is `~/.hermes/profiles/<agent>/`. A path that says `profiles/`
+  means the homes: this tree has no such directory, and a file put into one here
+  would reach no agent and show no error.
 - **Edit here, never `~/.hermes/…`** — the tracked files there are links back
   to this repo, and a profile's `scripts/` holds copies the next `install.sh`
   overwrites. New files need `../install.sh`; `link()` never overwrites a real
@@ -71,7 +71,7 @@ skills.
   directory.** Never re-link `cron/` and never re-add it with `skip-worktree`
   (that hid new jobs and broke branch switches). A missing `jobs.json` reads
   as zero jobs, silently — back it up before touching the directory. A job
-  worth keeping is `profiles/<p>/cron.d/<name>/` (`job.yaml` + `run.sh`),
+  worth keeping is `agents/<agent>/cron.d/<name>/` (`job.yaml` + `run.sh`),
   which `install.sh` links and `scripts/cron-sync.py` turns into the job;
   never register one with `hermes cron create` or quote that command in a
   script header or README (a test refuses it). A `run.sh` reads its profile
@@ -81,7 +81,7 @@ skills.
   `update_job`, so re-check it after a re-pin. See
   [docs/ops/cron.md](docs/ops/cron.md).
 - **A tracked inbound webhook is a `webhook.d/<name>/` directory** of its
-  profile (`route.yaml` + optional `filter.sh|.py`), the same shape; never a
+  agent (`route.yaml` + optional `filter.sh|.py`), the same shape; never a
   `hermes webhook subscribe` command quoted anywhere, and never a `secret`
   in the manifest (every POST is checked against the gateway's one
   `WEBHOOK_SECRET`, a Keychain item; a tracked-manifests test refuses the
@@ -102,8 +102,8 @@ skills.
   holds them equal): both share one account state
   ([docs/ops/plugins.md](docs/ops/plugins.md) "Third-party plugins").
 - **Managed skills never get `skip-worktree`**: their changes must stay visible
-  in `git status`. Ownership by directory type and the `learned/` → `technic/`
-  promotion step: [docs/ops/tracking.md "Tracked vs ignored"](docs/ops/tracking.md).
+  in `git status`. Who owns which skill, and how a learned one enters the tree:
+  [docs/ops/tracking.md "Tracked vs ignored"](docs/ops/tracking.md).
 - **The live checkout is not an isolated test bed.** `~/.hermes` links into
   it, so a branch here is live for anything Hermes reads. Test behavior changes
   in a task worktree with its own overlay links and isolated `HOME`; never
@@ -243,7 +243,7 @@ skills.
   skipped silently). See
   [docs/models-auth.md "Models and fallback chains"](docs/models-auth.md).
 
-## Gateway and A2A
+## Gateway
 
 - **One multiplex gateway process** (LaunchAgent `ai.hermes.multiplex`) serves
   every profile directory under `profiles/` — there is no allowlist. A new bot
@@ -251,18 +251,17 @@ skills.
   in `scripts/keystow-env.sh` that lets that profile receive messaging names
   from that folder (today no profile receives any, and no bot key goes into
   `global/`),
-  plus its `platforms` / `a2a_agents` / toolset entries — never a second
+  plus its `platforms` / toolset entries — never a second
   gateway process (one bot token = one live connection). Never run
-  `hermes -p <role> gateway stop` on a specialist that
-  must stay reachable: it parks that profile in the shared gateway. The agent
-  team's staging root runs the one other gateway process, and it carries no
+  `hermes -p <agent> gateway stop`: it parks that profile in the shared
+  gateway. The staging root runs the one other gateway process, and it carries no
   messaging token ([agents/build.md](agents/build.md)).
 - **An agent, a plugin, a skill or a job of an overlay is never named or described
   in tracked code, docs or tests.** Say what this repo knows of it: the owner that
   a plugin's settings name.
 - **Never run `hermes gateway run` / `restart` in a terminal while the
   LaunchAgent is loaded** — a second gateway process competes for the same
-  listeners (Webapp, webhook, A2A ports).
+  listeners (Webapp, webhook).
   Restart with `launchd/gateway-launchctl.sh restart` (or `install`, which
   restarts the same way when the plist is unchanged) or `/restart`; stop with
   `stop`, whose hold file keeps the gateway down until `start`. Never restart by
@@ -287,11 +286,8 @@ skills.
   `test_example_configs.py` pins both. Plain `hermes webapp` restarts the
   gateway too: use `--status` or `--build-only`
   ([decision](docs/decisions/mobile-access.md)).
-- Changes to code that runs inside the gateway need a gateway restart: every
-  plugin a resident turn calls, the opencode-tools plugin and its guard and the Assistant-side
-  `specialist_call` kind validation included, since resident turns run in the
-  gateway and a plugin's modules load once per process. Runner and handoff
-  script changes apply on the next resident turn
+- Changes to code that runs inside the gateway need a gateway restart, every
+  plugin included: a plugin's modules load once per process
   ([docs/ops/plugins.md](docs/ops/plugins.md)).
 
 ## Skills
@@ -302,9 +298,8 @@ skills.
   [docs/topology.md "Upstream wiring pattern"](docs/topology.md).
 - **External skill stores are never copied or symlinked into a profile.** The
   HyperFrames / `media-use` playbooks live in `~/.agents/skills` (owned by
-  `hyperframes skills update`; shared with other harnesses); the old tree's
-  `video-creator` pins four individual technical dirs from it, never the whole
-  store, and the team's Creator has no skill. An installer run drops links
+  `hyperframes skills update`; shared with other harnesses), and no agent reads
+  them. An installer run drops links
   into the skill roots (`~/.hermes/skills`, `~/.hermes/profiles/*/skills`);
   they sit beside the managed links, outside the repo, and `install.sh` drops
   the dangling ones. **Delete** such links, never repoint them. Inside this
@@ -313,30 +308,6 @@ skills.
   ([docs/ops/skills.md "Skill placement"](docs/ops/skills.md)). Verify with
   `hermes -p creator skills list` — a bare `hyperframes skills` installs rather
   than reports.
-- **Curated skills a profile reads arrive only through `../install.sh`.**
-  The old tree's Creator reads `media-craft-*` and `motion-vocabulary` from
-  `~/.agents/skills`, which holds links into `agents/skills/` that the
-  installer creates. After adding or moving a curated skill, run it on the
-  merged checkout before the next Hermes session, or its
-  `skill_view(name="motion-vocabulary")` finds nothing at read time.
-- **In the old `profiles/` tree, a Writer destination is a top-level entry of
-  its skills root.** Its workflows sit at
-  `profiles/writer/skills/<destination>/<format>/`, and `../install.sh` links
-  each destination into Writer's home. After adding a destination, run it on the
-  merged checkout before the next Hermes session,
-  or Writer's `skill_view` for that workflow finds nothing at read time. Never
-  name a destination after a shelf (`pipeline`, `technic`, `learned`; the
-  validator refuses it) or after a skill category Hermes seeds into profile
-  homes: its `DESCRIPTION.md` would be written through the link into this tree
-  ([docs/profiles/writer.md "Writer workflows"](docs/profiles/writer.md#writer-workflows)).
-  Creator's `advise` is such an entry: run `../install.sh` the same way after
-  adding it ([docs/profiles/creator.md](docs/profiles/creator.md)).
-- **In the old `profiles/` tree, each Marketer workflow has exactly one
-  Assistant marketing workflow of the same name** at
-  `profiles/assistant/skills/marketing/<verb>/<object>/`; add or
-  retire them together (the validator checks the pairs; see
-  [docs/profiles/assistant.md "Assistant workflow routing"](docs/profiles/assistant.md#assistant-workflow-routing)).
-  The agent team (`agents/`) has no such mirrors.
 - **Writing worker playbooks:** worker terminal approvals cannot prompt, so a
   flagged command just fails. Build playbooks on scripts and wrapper CLIs,
   never inline interpreters or one-liners, and keep `command_allowlist` free of
@@ -391,7 +362,7 @@ skills.
   under the checkout, or an absolute path written into a marker, catalog or
   manifest silently pins the install to one location.
 - **Moving a plugin between groups changes its depth, and the code that counts
-  it fails silently.** Engines and tests locate `hermes/` (`profiles/`,
+  it fails silently.** Engines and tests locate `hermes/` (`agents/`,
   `scripts/`, `engines/`) with `parents[N]`, and tests mock the calls that would
   notice. After a move, re-count every `parents[N]` in the plugin and its tests;
   a plugin linked from an overlay has its link
@@ -434,34 +405,11 @@ skills.
   digest of what the card showed, never against the key, which for a standing
   rule names only the target ([decision](docs/decisions/approval-tiers.md)).
 
-## Creator, and the hands of the old tree
+## Creator
 
-In the agent team (`agents/`) one agent, `creator`, makes every picture, film and
-sound on its contract, with no kernel, no leaf and no adviser beside it
-([decision](docs/decisions/one-creator.md)); what it lacks goes where
-[core-agents.md](docs/decisions/core-agents.md) says. The rules below hold for the
-old `profiles/` tree, until it is removed. Contract:
-[docs/hands/overview.md](docs/hands/overview.md),
-[docs/broker.md](docs/broker.md) and
-[docs/profiles/creator.md](docs/profiles/creator.md). When editing:
-
-- A hands skill is a `pipeline/<subject>/<verb>/SKILL.md` leaf with one
-  form — never a technic, a generated index, `menu.yaml`, a preset layer or
-  cross-media Styles (those earlier shapes decided nothing or governed
-  everything). A subject must be unique across all hands, because the Assistant
-  and Creator read them through one `external_dirs` list; the validator enforces
-  the shape.
-- Each served subject has one Assistant commissioning workflow
-  (`commission-<subject>`) and one Creator workflow (`advise-<subject>`); both
-  mirror subjects, not forms, and land with their hands family, never as
-  placeholder stubs.
-- Creator stays an advisor: never give it a generation toolset, a hands target,
-  or a bot. New creative capability is a hands leaf, never a Creator technic.
-- An execution-environment trap goes into the Procedure of the leaf that hits
-  it, not into a shared rule.
-- Tests that read the design text: `test_ad_routing.py` and
-  `test_audio_creator_routing.py` read `docs/`; after media-craft changes also
-  run `test_media_craft_routing.py` with the hands/workflow tests.
+One agent, `creator`, makes every picture, film and sound on its contract, with no
+skill and no adviser beside it ([decision](docs/decisions/one-creator.md)); what it
+lacks goes where [core-agents.md](docs/decisions/core-agents.md) says.
 
 ## Media and engines
 
@@ -493,12 +441,6 @@ old `profiles/` tree, until it is removed. Contract:
   release call the server's own unload or drop a runtime something still
   references: a cancelled request leaves a worker using it
   ([docs/ops/tts-engines.md](docs/ops/tts-engines.md)).
-- **`prosody-ja.py` keeps its inline dependencies pinned with `==`.** It is
-  the one leaf runtime outside `hermes-python` and `engines/` (`uv run
-  --script`, torch and pyopenjtalk cannot enter the Hermes interpreter); a
-  range would let a job resolve a different torch, and its alignment model is
-  fetched only by `prosody-ja.py prepare`, never inside a job
-  ([docs/hands/audio.md](docs/hands/audio.md)).
 
 ## Browser and web search
 
@@ -540,32 +482,13 @@ silently otherwise):
 No agent of the team drives OpenCode now. The opencode-tools package and its guard are
 kept for later use ([docs/opencode-tools.md](docs/opencode-tools.md)), and
 `guards/file-scope`, `guards/cron-manifests`, `guards/kanban-cards` and
-`terminal/repo-shell` read the guard's `wakes.py`: neither goes with the old `profiles/`
-tree. These hold still:
+`terminal/repo-shell` read the guard's `wakes.py`. These hold still:
 
 - **`session-history/opencode_api.py` reaches OpenCode only through
   `opencode api`** (output to files, minimal environment): a piped reply is cut
   off with exit status zero, `--param` drops query parameters (queries go in the
   path), and a service the command starts keeps its environment for every
   session — never widen `ENV_NAMES` to a secret.
-- **Deadlines nest; keep them ordered.** `TURN_TIMEOUT` is identical in
-  `profiles/assistant/scripts/resident-session.sh` and
-  `plugins/orchestration/specialist-call`; every caller's tool deadline stays
-  above it plus cleanup (or, for the Assistant, above `specialist_call.wait_timeout`
-  plus 30 s) — otherwise a blocking `specialist_call` silently degrades to
-  polling — and plugin send deadlines stay under the Assistant's, or the generic
-  deadline cuts them off before their own error. Values and why:
-  [docs/profiles/specialist-calls.md "Completion and deadlines"](docs/profiles/specialist-calls.md).
-- **`cancelled` is the only early stop a specialist conversation resumes
-  from**, and only because the owning runner saw its turn client exit 143 — the
-  gateway's receipt confirmed the stop — and its group gone; never make
-  `unknown`/`interrupted` resumable, let anything but that runner signal the
-  group, or treat a dead group alone as a stopped turn (the turn runs inside the
-  gateway, the group is only its client)
-  ([docs/profiles/specialist-calls.md](docs/profiles/specialist-calls.md)).
-  `resident-turn.py` is that client: it runs on `hermes-python` and speaks the
-  gateway's wire contract, which an upstream re-pin can change — the
-  continuity check runs its test and the runtime's gateway-client tests.
 - **Per-turn resident values come from `plugins/_shared/turn_env.py` only.** It
   answers from the process environment only where the turn runs in the CLI
   process; reading `RESIDENT_*` from `os.environ` directly inside a gateway reads
