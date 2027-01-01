@@ -1,19 +1,23 @@
 """What a command of repo-shell gets: its rules, its environment and its home, from the settings and the machine.
 
-It needs none of the runtime: who asks says where the agent's home and its scratch folder are.
+It needs none of the runtime, so the launcher that another program starts builds the same on the system's Python
+(``launch.py``). For that a ground leaves word in the plugin's folder in the agent's home, which no command writes: the
+folders and hosts it was built from, and the link that starts the launcher.
 """
 
 from __future__ import annotations
 
 import functools
-import getpass
 import importlib.util
+import json
 import os
 from pathlib import Path
+import pwd
 import re
 import shlex
 import subprocess
 import sys
+import uuid
 
 
 def _load(name: str, path: Path):
@@ -67,6 +71,9 @@ _BACKGROUND = re.compile(r"\( nohup bash -lc (?P<command>.+?) > \S*hermes_bg_\S+
 NOT_ONLINE = ("online: not run. A command that reaches the package hosts works in one folder: a copy that "
               "repository_open made, a job folder of the workspace, or the scratch folder. Go there first "
               "(cd <copy> && online ...).")
+
+WORD, LINK = "ground.json", "bash"  # the latter by this name, since a program quotes for a shell by what it is called
+LAUNCHER = HERE / "launch.py"
 
 
 def online_folder(command: str, cwd: str, home: Path, scratch: Path) -> Path | None:
@@ -140,7 +147,7 @@ class Ground:
 
     def environment(self, online) -> dict[str, str]:
         """All that a command's environment holds."""
-        user, home = getpass.getuser(), str(self.places.home)
+        user, home = pwd.getpwuid(os.getuid()).pw_name, str(self.places.home)
         environment = {
             "HOME": home, "CFFIXED_USER_HOME": home, "USER": user, "LOGNAME": user, "SHELL": "/bin/bash",
             "LANG": "en_US.UTF-8", "TMPDIR": str(self.scratch), "PATH": self.path, "REPO_SHELL_PATH": self.path,
@@ -186,3 +193,38 @@ class Ground:
                  *(f"printf %s {shlex.quote(text)} > {shlex.quote(name)}" for name, text in files.items())]
         subprocess.run([*self.front(mark), "/bin/sh", "-ec", "\n".join(steps)], cwd=home, capture_output=True,
                        timeout=machine.ASK_SECONDS)
+
+    def leave_word(self) -> None:
+        """Leave the launcher what ``from_word`` builds this ground from, and the link that starts it. Neither is
+        touched where it says that already."""
+        word, link = self.places.own / WORD, self.places.own / LINK
+        said = json.dumps({
+            "agent_home": str(self.agent_home), "scratch": str(self.scratch), "copies": str(self.places.copies),
+            "source_roots": [str(root) for root in self.settings.source_roots],
+            "tool_roots": [str(root) for root in self.settings.tool_roots], "hosts": sorted(self.settings.hosts)})
+        if not word.is_file() or word.read_text(encoding="utf-8") != said:
+            _put(word, lambda made: made.write_text(said, encoding="utf-8"))
+        if not link.is_symlink() or os.readlink(link) != str(LAUNCHER):
+            _put(link, lambda made: made.symlink_to(LAUNCHER))
+
+
+def _put(path: Path, make) -> None:
+    """Have ``make`` make ``path``, whole or not at all: chats and tools do this at the same time."""
+    made = path.with_name(f".{path.name}.{uuid.uuid4().hex}")
+    try:
+        make(made)
+        os.replace(made, path)
+    finally:
+        if os.path.lexists(made):
+            made.unlink()
+
+
+def from_word(own: Path) -> Ground:
+    """The ground that left word in the plugin's folder ``own``, as far as a command goes by it: who may deliver is not
+    part of it."""
+    word = json.loads((own / WORD).read_text(encoding="utf-8"))
+    settings = places.Settings(
+        copies=Path(word["copies"]), source_roots=tuple(map(Path, word["source_roots"])),
+        tool_roots=tuple(map(Path, word["tool_roots"])), hosts=frozenset(word["hosts"]), owners=frozenset(),
+        deliveries_per_day=0, checks={})
+    return Ground(settings, Path(word["agent_home"]), Path(word["scratch"]))

@@ -55,9 +55,11 @@ _starting: ContextVar[object | None] = ContextVar("repo_shell_starting", default
 
 
 def ground(settings):
-    """The ``Ground`` of the agent that is running."""
+    """The ``Ground`` of the agent that is running, of which the launcher is left word."""
     from hermes_constants import get_hermes_home, get_scratch_dir
-    return grounds.Ground(settings, get_hermes_home(), get_scratch_dir())
+    made = grounds.Ground(settings, get_hermes_home(), get_scratch_dir())
+    made.leave_word()
+    return made
 
 
 class RepoShell(HostSandbox):

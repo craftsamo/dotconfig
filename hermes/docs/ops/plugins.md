@@ -334,6 +334,16 @@ user keys.
     too. So a person runs no git in such a folder, and a program that opens a copy opens it
     at its top. Nor does the stop reach a git started without those settings, or one that
     compares a copy's files for a repository elsewhere, as OpenCode's snapshots do.
+  - **The launcher.** A program beside Hermes that runs commands in a copy, such as OpenCode's
+    service, starts `plugin-data/repo-shell/bash` in the agent's home in the place of bash: a
+    link to `launch.py`, which a chat's shell and the tools leave there with what it needs. A
+    command gets there what one of the chat's shell gets, `online` too, and none of the
+    caller's variables; whatever is in the way ends it with status 126. It needs no gateway.
+    It runs in a copy noted as closed and nowhere else, never outside the sandbox, and it
+    opens and delivers nothing and shows no card. What an `online` command left running
+    keeps the rule for its port, so it reaches the package hosts again while another
+    `online` command has that port. No chat ends what a command left behind: a later
+    command's `kill` in the same copy does.
   - **`repository_deliver`** takes the branch into that repository, reads its commits
     there and sends it with its pull request. For the owners in `settings.owners` it
     needs no card, `settings.deliveries_per_day` times a day, whether the person, a

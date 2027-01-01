@@ -467,6 +467,9 @@ silently otherwise):
   folds is a way around them (`sandbox_rules.spelled`). A copy's git settings
   say what holds outside; what holds inside alone is in the files they include. A setting
   in the wrong one breaks git in the sandbox, or runs a hook outside it.
+- **`ground.py`, `launch.py` and what they load run on the system's Python, without the
+  runtime.** A newer Python's feature or an import of the runtime there leaves the chat's
+  shell working, and shows only where another program starts a command.
 - **`terminal/_shared` is Creator's shell too.** Run the tests of both plugins after a
   change. A folder that commands write in stays under `sandbox_rules.kept`: once a
   command can put a link in its place, the next command's rules open what the link

@@ -236,6 +236,14 @@ def test_a_new_branch_starts_from_what_github_has_now(world, agent):
     assert git(folder, "status", "--porcelain") == ""
 
 
+def test_opening_a_copy_leaves_word_for_the_launcher(world, agent):
+    folder = Path(agent().call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    own = world.home / "plugin-data/repo-shell"
+    assert json.loads((own / "ground.json").read_text())["copies"] == str(world.copies)
+    assert os.readlink(own / "bash") == str(ROOT / "launch.py")
+    assert gates.Gate(own / f"gates/{OWN}.git", "").notes_closed(folder)
+
+
 @pytest.mark.parametrize("named", (OWN, f"https://github.com/{OWN}", f"https://github.com/{OWN}.git",
                                    f"git@github.com:{OWN}.git", f"https://github.com/{OWN}/pull/3",
                                    f"~/ghq/github.com/{OWN}", f"/Users/x/ghq/github.com/{OWN}/src"))
