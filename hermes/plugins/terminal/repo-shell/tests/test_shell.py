@@ -27,7 +27,8 @@ spec = importlib.util.spec_from_file_location("repo_shell_test", ROOT / "__init_
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
 shell, places = plugin.shell, plugin.places
-proxy, machine, seatbelt = shell.proxy, shell.machine, shell.seatbelt
+grounds = shell.grounds
+proxy, machine, seatbelt = grounds.proxy, grounds.machine, grounds.seatbelt
 
 kernel = pytest.mark.skipif(sys.platform != "darwin", reason="only macOS has the sandbox")
 NO_NESTING = "macOS starts no sandbox inside another one"
@@ -63,7 +64,7 @@ def world(tmp_path_factory, monkeypatch):
         file.write_text(f"content of {name}\n")
     (base / "agent/config.yaml").write_text(json.dumps({"terminal": {"backend": "repo_shell"}}))
     (base / "layout.json").write_text(json.dumps(
-        {**shell.workspace_layout.DEFAULT, "root": str(base / "root"), "areas": AREAS}))
+        {**grounds.workspace_layout.DEFAULT, "root": str(base / "root"), "areas": AREAS}))
     (base / "user/.gitconfig").write_text("[user]\n\tname = Person\n\temail = person@example.com\n[alias]\n\tx = y\n")
     monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(base / "layout.json"))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
@@ -537,7 +538,7 @@ def test_apples_programs_start_from_usr_bin_where_the_environment_was_cleared(ru
 
 @kernel
 @pytest.mark.parametrize("kept", (
-    lambda: Path(shell.LICENCE), lambda: Path(os.confstr(shell.SYSTEM_FOLDERS[0]), shell.FOUND_BEFORE),
+    lambda: Path(grounds.LICENCE), lambda: Path(os.confstr(grounds.SYSTEM_FOLDERS[0]), grounds.FOUND_BEFORE),
 ), ids=("licence", "found-before"))
 def test_what_xcode_keeps_is_read_and_not_written(run, kept):
     """These are the person's own files: the test opens them to write, and puts no byte into them."""
@@ -742,7 +743,7 @@ def test_what_the_network_brought_does_not_stay_in_the_environment(run):
     ("cd a b && online x", None), ("cd a || online x", None),
 ))
 def test_a_command_asks_for_the_package_hosts_by_its_first_word(command, folder):
-    found = shell.online_folder(command, "/w/copy", Path("/home/own"), Path("/s"))
+    found = grounds.online_folder(command, "/w/copy", Path("/home/own"), Path("/s"))
     assert found == (Path(folder).resolve() if folder else None)
 
 
@@ -763,7 +764,7 @@ def test_the_word_anywhere_else_says_where_it_belongs(run):
 @pytest.mark.parametrize("cwd", ("root", "ghq/github.com/person/app", "root/Projects/Group", "copies/person"))
 def test_the_package_hosts_are_reached_from_a_work_folder_only(run, cwd):
     done = run("online echo ran", cwd=cwd)
-    assert (done.code, done.said) == (2, shell.NOT_ONLINE)
+    assert (done.code, done.said) == (2, grounds.NOT_ONLINE)
 
 
 @pytest.mark.parametrize("tool, command, output, explained", (
@@ -881,8 +882,8 @@ def test_a_setting_that_cannot_be_used_gives_no_shell(configured):
     assert not context.providers
 
 
-@pytest.mark.parametrize("platform, program", (("linux", shell.SANDBOX_EXEC), ("darwin", "/nonexistent")))
+@pytest.mark.parametrize("platform, program", (("linux", grounds.SANDBOX_EXEC), ("darwin", "/nonexistent")))
 def test_where_the_sandbox_cannot_run_there_is_no_terminal(world, monkeypatch, platform, program):
     monkeypatch.setattr(shell.sys, "platform", platform)
-    monkeypatch.setattr(shell, "SANDBOX_EXEC", program)
+    monkeypatch.setattr(grounds, "SANDBOX_EXEC", program)
     assert not shell.RepoShellProvider(settings(world)).is_available()

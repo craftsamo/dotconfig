@@ -210,7 +210,7 @@ class Doors:
         repository = places.repository(_text(args, "repository"))
         if not repository:
             raise Failed("repository is owner/name, its address on GitHub, or the path of the person's checkout.")
-        ground = shell.Ground(self.settings)
+        ground = shell.ground(self.settings)
         gate = self._gate(ground, repository)
         self._remove_idle(ground)
         gates.check_name(repository)
@@ -307,7 +307,7 @@ class Doors:
     def _look(self, args: dict):
         if missing := _review_missing(args):
             raise Failed(missing)
-        ground = shell.Ground(self.settings)
+        ground = shell.ground(self.settings)
         copy = ground.places.copy_at(Path(_text(args, "path")).expanduser().resolve())
         if not copy or not copy.folder.is_dir():
             raise Failed(f"path is the folder of a copy that {OPEN} made, below {ground.places.copies}.")
@@ -374,7 +374,7 @@ class Doors:
     def _goes_without_card(self, args: dict) -> bool:
         """Whether this delivery is one of the day's number. Where nobody could answer a card none is shown for a spent
         number, and the tool says so itself."""
-        a_day, ground = self.settings.deliveries_per_day, shell.Ground(self.settings)
+        a_day, ground = self.settings.deliveries_per_day, shell.ground(self.settings)
         copy = ground.places.copy_at(Path(_text(args, "path")).expanduser().resolve())
         if not a_day or not copy or copy.repository.owner.lower() not in self.settings.owners:
             return False

@@ -97,8 +97,9 @@ def world(tmp_path, monkeypatch, in_a_sandbox):
     """A Mac with a GitHub of its own: two repositories with a commit on main, and a ``gh`` that answers for it."""
     if in_a_sandbox:
         # macOS starts no sandbox inside another one, and these tests are about delivering: git goes without its own.
-        sandboxed = tools.shell.Ground.sandboxed
-        monkeypatch.setattr(tools.shell.Ground, "sandboxed", lambda ground, program: sandboxed(ground, program)[3:])
+        ground = tools.shell.grounds.Ground
+        sandboxed = ground.sandboxed
+        monkeypatch.setattr(ground, "sandboxed", lambda made, program: sandboxed(made, program)[3:])
     base = tmp_path.resolve()
     remote, home = base / "github", base / "agent"
     for name in (OWN, OTHER):
@@ -116,7 +117,7 @@ def world(tmp_path, monkeypatch, in_a_sandbox):
     (programs / "gh").chmod(0o755)
     (base / "root/Projects").mkdir(parents=True)
     layout = base / "layout.json"
-    layout.write_text(json.dumps({**plugin.shell.workspace_layout.DEFAULT, "root": str(base / "root"),
+    layout.write_text(json.dumps({**plugin.shell.grounds.workspace_layout.DEFAULT, "root": str(base / "root"),
                                   "areas": [{"name": "Projects"}]}))
     monkeypatch.setenv("DESK_TOOLS_LAYOUT_FILE", str(layout))
     monkeypatch.delenv("WORKSPACES_ROOT", raising=False)
@@ -189,7 +190,7 @@ def inside(world, monkeypatch, in_a_sandbox):
     so that a submodule's address is reachable."""
     if in_a_sandbox:
         pytest.skip("in a sandbox: macOS starts no sandbox inside another one")
-    monkeypatch.setattr(tools.shell.machine, "tool_folders", lambda: ())  # the home that mise reads has moved
+    monkeypatch.setattr(tools.shell.grounds.machine, "tool_folders", lambda: ())  # the home mise reads has moved
     (world.base / "user/.gitconfig").write_text("[user]\n\tname = Person\n\temail = person@example.com\n")
     opened = []
 
