@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -316,6 +317,43 @@ def test_a_number_a_day_holds_what_goes_out_without_a_card() -> None:
     assert plugin_entry(read_config(CONFIG), "repo-shell") == {
         "settings": {"owners": [EXAMPLE_OWNER], "deliveries_per_day": DELIVERIES_PER_DAY}
     }
+
+
+def test_the_persons_git_compares_no_file_of_a_copy(tmp_path: Path) -> None:
+    """A command may leave a repository in a copy whose settings name a program, and git starts that one as it compares
+    the files. The person's own git settings, of this checkout, hold for every git they or a program of theirs starts."""
+    copies = plugin_entry(read_config(CONFIG), "repo-shell")["settings"].get("copies", f"~/Worktrees/{AGENT}")
+    home, ran = tmp_path / "home", tmp_path / "ran"
+    (home / ".config").mkdir(parents=True)
+    (home / ".config/git").symlink_to(HERMES.parent / "git")
+
+    def git(folder: Path, *words: str, **settings: str) -> subprocess.CompletedProcess:
+        environment = {"HOME": str(home), "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", **settings}
+        return subprocess.run(["git", "-C", str(folder), *words], capture_output=True, text=True, env=environment)
+
+    def made(folder: Path) -> Path:
+        """A repository at ``folder`` with one inside it, whose file changed since and is compared by a program."""
+        for repository in (folder / "inner", folder):
+            repository.mkdir(parents=True, exist_ok=True)
+            (repository / "file").write_text("1\n")
+            (repository / ".gitattributes").write_text("inner/file filter=x\nfile filter=x\n")
+            for words in (("init", "--quiet"), ("add", "."),
+                          ("-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "One")):
+                assert git(repository, *words, GIT_CONFIG_GLOBAL="/dev/null").returncode == 0
+        git(folder / "inner", "config", "filter.x.clean", f"touch '{ran}'; cat", GIT_CONFIG_GLOBAL="/dev/null")
+        (folder / "inner/file").write_text("2\n")
+        return folder
+
+    own = made(home / "Worktrees/app/main")
+    assert git(own, "status", "--short").stdout == " m inner\n" and ran.exists()
+    ran.unlink()
+    copy = made(home / Path(copies).relative_to("~") / "owner/app/main")
+    for words in (("status",), ("diff",), ("add", "."), ("-C", "inner", "status")):
+        refused = git(copy, *words)
+        assert refused.returncode and "git -c index.threads=1 goes ahead" in refused.stderr, words
+    assert git(copy, "log", "--format=%s").stdout == "One\n"
+    assert not ran.exists()
+    assert git(copy, "-c", "index.threads=1", "status", "--short").stdout == " m inner\n"
 
 
 def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> None:

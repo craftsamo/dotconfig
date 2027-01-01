@@ -1,0 +1,5 @@
+# Included by config for an agent's copies of repositories. The value is no
+# number on purpose: git prints it and stops before it looks at a file. What
+# needs no file, such as `git log`, works.
+[index]
+  threads = "an agent's copy, whose files can make git start programs; git -c index.threads=1 goes ahead"

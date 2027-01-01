@@ -321,9 +321,19 @@ user keys.
     `~/.repo-shell/` in the shell's home, which git outside does not find: there
     `git fetch origin` brings what the bare repository has, hooks run, a submodule is
     fetched, and a `git config` that cannot write the copy's file writes one the copy
-    names there (`bin/git`). The limit: a repository inside a copy keeps settings that
-    commands write, since the rules see a folder that is moved in and not what it holds.
-    So a program outside must start no git over a copy's files.
+    names there (`bin/git`).
+  - **A repository inside a copy** keeps settings that commands write, since the rules
+    see a folder that is moved in and not what it holds, and git starts the program they
+    name as it compares the copy's files. So the person's own git settings (`git/config`
+    of this repository, installed as `~/.config/git`) let git compare none below
+    `~/Worktrees/engineer`: `git status` stops there and says why, `git log` works, and
+    `git -c index.threads=1 status` goes ahead. Another folder in `settings.copies` needs
+    a line of its own there. The stop holds where git starts in the copy itself. In a
+    folder that is a repository of its own, which a command may have left there, that
+    one's settings win, `index.threads` included, and `git log` there can start a program
+    too. So a person runs no git in such a folder, and a program that opens a copy opens it
+    at its top. Nor does the stop reach a git started without those settings, or one that
+    compares a copy's files for a repository elsewhere, as OpenCode's snapshots do.
   - **`repository_deliver`** takes the branch into that repository, reads its commits
     there and sends it with its pull request. For the owners in `settings.owners` it
     needs no card, `settings.deliveries_per_day` times a day, whether the person, a
