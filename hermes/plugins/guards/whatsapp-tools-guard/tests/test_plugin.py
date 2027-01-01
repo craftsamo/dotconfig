@@ -487,7 +487,7 @@ def test_file_tools_read_the_download_dir(isolated):
 
 def test_unpacked_files_are_not_run():
     run = gate("terminal", command="bash ~/Workspaces/.inbox/whatsapp/work/1/2/a.zip.unpacked/run.sh")
-    assert run == {"action": "block", "message": plugin.archives.RUN_MESSAGE}
+    assert run == {"action": "block", "message": plugin.unpacked.RUN_MESSAGE}
     assert gate("terminal", command="cat ~/Workspaces/.inbox/whatsapp/work/1/2/a.zip.unpacked/data.json") is None
 
 

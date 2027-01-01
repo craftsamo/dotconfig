@@ -388,12 +388,11 @@ skills.
   solana-access are thin entry points over `access.py` and share its one
   in-memory record of approval decisions; hyperliquid-access reaches it
   through `hl_access.py`, which must load it under the same module name
-  (`hermes_web3_access`), or it gets a second record of its own. Messaging's `unpacked_guard` keys on
-  the `.unpacked` folder name that `extract` gives an unpacked archive, and the
-  skills the messaging plugins ship name it too: rename it everywhere or the
-  guard stops matching without a failure. Keep each sender's own file rules
-  passed in rather than copied there ([docs/access-common.md](docs/access-common.md#chat-files-and-archives),
-  [docs/web3.md](docs/web3.md)).
+  (`hermes_web3_access`), or it gets a second record of its own
+  ([docs/web3.md](docs/web3.md)). `unpacked_guard.py` keys on the `.unpacked` folder
+  name that the four chat packages give an unpacked archive: should a release rename
+  it, the guard stops matching without a failure
+  ([docs/access-common.md](docs/access-common.md#chat-files-and-archives)).
 - **A card's rule key comes from `plugins/_shared/approval_tier.py`.** An action
   not in its table gets the exact key. To let one answer cover later calls to a
   target, add a `standing` rule there and to the snapshot in
