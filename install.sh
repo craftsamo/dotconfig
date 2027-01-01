@@ -638,8 +638,8 @@ if [ -x "$PRIVATE_DOTCONFIG/install.sh" ]; then
 fi
 
 # The ~/Workspaces skeleton its layout describes (hermes/docs/workspace-layout.md):
-# the root, every area, .inbox/, .agent/ and an empty registry, each only when
-# missing. After the overlay, so that what one links there is in place.
+# the root, every area, .inbox/, .agent/ and the folders of its records, each
+# only when missing. After the overlay, so that what one links there is in place.
 echo "[workspaces]"
 if python3 -c '' >/dev/null 2>&1; then     # not just the Xcode stub that only offers an install
   python3 "$DOTFILES/hermes/plugins/_shared/workspace_init.py" || status=1
