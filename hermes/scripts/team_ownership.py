@@ -10,7 +10,7 @@ checks every agent configuration it finds in the team tree
 Each of those configurations, and the root home's beside each ``hermes/`` root, must also hold
 ``skills.write_approval`` on, so a skill an agent writes waits for the person's answer, and
 ``skills.create_dir`` on the learned folder; it must enable the ``MANDATORY_GUARDS``, and with a pinned
-third-party plugin (``plugin_pins``) the plugins its pin requires.
+third-party plugin (``plugin_pins``) the plugins its pin requires. An agent runs no bot of a messaging platform.
 
 The Assistant-specific rules of the live ``hermes/profiles/`` tree (its workflow
 registry, its kernel as the only auto-loaded pipeline, the hands and Marketer
@@ -50,6 +50,9 @@ skill_files = _load_sibling("hermes_skill_files", "skill_files.py")
 MANDATORY_GUARDS = ("skill-topology", "keystow-interactive")
 # Where every home puts the skills it writes, so that they stay apart from the tracked ones.
 LEARNED_CREATE_DIR = "skills/learned"
+# The platforms an agent could run a bot on. None does: the person's way in is the Hermes app.
+BOT_PLATFORMS = ("telegram", "discord")
+BOT_DECISION = "docs/decisions/mobile-access.md"
 # The overlay's manifest of pinned third-party packages, at the root of its ``hermes/`` (as staging-root.sh reads it).
 OVERLAY_PINS_FILE = "external-plugins.json"
 # Owner of a capability that the overlay's table fills; also a user the overlay's rows stand in for.
@@ -327,6 +330,16 @@ def _check_skill_approval(config: dict[str, Any], writer: str, path: Path, error
         )
 
 
+def _check_no_bot(agent: str, config: dict[str, Any], path: Path, errors: list[str]) -> None:
+    """An agent runs no bot, and a platform without a list would get the runtime's own, which holds a terminal."""
+    platforms, toolsets = _mapping(config.get("platforms")), _mapping(config.get("platform_toolsets"))
+    for platform in BOT_PLATFORMS:
+        if _mapping(platforms.get(platform)).get("enabled") is not False:
+            errors.append(f"platforms.{platform}.enabled must be false ({agent}, {BOT_DECISION}): {path}")
+        if toolsets.get(platform) != []:
+            errors.append(f"platform_toolsets.{platform} must be an empty list ({agent}, {BOT_DECISION}): {path}")
+
+
 def check_guards(config: dict[str, Any], pins: dict[str, dict[str, Any]], path: Path, errors: list[str]) -> None:
     """The guards one configuration enables, and where it puts the skills it writes."""
     plugins = _mapping(config.get("plugins"))
@@ -397,6 +410,7 @@ def validate_agent_config(
     if _mapping(config.get("agent")).get("bot_mode_protocol") is False:
         errors.append(f"agent.bot_mode_protocol must stay on ({agent}): {path}")
     _check_skill_approval(config, agent, path, errors)
+    _check_no_bot(agent, config, path, errors)
     check_guards(config, pins, path, errors)
 
     plugins = _mapping(config.get("plugins"))

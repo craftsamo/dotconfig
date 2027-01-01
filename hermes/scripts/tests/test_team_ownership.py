@@ -95,6 +95,8 @@ def with_row(key: str, row: dict | None, base: dict = TABLE) -> dict:
 
 
 APPROVED_SKILLS = {"write_approval": True}
+NO_BOTS = {platform: {"enabled": False} for platform in team.BOT_PLATFORMS}
+NO_BOT_TOOLSETS: dict[str, list] = {platform: [] for platform in team.BOT_PLATFORMS}
 
 
 def config(
@@ -107,9 +109,14 @@ def config(
     guards=team.MANDATORY_GUARDS,
     create_dir=team.LEARNED_CREATE_DIR,
     disabled=None,
+    platforms=NO_BOTS,
 ) -> dict:
     """A configuration that holds what every home must; ``guards=()`` and ``create_dir=None`` leave that out."""
-    data: dict = {"plugins": {"enabled": [*guards, *enabled]}}
+    data: dict = {
+        "plugins": {"enabled": [*guards, *enabled]},
+        "platforms": platforms,
+        "platform_toolsets": {**NO_BOT_TOOLSETS, **(platform_toolsets or {})},
+    }
     if disabled is not None:
         data["plugins"]["disabled"] = disabled
     if skills is not None or create_dir is not None:
@@ -120,8 +127,6 @@ def config(
         data["plugins"]["entries"] = entries
     if toolsets is not None:
         data["toolsets"] = toolsets
-    if platform_toolsets is not None:
-        data["platform_toolsets"] = platform_toolsets
     if agent is not None:
         data["agent"] = agent
     return data
@@ -527,6 +532,29 @@ def test_the_overlay_agent_uses_what_the_overlay_table_gives_it(tmp_path: Path) 
     entries = owner_entry("web3/evm-access", "extra")
     agents = {"extra": config(["evm-access", "cascade"], toolsets=["cronjob"], entries=entries)}
     assert check(tmp_path, overlay_table=OVERLAY_TABLE, overlay_agents=agents) == []
+
+
+# ── no bot ───────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("platform", team.BOT_PLATFORMS)
+@pytest.mark.parametrize("setting", [{"enabled": True}, {"extra": {}}, None])
+def test_an_agent_that_does_not_turn_a_bot_off_is_refused(tmp_path: Path, platform: str, setting) -> None:
+    platforms = {name: value for name, value in {**NO_BOTS, platform: setting}.items() if value is not None}
+    errors = check(tmp_path, agents={"example": config(platforms=platforms)})
+    assert len(errors) == 1 and mentions(errors, f"platforms.{platform}.enabled must be false", "mobile-access.md"), errors
+
+
+@pytest.mark.parametrize("platform", team.BOT_PLATFORMS)
+@pytest.mark.parametrize("toolsets", [["web"], None])
+def test_a_messaging_platform_with_tools_or_without_a_list_is_refused(tmp_path: Path, platform: str, toolsets) -> None:
+    errors = check(tmp_path, agents={"example": config(["cascade"], platform_toolsets={platform: toolsets})})
+    assert len(errors) == 1 and mentions(errors, f"platform_toolsets.{platform} must be an empty list"), errors
+
+
+def test_the_overlay_agents_run_no_bot_either(tmp_path: Path) -> None:
+    errors = check(tmp_path, overlay_table=OVERLAY_TABLE, overlay_agents={"extra": config(platforms={})})
+    assert len(errors) == 2 and mentions(errors, "platforms.telegram.enabled must be false (extra", "config.yaml"), errors
 
 
 # ── the guards and the learned folder ────────────────────────────────────────
