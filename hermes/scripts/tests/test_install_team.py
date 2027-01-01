@@ -1,4 +1,4 @@
-"""../install.sh with ``hermes/installed-tree``: the Hermes homes of the live profiles or of the agent team.
+"""../install.sh: the Hermes homes of the agents.
 
 Every case runs a copy of the real ``install.sh`` in a small fixture checkout (``git init``, everything
 added) with a temporary ``HOME``, so nothing real is touched. ``bin/hermes-python`` is a stand-in that
@@ -21,11 +21,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[3]
 # Without the shims of the person's PATH: nothing here may be wrapped or handed secrets.
 SAFE_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
-TEAM_SCRIPTS = ("team-profile-meta.py", "team_ownership.py", "skill_files.py", "source_tree.py")
-# The commit holding the installer from before hermes/installed-tree, and its name in the fixture
-# checkout. The comparisons with it go with the old tree, as the setting does.
-BASELINE = "7f1eb90a8cdd7d4daa41e38fcef8bb325b64da84"
-BASELINE_SCRIPT = "install-before.sh"
+TEAM_SCRIPTS = ("team-profile-meta.py", "team_ownership.py", "source_tree.py", "skill_files.py")
 
 PYTHON_STUB = """#!/bin/sh
 if [ "$1" = --print ]; then
@@ -70,11 +66,7 @@ def make_checkout(root: Path) -> Path:
         "agents/skills/demo/SKILL.md", "opencode/cli.json", "opencode/agents/a.md", "opencode/skills/s/SKILL.md",
         "opencode/plugins/p.ts",
         "hermes/config.example.yaml", "hermes/SOUL.example.md", "hermes/mcp.json", "hermes/.no-bundled-skills",
-        "hermes/skills/pipeline/SKILL.md", "hermes/plugins/guards/demo/plugin.yaml",
-        "hermes/profiles/assistant/config.example.yaml", "hermes/profiles/assistant/SOUL.example.md",
-        "hermes/profiles/assistant/profile.yaml", "hermes/profiles/assistant/.no-bundled-skills",
-        "hermes/profiles/assistant/skills/pipeline/SKILL.md", "hermes/profiles/assistant/skills/technic/.gitkeep",
-        "hermes/profiles/assistant/cron.d/tick/job.yaml", "hermes/profiles/assistant/webhook.d/ping/route.yaml",
+        "hermes/plugins/guards/demo/plugin.yaml",
         "hermes/agents/assistant/config.example.yaml", "hermes/agents/assistant/SOUL.example.md",
         "hermes/agents/assistant/skills/pipeline/SKILL.md", "hermes/agents/assistant/skills/writing/a/SKILL.md",
         "hermes/agents/assistant/webhook.d/ping/route.yaml",
@@ -86,8 +78,7 @@ def make_checkout(root: Path) -> Path:
     write(repo / "hermes/plugins/_shared/workspace_init.py", "")
     # Seeded as ~/.gitconfig, which the next run's git reads.
     write(repo / "git/gitconfig.example", "# identity\n")
-    for tree in ("profiles/assistant", "agents/engineer"):
-        write(repo / "hermes" / tree / "scripts/gate.sh", "#!/bin/sh\n", executable=True)
+    write(repo / "hermes/agents/engineer/scripts/gate.sh", "#!/bin/sh\n", executable=True)
     write(repo / "hermes/agents/ownership.yaml", table("assistant", "engineer", "default"))
     (repo / "hermes/scripts").mkdir(parents=True, exist_ok=True)
     for name in TEAM_SCRIPTS:
@@ -106,24 +97,17 @@ def make_checkout(root: Path) -> Path:
 class Machine:
     """A fixture checkout, its overlay stand-in and a temporary HOME."""
 
-    def __init__(self, root: Path, home: str = "home") -> None:
+    def __init__(self, root: Path) -> None:
         self.repo = root / "dotconfig"
         self.overlay = root / "private-dotconfig"
-        self.home = root / home
+        self.home = root / "home"
         self.home.mkdir()
         self.hermes = self.home / ".hermes"
 
-    def set_tree(self, word: str | None) -> None:
-        setting = self.repo / "hermes/installed-tree"
-        if word is None:
-            setting.unlink(missing_ok=True)
-        else:
-            write(setting, f"{word}\n")
-
-    def install(self, script: str = "install.sh") -> subprocess.CompletedProcess[str]:
+    def install(self) -> subprocess.CompletedProcess[str]:
         env = {"HOME": str(self.home), "PATH": SAFE_PATH, "TEST_PYTHON": sys.executable,
                "PYTHONPATH": os.environ.get("PYTHONPATH", ""), "PYTHONDONTWRITEBYTECODE": "1"}
-        return subprocess.run(["/bin/bash", str(self.repo / script)], env=env, capture_output=True, text=True)
+        return subprocess.run(["/bin/bash", str(self.repo / "install.sh")], env=env, capture_output=True, text=True)
 
     def listing(self, under: Path | None = None) -> dict[str, str]:
         """Every entry below ``under`` (HOME): its link target or content, with HOME spelled ``~``."""
@@ -143,19 +127,10 @@ class Machine:
                     found[key] = value.replace(str(self.home), "~")
         return found
 
-    def call_lines(self) -> list[str]:
-        """Every recorded helper call in order, with its arguments, HOME spelled ``~``."""
-        log = self.home / "calls.log"
-        return log.read_text().replace(str(self.home), "~").splitlines() if log.exists() else []
-
     def calls(self) -> list[str]:
-        """``call_lines`` without the options."""
-        return [line.split(" --")[0].rstrip() for line in self.call_lines()]
-
-    def outcome(self, script: str = "install.sh") -> tuple[int, str]:
-        """The exit status and output of a run, HOME spelled ``~``."""
-        result = self.install(script)
-        return result.returncode, (result.stdout + result.stderr).replace(str(self.home), "~")
+        """Every recorded helper call in order, without its options."""
+        log = self.home / "calls.log"
+        return [line.split(" --")[0].rstrip() for line in log.read_text().splitlines()] if log.exists() else []
 
     def link(self, name: str) -> str:
         path = self.hermes / name
@@ -180,67 +155,7 @@ def ok(result: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[
     return result
 
 
-@pytest.mark.parametrize("setting", ["profiles", None])
-def test_profiles_wires_the_live_profiles(machine: Machine, setting: str | None):
-    machine.set_tree(setting)
-    ok(machine.install())
-    hermes = machine.repo / "hermes"
-    home = "profiles/assistant"
-    assert machine.link(f"{home}/profile.yaml") == str(hermes / "profiles/assistant/profile.yaml")
-    assert machine.link(f"{home}/.no-bundled-skills") == str(hermes / "profiles/assistant/.no-bundled-skills")
-    assert machine.link("skills/pipeline") == str(hermes / "skills/pipeline")
-    assert not (machine.hermes / "profiles/engineer").exists()
-    assert machine.calls() == ["overlay", "hermes-python cron-sync.py", "hermes-python webhook-sync.py"]
-
-
-@pytest.fixture
-def baseline(root: Path) -> Path:
-    """``root`` with the installer of BASELINE beside the one under test."""
-    old = subprocess.run(["git", "-C", str(REPO), "show", f"{BASELINE}:install.sh"], capture_output=True, text=True)
-    if old.returncode != 0:
-        pytest.skip(f"the baseline commit {BASELINE} is not in this clone: {old.stderr.strip()}")
-    assert old.stdout != (REPO / "install.sh").read_text(encoding="utf-8"), "the baseline is the installer under test"
-    write(root / "dotconfig" / BASELINE_SCRIPT, old.stdout, executable=True)
-    return root
-
-
-@pytest.mark.outside_a_sandbox("Apple's git prints a new name into each output")
-def test_profiles_matches_the_installer_before_this_change(baseline: Path):
-    before, after = Machine(baseline, "before"), Machine(baseline, "after")
-    after.set_tree("profiles")
-    seen = []
-    for machine, script in ((before, BASELINE_SCRIPT), (after, "install.sh")):
-        outcomes = [machine.outcome(script) for _ in range(2)]
-        seen.append((outcomes, machine.call_lines(), machine.listing()))
-    (old_outcomes, old_calls, old_tree), (new_outcomes, new_calls, new_tree) = seen
-    assert [status for status, _ in old_outcomes] == [0, 0], old_outcomes
-    assert new_outcomes == old_outcomes
-    assert old_calls, "no helper call was recorded"
-    assert new_calls == old_calls
-    assert new_tree == old_tree
-
-
-@pytest.mark.outside_a_sandbox("Apple's git prints a new name into each output")
-def test_profiles_changes_nothing_in_homes_the_earlier_installer_built(baseline: Path):
-    machine = Machine(baseline)
-    status, output = machine.outcome(BASELINE_SCRIPT)
-    assert status == 0, output
-    write(machine.hermes / "profiles/assistant/skills/learned/x/SKILL.md")
-    built, built_calls = machine.listing(), len(machine.call_lines())
-    machine.set_tree("profiles")
-    new_outcome = machine.outcome()
-    assert machine.listing() == built
-    new_calls = machine.call_lines()[built_calls:]
-    assert new_calls, "no helper call was recorded"
-    # What a rerun of the earlier installer says and calls over the same homes.
-    old_outcome = machine.outcome(BASELINE_SCRIPT)
-    assert new_outcome == old_outcome
-    assert new_outcome[0] == 0, new_outcome[1]
-    assert new_calls == machine.call_lines()[built_calls + len(new_calls):]
-
-
 def test_agents_builds_the_team_homes(machine: Machine):
-    machine.set_tree("agents")
     result = ok(machine.install())
     hermes = machine.repo / "hermes"
     for agent in ("assistant", "engineer"):
@@ -260,13 +175,12 @@ def test_agents_builds_the_team_homes(machine: Machine):
     assert 'title: "Engineer"' in (machine.hermes / "profiles/engineer/profile.yaml").read_text()
     assert 'title: "Extra"' in (machine.hermes / "profiles/extra/profile.yaml").read_text()
     assert 'title: "Default"' in (machine.hermes / "profile.yaml").read_text()
-    assert (machine.hermes / "skills").is_dir() and not (machine.hermes / "skills/pipeline").exists()
+    assert not (machine.hermes / "skills").exists()
     assert (machine.home / "meta-env.log").read_text().splitlines() == [f"overlay={machine.overlay}"]
     assert "[profile.yaml]" in result.stdout
 
 
 def test_a_changed_role_reaches_every_installed_home_the_roots_included(machine: Machine):
-    machine.set_tree("agents")
     ok(machine.install())
     root_profile = machine.hermes / "profile.yaml"
     root_profile.write_text(
@@ -290,7 +204,6 @@ def test_a_changed_role_reaches_every_installed_home_the_roots_included(machine:
 
 
 def test_agents_runs_the_overlay_then_profile_metadata_then_the_syncs(machine: Machine):
-    machine.set_tree("agents")
     ok(machine.install())
     calls = machine.calls()
     assert calls == [
@@ -303,9 +216,7 @@ def test_agents_runs_the_overlay_then_profile_metadata_then_the_syncs(machine: M
     assert logged[1].endswith(f"--root {machine.hermes}")
 
 
-@pytest.mark.parametrize("setting", ["profiles", "agents"])
-def test_a_second_run_changes_nothing(machine: Machine, setting: str):
-    machine.set_tree(setting)
+def test_a_second_run_changes_nothing(machine: Machine):
     ok(machine.install())
     first = machine.listing()
     ok(machine.install())
@@ -313,7 +224,6 @@ def test_a_second_run_changes_nothing(machine: Machine, setting: str):
 
 
 def test_the_links_of_a_deleted_skills_directory_are_dropped(machine: Machine):
-    machine.set_tree("agents")
     ok(machine.install())
     skills = machine.hermes / "profiles/engineer/skills"
     write(skills / "learned/x/SKILL.md")
@@ -415,7 +325,6 @@ def test_the_root_skills_are_left_alone(machine: Machine):
 
 
 def test_a_missing_home_fails_the_profile_metadata_step_only(machine: Machine):
-    machine.set_tree("agents")
     write(machine.home / "no-overlay-home", "")
     result = machine.install()
     assert result.returncode == 1
@@ -425,7 +334,6 @@ def test_a_missing_home_fails_the_profile_metadata_step_only(machine: Machine):
 
 
 def test_without_a_runtime_the_profile_metadata_is_skipped(machine: Machine):
-    machine.set_tree("agents")
     write(machine.home / "no-runtime", "")
     result = ok(machine.install())
     profile = result.stdout.split("[profile.yaml]")[1].split("[cron]")[0]
@@ -434,86 +342,10 @@ def test_without_a_runtime_the_profile_metadata_is_skipped(machine: Machine):
     assert machine.calls() == ["overlay"]
 
 
-@pytest.mark.parametrize(("first", "second"), [("profiles", "agents"), ("agents", "profiles")])
-def test_homes_of_the_other_tree_are_refused_untouched(machine: Machine, first: str, second: str):
-    machine.set_tree(first)
-    ok(machine.install())
-    before = machine.listing(machine.hermes)
-    (machine.home / "calls.log").unlink()
-    machine.set_tree(second)
-    result = machine.install()
-    assert result.returncode == 1
-    assert "ERROR" in result.stderr and f"says {second}" in result.stderr and "assistant" in result.stderr
-    assert "The switch" in result.stderr
-    assert machine.listing(machine.hermes) == before
-    # The overlay still runs (it refuses by itself); the syncs and profile.yaml do not.
-    assert machine.calls() == ["overlay"]
-    assert (machine.home / ".zshrc").is_symlink()
-
-
-@pytest.mark.parametrize("where", ["config.yaml", "skills/one", "cron.d/one", "webhook.d/.one"])
-@pytest.mark.parametrize("checkout", ["public", "overlay"])
-def test_one_link_into_the_other_tree_is_enough(machine: Machine, where: str, checkout: str):
-    source = machine.repo if checkout == "public" else machine.overlay
-    link = machine.hermes / "profiles/old" / where
-    link.parent.mkdir(parents=True)
-    link.symlink_to(source / "hermes/profiles/old/thing")
-    # The overlay's own refusal is its installer's test; the stand-in makes no home here.
-    write(machine.home / "no-overlay-home", "")
-    before = machine.listing(machine.hermes)
-    machine.set_tree("agents")
-    result = machine.install()
-    assert result.returncode == 1 and "old" in result.stderr
-    assert machine.listing(machine.hermes) == before
-
-
-def test_a_home_without_tree_links_is_free(machine: Machine):
+def test_a_home_keeps_the_persons_own_files(machine: Machine):
     home = machine.hermes / "profiles/engineer"
     write(home / "config.yaml", "mine\n")
     (home / "plugins").symlink_to(machine.hermes / "plugins")
-    machine.set_tree("agents")
     ok(machine.install())
     assert (home / "config.yaml").read_text() == "mine\n"
     assert (home / "skills/pipeline").is_symlink()
-
-
-@pytest.mark.parametrize("word", ["agent", "", "profiles agents"])
-def test_a_bad_setting_changes_nothing(machine: Machine, word: str):
-    machine.set_tree(word)
-    result = machine.install()
-    assert result.returncode == 1 and "installed-tree" in result.stderr
-    assert machine.listing() == {}
-
-
-def test_the_setting_is_trimmed(machine: Machine):
-    write(machine.repo / "hermes/installed-tree", "  agents \n\n")
-    ok(machine.install())
-    assert (machine.hermes / "profiles/engineer/profile.yaml").is_file()
-
-
-def test_the_root_pipeline_link_comes_and_goes_with_the_setting(machine: Machine):
-    target = str(machine.repo / "hermes/skills/pipeline")
-    machine.set_tree("profiles")
-    ok(machine.install())
-    write(machine.hermes / "skills/learned/x/SKILL.md")
-    # The switch moves the named homes out; the root home stays.
-    shutil.rmtree(machine.hermes / "profiles")
-    machine.set_tree("agents")
-    result = ok(machine.install())
-    assert f"unlinked: {machine.hermes}/skills/pipeline" in result.stdout
-    assert not os.path.lexists(machine.hermes / "skills/pipeline")
-    assert (machine.hermes / "skills/learned/x/SKILL.md").is_file()
-    shutil.rmtree(machine.hermes / "profiles")
-    machine.set_tree("profiles")
-    ok(machine.install())
-    assert machine.link("skills/pipeline") == target
-
-
-def test_a_root_pipeline_that_is_not_this_trees_link_is_kept(machine: Machine):
-    elsewhere = machine.home / "elsewhere"
-    elsewhere.mkdir()
-    (machine.hermes / "skills").mkdir(parents=True)
-    (machine.hermes / "skills/pipeline").symlink_to(elsewhere)
-    machine.set_tree("agents")
-    ok(machine.install())
-    assert machine.link("skills/pipeline") == str(elsewhere)
