@@ -10,7 +10,8 @@ out work ([agents "Working together"](../../agents/README.md#working-together)).
 ## Setting one up
 
 Pick the members, then set the room's own settings; `config.yaml` holds none of
-them.
+them. The iOS app makes a room and has none of these settings: open the room in
+the Webapp for them.
 
 - **Purpose** (500 characters) and **notes** (4 KiB). Every member's turn prompt
   carries both. An edit applies from the next message.
@@ -31,6 +32,8 @@ room. The root's config names the router's model.
 - `@name` asks that member; `@all` asks everyone.
 - Only a message that opens a thread and names nobody is routed. A follow-up in
   a thread that names nobody goes to everyone, so name the member.
+- The iOS app keeps a room in one thread, so there only the room's first message
+  is routed: name the member in every later one.
 - A member another one mentions gets a turn in the next round. A member that
   was not asked and has nothing to add stays silent.
 - A member has one session for the whole room, so it remembers the threads it
