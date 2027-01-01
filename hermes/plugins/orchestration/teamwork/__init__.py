@@ -93,6 +93,8 @@ GROUP_SECTION = "\n".join((
     "",
     "## In every message",
     "",
+    "- A file opens in the chat, up to 15 MB, when a line of its own says MEDIA:/its/full/path. Beside a larger one,"
+    " deliver a version that fits.",
     "- Keep all files of the request in one job's folder, and give a member the full path of what it needs there.",
     "- Ask the person only what nobody here can settle: one question, with what you go by until they answer.",
     "- What needs the person's yes is asked for in the chat of the agent that does it: say which, and what to ask it"

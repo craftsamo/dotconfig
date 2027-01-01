@@ -80,6 +80,24 @@ room. The root's config names the router's model.
 A member that a room on **another** gateway seats takes its `api_server` list
 instead.
 
+## Files
+
+What a member delivers becomes an attachment of its message, as a file you upload
+is one (`hosted_rooms.member_files`, a local patch). In the browser a picture shows
+in the chat, and a film, a sound or a document is a button that saves it.
+
+- It is the file as it was then: a later change of it comes with a later message.
+- A file may have 15 MB, a message 25 MB and eight files. The agents know the
+  first number, and deliver a version that fits beside a larger original.
+- One that is too large, gone or not the member's to deliver stays a path in the
+  text, with a line that says why it is not attached. What it may deliver is the
+  same as in its own chat.
+- A room holds 512 MiB, your own files included, and all rooms together 2 GiB,
+  until they are disbanded. Where nothing more is attached, start a new room, or
+  disband old ones.
+- The other members are handed no bytes: they read the path the text keeps.
+- A member on another gateway attaches nothing.
+
 ## Working folder
 
 Give a room about one project that project's folder: its members on this

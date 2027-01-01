@@ -214,6 +214,22 @@ def test_the_overlays_root_gives_it_one_too():
     _assert_a_request_in_a_room_gets_a_leader(Path(overlay) / "hermes" / "config.yaml")
 
 
+def _assert_a_members_file_opens_in_a_room(config: Path) -> None:
+    rooms = _load(config).get("hosted_rooms") or {}
+    assert rooms.get("member_files") is True, "set hosted_rooms.member_files: true, or a film stays a path in the text"
+
+
+def test_the_root_lets_a_members_file_open_in_a_room():
+    _assert_a_members_file_opens_in_a_room(HERMES / "config.example.yaml")
+
+
+def test_the_overlays_root_lets_it_open_too():
+    overlay = os.environ.get("HERMES_PRIVATE_ROOT")
+    if not overlay:
+        pytest.skip("needs a checkout of the overlay")
+    _assert_a_members_file_opens_in_a_room(Path(overlay) / "hermes" / "config.yaml")
+
+
 def _unknown_settings(settings: dict, known: dict, path: str) -> list[str]:
     unknown = [f"{path}.{key}" for key in settings if key not in known]
     for key, value in settings.items():

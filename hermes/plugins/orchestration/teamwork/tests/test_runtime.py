@@ -150,6 +150,22 @@ def test_the_runtime_gives_a_member_of_a_group_chat_that_platform():
     assert f"platform='{plugin.GROUP}'" in source
 
 
+def test_the_runtime_takes_a_file_of_the_size_the_section_names():
+    from session_rules.hosted_attachments import MAX_ATTACHMENT_BYTES
+
+    assert f"up to {MAX_ATTACHMENT_BYTES // 1_000_000} MB" in plugin.GROUP_SECTION
+
+
+def test_the_runtime_takes_a_file_delivered_as_the_section_says(root):
+    line = "MEDIA:/its/full/path"
+    assert f"a line of its own says {line}." in plugin.GROUP_SECTION
+    probe = ("import sys; from gateway.platforms.base import BasePlatformAdapter;"
+             " print(BasePlatformAdapter.extract_media(sys.argv[1])[0])")
+    done = subprocess.run([sys.executable, "-c", probe, f"The film.\n{line}.mp4"], capture_output=True, text=True,
+                          cwd=str(root), timeout=PROBE_DEADLINE)
+    assert done.stdout.splitlines()[-1:] == ["[('/its/full/path.mp4', False)]"], done.stderr[-2000:]
+
+
 def test_the_prompt_holds_both_sections_after_the_memory(tmp_path, monkeypatch, root, manager, memory):
     from agent.system_prompt import build_system_prompt_parts
     from hermes_cli import plugins
