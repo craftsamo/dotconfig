@@ -6,9 +6,9 @@ Owner doc: docs/telegram-tools.md
 ## Decision
 
 The Assistant reaches the user's Telegram account through the third-party
-package craft-agent/telegram-tools, pinned to a release commit, instead of a
-dotconfig plugin of its own. The person's OpenCode loads the same release
-from npm, and both share one session, one sync service and one mirror.
+package craft-agent/telegram-tools, pinned to a release commit. The person's
+OpenCode loads the same release from npm, and both share one session, one sync
+service and one mirror.
 
 - **Its card is the package's, not `card.py`.** The package draws the card
   from what each write tool says the call will do: facts first, the text last,
@@ -34,9 +34,9 @@ from npm, and both share one session, one sync service and one mirror.
   profile validator refuses a config that enables the package without it.
 - **The package itself refuses writes while the guard is not loaded.**
   Enabled is not loaded: a guard that fails to load would leave the package
-  running unguarded, where the old plugin's own handler still refused. The
-  package's `require_plugins` setting names the guard, and while Hermes has
-  not loaded it every write is refused before it is approved
+  running unguarded. The package's `require_plugins` setting names the guard,
+  and while Hermes has not loaded it every write is refused before it is
+  approved
   ([craft-agent/telegram-tools#112](https://github.com/craft-agent/telegram-tools/issues/112)).
   The pin's `requires_setting` makes the validator refuse a config that does
   not name the guard there.

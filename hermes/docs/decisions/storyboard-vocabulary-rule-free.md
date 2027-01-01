@@ -1,15 +1,16 @@
 # The motion vocabulary stays rule-free
 
 Status: in force
-Owner doc: docs/hands/video.md "Promotion family" (Storyboard vocabulary)
+Owner doc: [agents/README.md](../../../agents/README.md) "Motion vocabulary"
+(the shared skills)
 
 ## Decision
 
 The shared `motion-vocabulary` skill (`agents/skills/`) lists names, looks
 and the detail that tells an entry apart (`references/*.md`), and the usual
 build of each in a rendered video (`references/video/*.md`), all
-descriptive. Authored leaves name its entries in the
-storyboard; it adds no plan field, schema or rule. The web builds
+descriptive. Whoever plans a film or a page's motion may
+name its entries; it adds no plan field, schema or rule. The web builds
 (`references/web/`) are outside this decision: a shipped page needs typical
 values and reduced-motion forms.
 

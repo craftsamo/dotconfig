@@ -1,4 +1,4 @@
-# The profiles become a team of independent agents
+# Hermes runs a team of independent agents
 
 Status: in force
 Owner doc: agents/README.md
@@ -6,8 +6,8 @@ Owner doc: agents/README.md
 ## Decision
 
 - Every profile is an independent agent that owns one domain end to end. It
-  takes requests directly in its own Bot Chat in Hermes Mobile, runs its own
-  workflows and makes its own external-service writes behind its own approval
+  takes requests directly in its own Bot Chat in Hermes Mobile, does the work
+  itself and makes its own external-service writes behind its own approval
   cards. The owners per domain and the capability each one holds are in
   `agents/README.md` and `agents/ownership.yaml`.
 - A write has exactly one owner. Another agent may read a service where its
@@ -18,26 +18,20 @@ Owner doc: agents/README.md
   between Bot Chats for a request answered within 30 minutes, a card of the
   Kanban board for longer work that waits for no approval, and group chats for
   short discussions ([working-together.md](working-together.md)).
-  `specialist-call`, its resident runner and the Assistant's commissioning and
-  mirror workflows are not carried over.
 - The Assistant is the secretary: the person's own communication, records and
   money, and the split of a request that spans several domains. It accepts no
   other domain's work on the person's behalf.
-- The team is rebuilt, not moved piece by piece: it is designed first, built
-  beside the live setup without changing it, tried in a separate Hermes root,
-  filled with the old profiles' state through an explicit map, and switched
-  over at once. Every agent keeps its profile name (`engineer` is new) and
-  starts from a fresh home; the old homes leave the root as the recovery point.
+- A change of the team is tried in a separate Hermes root, beside the live setup
+  without changing it.
 - Work memory is divided by domain, and every agent keeps a user-profile memory
-  seeded from the Assistant's.
+  of its own.
 
 ## Why
 
 - Upstream treats a profile as an agent: an isolated home with its own chat,
   routines and memory, shown in one roster with teammates who message each
-  other. A front door that relays every request duplicated each specialist's
-  workflow on the Assistant (the commissioning and mirror shelves) and made the
-  Assistant's prompt and skills carry every domain.
+  other. One agent that relays every request to the others was tried: it held a
+  copy of each one's procedure, and its prompt and skills carried every domain.
 - An approval card belongs to the chat that raises it. A card raised inside
   another agent's request waits five minutes in a chat the person may not have
   open, `clarify` there reaches only a person attached to it, and a Kanban run
@@ -76,18 +70,17 @@ Owner doc: agents/README.md
   waiting and the reply stays in the recipient's chat. A production that runs
   longer is a card, whose report starts a turn in the chat that made it.
 - Two sets of agents in one root would share one roster and one Bot Mode
-  switch, and the live gateway serves a new home within 30 seconds, so the new
-  team is tried in its own root and switched over in one step that can be
-  undone by moving the old homes back.
-- Approvals, grants and mandates are never migrated on a cutover: what they
-  authorized is approved again on the new owner's cards.
+  switch, and the live gateway serves a new home within 30 seconds, so a change
+  of the team is tried in its own root.
+- An approval, a grant or a mandate belongs to the agent whose card made it:
+  another agent asks on a card of its own.
 
 ## Do not
 
 - Give a second agent the write side of a capability that has an owner, or let
   an agent carry out another domain's write because the person asked it in the
   wrong chat: it names the owner, and what to ask it for.
-- Bring back a relay that makes one agent the only way to reach another, or a
+- Make one agent the only way to reach another by relaying through it, or add a
   transport of our own beside `message_agent`, group chats and Kanban.
 - Make any other external write in a turn another agent started, in a group-chat turn
   or in a Kanban run, even where the runtime could show a card there; only a

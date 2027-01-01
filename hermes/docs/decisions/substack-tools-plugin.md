@@ -6,9 +6,9 @@ Owner doc: docs/substack-tools.md
 ## Decision
 
 Hermes reaches the user's Substack account through the third-party package
-craft-agent/substack-tools, pinned to a release commit, instead of the retired
-dotconfig plugin substack-access. The person's OpenCode loads the same release
-from npm.
+craft-agent/substack-tools, pinned to a release commit. Writer writes;
+Marketer, Searcher and Researcher read. The person's OpenCode loads the same
+release from npm.
 
 - **Its card is the package's, not `card.py`.** Every write is held by the
   package's own `pre_tool_call` card, which pins what it showed into the call.
@@ -20,11 +20,10 @@ from npm.
   for a new draft in a Kanban run on an answer that person kept
   ([approval gate](../access-common.md#approval-gate)).
 - **The guard is ours.** `plugins/guards/substack-tools-guard` refuses every
-  tool not named as a read where no person can answer (but for that draft) and
-  for an inbound A2A request, lets inbound A2A read only through the Marketer in
-  its own home, blocks the ways around the tools and draws the progress lines.
-  The pin `requires` the guard, and the package's `require_plugins` setting names
-  it.
+  tool not named as a read where no person can answer (but for that draft),
+  blocks the ways around the tools and draws the progress lines; a request by
+  A2A is refused, reads included. The pin `requires` the guard, and the
+  package's `require_plugins` setting names it.
 - **One profile writes, by toolset selection.** Writer has all seven toolsets;
   the others have reads alone, with `read_only`, which registers no write tool
   and no write skill
@@ -63,4 +62,3 @@ guard, the settings and the profile split.
   tool through until it is named.
 - Turn on `grants` or `unattended` without a decision of its own.
 - Let a profile or an OpenCode run call the package's CLI.
-- Open inbound A2A reads to a profile other than the Marketer.

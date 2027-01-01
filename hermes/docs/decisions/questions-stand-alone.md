@@ -1,8 +1,8 @@
 # A question is asked where it can be read
 
 Status: in force for every agent
-Owner doc: the kernels' `<UserInteraction>` or `<Intake>`, Engineer's contract;
-[ops/plugins.md](../ops/plugins.md) for `guards/clarify-context`
+Owner doc: the agents' operating contracts; [ops/plugins.md](../ops/plugins.md)
+for `plugins/guards/clarify-context`
 
 ## Decision
 
@@ -11,7 +11,7 @@ Owner doc: the kernels' `<UserInteraction>` or `<Intake>`, Engineer's contract;
   plain words.
 - **A question card stands alone.** `clarify` is for a question that its own text
   and choices say in full. It opens with what it is about, on a line of its own,
-  and the guard refuses one that does not.
+  and `plugins/guards/clarify-context` refuses one that does not.
 - **No agent relies on text beside a tool call** to show the person something.
 
 `scripts/tests/test_question_cards.py` holds the agents' texts to it, and to the

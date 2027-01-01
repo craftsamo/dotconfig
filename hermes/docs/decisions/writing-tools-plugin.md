@@ -5,16 +5,15 @@ Owner doc: docs/writing-tools.md
 
 ## Context
 
-Writer had an in-repo inspector plugin and a shared Japanese-writing skill of
-its own, while the person's OpenCode had no equivalent. The package
+Hermes' agents and the person's OpenCode both write Japanese. The package
 craft-agent/writing-tools offers the same inspection for both harnesses.
 
 ## Decision
 
 Writer inspects Japanese text through the third-party package
-craft-agent/writing-tools, pinned to a release commit, instead of keeping an
-inspector in this repository. The person's OpenCode loads the same release
-from npm.
+craft-agent/writing-tools, pinned to a release commit; the Assistant, Engineer
+and Marketer use it for what they write themselves. The person's OpenCode loads
+the same release from npm.
 
 - **One inspector, maintained upstream.** OpenCode and Hermes run the same
   checks from one implementation; this repository keeps only the guard and the
@@ -30,12 +29,6 @@ from npm.
   none: the request, the target's conventions, the package settings and the
   document's own consistency decide. Only spaced Latin words and spaced units
   are set (`latin_spacing`, `unit_spacing`).
-- **The acceptance rubric stays its own.** The requester acceptance
-  thresholds (90 per applicable axis, 92 mean), held by the Assistant's
-  `writer-commissioning` technic
-  ([profiles/writer.md](../profiles/writer.md)), are independent of the skill's
-  qualitative diagnosis and of its thorough review's viewpoint scores, which
-  are judgement, not computed and not an acceptance gate.
 
 ## Consequences
 
@@ -52,4 +45,4 @@ from npm.
 - Let a non-read `writing_*` tool through the guard, or enable the plugin
   without the guard.
 - Put a house style into the package settings beyond the two spacing keys.
-- Read the skill's diagnosis or review scores as Writer's acceptance score.
+- Read the skill's diagnosis or review scores as an acceptance score.

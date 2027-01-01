@@ -14,8 +14,8 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
 - **The contract is all its standing instructions.** What holds for every
   request is in `agent.system_prompt`, short enough to be read whole each time,
   and says only what nothing else does
-  ([contracts-say-once.md](contracts-say-once.md)). No kernel is loaded and no
-  request is routed through a workflow. Hermes gives it to a conversation only:
+  ([contracts-say-once.md](contracts-say-once.md)). No procedure is loaded beside
+  it and no request is routed through one. Hermes gives it to a conversation only:
   a delegated child and a scheduled run do not see it, so what they must know
   stands in the child's route or the agent writes it into their context or
   prompt.
@@ -63,7 +63,7 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   do without them has none on any way in, and one whose work is making files or
   changing code has its shell in macOS's sandbox, on every way in
   ([sandboxed-shell.md](sandboxed-shell.md)).
-- **What a question to the person used to hold, a limit holds**: a tool list for
+- **Where no question to the person holds an agent, a limit does**: a tool list for
   every way in, held to what it names, a denylist no job can widen, a guard on
   where its files go, a number a day where a subscription pays for a generation or
   a call costs next to nothing, no scheduled job from a turn another party or
@@ -89,10 +89,10 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
 
 ## Why
 
-- A procedure for every request makes the short one pay for the long one. With
-  a contract, a kernel and a workflow, a lookup had some 44,000 characters of
-  instructions in front of it, and a request for eight items ended in a question
-  about its scope with nothing looked up.
+- A procedure for every request makes the short one pay for the long one. Two
+  more layers of procedure on top of the contract were tried: a lookup had some
+  44,000 characters of instructions in front of it, and a request for eight items
+  ended in a question about its scope with nothing looked up.
 - A request that another agent or a schedule makes has nobody behind it to agree
   to a plan. An agent that needs that agreement cannot serve one.
 - A source that only another agent reads becomes the person's errand wherever
@@ -107,12 +107,12 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   two questions took 12 and 26 minutes with them, against 3 to 7 without, for
   the same conclusions; and the parent, which read what they brought and opened
   the pages again, spent no less than it had alone.
-- A workflow for each kind of result turns the other kinds away. Asked for a
+- A procedure for each kind of result turns the other kinds away. Asked for a
   reply to a client, the words of an app's screen and a report, an agent with
-  workflows for articles, posts and scripts wrote none of them, though it writes
+  procedures for articles, posts and scripts wrote none of them, though it writes
   such texts as well as the others.
 - A procedure that opens with strategy ends before the text. Asked three times how
-  a thing could spread, an agent with workflows for positioning, offers and
+  a thing could spread, an agent with procedures for positioning, offers and
   campaigns gave advice, a question or a "not yet", and nothing that could go out.
 - Whoever asked for a draft reads it where it is kept. Agreeing the text before
   the card shows the person the same text twice, and holds up a step that a

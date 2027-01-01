@@ -20,9 +20,9 @@ device per label, one sync service and one mirror.
   `approval_tier.py` default, which repeats only the exact request. Saved
   answers are listed and revocable; the user answers "once" to a write they want
   asked again.
-- **No WhatsApp send mandates, and no grants.** The `grants`
-  toolset stays off with `unattended` unset. Writes need a person who can answer
-  the card; a standing answer never allows a write where nobody can answer.
+- **No grants.** The `grants` toolset stays off with `unattended` unset. Writes
+  need a person who can answer the card; a standing answer never allows a write
+  where nobody can answer.
 - **The guard is ours.** `plugins/guards/whatsapp-tools-guard` refuses writes
   where no person can answer and every call from an inbound A2A request, blocks
   the ways around the tools (the package's CLI, `wacli` itself, `~/.wacli`, the
@@ -45,12 +45,8 @@ device per label, one sync service and one mirror.
   tracked file lists a chat.
 - **Keys sit on disk in the state directory.** The package keeps `wacli`'s
   session keys, mirror and media under `~/.local/state/whatsapp-tools/<label>/`
-  (mode 0700), just as the old plugin kept them on disk under `~/.wacli`, so no
-  Keychain layout changes; the guard refuses terminal and file-tool access to
-  the state root, `~/.wacli` and WhatsApp Desktop's data.
-- **Moving needed a new pairing.** The package never uses `~/.wacli`, so moving
-  meant pairing a new linked device (a phone takes at most four); the old
-  plugin was removed after cutover.
+  (mode 0700); the guard refuses terminal and file-tool access to the state root,
+  `~/.wacli` and WhatsApp Desktop's data.
 - **Actions are on for the Assistant.** `actions` (archive, mark read, mute,
   pin, delete, edit, react) is enabled alongside `account`, `chats`, `contacts`,
   `history`, `sends` and `files`, each behind its card.

@@ -1,7 +1,6 @@
 # Sensitive files go to Drive encrypted with an age key pair
 
-Status: in force; decryption by Hermes superseded by
-[google-tools-plugin.md](google-tools-plugin.md)
+Status: in force
 Owner doc: [Google tools](../google-tools.md#sensitive-files-and-encryption)
 
 ## Decision

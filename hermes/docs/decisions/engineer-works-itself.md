@@ -1,6 +1,6 @@
 # Engineer changes code itself, in a shell of its own
 
-Status: in force for the agent team
+Status: in force
 Owner doc: docs/ops/plugins.md "Shell of the agent that changes code"; Engineer's
 operating contract (`agent.system_prompt` in
 `agents/engineer/config.example.yaml`)
@@ -53,16 +53,17 @@ operating contract (`agent.system_prompt` in
 
 ## Why
 
-- An agent between the person and the one that writes the code decided nothing that
-  the code did not show. It wrote a brief, waited for the run, answered what the run
-  stopped at and read the result once more. Asked to run a script and tell its
-  result, it took seven minutes that way, and two and a half by itself.
-- It could do nothing where nobody answers. A run's cards and its notices needed a
-  turn of the person's, so an alert, a teammate or a schedule got a report with a
-  proposal, and the person had to start the work.
+- Commissioning the work from another coding tool was tried. An agent between the
+  person and the one that writes the code decided nothing that the code did not
+  show. It wrote a brief, waited for the run, answered what the run stopped at and
+  read the result once more. Asked to run a script and tell its result, it took
+  seven minutes that way, and two and a half by itself.
+- Such an agent could do nothing where nobody answers. A run's cards and its notices
+  needed a turn of the person's, so an alert, a teammate or a schedule got a report
+  with a proposal, and the person had to start the work.
 - Its limits were words. A rule sees a tool and its target, so a note told the run
   what to publish, for whom and after whose acceptance. The tool that sends a branch
-  now reads the commits it sends, and nothing in a request changes what it refuses.
+  reads the commits it sends, and nothing in a request changes what it refuses.
 - A card for a push asks what the person cannot judge there: a branch lands nothing,
   and nobody reads a diff on a card. What can do harm with a push is a secret, a
   private name, the CI and somebody else's branch, and a program tells each of them
@@ -101,5 +102,5 @@ operating contract (`agent.system_prompt` in
 - Let it merge without the person's card, however small the change.
 - Point `settings.source_roots` or `settings.tool_roots` at a home folder or at one
   that holds logins.
-- Bring back a run of another agent for work that seems large. What needs the person
+- Start a run of another agent for work that seems large. What needs the person
   along the way is theirs in OpenCode; the rest is a branch and a pull request.

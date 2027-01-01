@@ -48,6 +48,6 @@ Owner doc: [docs/ops/skills.md](../ops/skills.md) "Skills"
 - Turn the approval off in one profile to be rid of its alerts:
   `/skills approval off` writes that into the profile's configuration, and the
   validator fails. Reject what waits instead.
-- Open `skills/learned/` to the file tools again to save an agent a step.
+- Open `skills/learned/` to the file tools to save an agent a step.
 - Take the guard for a sandbox. A program run in a terminal can still write a
   skill, and that one is active at once.

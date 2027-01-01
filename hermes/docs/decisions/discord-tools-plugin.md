@@ -6,9 +6,9 @@ Owner doc: docs/discord-tools.md
 ## Decision
 
 The Assistant reaches the user's Discord account through the third-party
-package craft-agent/discord-tools, pinned to a release commit, instead of a
-dotconfig plugin of its own. The person's OpenCode loads the same release
-from npm, and both share one token, one sync service and one mirror.
+package craft-agent/discord-tools, pinned to a release commit. The person's
+OpenCode loads the same release from npm, and both share one token, one sync
+service and one mirror.
 
 - **Its card is the package's, not `card.py`.** The package draws the card
   from what each write tool says the call will do: facts first, the text last,
@@ -22,7 +22,7 @@ from npm, and both share one token, one sync service and one mirror.
   answers are listed and revocable; the user answers "once" to a write they
   want asked again. Role changes are the exception the package keeps: each is
   asked, whatever was answered before.
-- **No Discord send mandates, no grants.** No scheduled job writes to Discord
+- **No grants.** No scheduled job writes to Discord
   as the user, so the `grants` toolset stays off. Writes need a person who can
   answer the card; a standing answer never allows a write where nobody can
   answer.
