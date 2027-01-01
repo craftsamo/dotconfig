@@ -85,9 +85,9 @@ UNCHECKED = "This call could not be checked. Say in your answer what is left and
 CHAT_SECTION = "\n".join((
     "# Cards: work you hand to another agent",
     "",
-    "- What another agent has to make goes on a card when it runs past 30 minutes or takes several steps:"
-    " `kanban_create`, found with `tool_search` where you do not see it. One result a card. Where a card needs"
-    " another's result, name that one in `parents`: it waits, and receives the report.",
+    "- What another agent has to make goes on a card when it runs past 30 minutes or takes several steps, and a change"
+    " of code whatever it takes: `kanban_create`, found with `tool_search` where you do not see it. One result a card."
+    " Where a card needs another's result, name that one in `parents`: it waits, and receives the report.",
     "- The agent sees the card alone. Its body holds the goal, what the result must respect, the files to read and what"
     " comes back.",
     "- `workspace_kind` is `dir`, `workspace_path` a folder of its own below the job's folder. `max_runtime_seconds` is"

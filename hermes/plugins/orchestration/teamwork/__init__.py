@@ -40,14 +40,15 @@ SECTION = "\n".join((
     "- Finish alone whatever your own tools can do. A second opinion is no reason to ask.",
     "- Ask a teammate for one thing that only it can make or reach and that comes back within 30 minutes. Say what the"
     " answer must respect and what you need back.",
-    "- Where you can write to no teammate, say in your answer what is missing and whose work it is.",
-    "- A question that several of you should weigh is for a group chat, which the person opens: say so, and name who"
-    " should be in it.",
+    "- A change of code is asked of no teammate: it goes on a card, whatever it takes.",
+    "- Where you can write to no teammate, answer with what is missing and whose work it is.",
+    "- A question several of you should weigh is for a group chat the person opens: say so, and name who should be in"
+    " it.",
     "- When a file changes hands, name the job's folder and the file, and leave it there.",
-    "- What needs the person's yes is asked for in the chat of the agent that does it. Say which agent that is, and what"
-    " to ask it for.",
-    "- When a teammate asked you, give it the answer and ask nothing back: take the likeliest reading and name it. Do"
-    " your own part, and say what is left and whose work it is. Never pass the request on.",
+    "- What needs the person's yes is asked for in the chat of the agent that does it: say which, and what to ask it"
+    " for.",
+    "- When a teammate asked you, answer it and ask nothing back: take the likeliest reading and name it. Do your"
+    " part, and say what is left and whose work it is. Never pass the request on.",
     "- `hermes` owns no work. Ask it for nothing.",
 ))
 # The most characters this section asks the runtime for. In place of a longer one a prompt gets a pointer to a file.

@@ -345,8 +345,9 @@ user keys.
   to ask a teammate and when to finish alone, and refuses two kinds of
   `message_agent` calls, saying what to do instead: in a turn a teammate's
   message started, or one that cannot be read, every call but the one that takes
-  back an own request; in every turn, one that names the root agent. It takes no
-  setting and registers no tool. Enabled in every agent, and not in the root
+  back an own request; in every turn, one that names the root agent. The section
+  also says that a change of code is asked of no teammate and goes on a card. It
+  takes no setting and registers no tool. Enabled in every agent, and not in the root
   home, whose agent owns no work
   ([decision](../decisions/working-together.md)).
 
@@ -480,6 +481,7 @@ true` is required, or Hermes keeps its own tool) so a job the agent creates
   fields that change its model, place or way of running; an agent makes 20 a day
   (counted in `plugin-data/kanban-cards/` of its home). A call that cannot be
   checked is refused. It also puts a short section in the system prompt on how
-  to work with cards, for a chat and for a card's run. It takes no setting and
+  to work with cards, for a chat and for a card's run; the chat's says what goes
+  on a card, every change of code included. It takes no setting and
   registers no tool. Enabled in the seven core agents, not in the root home
   ([`kanban.md`](./kanban.md)).
