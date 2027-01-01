@@ -64,7 +64,7 @@ def make_checkout(root: Path) -> Path:
         "copilot/agents/a.md", "gemini/settings.json", "gemini/GEMINI.md", "gemini/commands/a.toml",
         "grok/config.toml", "grok/AGENTS.md", "git/gitconfig.example", "zsh/env.zsh", "zsh/config.zsh",
         "agents/skills/demo/SKILL.md", "opencode/cli.json", "opencode/agents/a.md", "opencode/skills/s/SKILL.md",
-        "opencode/plugins/p.ts",
+        "opencode/plugins/p.ts", "opencode/lib/agent-copies/opencode.jsonc",
         "hermes/config.example.yaml", "hermes/SOUL.example.md", "hermes/mcp.json", "hermes/.no-bundled-skills",
         "hermes/plugins/guards/demo/plugin.yaml",
         "hermes/agents/assistant/config.example.yaml", "hermes/agents/assistant/SOUL.example.md",
@@ -173,6 +173,8 @@ def test_agents_builds_the_team_homes(machine: Machine):
     gate = machine.hermes / "profiles/engineer/scripts/gate.sh"
     assert gate.is_file() and not gate.is_symlink()
     assert 'title: "Engineer"' in (machine.hermes / "profiles/engineer/profile.yaml").read_text()
+    assert os.readlink(machine.home / "Worktrees/engineer/opencode.jsonc") == str(
+        machine.repo / "opencode/lib/agent-copies/opencode.jsonc")
     assert 'title: "Extra"' in (machine.hermes / "profiles/extra/profile.yaml").read_text()
     assert 'title: "Default"' in (machine.hermes / "profile.yaml").read_text()
     assert not (machine.hermes / "skills").exists()
