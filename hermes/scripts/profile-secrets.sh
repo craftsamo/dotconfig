@@ -46,16 +46,4 @@ PROFILE="${1:-}"
 
 "$(dirname "$0")/keystow-env.sh" dotenv profile "$PROFILE" || exit "$?"
 
-# A2A-serving profiles: the gateway authz gate reads A2A_ALLOWED_USERS from
-# the profile scope, and a localhost peer (no bearer token configured)
-# authenticates as the identity `ip:127.0.0.1`. Without this line every
-# inbound peer call is dropped as "Unauthorized user: ip:127.0.0.1 on a2a".
-# Every worker gets it, by not being the Assistant (which serves no A2A) or
-# the root profile, so a profile that an overlay adds needs no name
-# here; it matters only where the profile's config enables the a2a platform.
-case "$PROFILE" in
-  assistant|default) ;;
-  *) echo "A2A_ALLOWED_USERS=ip:127.0.0.1" ;;
-esac
-
 exit 0

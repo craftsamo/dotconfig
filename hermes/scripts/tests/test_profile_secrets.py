@@ -1,6 +1,5 @@
-"""profile-secrets.sh grants the localhost A2A identity to every worker without naming it, so a
-profile that an overlay adds is reachable like the tracked ones; its values come from the
-keystow folders keystow-env.sh names, and a failed read fails the helper instead of caching nothing.
+"""profile-secrets.sh prints a profile's values from the keystow folders keystow-env.sh names, and a
+failed read fails the helper instead of caching nothing.
 
 Every case runs against a stand-in keystow (`keystow_stub.py`), never the real one."""
 
@@ -14,7 +13,6 @@ import pytest
 from .keystow_stub import KeystowStub, listings
 
 HELPER = Path(__file__).resolve().parents[1] / "profile-secrets.sh"
-GRANT = "A2A_ALLOWED_USERS=ip:127.0.0.1"
 
 
 def run_helper(profile: str, home: Path, stub: KeystowStub | None = None) -> subprocess.CompletedProcess:
@@ -41,16 +39,6 @@ def fill(stub: KeystowStub) -> None:
     stub.add("hermes-creator/DISCORD_USER_TOKEN", "creator-discord")
 
 
-@pytest.mark.parametrize("profile", ["creator", "researcher", "searcher", "writer", "video-creator", "extra"])
-def test_every_worker_accepts_localhost_peers(tmp_path, profile):
-    assert GRANT in run(profile, tmp_path)
-
-
-@pytest.mark.parametrize("profile", ["assistant", "default"])
-def test_the_assistant_and_the_root_profile_do_not(tmp_path, profile):
-    assert GRANT not in run(profile, tmp_path)
-
-
 def test_the_assistant_config_derives_no_telegram_thread_lines(tmp_path):
     config = tmp_path / ".hermes" / "profiles" / "assistant" / "config.yaml"
     config.parent.mkdir(parents=True)
@@ -59,15 +47,15 @@ def test_the_assistant_config_derives_no_telegram_thread_lines(tmp_path):
     assert run("assistant", tmp_path) == []
 
 
-def test_the_three_folders_arrive_as_quoted_lines_before_the_grant(tmp_path):
+def test_the_three_folders_arrive_as_quoted_lines(tmp_path):
     stub = KeystowStub(tmp_path / "stub")
     fill(stub)
     assert run("creator", tmp_path, stub) == [
-        "CREATOR_KEY='c key'", "OPENROUTER_API_KEY=\"o'key\"", "TAVILY_API_KEY='t-key'", GRANT]
+        "CREATOR_KEY='c key'", "OPENROUTER_API_KEY=\"o'key\"", "TAVILY_API_KEY='t-key'"]
     assert stub.calls()[:3] == listings("global/", "hermes/", "hermes-creator/")
 
 
-def test_engineer_gets_the_cloudflare_pairs_as_lines_before_the_grant(tmp_path):
+def test_engineer_gets_the_cloudflare_pairs_as_lines(tmp_path):
     stub = KeystowStub(tmp_path / "stub")
     fill(stub)
     stub.add("hermes/cloudflare-tools/CLOUDFLARE_ACCOUNT_ID", "cf-account")
@@ -76,7 +64,7 @@ def test_engineer_gets_the_cloudflare_pairs_as_lines_before_the_grant(tmp_path):
     assert run("engineer", tmp_path, stub) == [
         "CLOUDFLARE_ACCOUNT_ID='cf-account'", "CLOUDFLARE_ACCOUNT_ID_WORK='cf-work-account'",
         "CLOUDFLARE_API_TOKEN='cf-token'", "CLOUDFLARE_API_TOKEN_WORK='cf-work-token'",
-        "OPENROUTER_API_KEY=\"o'key\"", "TAVILY_API_KEY='t-key'", GRANT]
+        "OPENROUTER_API_KEY=\"o'key\"", "TAVILY_API_KEY='t-key'"]
 
 
 def test_the_assistant_gets_neither_telegram_nor_discord_names(tmp_path):
