@@ -60,9 +60,8 @@
 # disables it again. Only the staging label is ever named to launchctl.
 #
 # Never run against the staging root: the public installer (../../install.sh), cron-sync,
-# webhook-sync, the live launcher (launchd/gateway-launchctl.sh), a
-# login or pairing of an account, the install of an account sync service of a package, a
-# third-party plugin at any commit but its pin.
+# webhook-sync, the live launcher (launchd/gateway-launchctl.sh), a login or pairing of an account,
+# the install of an account sync service of a package, a third-party plugin at any commit but its pin.
 #
 # Environment:
 #   STAGING_HOME        the root (default ~/.hermes-staging); refused when it is, contains or lies in
@@ -490,8 +489,8 @@ copy_config() {
 
 # $1 dest directory (a group), then the same group in each source tree: a link in dest to every plugin (a
 # directory holding a plugin.yaml) and code directory (`_`-prefixed, like `_shared`) of each. Any other
-# child is data, which an overlay may keep at a plugin's slot: it is never
-# linked, so it cannot replace the public plugin there.
+# child is no plugin and is never linked, so that one in the overlay cannot replace a public plugin of
+# its name.
 link_group_plugins() {
   lg_dest=$1
   shift
