@@ -21,6 +21,10 @@ the subtree's `README.md` / `docs/`; what a Hermes agent must know while working
 goes into its contract or the skill of a tool's plugin (or `~/Workspaces/AGENTS.md`
 for rules of the shared working area), because Hermes never reads the repo docs.
 
+After a page is removed or moved, or a heading renamed, anywhere in the repo, run
+`hermes/scripts/tests/test_doc_links.py` (the command is in `hermes/README.md`): it
+names every relative link that leads nowhere.
+
 ## Subtree: hermes/
 
 When a task touches files under `hermes/**` (Hermes Agent config), read
