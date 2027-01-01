@@ -1,5 +1,5 @@
-"""note-access: note.com for the Assistant (read, and save unpublished drafts) and Marketer (read),
-and an offline format check of a draft body for them and Writer.
+"""note-access: note.com for its owner (``settings.owner``: read, check a draft body offline and save
+unpublished drafts), Marketer (read and check) and Searcher and Researcher (public reads, as a visitor).
 
 One tool, ``note`` (toolset ``note_access``), run by ``na.py`` beside this file. Public reads go
 out without any cookie; signed-in calls run through ``bridge.py``, the only process that reads the
@@ -8,7 +8,7 @@ every draft write for Hermes' human approval gate (the card names the draft, the
 image and the start of the Markdown); a run with no person to answer it (another agent's request, a
 group chat, cron, a webhook, a single query) and a delegated child cannot save. The one exception is a
 new draft in a Kanban run, saved on the answer the person kept for new drafts of the account
-(``_shared/card_saves.py``). Inbound A2A gets only what ``A2A`` lists for the profile, and never a save.
+(``_shared/card_saves.py``). An inbound A2A request gets nothing.
 The hook also blocks terminal and file calls that would go around the tool. Nothing publishes.
 The plugin also ships read-only skills (``skills/``), registered as ``note-access:<skill>`` for the
 profiles whose actions need them: reading, the offline format check, and saving drafts.
@@ -44,33 +44,19 @@ tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] 
 owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
 card_saves = _load("hermes_card_saves", Path(__file__).resolve().parents[2] / "_shared" / "card_saves.py")
 
-# The actions each profile's schema offers (checked again by the gate, the handler and the engine),
-# and the ones an inbound A2A request may run there. The Assistant never serves a peer; Marketer
-# advises and never saves, so it reads and checks anywhere (the user's drafts and stats included, on
-# the shared budget); Writer only checks a body's format; Searcher and Researcher only read what
-# anyone can see, as a visitor (``_visitor``: never the user's drafts or stats, nor which account is
-# the user's) and never serve a peer. The Assistant's row is the owner's: ``settings.owner`` moves it
-# to another profile (``profiles_for``), and this table stays today's.
+# The actions each reader's schema offers (checked again by the gate, the handler and the engine); the
+# plugin's owner (``settings.owner``) has every one. Marketer advises and never saves, so it reads and checks
+# (the user's drafts and stats included, on the shared budget); Searcher and Researcher only read what anyone
+# can see, as a visitor (``_visitor``: never the user's drafts or stats, nor which account is the user's).
 PUBLIC_READS = ("status", "search", "articles", "article", "creator", "comments", "hashtag")
-PROFILES = {"assistant": na.ACTIONS, "marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE,
-            "searcher": PUBLIC_READS, "researcher": PUBLIC_READS}
-A2A = {"marketer": na.READS + na.OFFLINE, "writer": na.OFFLINE}
+READERS = {"marketer": na.READS + na.OFFLINE, "searcher": PUBLIC_READS, "researcher": PUBLIC_READS}
 
-
-SKILL_ACTIONS = {"read": na.READS, "check-format": ("check",), "draft": na.WRITES}
-
-
-def earns(actions, skill: str) -> bool:
-    """Whether a profile holding ``actions`` is given ``skill``: it can do what the skill describes."""
-    return bool(set(actions) & set(SKILL_ACTIONS[skill]))
-
-
-# Skill -> the profiles it is registered for, by the actions they hold. A skill is read-only to Hermes
+# Skill -> the actions it describes: a profile holding one of them is given it. A skill is read-only to Hermes
 # (not editable through skill_manage); a profile that cannot do what a skill describes is not given it.
 SKILLS = {
-    "read": {p for p, actions in PROFILES.items() if earns(actions, "read")},
-    "check-format": {p for p, actions in PROFILES.items() if earns(actions, "check-format")},
-    "draft": {p for p, actions in PROFILES.items() if earns(actions, "draft")},
+    "read": na.READS,
+    "check-format": ("check",),
+    "draft": na.WRITES,
 }
 
 
@@ -79,9 +65,10 @@ def _visitor(actions) -> bool:
     return set(actions) <= set(PUBLIC_READS)
 
 
-def profiles_for(ctx) -> dict:
-    """The table this registration serves: ``PROFILES`` with the owner's row on the configured owner."""
-    return owner.rows(ctx, PROFILES)
+def actions_for(ctx, profile: str) -> tuple:
+    """``profile``'s actions in this registration: every one for the plugin's owner, else its reader's row."""
+    return owner.rows(ctx, READERS, na.ACTIONS).get(profile, ())
+
 
 PUBLIC_READ_DESCRIPTION = (
     "note.com, the Japanese publishing platform, read as a visitor would. status (whether the user's note "
@@ -129,11 +116,6 @@ CHECK_TEXT = (
     "with their line (of the structure, the first only: fix it and check again); unresolved [[image|embed|table:…]] markers; as_typed, Markdown that is saved as typed; "
     "each local image and the cover; the text length. ready=true means a save would accept the format; a "
     "save still checks the account, the draft it updates and the approval card.")
-
-CHECK_DESCRIPTION = (
-    "note.com, the Japanese publishing platform: here only its format check, which never contacts note or the "
-    "user's account." + CHECK_TEXT + " " + MARKDOWN_HELP + " Reading and saving note are not available to "
-    "this profile.")
 
 WRITE_DESCRIPTION = READ_DESCRIPTION.replace(
     " Nothing is liked, followed, commented or published.",
@@ -201,9 +183,7 @@ def schema_parts(actions) -> tuple[str, dict]:
     if set(actions) & set(na.WRITES):
         properties.update(WRITE_PROPERTIES)
         return WRITE_DESCRIPTION, properties
-    if set(actions) & set(na.READS):
-        return READ_DESCRIPTION + (CHECK_TEXT if "check" in actions else ""), properties
-    return CHECK_DESCRIPTION, properties
+    return READ_DESCRIPTION + (CHECK_TEXT if "check" in actions else ""), properties
 
 
 UNATTENDED = ("not saved: a draft save needs a person to answer its card, and this run has none (cron, a webhook or "
@@ -268,36 +248,26 @@ def _home():
         return None
 
 
-def _refusal(profile: str, args, profiles: dict | None = None) -> str | None:
-    """Why this call may not run for this profile at all: an action its schema does not offer, or an
-    inbound A2A request for anything but what ``A2A`` lists (never a save or a preview). ``profiles`` is
-    the registration's table (``profiles_for``), today's ``PROFILES`` when none is given."""
-    allowed = (PROFILES if profiles is None else profiles).get(profile, ())
+def _refusal(actions, args) -> str | None:
+    """Why this call may not run for a profile holding ``actions`` at all: an action its schema does not offer,
+    or an inbound A2A request."""
     action = args.get("action") if isinstance(args, dict) else None
-    if action not in allowed:
-        return na.not_allowed(action, allowed)
-    if action == "articles" and args.get("creator") is None and _visitor(allowed):
+    if action not in actions:
+        return na.not_allowed(action, actions)
+    if action == "articles" and args.get("creator") is None and _visitor(actions):
         return "articles needs creator (@id or https://note.com/<id>): this profile reads note as a visitor"
     if human_gate.inbound_peer():
-        if not A2A.get(profile):
-            return f"{TOOL} is not available to inbound A2A requests"
-        if action not in A2A[profile]:
-            return f"{TOOL}: {action} is not available to inbound A2A requests; " + ", ".join(A2A[profile]) + " are"
-        home = _home()
-        if home is None or Path(home).name != profile:   # fail closed unless the turn is bound to this profile
-            return f"{TOOL} is not available to inbound A2A requests here"
+        return f"{TOOL} is not available to inbound A2A requests"
     return None
 
 
-def make_handler(profile: str, profiles: dict | None = None):
-    profiles = PROFILES if profiles is None else profiles
-    allowed = profiles[profile]
-    can_write = bool(set(allowed) & set(na.WRITES))
+def make_handler(actions):
+    can_write = bool(set(actions) & set(na.WRITES))
 
     def note(args, **kwargs):
         try:
             args = args if isinstance(args, dict) else {}
-            refusal = _refusal(profile, args, profiles)
+            refusal = _refusal(actions, args)
             if refusal:
                 raise na.NoteError(refusal)
             if _is_write(args) and not card_saves.open_to(TOOL, args["action"]):
@@ -306,8 +276,8 @@ def make_handler(profile: str, profiles: dict | None = None):
                 refused = human_gate.write_refusal(TOOL)
                 if refused:
                     return json.dumps({"ok": False, "error": refused})
-            result = na.execute(args, home=_home(), call_id=_call_id(), can_write=can_write, allowed=allowed)
-            if _visitor(allowed):
+            result = na.execute(args, home=_home(), call_id=_call_id(), can_write=can_write, allowed=actions)
+            if _visitor(actions):
                 result.pop("account", None)
             text = json.dumps(result, ensure_ascii=False)
             if len(text) > LIMIT:
@@ -319,14 +289,14 @@ def make_handler(profile: str, profiles: dict | None = None):
     return note
 
 
-def make_gate(profile: str, profiles: dict | None = None):
+def make_gate(actions):
     def gate(**kwargs):
         """pre_tool_call: approval for draft saves, a block for actions the profile is not offered,
-        invalid or unattended saves, inbound A2A beyond what it may run, and ways around the tool."""
+        invalid or unattended saves, inbound A2A requests, and ways around the tool."""
         tool = kwargs.get("tool_name")
         args = kwargs.get("args")
         if tool == TOOL:
-            refusal = _refusal(profile, args, profiles)
+            refusal = _refusal(actions, args)
             if refusal:
                 return {"action": "block", "message": refusal if refusal.startswith(TOOL) else f"{TOOL}: {refusal}"}
             if not _is_write(args):
@@ -357,15 +327,14 @@ def make_gate(profile: str, profiles: dict | None = None):
     return gate
 
 
-def skills_for(profile, profiles: dict | None = None):
-    """The profile's skill names, the reading skill first; from ``profiles`` (``profiles_for``) when given."""
-    actions = (PROFILES if profiles is None else profiles).get(profile, ())
-    return [name for name in SKILLS if earns(actions, name)]
+def skills_for(actions) -> list[str]:
+    """The names of the skills a profile holding ``actions`` is given, the reading skill first."""
+    return [name for name, described in SKILLS.items() if set(actions) & set(described)]
 
 
-def register_skills(ctx, profile):
-    """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    for name in skills_for(profile, profiles_for(ctx)):
+def _register_named(ctx, names):
+    """Register the skills ``names``; a skill that cannot be read is logged and never costs the tool."""
+    for name in names:
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -376,20 +345,24 @@ def register_skills(ctx, profile):
             logger.warning("note-access skill %s not registered: %s", name, exc)
 
 
+def register_skills(ctx, profile):
+    """Register this profile's skills."""
+    _register_named(ctx, skills_for(actions_for(ctx, profile)))
+
+
 def register(ctx):
-    profile = ctx.profile_name
-    profiles = profiles_for(ctx)
-    if not profiles.get(profile):
+    actions = actions_for(ctx, ctx.profile_name)
+    if not actions:
         return
-    description, properties = schema_parts(profiles[profile])
-    skills = skills_for(profile, profiles)
+    description, properties = schema_parts(actions)
+    skills = skills_for(actions)
     description += f' For anything past a single lookup, first load skill_view(name="note-access:{skills[0]}").'
     if "draft" in skills:
         description += ' Before a save, load skill_view(name="note-access:draft").'
     schema = {"name": TOOL, "description": description, "parameters": {
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
-    ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=make_handler(profile, profiles), description=description,
+    ctx.register_tool(name=TOOL, toolset=TOOLSET, handler=make_handler(actions), description=description,
                       schema=schema, emoji="📓")
     tool_preview.enums(TOOL, schema, "action")
-    ctx.register_hook("pre_tool_call", make_gate(profile, profiles))
-    register_skills(ctx, profile)
+    ctx.register_hook("pre_tool_call", make_gate(actions))
+    _register_named(ctx, skills)

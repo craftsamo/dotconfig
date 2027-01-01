@@ -38,24 +38,23 @@ Every agent reads note through the tool, never through note's editor.
 
 ## Profiles
 
-| Profile    | Actions                    | Inbound A2A       |
-| ---------- | -------------------------- | ----------------- |
-| Writer     | every read, `check`, saves | not served        |
-| Marketer   | every read, `check`        | not served        |
-| Searcher   | public reads               | refused           |
-| Researcher | public reads               | refused           |
+| Profile    | Actions                    |
+| ---------- | -------------------------- |
+| Writer     | every read, `check`, saves |
+| Marketer   | every read, `check`        |
+| Searcher   | public reads               |
+| Researcher | public reads               |
 
-Writer holds the owner's row because each configuration names it
-(`plugins.entries.social/note-access.settings.owner: writer`). Without the
-setting the row is the Assistant's, and Writer only checks.
+Writer holds every action because each configuration names it as the plugin's
+owner (`plugins.entries.social/note-access.settings.owner: writer`,
+[owner](ops/plugins.md#owner-of-a-single-writer-plugin)). The other three are
+the plugin's readers; with no owner named they alone have the tool, and nobody
+saves.
 
-The action list a profile gets (`PROFILES`) is fixed when the plugin registers
-and checked again by the gate, the handler and the engine
-([profile gating](access-common.md#profile-gating)). An inbound request runs
-only what `A2A` lists for the profile, never a save or a `preview`, and only
-when the turn's bound profile home is that profile's, failing closed otherwise.
-That list, `check` for Writer and the reads too for Marketer, serves the old tree
-(`profiles/`) alone: no agent of the team lists the tool for `a2a`.
+The action list a profile gets is fixed when the plugin registers and checked
+again by the gate, the handler and the engine
+([profile gating](access-common.md#profile-gating)). An inbound A2A request is
+refused every action.
 
 Where no person can answer the card, and in a delegated child, the plugin
 refuses the save and tells the agent to hand over the finished draft: the user
@@ -234,7 +233,7 @@ file-tool calls on the state directory or the cookie names. File tools may still
 read the plugin source, and the browser may still open note. Patterns:
 `_TERMINAL` and `_STORE` in `plugins/social/note-access/na.py`. Shared rules:
 [bypass guard](access-common.md#bypass-guard-ways-around-the-tool). The toolset
-is in an `a2a` platform toolset only where `A2A` lists actions.
+is in no `a2a` platform toolset of the team.
 
 ## Setup
 

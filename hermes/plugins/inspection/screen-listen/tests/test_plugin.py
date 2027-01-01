@@ -45,7 +45,7 @@ def isolated(tmp_path, monkeypatch):
 
 
 def call(**args):
-    ctx = FakeContext("assistant")
+    ctx = FakeContext("assistant", owner="assistant")
     plugin.register(ctx)
     return json.loads(ctx.tools["screen_listen"]["handler"](args))
 
@@ -53,7 +53,7 @@ def call(**args):
 def test_the_progress_line_shows_the_action_only(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
-    plugin.register(FakeContext("assistant"))
+    plugin.register(FakeContext("assistant", owner="assistant"))
     line = lambda **args: display.build_tool_preview("screen_listen", args, max_len=0)
     assert line(action="listen", app="Discord", title="private call") == "listen"
     assert line(action="anything else", app="Discord") is None
@@ -88,12 +88,12 @@ def recorded(**extra):
 
 # --- registration --------------------------------------------------------------------------
 
-def test_only_the_assistant_gets_the_tool():
+def test_only_the_owner_gets_the_tool():
     for profile in ("creator", "default", "writer"):
-        ctx = FakeContext(profile)
+        ctx = FakeContext(profile, owner="assistant")
         plugin.register(ctx)
         assert ctx.tools == {}
-    ctx = FakeContext("assistant")
+    ctx = FakeContext("assistant", owner="assistant")
     plugin.register(ctx)
     tool = ctx.tools["screen_listen"]
     assert tool["toolset"] == "screen_listen"
@@ -115,7 +115,7 @@ class SkillContext(FakeContext):
 
 @pytest.mark.parametrize("profile, settings, expected", [
     ("example", {"owner": "example"}, True), ("assistant", {"owner": "example"}, False),
-    ("creator", {"owner": "example"}, False), ("assistant", {}, True), ("example", {}, False),
+    ("creator", {"owner": "example"}, False), ("assistant", {}, False), ("example", {}, False),
     *[(profile, {"owner": value}, False) for profile in ("assistant", "example")
       for value in ("", "Not An Id", 7, ["assistant"])],
 ])
@@ -130,10 +130,10 @@ def test_the_configured_owner_alone_gets_the_tool_and_the_skills(profile, settin
 
 def test_two_profiles_with_different_owners_keep_their_own_policy():
     contexts = [SkillContext("example", owner="example"), SkillContext("assistant", owner="example"),
-                SkillContext("assistant")]
+                SkillContext("assistant", owner="assistant")]
     for ctx in contexts:
         plugin.register(ctx)
-    assert [bool(ctx.tools) for ctx in contexts] == [True, False, True] and plugin.PROFILES == {"assistant"}
+    assert [bool(ctx.tools) for ctx in contexts] == [True, False, True]
 
 
 def test_description_names_the_route_the_skill_and_the_data_rule():
@@ -143,17 +143,8 @@ def test_description_names_the_route_the_skill_and_the_data_rule():
     assert 'skill_view(name="screen-listen:attend-discord")' in plugin.DESCRIPTION
 
 
-def test_skill_is_registered_for_the_assistant_only(monkeypatch):
-    class Ctx(FakeContext):
-        def __init__(self, profile):
-            super().__init__(profile)
-            self.skills = {}
-
-        def register_skill(self, name, path, description="", frontmatter=None):
-            assert path.is_file() and frontmatter["name"] == name and description
-            self.skills[name] = path
-
-    ctx = Ctx("assistant")
+def test_skill_is_registered_for_the_owner_only(monkeypatch):
+    ctx = SkillContext("assistant", owner="assistant")
     plugin.register(ctx)
     assert set(ctx.skills) == {"listen", "attend-discord"}
     skill = ctx.skills["listen"]
@@ -171,7 +162,7 @@ def test_skill_is_registered_for_the_assistant_only(monkeypatch):
     cua = (skill.parent / "references" / "computer-use.md").read_text(encoding="utf-8")
     for needle in ("screenshot's own pixels", "background", "verdict", "human_has_control"):
         assert needle in cua
-    ctx = Ctx("creator")
+    ctx = SkillContext("creator", owner="assistant")
     plugin.register(ctx)
     assert ctx.skills == {} and ctx.tools == {}
 

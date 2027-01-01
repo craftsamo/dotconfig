@@ -29,6 +29,9 @@ class FakeContext:
         self.tools = {}
         self.skills = {}
 
+    def get_config(self, key, default=None):
+        return "assistant" if key == "owner" else default
+
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs
 

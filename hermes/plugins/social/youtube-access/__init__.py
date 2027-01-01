@@ -1,15 +1,14 @@
-"""youtube-access: transcripts and downloads of public YouTube videos for the Assistant, Marketer, Searcher and
-Researcher.
+"""youtube-access: transcripts and downloads of public YouTube videos for its owner (``settings.owner``),
+Creator, Searcher and Researcher.
 
 One tool, ``youtube`` (toolset ``youtube_access``), run by ``ya.py`` beside this file: yt-dlp
-(``bridge.py`` in an isolated venv) for the captions of a public video and, for the Assistant and
-Marketer, its file. The YouTube Data and Analytics APIs are the ``google_youtube_*`` tools of
+(``bridge.py`` in an isolated venv) for the captions of a public video and, for the owner and
+Creator, its file. The YouTube Data and Analytics APIs are the ``google_youtube_*`` tools of
 google-tools, not this plugin. The actions a profile sees are fixed at registration and checked
-again on every call: Searcher's and Researcher's schema and handler know no download. Inbound A2A never
-reaches the Assistant, Searcher or Researcher; Marketer may serve a peer in its own home. The gate also
-blocks terminal and file calls that would go around the tool.
-The plugin also ships read-only skills (``skills/``), registered as ``youtube-access:<skill>``:
-the mechanics for every profile that has the tool, and the Studio procedure only for the Assistant.
+again on every call: Searcher's and Researcher's schema and handler know no download. An inbound A2A
+request gets nothing. The gate also blocks terminal and file calls that would go around the tool.
+The plugin also ships a read-only skill (``skills/``), registered as ``youtube-access:read``: the
+mechanics, for every profile that has the tool.
 Contract: docs/youtube-access.md.
 """
 
@@ -24,7 +23,6 @@ import sys
 TOOLSET = "youtube_access"
 TOOL = "youtube"
 LIMIT = 60000
-A2A_READERS = {"marketer"}
 logger = logging.getLogger(__name__)
 
 
@@ -42,12 +40,12 @@ tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] 
 owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
 human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
 
-PROFILES = set(ya.PROFILE_ACTIONS)
-# Skill -> the profiles it is registered for. A skill is read-only to Hermes (not editable through
-# skill_manage); a profile that cannot do what a skill describes is not given it. The Studio procedure
-# belongs to the plugin's owner: the Assistant here, the configured ``settings.owner`` at registration.
-SKILLS = {"read": set(PROFILES), "configure-studio": {"assistant"}}
-OWNER_SKILLS = {"configure-studio"}
+# The actions of each reader; the plugin's owner (``settings.owner``) has every one. Creator downloads the
+# video and audio it inspects; Searcher and Researcher read transcripts only.
+READERS = {"creator": ya.ACTIONS, "searcher": ya.TRANSCRIPT_ACTIONS, "researcher": ya.TRANSCRIPT_ACTIONS}
+# Skill -> the actions it describes: a profile holding one of them is given it. A skill is read-only to Hermes
+# (not editable through skill_manage); a profile that cannot do what a skill describes is not given it.
+SKILLS = {"read": ya.ACTIONS}
 SKILL_HINT = ' For anything past a single lookup, first load skill_view(name="youtube-access:read").'
 
 DESCRIPTION = (
@@ -77,32 +75,26 @@ DOWNLOAD_PROPERTIES = {
 }
 
 
-def profile_actions(ctx) -> dict[str, tuple[str, ...]]:
-    """The actions each profile has in this registration: ``ya.PROFILE_ACTIONS``, and the plugin's owner
-    with every action (today's Assistant row), whether or not it had a row."""
-    table = dict(ya.PROFILE_ACTIONS)
-    studio = owner.resolve(ctx)
-    if studio is not None:
-        table[studio] = ya.ACTIONS
-    return table
+def actions_for(ctx, profile: str) -> tuple[str, ...]:
+    """``profile``'s actions in this registration: every one for the plugin's owner, else its reader's row."""
+    return owner.rows(ctx, READERS, ya.ACTIONS).get(profile, ())
 
 
-def downloads(profile: str, actions: tuple[str, ...] | None = None) -> bool:
-    return "download" in (ya.actions_for(profile) if actions is None else actions)
+def downloads(actions: tuple[str, ...]) -> bool:
+    return "download" in actions
 
 
-def description_for(profile: str, actions: tuple[str, ...] | None = None) -> str:
-    what = "Transcripts and downloads" if downloads(profile, actions) else "Transcripts"
-    return (DESCRIPTION.format(what=what) + (DOWNLOAD_DESCRIPTION if downloads(profile, actions) else "")
+def description_for(actions: tuple[str, ...]) -> str:
+    what = "Transcripts and downloads" if downloads(actions) else "Transcripts"
+    return (DESCRIPTION.format(what=what) + (DOWNLOAD_DESCRIPTION if downloads(actions) else "")
             + TAIL_DESCRIPTION.format(what=what))
 
 
-def schema_for(profile: str, actions: tuple[str, ...] | None = None) -> dict:
-    actions = ya.actions_for(profile) if actions is None else actions
+def schema_for(actions: tuple[str, ...]) -> dict:
     properties = {"action": {"type": "string", "enum": list(actions)}, **PROPERTIES}
-    if downloads(profile, actions):
+    if downloads(actions):
         properties.update(DOWNLOAD_PROPERTIES)
-    return {"name": TOOL, "description": description_for(profile, actions) + SKILL_HINT, "parameters": {
+    return {"name": TOOL, "description": description_for(actions) + SKILL_HINT, "parameters": {
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
 
 
@@ -115,25 +107,20 @@ def _home():
         return None
 
 
-def _refusal(profile: str) -> str | None:
-    """Why this call may not run here at all: an inbound A2A request the profile does not serve."""
+def _refusal() -> str | None:
+    """Why this call may not run here at all: an inbound A2A request."""
     if human_gate.inbound_peer():
-        if profile not in A2A_READERS:
-            return f"{TOOL} is not available to inbound A2A requests"
-        home = _home()
-        if home is None or Path(home).name != profile:
-            return f"{TOOL} is not available to inbound A2A requests here"
+        return f"{TOOL} is not available to inbound A2A requests"
     return None
 
 
-def handle(profile: str, args, actions: tuple[str, ...] | None = None, **kwargs):
+def handle(actions: tuple[str, ...], args, **kwargs):
     try:
         args = args if isinstance(args, dict) else {}
-        refusal = _refusal(profile)
+        refusal = _refusal()
         if refusal:
             raise ya.YouTubeError(refusal)
-        decided = {} if actions is None else {"actions": actions}
-        text = json.dumps(ya.execute(args, home=_home(), profile=profile, **decided), ensure_ascii=False)
+        text = json.dumps(ya.execute(args, home=_home(), actions=actions), ensure_ascii=False)
         if len(text) > LIMIT:
             return json.dumps({"ok": False, "error": f"result is {len(text)} characters; too long to return"})
         return text
@@ -141,16 +128,16 @@ def handle(profile: str, args, actions: tuple[str, ...] | None = None, **kwargs)
         return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
 
-def gate(profile: str, actions: tuple[str, ...] | None = None, **kwargs):
+def gate(actions: tuple[str, ...], **kwargs):
     """pre_tool_call: a block for calls that may not run or would fail, and for ways around the tool."""
     tool = kwargs.get("tool_name")
     args = kwargs.get("args")
     if tool == TOOL:
-        refusal = _refusal(profile)
+        refusal = _refusal()
         if refusal:
             return {"action": "block", "message": refusal}
         try:
-            ya.action_of(args if isinstance(args, dict) else {}, profile, actions)
+            ya.action_of(args if isinstance(args, dict) else {}, actions)
         except ya.YouTubeError as exc:
             return {"action": "block", "message": f"{TOOL}: {exc}"}
         return None
@@ -160,12 +147,14 @@ def gate(profile: str, actions: tuple[str, ...] | None = None, **kwargs):
     return None
 
 
-def register_skills(ctx, profile):
-    """Register this profile's skills; a skill that cannot be read is logged and never costs the tool."""
-    readers, studio = profile_actions(ctx), owner.resolve(ctx)
-    for name in SKILLS:
-        if (profile != studio) if name in OWNER_SKILLS else (profile not in readers):
-            continue
+def skills_for(actions: tuple[str, ...]) -> list[str]:
+    """The names of the skills a profile holding ``actions`` is given."""
+    return [name for name, described in SKILLS.items() if set(actions) & set(described)]
+
+
+def _register_named(ctx, names):
+    """Register the skills ``names``; a skill that cannot be read is logged and never costs the tool."""
+    for name in names:
         try:
             from agent.skill_utils import parse_frontmatter
 
@@ -176,15 +165,19 @@ def register_skills(ctx, profile):
             logger.warning("youtube-access skill %s not registered: %s", name, exc)
 
 
+def register_skills(ctx, profile):
+    """Register this profile's skills."""
+    _register_named(ctx, skills_for(actions_for(ctx, profile)))
+
+
 def register(ctx):
-    profile = ctx.profile_name
-    actions = profile_actions(ctx).get(profile)
-    if actions is None:
+    actions = actions_for(ctx, ctx.profile_name)
+    if not actions:
         return
-    schema = schema_for(profile, actions)
+    schema = schema_for(actions)
     ctx.register_tool(name=TOOL, toolset=TOOLSET,
-                      handler=lambda args, **kwargs: handle(profile, args, actions, **kwargs),
+                      handler=lambda args, **kwargs: handle(actions, args, **kwargs),
                       description=schema["description"], schema=schema, emoji="▶️")
     tool_preview.enums(TOOL, schema, "action")
-    ctx.register_hook("pre_tool_call", lambda **kwargs: gate(profile, actions, **kwargs))
-    register_skills(ctx, profile)
+    ctx.register_hook("pre_tool_call", lambda **kwargs: gate(actions, **kwargs))
+    _register_named(ctx, skills_for(actions))

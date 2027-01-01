@@ -324,11 +324,14 @@ def _plugin():
 
 
 @pytest.mark.parametrize("profile", ["writer", "creator", "marketer", "default", "engineer"])
-def test_registration_is_assistant_only(profile):
+def test_registration_is_the_owners_only(profile):
     plugin = _plugin()
 
     class Context:
         profile_name = profile
+
+        def get_config(self, key, default=None):
+            return "assistant" if key == "owner" else default
 
         def register_tool(self, **kwargs):
             raise AssertionError("foreign profile gained hermes_history")
@@ -357,7 +360,7 @@ class OwnerContext:
 
 @pytest.mark.parametrize("profile, settings, expected", [
     ("example", {"owner": "example"}, True), ("assistant", {"owner": "example"}, False),
-    ("writer", {"owner": "example"}, False), ("assistant", {}, True), ("example", {}, False),
+    ("writer", {"owner": "example"}, False), ("assistant", {}, False), ("example", {}, False),
     *[(profile, {"owner": value}, False) for profile in ("assistant", "example")
       for value in ("", "Not An Id", 7, ["assistant"])],
 ])
@@ -371,18 +374,24 @@ def test_the_configured_owner_alone_gets_the_tool_and_the_command(profile, setti
 def test_two_profiles_with_different_owners_keep_their_own_policy():
     plugin = _plugin()
     contexts = [OwnerContext("example", owner="example"), OwnerContext("assistant", owner="example"),
-                OwnerContext("assistant")]
+                OwnerContext("assistant", owner="assistant")]
     for ctx in contexts:
         plugin.register(ctx)
-    assert [bool(ctx.tools) for ctx in contexts] == [True, False, True] and plugin.PROFILES == {"assistant"}
+    assert [bool(ctx.tools) for ctx in contexts] == [True, False, True]
+
+
+def test_an_inbound_peer_gets_nothing_not_even_a_read(monkeypatch):
+    plugin = _plugin()
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
+    assert json.loads(plugin.hermes_history({"action": "list"})) == {
+        "error": "hermes_history is not available to inbound A2A requests"}
 
 
 def test_the_progress_line_shows_the_action_only(monkeypatch):
     display = pytest.importorskip("agent.display")
     monkeypatch.setattr(display, "_PREVIEW_BUILDERS", {})
     plugin = _plugin()
-    plugin.register(types.SimpleNamespace(profile_name="assistant", register_tool=lambda **kw: None,
-                                          register_command=lambda *a, **kw: None))
+    plugin.register(OwnerContext("assistant", owner="assistant"))
     line = lambda **args: display.build_tool_preview("hermes_history", args, max_len=0)
     assert line(action="list", search="a private title", directory="/Users/someone") == "list"
     assert line(action="usage", days=7) == "usage"
@@ -395,6 +404,9 @@ def test_tool_and_command(root, monkeypatch):
 
     class Context:
         profile_name = "assistant"
+
+        def get_config(self, key, default=None):
+            return "assistant" if key == "owner" else default
 
         def register_tool(self, **kwargs):
             tools[kwargs["name"]] = kwargs

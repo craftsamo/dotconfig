@@ -1,7 +1,7 @@
 """note-access format: Markdown <-> the HTML note's editor stores (format 4.x).
 
 note keeps an article body as editor HTML: top-level blocks that each carry one UUID as both
-``name`` and ``id``. This module turns the Markdown the Assistant writes into exactly that
+``name`` and ``id``. This module turns the Markdown an agent writes into exactly that
 dialect, and a stored body back into the same Markdown, so a draft read and written again
 round-trips. Anything note cannot hold is refused with the line it is on, never dropped.
 

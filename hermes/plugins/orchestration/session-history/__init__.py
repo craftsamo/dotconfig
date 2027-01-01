@@ -1,4 +1,4 @@
-"""Session history for the Assistant: the hermes_history tool and /activity.
+"""Session history for the plugin's owner (``settings.owner``): the hermes_history tool and /activity.
 
 The readers are stdlib modules beside this file (``hermes.py``, ``common.py``,
 ``cli.py``) so cron and the ``ai-history`` launcher run the same code. This
@@ -29,8 +29,6 @@ reader = cli.hermes
 tool_preview = _load("hermes_tool_preview", HERE.parents[1] / "_shared" / "tool_preview.py")
 owner = _load("hermes_plugin_owner", HERE.parents[1] / "_shared" / "owner.py")
 human_gate = _load("hermes_human_gate", HERE.parents[1] / "_shared" / "human_gate.py")
-# Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
-PROFILES = {"assistant"}
 PERIODS = {"": 1, "today": 1, "week": 7, "month": 30}
 
 DESCRIPTION = (

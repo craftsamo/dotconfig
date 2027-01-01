@@ -26,11 +26,6 @@ import time
 
 ACTIONS = ("status", "transcript", "download")
 TRANSCRIPT_ACTIONS = ("status", "transcript")
-# Searcher and Researcher read transcripts only; they never download. Creator, and Video Creator of the old
-# tree, download the video and audio they inspect and own nothing of the channel (the plugin's owner is
-# configured, never a row here).
-PROFILE_ACTIONS = {"assistant": ACTIONS, "marketer": ACTIONS, "searcher": TRANSCRIPT_ACTIONS,
-                   "researcher": TRANSCRIPT_ACTIONS, "creator": ACTIONS, "video-creator": ACTIONS}
 
 HERE = Path(__file__).resolve().parent
 BRIDGE = HERE / "bridge.py"
@@ -83,17 +78,11 @@ class YouTubeError(Exception):
 
 # --- arguments ----------------------------------------------------------------------------------
 
-def actions_for(profile: str | None) -> tuple[str, ...]:
-    return PROFILE_ACTIONS.get(profile or "", ())
-
-
-def action_of(args: dict, profile: str | None = None, actions: tuple[str, ...] | None = None) -> str:
-    """The exact action, checked against the profile's own list (``actions`` when the registration decided
-    it, else ``PROFILE_ACTIONS``); the gate and the engine share it."""
+def action_of(args: dict, actions: tuple[str, ...] = ACTIONS) -> str:
+    """The exact action, checked against the caller's ``actions``; the gate and the engine share it."""
     action = args.get("action")
-    allowed = actions if actions is not None else actions_for(profile) if profile is not None else ACTIONS
-    if action not in allowed:
-        raise YouTubeError("action must be one of " + ", ".join(allowed))
+    if action not in actions:
+        raise YouTubeError("action must be one of " + ", ".join(actions))
     return action
 
 
@@ -336,20 +325,18 @@ def download(args: dict, home: Path | None) -> dict:
                     "own use."}
 
 
-def status(home: Path | None, profile: str | None, actions: tuple[str, ...] | None = None) -> dict:
-    listed = actions if actions is not None else actions_for(profile) if profile else ACTIONS
+def status(home: Path | None, actions: tuple[str, ...] = ACTIONS) -> dict:
     return {"ok": True, "engine_installed": VENV_PYTHON.exists(), "download_dir": str(download_dir(home)),
-            "usage": usage(), "actions": list(listed),
+            "usage": usage(), "actions": list(actions),
             "note": None if VENV_PYTHON.exists() else NOT_INSTALLED}
 
 
-def execute(args: dict, home: Path | None = None, profile: str | None = None,
-            actions: tuple[str, ...] | None = None) -> dict:
-    """Run one call of the profile's own actions (``actions`` when the registration decided them)."""
+def execute(args: dict, home: Path | None = None, actions: tuple[str, ...] = ACTIONS) -> dict:
+    """Run one call among the caller's ``actions``."""
     args = args if isinstance(args, dict) else {}
-    action = action_of(args, profile, actions)
+    action = action_of(args, actions)
     if action == "status":
-        return status(home, profile, actions)
+        return status(home, actions)
     if action == "transcript":
         return transcript(args, home)
     return download(args, home)

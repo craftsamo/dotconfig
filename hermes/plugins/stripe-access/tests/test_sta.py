@@ -48,7 +48,7 @@ def fake(monkeypatch, tmp_path):
 
 
 def run(**args):
-    return sta.execute(args, allowed=sta.ACTIONS)
+    return sta.execute(args)
 
 
 @pytest.mark.parametrize("amount, currency, text", [

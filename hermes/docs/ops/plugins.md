@@ -108,16 +108,14 @@ false`. The runtime's update check runs per served profile and applies what
 A plugin that gives its write actions, owner-only skills or whole tool to one
 profile reads that profile from `plugins.entries."<group>/<name>".settings.owner`
 (a bare name for a top-level plugin such as `stripe-access`), through
-`_shared/owner.py`. Absent, the owner is `assistant`, so a setup that names none
-behaves as before. A value that is a profile id (lowercase letters, digits, `_`
-and `-`, up to 64, the runtime's own rule) names that profile, which then has
-exactly what the Assistant has there: its row, write actions, owner-only skills
-and hooks, replacing a reader row it had. Any other value (empty, not a string,
-not an id) leaves the plugin with no owner at all and logs a warning once: nobody
-gets the owner's tools. The Assistant, when it is not the owner, keeps only a
-separate reader row where the plugin has one (the web3 plugins, `youtube-access`).
-The setting is per profile like every plugin setting, so every profile that
-enables the plugin names the same owner. Read by `web3/evm-access`,
+`_shared/owner.py`. A value that is a profile id (lowercase letters, digits, `_`
+and `-`, up to 64, the runtime's own rule) names that profile, which has the
+owner's row, write actions, owner-only skills and hooks, replacing a reader row
+it had. Absent or unusable (empty, not a string, not an id, unreadable), the
+plugin has no owner and logs a warning once: nobody gets the owner's tools. A
+profile that is not the owner keeps the reader's row the plugin has for it. The
+setting is per profile like every plugin setting, so every profile that enables
+the plugin names the same owner. Read by `web3/evm-access`,
 `web3/solana-access`, `web3/hyperliquid-access`, `social/note-access`,
 `social/youtube-access`, `stripe-access`, `workspace/workspace-repos`,
 `orchestration/session-history` and `inspection/screen-listen`. A change applies

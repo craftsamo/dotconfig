@@ -1,4 +1,5 @@
-"""Repositories under ~/Workspaces for the Assistant: the workspace_repos tool and /repos.
+"""Repositories under ~/Workspaces for the plugin's owner (``settings.owner``): the workspace_repos tool
+and /repos.
 
 The scanner is the stdlib module ``repos.py`` beside this file, so cron and the
 ``ws-repos`` launcher run the same code. This file only registers it; it
@@ -26,8 +27,6 @@ def _load(name, path):
 repos = _load("hermes_workspace_repos", Path(__file__).resolve().parent / "repos.py")
 owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
 human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
-# Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
-PROFILES = {"assistant"}
 ALIASES = {"prs": "prs", "pr": "prs", "pulls": "prs", "pullrequests": "prs", "pull-requests": "prs",
            "issues": "issues", "issue": "issues", "commits": "commits", "commit": "commits", "log": "commits"}
 PERIOD_HINT = ["`/repos commits week`", "`/repos prs week`", "`/repos issues week`"]

@@ -1,8 +1,8 @@
 # Stripe access
 
-Stripe for the Assistant: balance, payments, customers, subscriptions, invoices,
-products, prices, payment links, refunds, coupons and promotion codes, in live or
-test mode, through the user's own API keys. It reads all of it, and changes
+Stripe for the plugin's owner: balance, payments, customers, subscriptions,
+invoices, products, prices, payment links, refunds, coupons and promotion codes,
+in live or test mode, through the user's own API keys. It reads all of it, and changes
 customers, products, prices, coupons, promotion codes, invoices, payment links,
 refunds and subscriptions, each change behind an approval card. Nothing pays out,
 transfers or charges a card directly. Read it when changing the plugin, its keys
@@ -15,7 +15,7 @@ Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --------- |
 | Engine: validation, request building from a fixed table, key state, result shapes, amounts, write plans, approval card, bypass guard | `plugins/stripe-access/sta.py`                                                                    | all       |
 | The only process holding a key; the endpoints it may call (`ROUTES`), the pinned API version                                         | `plugins/stripe-access/bridge.py`                                                                 | all       |
-| `stripe` tool and the `pre_tool_call` hook (toolset `stripe_access`), the actions each profile gets                                  | `plugins/stripe-access/__init__.py`                                                               | Assistant |
+| `stripe` tool and the `pre_tool_call` hook (toolset `stripe_access`)                                                                 | `plugins/stripe-access/__init__.py`                                                               | Assistant |
 | How a profile reads Stripe: modes, accounts, amounts, search, recovery                                                               | the `stripe-access:read` plugin skill (`plugins/stripe-access/skills/read/`)                      | Assistant |
 | Changing Stripe: the card, invoices, refunds, subscriptions, the catalogue, outcomes                                                 | the `stripe-access:manage` plugin skill (`.../skills/manage/`); registered for the Assistant only | Assistant |
 | What the Assistant adds around a call                                                                                                | its operating contract (`agents/assistant/config.example.yaml`)                                   | Assistant |
@@ -32,17 +32,18 @@ reads.
 
 ## Profiles
 
-| Profile   | Actions             | Inbound A2A |
-| --------- | ------------------- | ----------- |
-| Assistant | every read, changes | refused     |
+| Profile   | Actions             |
+| --------- | ------------------- |
+| Assistant | every read, changes |
 
-The action list a profile gets (`PROFILES`) is fixed when the plugin registers
-and checked again by the gate, the handler and the engine
-([profile gating](access-common.md#profile-gating)); its rows for Researcher and
-Marketer serve the old tree (`profiles/`) alone. An inbound request runs
-only what `A2A` lists for the profile, never a change or a `preview`, and only
-when the turn's bound profile home is that profile's, failing closed otherwise.
-What a key may do in Stripe bounds the Assistant's changes.
+The Assistant holds the tool because its configuration names it as the plugin's
+owner (`plugins.entries.stripe-access.settings.owner: assistant`,
+[owner](ops/plugins.md#owner-of-a-single-writer-plugin)). No other profile has
+it, and with no owner named nobody does. That is decided when the plugin
+registers, and the action is checked again by the gate, the handler and the
+engine ([profile gating](access-common.md#profile-gating)). An inbound A2A
+request is refused every action. What a key may do in Stripe bounds the
+Assistant's changes.
 
 ## Keys, modes and state
 

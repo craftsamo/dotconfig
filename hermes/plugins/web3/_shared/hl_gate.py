@@ -1,7 +1,7 @@
-"""The cron gate of the Assistant's Hyperliquid strategies (docs/hyperliquid.md "Strategies").
+"""The cron gate of the Hyperliquid strategies of the plugin's owner (docs/hyperliquid.md "Strategies").
 
-Run with the web3 venv's interpreter, as the
-``script`` of a cron job that wakes the Assistant only when there is something to do:
+Run by the launcher of a scheduled job of the plugin's owner, the job's ``script``, with the web3 venv's
+interpreter; the job wakes the owner only when there is something to do:
 
     hl_gate.py <HERMES_HOME>/hl-strategies
 
@@ -20,7 +20,7 @@ venue shows nothing filled; while it may still fill, its market opens nothing ne
 ``after`` is sent only once the intent it names was. The breaker follows the strategy's own result from its markets' fills,
 funding and unrealized result, read each run from where the last one stopped. It prints one
 JSON line; when nothing is to be done or said, that line is ``{"wakeAgent": false}`` and no model
-runs. It never signs, never reads a key and never sends anything: the Assistant quotes and submits
+runs. It never signs, never reads a key and never sends anything: the owner quotes and submits
 through the tool, where the trader and the mandate decide. Every run, a silent one included, writes
 the intents it lists to the wallet's state directory beside the strategies' (``hl_intents.py``): the
 trader sends a scheduled run's quote only when that list holds it. A note or problem is said once, except
@@ -744,7 +744,7 @@ def run_strategy(directory: Path, wallet: Path, now: int) -> dict:
     if "start_equity_usd" in state:
         out["start_equity_usd"] = state["start_equity_usd"]
     # a position the venue closed on its own (a stop that fired, a liquidation) leaves no intent, so the
-    # gate says it once and the Assistant reads the fills and reports the trade's result; one that left
+    # gate says it once and the owner reads the fills and reports the trade's result; one that left
     # through a close the gate listed was reported by the run that sent it
     seen = state.setdefault("positions", {})
     for market in strategy["markets"]:

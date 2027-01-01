@@ -24,10 +24,6 @@ def handler(name, **args):
     return lambda module: getattr(module, name)(args)
 
 
-def profile_gate(tool):
-    return lambda module: module.make_gate("assistant")(tool_name=tool, args={"action": "status"})
-
-
 # A plugin's module, and a call of it that no peer gets.
 CALLERS = {
     "guards/cloudflare-tools-guard/__init__.py": gate("cloudflare_future_write"),
@@ -44,11 +40,12 @@ CALLERS = {
     "guards/x-tools-guard/__init__.py": gate("x_grant_create"),
     "inspection/screen-listen/__init__.py": handler("screen_listen", action="status"),
     "orchestration/session-history/__init__.py": handler("hermes_history", action="list"),
-    "social/note-access/__init__.py": profile_gate("note"),
+    "social/note-access/__init__.py":
+        lambda module: module.make_gate(module.na.ACTIONS)(tool_name="note", args={"action": "status"}),
     "social/youtube-access/__init__.py":
-        lambda module: module.gate("assistant", tool_name="youtube", args={"action": "status"}),
-    "stripe-access/__init__.py": profile_gate("stripe"),
-    "web3/_shared/access.py": lambda module: module.refused("evm", "assistant", {"action": "transfer"}),
+        lambda module: module.gate(module.ya.ACTIONS, tool_name="youtube", args={"action": "status"}),
+    "stripe-access/__init__.py": lambda module: module.make_gate()(tool_name="stripe", args={"action": "status"}),
+    "web3/_shared/access.py": lambda module: module.refused("evm", {"action": "transfer"}, True),
     "workspace/workspace-repos/__init__.py": handler("workspace_repos", action="summary"),
 }
 # What a handler runs after its check: stopped, so that no call reads this machine.

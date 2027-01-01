@@ -51,9 +51,6 @@ UPLOAD_PLACES = [f"{WORKSPACES}/.agent", f"{WORKSPACES}/Projects"]
 TOOL_TIMEOUT_SECONDS = 960
 EXECUTABLE_BITS = 0o111
 GUARDED_PLUGIN_LANGUAGE = "ja"
-# The plugin skill that changes settings in Studio through a browser, which the agent has not.
-STUDIO_SKILL = "youtube-access:configure-studio"
-
 # The plugins the agent enables, in the order its configuration lists them.
 ENABLED_PLUGINS = (
     "note-access", "youtube-access", "x-tools", "x-tools-guard", "substack-tools", "substack-tools-guard",
@@ -388,7 +385,7 @@ def test_the_agent_starts_with_no_skill_and_a_new_one_waits_for_the_person() -> 
     skills = read_config(CONFIG)["skills"]
     assert skills["external_dirs"] == []
     assert "auto_load" not in skills
-    assert skills["disabled"] == [STUDIO_SKILL]
+    assert skills["disabled"] == []
     assert skills["create_dir"] == "skills/learned"
     assert skills["write_approval"] is True
 

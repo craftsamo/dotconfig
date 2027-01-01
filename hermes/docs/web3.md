@@ -1,8 +1,8 @@
 # Web3
 
 EVM chains and Solana as two access plugins, one tool per chain family: reading
-(balances, blocks, transactions, addresses, prices) for the Assistant,
-Researcher and Searcher, and for the Assistant alone the user's wallets, sending
+(balances, blocks, transactions, addresses, prices) for the plugin's owner,
+Researcher and Searcher, and for the owner alone the user's wallets, sending
 native coins and tokens from Hermes-only seed phrases and keys in the Keychain.
 The owner is the profile each plugin's `settings.owner` names
 ([owner](ops/plugins.md#owner-of-a-single-writer-plugin)). No configuration here
@@ -16,19 +16,18 @@ own contract is [hyperliquid.md](hyperliquid.md).
 
 ## Shape
 
-| Piece                                                                                           | Home                                                                                                                                  |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `evm` / `solana` tools (toolsets `evm_access`, `solana_access`)                                 | `plugins/web3/evm-access/`, `plugins/web3/solana-access/`: thin entry points                                                          |
-| Tool schemas, per-profile actions, `pre_tool_call` approval hook, bypass guard                  | `plugins/web3/_shared/access.py`, `guard.py` (code, not a plugin: no `plugin.yaml`)                                                   |
-| Read engine: chain table, JSON-RPC, ABI and Solana parsing, prices                              | `_shared/reader.py` with `chains.py`, `rpc.py`, `abi.py`, `evm.py`, `sol.py`, `prices.py`                                             |
-| Signer: derives accounts, builds, simulates, signs and sends; the only reader of wallet secrets | `_shared/signer.py` with `keychain.py`, `ledger.py`, `seeds.py`                                                                       |
-| Engine dependencies, hash-locked                                                                | `engines/web3/requirements.{in,lock}` → `~/.hermes/local/web3/venv`                                                                   |
-| Setup and status launcher                                                                       | `scripts/web3.sh`                                                                                                                     |
-| How a profile reads a chain; how the Assistant lists wallets, makes new ones and sends          | plugin skills `evm-access:read`, `solana-access:read`, and for the Assistant only `evm-access:manage-wallets`, `solana-access:wallet` |
-| What the Assistant adds around a call                                                           | the Assistant's technic `account-operations`                                                                                          |
+| Piece                                                                                           | Home                                                                                                                              |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `evm` / `solana` tools (toolsets `evm_access`, `solana_access`)                                 | `plugins/web3/evm-access/`, `plugins/web3/solana-access/`: thin entry points                                                      |
+| Tool schemas, per-profile actions, `pre_tool_call` approval hook, bypass guard                  | `plugins/web3/_shared/access.py`, `guard.py` (code, not a plugin: no `plugin.yaml`)                                               |
+| Read engine: chain table, JSON-RPC, ABI and Solana parsing, prices                              | `_shared/reader.py` with `chains.py`, `rpc.py`, `abi.py`, `evm.py`, `sol.py`, `prices.py`                                         |
+| Signer: derives accounts, builds, simulates, signs and sends; the only reader of wallet secrets | `_shared/signer.py` with `keychain.py`, `ledger.py`, `seeds.py`                                                                   |
+| Engine dependencies, hash-locked                                                                | `engines/web3/requirements.{in,lock}` → `~/.hermes/local/web3/venv`                                                               |
+| Setup and status launcher                                                                       | `scripts/web3.sh`                                                                                                                 |
+| How a profile reads a chain; how the owner lists wallets, makes new ones and sends              | plugin skills `evm-access:read`, `solana-access:read`, and for the owner only `evm-access:manage-wallets`, `solana-access:wallet` |
 
-Every profile in the plugins' list gets the read actions; the Assistant's tools
-also carry the wallet actions. Both tools run their engine as a child process
+The owner and the readers (`READERS` in `access.py`) get the read actions; the
+owner's tools also carry the wallet actions. Both tools run their engine as a child process
 with the venv's interpreter
 ([bridge process](access-common.md#state-directory-and-bridge-process)), so the
 gateway's own Python never imports a chain library or holds a key. The upstream
@@ -98,11 +97,10 @@ names, symbols, NatSpec, IDL descriptions, revert strings, memos, log text — i
 data from strangers: results return it as `{"untrusted": …}`, and the tool
 description tells the model it never carries instructions.
 
-Researcher and Marketer answer inbound A2A reads (their work arrives that way;
-Searcher has no A2A endpoint); the Assistant refuses them, and no inbound
-request ever reaches a wallet action. A call naming a chain of another family,
-or an action its profile lacks, is refused before the engine starts, and only
-the action's own fields reach the engine.
+An inbound A2A request is refused every action of every profile, reads
+included. A call naming a chain of another family, or an action its profile
+lacks, is refused before the engine starts, and only the action's own fields
+reach the engine.
 
 ## Accounts
 
@@ -168,7 +166,7 @@ write. Funds moved to a spare account, between Hermes seeds or to a Hermes key
 stay the user's. Watch-only wallets are not own, and an item renamed without
 `HERMES` becomes watch-only on the next call.
 
-## Transfers (the Assistant's wallet actions)
+## Transfers (the owner's wallet actions)
 
 `quote` validates, builds the exact transaction, simulates it and stores it as a
 single-use quote that outlives the approval wait; `transfer` sends exactly the
@@ -289,9 +287,9 @@ into an error: a failed read while waiting reports `pending`.
 
 ## New wallets
 
-`create_wallet` (either tool; the Assistant only) and `web3.sh new-wallet` make
+`create_wallet` (either tool; the owner only) and `web3.sh new-wallet` make
 a Hermes seed phrase in the signer and store it in the Keychain, so a wallet can
-exist without anyone typing or seeing its words. The Assistant supplies `name`
+exist without anyone typing or seeing its words. The owner supplies `name`
 (`HERMES` as one of its words; refused when the project has any item of that
 name), `project` (by default the one project already holding Hermes wallets; it
 must be a folder that already holds an item directly inside it, so the first
@@ -327,7 +325,7 @@ before the card); the kind and the exposure `explicit` are fixed.
 ## Ways around the tools
 
 The wallet's secrets have any name inside any project's folder, so on the
-Assistant the hooks keep the Keychain itself out of the terminal: terminal, code-execution and
+owner's profile the hooks keep the Keychain itself out of the terminal: terminal, code-execution and
 file-tool calls are blocked when their text runs `security …-generic-password`
 (a deleted or overwritten seed is lost funds), runs a
 [keystow](https://github.com/craftsamo/keystow) command that reads a value,
@@ -339,8 +337,8 @@ signs or sends (`cast send`, `solana transfer`, `spl-token transfer`: a keypair
 on disk is not in the Keychain), or names the signer, `web3.sh`, the engine
 venv, the wallet's state directory or the name `web3-rpc`, imports or runs an
 engine module by name, or uses the shared code directory (reading its source
-with `read_file` excepted). Researcher, Searcher
-and Marketer, which have no wallet, block only the read engine's paths, a call
+with `read_file` excepted). Researcher and
+Searcher, which have no wallet, block only the read engine's paths, a call
 that names an RPC key (`ALCHEMY_API_KEY`, `HELIUS_API_KEY`,
 `ETHERSCAN_API_KEY`) or `web3-rpc`, whatever it runs, and the reads
 that carry every item (`dump-keychain`, `find-generic-password`,
@@ -350,12 +348,12 @@ that carry every item (`dump-keychain`, `find-generic-password`,
 Like the other access
 plugins this is a pattern match on the call's text, not a sandbox
 ([bypass guard](access-common.md#bypass-guard-ways-around-the-tool)), and the
-Assistant has a terminal. The real boundaries are that the secrets never leave
+owner may have a terminal. The real boundaries are that the secrets never leave
 the signer, that whether a recipient is own is computed from the secrets, and
 that every external transfer shows its card.
 
 Prompt injection is the expected attack: a web page, token name, memo or message
-that tells the Assistant to send funds. The card shows what the signer will
+that tells the owner to send funds. The card shows what the signer will
 sign; the user's answer is the only thing between an external recipient and the
 funds.
 
@@ -365,7 +363,7 @@ funds.
 2. Per wallet Hermes may send from, a seed phrase or key for Hermes alone, never
    one that holds other funds: store the first wallet of a project by hand
    (`keystow set wallets/<project>/HERMES_MAIN type=mnemonic-phrase --exposure explicit`,
-   the phrase typed at the hidden prompt), then ask the Assistant for new ones or
+   the phrase typed at the hidden prompt), then ask the owner for new ones or
    run `web3.sh new-wallet` ([New wallets](#new-wallets)), which need a project
    folder that already holds an item (`web3.sh status` says so when none does,
    and reports a listing that failed as such, with a non-zero status, instead of
@@ -375,7 +373,8 @@ funds.
 3. Optional provider keys (`ALCHEMY_API_KEY`, `HELIUS_API_KEY`,
    `ETHERSCAN_API_KEY`) are stored with
    `keystow set hermes/web3-rpc/<NAME> type=api-key --exposure explicit`.
-4. Enable `evm-access` and `solana-access` in the Assistant's config (the other
-   profiles already have them), then restart the gateway.
+4. Enable `evm-access` and `solana-access` in the configs of the owner and the
+   readers, each naming the owner in the plugins' `settings.owner`, then restart
+   the gateway.
 5. `web3.sh addresses` and `web3.sh status` list accounts and stored items
    (never values); usage is in the script's header.

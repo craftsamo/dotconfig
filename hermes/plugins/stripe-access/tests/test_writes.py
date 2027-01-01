@@ -87,8 +87,8 @@ def stripe(monkeypatch, tmp_path):
 
 
 def approve_and_run(args, call_id="c1"):
-    card, key = sta.approval_request(args, call_id=call_id, can_write=True)
-    return card, key, sta.execute(args, call_id=call_id, can_write=True, allowed=sta.ACTIONS)
+    card, key = sta.approval_request(args, call_id=call_id)
+    return card, key, sta.execute(args, call_id=call_id)
 
 
 def test_every_write_has_a_plan_its_routes_and_its_arguments():
@@ -144,10 +144,10 @@ def test_a_card_through_an_organization_names_the_account_it_reaches(stripe):
 def test_a_route_pointed_elsewhere_after_the_card_sends_nothing(stripe):
     stripe.route = ROUTE
     args = {"action": "customer_create", "mode": "live", "name": "Bob"}
-    sta.approval_request(args, call_id="c1", can_write=True)
+    sta.approval_request(args, call_id="c1")
     stripe.route = {**ROUTE, "stripe_account": "acct_1Someone"}
     stripe.fingerprint = "e" * 12
-    result = sta.execute(args, call_id="c1", can_write=True)
+    result = sta.execute(args, call_id="c1")
     assert result["ok"] is False and "changed before the write ran" in result["error"] and stripe.sent() == []
 
 
@@ -244,8 +244,7 @@ def test_without_the_drafts_id_no_line_is_sent(stripe):
 ])
 def test_invoice_lines_are_checked_before_any_card(stripe, items, message):
     with pytest.raises(sta.StripeError, match=message):
-        sta.approval_request({"action": "invoice_create", "mode": "live", "customer": "cus_1", "items": items},
-                             can_write=True)
+        sta.approval_request({"action": "invoice_create", "mode": "live", "customer": "cus_1", "items": items})
     assert stripe.sent() == [] and sta._approved == {}
 
 
@@ -254,7 +253,7 @@ def test_an_invoice_read_back_on_another_account_is_not_reported(stripe, monkeyp
     stripe.objects["/v1/invoices/in_new"] = {"id": "in_new", "status": "draft", "total": 999999, "currency": "jpy"}
     args = {"action": "invoice_create", "mode": "test", "customer": "cus_1",
             "items": [{"amount": 1000, "currency": "jpy", "description": "Fee"}]}
-    sta.approval_request(args, call_id="c1", can_write=True)
+    sta.approval_request(args, call_id="c1")
     calls = stripe.__call__
 
     def moved_after_the_writes(op, **fields):   # the label reaches another account by the time of the read-back
@@ -262,7 +261,7 @@ def test_an_invoice_read_back_on_another_account_is_not_reported(stripe, monkeyp
             stripe.fingerprint = "e" * 12
         return calls(op, **fields)
     monkeypatch.setattr(sta, "bridge", moved_after_the_writes)
-    result = sta.execute(args, call_id="c1", can_write=True)
+    result = sta.execute(args, call_id="c1")
     assert result["ok"] is True and "999,999" not in str(result["result"])
 
 
@@ -293,7 +292,7 @@ def test_outcomes_are_never_guessed(stripe, reply, outcome):
 
 
 def test_a_bridge_without_an_answer_is_uncertain(stripe, monkeypatch):
-    sta.approval_request({"action": "refund_create", "mode": "live", "charge": "ch_1"}, call_id="c1", can_write=True)
+    sta.approval_request({"action": "refund_create", "mode": "live", "charge": "ch_1"}, call_id="c1")
     original = sta.bridge
 
     def silent(op, **fields):
@@ -301,7 +300,7 @@ def test_a_bridge_without_an_answer_is_uncertain(stripe, monkeypatch):
             raise sta.Uncertain("Stripe did not answer within 90s")
         return original(op, **fields)
     monkeypatch.setattr(sta, "bridge", silent)
-    result = sta.execute({"action": "refund_create", "mode": "live", "charge": "ch_1"}, call_id="c1", can_write=True)
+    result = sta.execute({"action": "refund_create", "mode": "live", "charge": "ch_1"}, call_id="c1")
     assert result["uncertain"] is True and "refunding charge ch_1 was sent" in result["error"]
 
 
@@ -331,9 +330,9 @@ def test_a_refund_defaults_to_what_is_left_and_never_more(stripe):
 
 def test_a_card_that_changed_before_the_write_sends_nothing(stripe):
     args = {"action": "refund_create", "mode": "live", "charge": "ch_1", "amount": 100}
-    sta.approval_request(args, call_id="c1", can_write=True)
+    sta.approval_request(args, call_id="c1")
     stripe.objects["/v1/charges/ch_1"] = {**CHARGE, "amount_refunded": 2000}   # someone refunded meanwhile
-    result = sta.execute(args, call_id="c1", can_write=True)
+    result = sta.execute(args, call_id="c1")
     assert result["ok"] is False and "changed before the write ran" in result["error"] and stripe.sent() == []
 
 
@@ -360,11 +359,11 @@ def test_a_price_change_keeps_the_quantity(stripe, quantity):
 
 def test_a_quantity_change_is_bound_to_the_price_it_was_approved_on(stripe):
     args = {"action": "subscription_update", "mode": "live", "id": "sub_1", "quantity": 2}
-    card, _ = sta.approval_request(args, call_id="c1", can_write=True)
+    card, _ = sta.approval_request(args, call_id="c1")
     assert "Becomes: 2 × price_m JPY 1,000 / 1 month" in card
     stripe.objects["/v1/subscriptions/sub_1"] = {**SUBSCRIPTION, "items": {"data": [
         {"id": "si_1", "quantity": 1, "price": YEARLY}]}}   # the price changed in the Dashboard meanwhile
-    result = sta.execute(args, call_id="c1", can_write=True)
+    result = sta.execute(args, call_id="c1")
     assert "changed before the write ran" in result["error"] and stripe.sent() == []
 
 
@@ -499,11 +498,8 @@ def test_price_and_product_changes(stripe):
 
 
 def test_a_preview_reads_only(stripe):
-    result = sta.execute({"action": "coupon_delete", "mode": "live", "id": "SUMMER10", "preview": True},
-                         can_write=True)
+    result = sta.execute({"action": "coupon_delete", "mode": "live", "id": "SUMMER10", "preview": True})
     assert result["preview"] is True and result["requests"] == 1 and stripe.sent() == []
-    with pytest.raises(sta.StripeError, match="can read Stripe but not change"):
-        sta.execute({"action": "coupon_delete", "mode": "live", "id": "SUMMER10", "preview": True}, can_write=False)
 
 
 def test_idempotency_keys_are_per_approval_and_step(stripe):
@@ -520,8 +516,8 @@ def test_idempotency_keys_are_per_approval_and_step(stripe):
 
 def test_an_approval_expires(stripe, monkeypatch):
     args = {"action": "customer_create", "mode": "live", "name": "Bob"}
-    sta.approval_request(args, call_id="c1", can_write=True)
+    sta.approval_request(args, call_id="c1")
     clock = [sta.time.monotonic() + sta.APPROVAL_TTL + 1]
     monkeypatch.setattr(sta.time, "monotonic", lambda: clock[0])
-    assert "did not pass its approval card" in sta.execute(args, call_id="c1", can_write=True)["error"]
+    assert "did not pass its approval card" in sta.execute(args, call_id="c1")["error"]
     assert stripe.sent() == []
