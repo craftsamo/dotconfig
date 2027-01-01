@@ -206,15 +206,6 @@ def schema_parts(actions) -> tuple[str, dict]:
     return CHECK_DESCRIPTION, properties
 
 
-def _inbound_peer():
-    """Whether this call serves a peer agent's A2A request."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 UNATTENDED = ("not saved: a draft save needs a person to answer its card, and this run has none (cron, a webhook or "
               "API session, or a single query); nothing was saved. Hand over the finished draft — title, Markdown, "
               "image and cover paths — and say that the user asks for the save in this agent's own chat")
@@ -287,7 +278,7 @@ def _refusal(profile: str, args, profiles: dict | None = None) -> str | None:
         return na.not_allowed(action, allowed)
     if action == "articles" and args.get("creator") is None and _visitor(allowed):
         return "articles needs creator (@id or https://note.com/<id>): this profile reads note as a visitor"
-    if _inbound_peer():
+    if human_gate.inbound_peer():
         if not A2A.get(profile):
             return f"{TOOL} is not available to inbound A2A requests"
         if action not in A2A[profile]:

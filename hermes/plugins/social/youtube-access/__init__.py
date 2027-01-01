@@ -40,6 +40,7 @@ def _load(name, path):
 ya = _load("hermes_youtube_access_engine", Path(__file__).resolve().parent / "ya.py")
 tool_preview = _load("hermes_tool_preview", Path(__file__).resolve().parents[2] / "_shared" / "tool_preview.py")
 owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
+human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
 
 PROFILES = set(ya.PROFILE_ACTIONS)
 # Skill -> the profiles it is registered for. A skill is read-only to Hermes (not editable through
@@ -105,15 +106,6 @@ def schema_for(profile: str, actions: tuple[str, ...] | None = None) -> dict:
         "type": "object", "properties": properties, "required": ["action"], "additionalProperties": False}}
 
 
-def _inbound_peer():
-    """Whether this call serves a peer agent's A2A request."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 def _home():
     """The profile home (its config names the download folder); None outside Hermes."""
     try:
@@ -125,7 +117,7 @@ def _home():
 
 def _refusal(profile: str) -> str | None:
     """Why this call may not run here at all: an inbound A2A request the profile does not serve."""
-    if _inbound_peer():
+    if human_gate.inbound_peer():
         if profile not in A2A_READERS:
             return f"{TOOL} is not available to inbound A2A requests"
         home = _home()

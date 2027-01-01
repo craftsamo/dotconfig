@@ -93,7 +93,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.delenv("HERMES_KANBAN_TASK", raising=False)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(card_calls.gates, "GH_FOLDERS", str(tmp_path))
     executable(tmp_path / "gh", GH)
     executable(tmp_path / "home" / "check", PROGRAM)
@@ -446,7 +446,7 @@ def test_a_child_and_a_peer_file_nothing_in_a_card_whatever_is_kept(monkeypatch,
     card_run(monkeypatch, child=True)
     assert reason(create()) and reason(comment())
     card_run(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert reason(create()) == f"{CREATE} is not available to inbound A2A requests"
     assert not asked(isolated) and not shown(isolated)
 

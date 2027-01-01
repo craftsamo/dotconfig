@@ -117,15 +117,6 @@ shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_com
 archives = _load("hermes_archive_check", PLUGINS / "messaging" / "_shared" / "archive_check.py")
 
 
-def _inbound_peer() -> bool:
-    """A peer agent's A2A request never touches the user's Telegram."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 def _is_write(tool: str) -> bool:
     return tool.startswith(PREFIX) and tool not in READS
 
@@ -304,7 +295,7 @@ def _block(message: str) -> dict[str, str]:
 
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if tool.startswith(PREFIX):
-        if _inbound_peer():
+        if human_gate.inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
         if _is_write(tool):
             refused = human_gate.write_refusal(tool)

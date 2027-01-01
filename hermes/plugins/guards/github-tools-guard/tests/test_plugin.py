@@ -56,7 +56,7 @@ class Ctx:
 def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.delenv("HERMES_HOME", raising=False)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(human_gate, "no_human", lambda: None)     # a person is there to answer cards
     monkeypatch.setattr(human_gate, "child_refusal", lambda tool: None)        # the agent's own call
@@ -147,14 +147,14 @@ def test_a_tool_a_later_release_adds_counts_as_a_write(monkeypatch):
 
 
 def test_inbound_a2a_blocks_reads_and_writes(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in (*READS, *WRITES):
         assert gate(tool) == block(f"{tool} is not available to inbound A2A requests")
 
 
 def test_other_tools_are_untouched(monkeypatch):
     no_human(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate("web_search", query="github-tools-cli") is None
     assert gate("browser_click", ref="github_issue_create") is None
     assert gate("mcp_github_issue_create") is None
@@ -524,7 +524,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert gate("github_foo_bar") == block(plugin.UNCHECKED_MESSAGE)
     assert gate("github_issue_read", method="list") is None
     assert gate("github_issue", action="list") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("github_pr_merge", pr="1") == block(plugin.UNCHECKED_MESSAGE)
     assert gate("github_repo_read", method="view") is None
     assert gate("web_search", query="x") is None

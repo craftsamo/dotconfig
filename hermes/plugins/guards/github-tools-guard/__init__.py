@@ -163,15 +163,7 @@ tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
 gh_terminal = _load("hermes_github_tools_gh_terminal", HERE / "gh_terminal.py")
 card_calls = _load("hermes_github_tools_card_calls", HERE / "card_calls.py")
-
-
-def _inbound_peer() -> bool:
-    """A peer agent's A2A request never touches the user's GitHub."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
+human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 
 
 def _is_tool(tool: str) -> bool:
@@ -371,7 +363,7 @@ def _write_refusal(tool: str, args, session_id: str, tool_call_id) -> str | None
 
 def _check(tool: str, args, task_id: str = "", session_id: str = "", tool_call_id=None):
     if _is_tool(tool):
-        if _inbound_peer():
+        if human_gate.inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
         if tool not in READS:
             refused = _write_refusal(tool, args, session_id, tool_call_id)

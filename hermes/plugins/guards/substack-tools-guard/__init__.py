@@ -164,14 +164,7 @@ def _load(name: str, path: Path):
 card_saves = _load("hermes_card_saves", PLUGINS / "_shared" / "card_saves.py")
 tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.py")
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
-
-
-def _inbound_peer() -> bool:
-    """A peer agent's A2A request never writes through substack-tools, and reads only as ``A2A_READER``.
-    A session that cannot be read raises, and the gate blocks: here a read depends on the answer too, so "not
-    known" must never read as "not a peer"."""
-    from gateway.session_context import get_session_env
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
+human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 
 
 def _is_write(tool: str) -> bool:
@@ -431,7 +424,8 @@ def _block(message: str) -> dict[str, str]:
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if tool.startswith(PREFIX):
         write = _is_write(tool)
-        if _inbound_peer():
+        # A read depends on this answer too, so a turn that cannot be read must count as a peer's, as it does here.
+        if human_gate.inbound_peer():
             if write:
                 return _block(f"{tool} is not available to inbound A2A requests")
             if _profile_name() != A2A_READER:

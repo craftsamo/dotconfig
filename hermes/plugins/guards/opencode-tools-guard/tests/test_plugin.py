@@ -11,7 +11,7 @@ spec = importlib.util.spec_from_file_location("opencode_tools_guard_test", ROOT 
 plugin = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(plugin)
 REAL_NO_HUMAN = plugin.human_gate.no_human
-REAL_INBOUND_PEER = plugin._inbound_peer
+REAL_INBOUND_PEER = plugin.human_gate.inbound_peer
 
 READ_TOOLS = {
     "opencode_service_read",
@@ -55,7 +55,7 @@ class Ctx:
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
     monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda allow=(): None)     # no automatic door
     monkeypatch.setattr(plugin.turn_env, "value", lambda name, default="": default)   # an ordinary turn
@@ -91,7 +91,7 @@ def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="list", query=PRIVATE) is None
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="list", query=PRIVATE) is None
 
@@ -104,7 +104,7 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
 
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, tool):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, brief="a brief") == block_with(f"{tool} is not available to inbound A2A requests")
 
 
@@ -126,19 +126,19 @@ def a_person_can_answer(monkeypatch, automatic):
     monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda allow=(): automatic)
 
 
-@pytest.mark.parametrize("automatic", [None, "this is a Kanban run", "this is a group-chat turn"])
-def test_the_inbound_peer_check_only_recognizes_a2a(monkeypatch, automatic):
-    monkeypatch.setattr(plugin.human_gate, "automatic_turn", lambda allow=(): automatic)
+@pytest.mark.parametrize("door", [None, "kanban", "bot_room"])
+def test_the_inbound_peer_check_only_recognizes_a2a(monkeypatch, door):
+    doors = [(door, plugin.human_gate.AUTOMATIC_LABELS[door])] if door else []
+    monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: doors)
     assert REAL_INBOUND_PEER() is False
 
 
 def test_the_adapter_lane_and_the_forwarded_lane_are_both_an_inbound_peer(monkeypatch):
-    """The shared check names both (the adapter's platform and the forwarded policy) with one reason."""
-    monkeypatch.setattr(
-        plugin.human_gate, "automatic_turn", lambda allow=(): plugin.human_gate.AUTOMATIC_LABELS["a2a"]
-    )
+    """The shared check names both (the adapter's platform and the forwarded policy) with one door."""
+    door = (plugin.human_gate.A2A, plugin.human_gate.AUTOMATIC_LABELS[plugin.human_gate.A2A])
+    monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: [door])
     assert REAL_INBOUND_PEER() is True
-    monkeypatch.setattr(plugin, "_inbound_peer", REAL_INBOUND_PEER)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", REAL_INBOUND_PEER)
     for tool in WRITES:
         assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests")
     for tool in sorted(READ_TOOLS):
@@ -347,7 +347,7 @@ def test_another_turn_kind_is_not_a_reconcile_turn(monkeypatch):
 
 def test_a_peer_gets_the_a2a_message_even_in_a_reconcile_turn(monkeypatch):
     reconcile(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in ("opencode_run_steer", "opencode_run_interrupt"):
         assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests")
 
@@ -365,7 +365,7 @@ def test_reconcile_comes_before_the_human_gate(monkeypatch):
 def test_other_tools_are_untouched(monkeypatch, tool):
     no_human(monkeypatch)
     reconcile(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, command="ls") is None
 
 
@@ -379,7 +379,7 @@ def test_a_failing_check_blocks_a_write_but_not_a_read(monkeypatch):
         assert gate(tool) == block_with(plugin.UNCHECKED_MESSAGE)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="list") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("opencode_run_steer") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("opencode_run_read", method="get") is None
     assert gate("terminal", command="ls") is None

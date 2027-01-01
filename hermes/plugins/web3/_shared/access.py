@@ -332,10 +332,6 @@ def _session(name: str) -> str:
         return ""
 
 
-def _inbound_peer() -> bool:
-    return "a2a" in (_session("HERMES_SESSION_PLATFORM"), _session("HERMES_SESSION_SOURCE"))
-
-
 def _platform() -> str:
     return _session("HERMES_SESSION_PLATFORM")
 
@@ -395,7 +391,7 @@ def refused(family: str, profile: str, args: dict, signing: bool | None = None) 
         return f"{tool}: chain must be one of " + ", ".join(FAMILY[family]["chains"])
     if action == "create_wallet" and args.get("scope") not in NO_SCOPE_VALUES:
         return f"{tool}: {NO_SCOPE}"
-    if not _inbound_peer():
+    if not human_gate.inbound_peer():
         return None
     home = _home()
     if action in READS[family] and profile in A2A_PROFILES and home is not None and Path(home).name == profile:

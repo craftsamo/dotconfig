@@ -28,6 +28,7 @@ cli = _load("hermes_session_history_cli", HERE / "cli.py")
 reader = cli.hermes
 tool_preview = _load("hermes_tool_preview", HERE.parents[1] / "_shared" / "tool_preview.py")
 owner = _load("hermes_plugin_owner", HERE.parents[1] / "_shared" / "owner.py")
+human_gate = _load("hermes_human_gate", HERE.parents[1] / "_shared" / "human_gate.py")
 # Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
 PROFILES = {"assistant"}
 PERIODS = {"": 1, "today": 1, "week": 7, "month": 30}
@@ -75,18 +76,9 @@ PROPERTIES = {
 }
 
 
-def _inbound_peer():
-    """An A2A turn (a peer agent's request) never reads this machine's history."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 def hermes_history(args, **kwargs):
     try:
-        if _inbound_peer():
+        if human_gate.inbound_peer():
             raise ValueError("hermes_history is not available to inbound A2A requests")
         return json.dumps(reader.run(args), ensure_ascii=False)
     except Exception as exc:

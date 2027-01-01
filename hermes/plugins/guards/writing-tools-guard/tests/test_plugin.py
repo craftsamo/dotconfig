@@ -29,7 +29,7 @@ class Ctx:
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
 
 
@@ -57,7 +57,7 @@ def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="inspect", text=MANUSCRIPT) is None
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="inspect", text=MANUSCRIPT) is None
 
@@ -70,7 +70,7 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
 
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, tool):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, reason="a reason") == block_with(f"{tool} is not available to inbound A2A requests")
 
 
@@ -82,7 +82,7 @@ def test_writes_pass_with_a_human(tool):
 @pytest.mark.parametrize("tool", ("terminal", "read_file", "web_search", "x_post_read", "write", "writing"))
 def test_other_tools_are_untouched(monkeypatch, tool):
     no_human(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, command="ls") is None
 
 
@@ -96,7 +96,7 @@ def test_a_failing_check_blocks_a_write_but_not_a_read(monkeypatch):
         assert gate(tool) == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("writing_text_read", method="inspect", text=MANUSCRIPT) is None
     assert gate("writing_grant_read", method="list") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("writing_grant_revoke") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("writing_text_read", method="compare", text=MANUSCRIPT) is None
     assert gate("terminal", command="ls") is None

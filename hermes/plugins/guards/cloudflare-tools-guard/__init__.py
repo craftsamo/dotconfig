@@ -293,15 +293,6 @@ shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_com
 project_place = _load("hermes_project_place", PLUGINS / "_shared" / "project_place.py")
 
 
-def _inbound_peer() -> bool:
-    """A peer agent's A2A request never changes the user's Cloudflare account."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 def _is_write(tool: str) -> bool:
     return tool.startswith(PREFIX) and tool not in READS
 
@@ -534,7 +525,7 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if tool.startswith(PREFIX):
         if not _is_write(tool):
             return None
-        if _inbound_peer():
+        if human_gate.inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
         refused = human_gate.write_refusal(tool)
         if refused:

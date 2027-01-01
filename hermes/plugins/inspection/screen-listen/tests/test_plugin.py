@@ -40,7 +40,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(listen, "helper_built", lambda: True)
     monkeypatch.setattr(plugin, "_home", lambda: None)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     return tmp_path
 
 
@@ -177,7 +177,7 @@ def test_skill_is_registered_for_the_assistant_only(monkeypatch):
 
 
 def test_inbound_a2a_is_refused(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     out = call(action="status")
     assert out["ok"] is False and out["kind"] == "forbidden"
 

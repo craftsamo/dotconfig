@@ -106,13 +106,6 @@ turn_env = _load("hermes_turn_env", PLUGINS / "_shared" / "turn_env.py")
 wakes = _load("hermes_opencode_tools_wakes", Path(__file__).resolve().parent / "wakes.py")
 
 
-def _inbound_peer() -> bool:
-    """A peer agent's A2A request, the adapter's or a forwarded named-profile's, never writes on the user's
-    machine through opencode-tools. ``human_gate`` recognizes both; any other automatic door, and a turn whose
-    signals cannot be read, is refused by ``human_gate.no_human`` below."""
-    return human_gate.automatic_turn() == human_gate.AUTOMATIC_LABELS["a2a"]
-
-
 def _is_write(tool: str) -> bool:
     """An opencode-tools tool that is not a named read: any ``opencode_*`` tool bar the reads."""
     return tool.startswith(PREFIX) and tool not in READS
@@ -125,7 +118,8 @@ def _block(message: str) -> dict[str, str]:
 def _check(tool: str):
     if not _is_write(tool):
         return None
-    if _inbound_peer():
+    # The other automatic doors are left to the checks below.
+    if human_gate.inbound_peer():
         return _block(f"{tool} is not available to inbound A2A requests")
     if turn_env.value(TURN_KIND_ENV) == RECONCILE_KIND and tool not in RECONCILE_ALLOWED:
         return _block(f"{tool}: {RECONCILE_MESSAGE}")

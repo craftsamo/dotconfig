@@ -274,7 +274,7 @@ def refused(profile: str, args: dict, signing: bool | None = None) -> str | None
         return f"{TOOL}: network must be mainnet or testnet"
     if action == "mandates" and args.get("network") not in (None, *NETWORKS):
         return f"{TOOL}: network must be mainnet or testnet"
-    if not access._inbound_peer():
+    if not access.human_gate.inbound_peer():
         return None
     home = access._home()
     if action in READS and profile in access.A2A_PROFILES and home is not None and Path(home).name == profile:

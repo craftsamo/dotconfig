@@ -156,15 +156,6 @@ tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
 
 
-def _inbound_peer() -> bool:
-    """A peer agent's A2A request never writes on the user's machine through x-tools."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 def _is_write(tool: str) -> bool:
     """An x-tools tool that is not a named read: any ``x_*`` tool bar the named foreign ones."""
     return tool.startswith(PREFIX) and tool not in READS and tool not in OTHER_TOOLS
@@ -399,7 +390,7 @@ def _block(message: str) -> dict[str, str]:
 
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if _is_write(tool):
-        if _inbound_peer():
+        if human_gate.inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
         reason = human_gate.no_human()
         if reason:

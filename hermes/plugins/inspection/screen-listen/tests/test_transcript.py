@@ -42,7 +42,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(record, "DEFAULT_RECORD_DIR", tmp_path / "recordings")
     monkeypatch.setattr(plugin, "_home", lambda: None)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     return tmp_path
 
 

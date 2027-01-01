@@ -26,7 +26,7 @@ TRANSCRIPT_READERS = ("searcher", "researcher")
 def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(ya, "STORE", tmp_path / "store")
     monkeypatch.setattr(ya, "VENV_PYTHON", tmp_path / "python")
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     home = tmp_path / "assistant"
     home.mkdir()
     monkeypatch.setattr(plugin, "_home", lambda: home)
@@ -137,7 +137,7 @@ def test_the_handler_runs_status():
 
 
 def test_inbound_a2a_serves_only_marketer_in_its_own_home(monkeypatch, tmp_path):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for profile in ("assistant", "searcher", "researcher", "creator", "video-creator"):
         home = tmp_path / profile
         home.mkdir(exist_ok=True)
@@ -254,7 +254,7 @@ def test_an_invalid_owner_leaves_nobody_the_studio_skill_and_adds_no_profile(val
 
 
 def test_an_owner_outside_the_a2a_readers_never_serves_a_peer(monkeypatch, tmp_path):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     home = tmp_path / "writer"
     home.mkdir()
     monkeypatch.setattr(plugin, "_home", lambda: home)

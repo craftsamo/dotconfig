@@ -39,7 +39,7 @@ def isolated(monkeypatch, tmp_path):
             return {"ok": True, "data": {"id": DRAFT["id"], "key": DRAFT["key"]}, "fingerprint": "f", "requests": 1}
         return {"ok": False, "kind": "error", "error": f"unexpected {op}", "requests": 0}
     monkeypatch.setattr(na, "bridge", fake_bridge)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_unattended", lambda: False)
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)   # a person is there to answer cards
     monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)      # the agent's own call
@@ -192,7 +192,7 @@ def test_a_public_reader_is_never_told_which_account_is_the_users(isolated, monk
 
 @pytest.mark.parametrize("profile", PUBLIC_READERS)
 def test_inbound_a2a_never_reaches_a_public_reader(monkeypatch, profile):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles") / profile)
     handler, gate = handler_and_gate(profile)
     for args in ({"action": "search", "query": "q"}, {"action": "status"}):
@@ -446,7 +446,7 @@ def test_marketer_can_neither_save_nor_preview_even_with_a_person(isolated, monk
 
 
 def test_inbound_a2a_never_reaches_the_assistant(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/assistant"))
     handler, gate = handler_and_gate("assistant")
     for args in ({"action": "drafts"}, {"action": "check", "body": "x"}):
@@ -457,7 +457,7 @@ def test_inbound_a2a_never_reaches_the_assistant(monkeypatch):
 
 
 def test_inbound_a2a_lets_marketer_read_and_check_but_never_save(isolated, monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/marketer"))
     handler, gate = handler_and_gate("marketer")
     assert gate(tool_name="note", args={"action": "status"}) is None
@@ -471,7 +471,7 @@ def test_inbound_a2a_lets_marketer_read_and_check_but_never_save(isolated, monke
 
 
 def test_inbound_a2a_fails_closed_unless_bound_to_the_profile(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for home in (None, Path("/h/profiles/assistant")):
         monkeypatch.setattr(plugin, "_home", lambda home=home: home)
         handler, gate = handler_and_gate("marketer")
@@ -482,7 +482,7 @@ def test_inbound_a2a_fails_closed_unless_bound_to_the_profile(monkeypatch):
 def test_writer_checks_on_a2a_and_nothing_else(isolated, monkeypatch):
     handler, gate = handler_and_gate("writer")
     for inbound in (False, True):
-        monkeypatch.setattr(plugin, "_inbound_peer", lambda inbound=inbound: inbound)
+        monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda inbound=inbound: inbound)
         monkeypatch.setattr(plugin, "_home", lambda: Path("/h/profiles/writer"))
         assert gate(tool_name="note", args={"action": "check", "body": "x"}) is None
         assert json.loads(handler({"action": "check", "body": "x"}))["ok"] is True
@@ -566,7 +566,7 @@ def test_a_read_only_profile_cannot_preview_either(isolated, monkeypatch):
 
 
 def test_writer_inbound_a2a_fails_closed_unless_bound_and_names_only_check(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for home in (None, Path("/h/profiles/marketer")):
         monkeypatch.setattr(plugin, "_home", lambda home=home: home)
         handler, gate = handler_and_gate("writer")
