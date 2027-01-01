@@ -9,8 +9,8 @@ pins and a server's roles, each write after the user answers the approval
 card. It runs on the third-party package
 [craft-agent/discord-tools](https://github.com/craft-agent/discord-tools),
 the same release the person's OpenCode loads, and a dotconfig guard adds what
-this setup requires of every access plugin. Why the package and not a plugin
-of our own: [decision](decisions/discord-tools-plugin.md). Common rules:
+this setup requires of every access plugin. Why the package:
+[decision](decisions/discord-tools-plugin.md). Common rules:
 [access-common.md](access-common.md). The Assistant has no Discord bot (the
 gateway's Discord platform is off); the user talks to Hermes in the Hermes
 app, and this access acts as the user's own account. Part of the Hermes design docs — index:
@@ -22,15 +22,15 @@ signs an account in takes that risk ([decision](decisions/discord-tools-plugin.m
 
 ## Shape
 
-| Piece                                                                          | Home                                                                                                               | Reader             |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/discord-tools`                                                        | Assistant, launchd |
-| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people             |
-| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/discord-tools-guard`                                                                               | Assistant          |
-| Settings (toolsets, download and send folders, card language)                  | `plugins.entries.discord-tools.settings` in the Assistant's config                                                 | Assistant          |
-| How the tools are used                                                         | the package's skills, `discord-tools:<toolset>`                                                                    | Assistant          |
-| What the Assistant adds around a call                                          | its operating contract (`agents/assistant/config.example.yaml`)                                                    | Assistant          |
-| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode           |
+| Piece                                                                          | Home                                                                        | Reader             |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------ |
+| Tools, approval card, skills, sync service, mirror                             | the package, installed at `~/.hermes/plugins/discord-tools`                 | Assistant, launchd |
+| The pinned release                                                             | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py` | people             |
+| Refusal where no person can answer, bypass and unpacked guards, progress lines | `plugins/guards/discord-tools-guard`                                        | Assistant          |
+| Settings (toolsets, download and send folders, card language)                  | `plugins.entries.discord-tools.settings` in the Assistant's config          | Assistant          |
+| How the tools are used                                                         | the package's skills, `discord-tools:<toolset>`                             | Assistant          |
+| What the Assistant adds around a call                                          | its operating contract (`agents/assistant/config.example.yaml`)             | Assistant          |
+| OpenCode                                                                       | `opencode/opencode.jsonc` (the npm package)                                 | OpenCode           |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on
 the package's built `dist/cli.js`, and the OpenCode plugin uses the same
@@ -91,8 +91,7 @@ The guard (`discord-tools-guard`) adds, for every `discord_*` tool:
   delegated child, which sees none of its parent's rules. `discord_read_mark`
   is a write; a new tool is held too. A block from any plugin beats an
   approve, so the package's card is never drawn there.
-- **No inbound A2A.** Every `discord_*` call, reads included, is refused for
-  an inbound A2A request.
+- **Nothing for an inbound A2A request**, the reads included.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run the package's CLI or name its state, plugin directory, launch
   agents, logs, a `DISCORD_TOOLS_` variable or the Discord app's data (it

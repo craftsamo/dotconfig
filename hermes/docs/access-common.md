@@ -1,7 +1,7 @@
 # Access plugins — common contract
 
 What the access plugins have in common: Discord, Telegram, WhatsApp, Signal,
-Google, GitHub, Git, X, note, Substack, YouTube, Stripe and Cloudflare. Each
+Google, GitHub, X, note, Substack, YouTube, Stripe and Cloudflare. Each
 `*-access` doc inherits this one and records only its own differences; read it
 first when changing or adding an
 access plugin. Web3 follows the same approval and bypass-guard rules in its own
@@ -51,8 +51,8 @@ State lives outside every repository and is private (mode 700). The cookie
 service (note) keeps pacing timestamps, caps, locks and
 the service's last verdict in `~/.<name>-access/`, with no secret; Stripe
 keeps its key's last verdict there the same way. The
-messaging plugins keep their mirror and outbox under
-`~/.local/state/hermes-<name>/` (their docs say what else).
+messaging packages keep their state, the mirror included, under
+`~/.local/state/<package>/` (their docs say what else).
 
 - **Refusal memory.** When the service refuses the session (expired, logged
   out, locked), the refusal is stored with a fingerprint of the cookie (12 hex
@@ -71,10 +71,10 @@ messaging plugins keep their mirror and outbox under
 
 The action list a profile gets is fixed when the plugin registers and checked
 again by the gate, the handler and the engine, so naming an action outside it
-is refused even though the tool is the same. Inbound A2A never reaches the
-Assistant's account or write tools (the toolset is not in its `a2a` platform
-toolset); a profile that answers a peer reads only when the turn's bound
-profile home is its own, failing closed otherwise.
+is refused even though the tool is the same. No agent answers A2A, so no A2A
+request reaches an account or a write tool. The owner of a plugin is who its
+`settings.owner` names, and nobody where it names none
+([ops/plugins.md](ops/plugins.md#owner-of-a-single-writer-plugin)).
 
 ## Approval gate
 
@@ -140,7 +140,7 @@ was changed.
 - **Hook and handler both refuse**, so a write never depends on the hook
   having run; the hook refuses before any card, snapshot or file copy is
   built. The refusal says nothing was sent or changed. Reads are unaffected.
-  Signal, Telegram, Discord, WhatsApp, GitHub, Git, Cloudflare, X, Google and Substack are the exceptions: their package handlers
+  Signal, Telegram, Discord, WhatsApp, GitHub, Cloudflare, X, Google and Substack are the exceptions: their package handlers
   are not ours, so only the guards' hooks refuse, and the profile validator refuses a
   config that enables a package without its guard.
 - **A card must outlast a tap.** Set `approvals.timeout` to 600 s where cards
@@ -149,8 +149,9 @@ was changed.
   them all alike. Names and quotes are collapsed to one line and control,
   bidi-override and invisible characters are spelled out (`⟨U+202E⟩`), so other
   people's words cannot forge card lines. Long text is cut on the card with the
-  rest counted, never refused; its full wording is agreed with the user in chat
-  first.
+  rest counted, never refused. The card shows the text, and nobody agrees a
+  wording before it; the Assistant shows first only what a card would cut (a
+  message past 2,000 characters, its contract).
 - **The key binds the exact request, unless the action has a standing rule.**
   The allowlist key hashes the request (and each file's content), so "session"
   or "always" only repeats that identical one. `plugins/_shared/approval_tier.py`
@@ -162,11 +163,11 @@ was changed.
   ([decision](decisions/approval-tiers.md)).
 - **Outcomes are never guessed, and a write is never retried.** A refusal
   known to happen before anything left reads `not sent` / `not done`; an
-  ambiguous one reads `UNCERTAIN` and the Assistant checks with the user before
-  any resend.
+  ambiguous one reads `UNCERTAIN` and the owner of the account checks with the
+  user before any resend.
 
-To try a write, ask the Assistant in a chat where its card reaches the user;
-`hermes -z` can check reads, never a write.
+To try a write, ask the owner of the account in a chat where its card reaches
+the user; `hermes -z` can check reads, never a write.
 
 ### Card shape
 

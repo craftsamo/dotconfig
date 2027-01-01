@@ -27,8 +27,8 @@ own contract is [hyperliquid.md](hyperliquid.md).
 | How a profile reads a chain; how the owner lists wallets, makes new ones and sends              | plugin skills `evm-access:read`, `solana-access:read`, and for the owner only `evm-access:manage-wallets`, `solana-access:wallet` |
 
 The owner and the readers (`READERS` in `access.py`) get the read actions; the
-owner's tools also carry the wallet actions. Both tools run their engine as a child process
-with the venv's interpreter
+owner's tools also carry the wallet actions. Both tools run their engine as a
+child process with the venv's interpreter
 ([bridge process](access-common.md#state-directory-and-bridge-process)), so the
 gateway's own Python never imports a chain library or holds a key. The upstream
 `blockchain/evm` and `blockchain/solana` skills are not wired: they run through
@@ -97,10 +97,9 @@ names, symbols, NatSpec, IDL descriptions, revert strings, memos, log text — i
 data from strangers: results return it as `{"untrusted": …}`, and the tool
 description tells the model it never carries instructions.
 
-An inbound A2A request is refused every action of every profile, reads
-included. A call naming a chain of another family, or an action its profile
-lacks, is refused before the engine starts, and only the action's own fields
-reach the engine.
+Nothing for an inbound A2A request, the reads included. A call naming a chain of
+another family, or an action its profile lacks, is refused before the engine
+starts, and only the action's own fields reach the engine.
 
 ## Accounts
 

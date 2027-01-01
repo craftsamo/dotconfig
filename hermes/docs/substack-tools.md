@@ -24,15 +24,15 @@ an account in takes that risk, and the use stays low
 
 ## Shape
 
-| Piece                                                            | Home                                                                                                               | Reader                                 |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| Tools, approval card, skills                                     | the package, installed at `~/.hermes/plugins/substack-tools`                                                       | Writer, Marketer, Searcher, Researcher |
-| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`                                        | people                                 |
-| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/substack-tools-guard`                                                                              | Writer, Marketer, Searcher, Researcher |
-| Settings (toolsets, read-only, image folders, guard)             | `plugins.entries.substack-tools.settings` in each profile's config                                                 | each profile                           |
-| How the tools are used                                           | the package's skills, `substack-tools:<toolset>`                                                                   | each profile                           |
-| When Writer saves and releases, and what it settles before       | its operating contract (`agent.system_prompt` in `agents/writer/config.example.yaml`)                              | Writer                                 |
-| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package), denied in Hermes-driven runs ([opencode-tools.md](opencode-tools.md)) | OpenCode                               |
+| Piece                                                            | Home                                                                                  | Reader                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------- |
+| Tools, approval card, skills                                     | the package, installed at `~/.hermes/plugins/substack-tools`                          | Writer, Marketer, Searcher, Researcher |
+| The pinned release                                               | `scripts/external-plugins.json`, installed by `scripts/external-plugins.py`           | people                                 |
+| Refusal where no person can answer, bypass guard, progress lines | `plugins/guards/substack-tools-guard`                                                 | Writer, Marketer, Searcher, Researcher |
+| Settings (toolsets, read-only, image folders, guard)             | `plugins.entries.substack-tools.settings` in each profile's config                    | each profile                           |
+| How the tools are used                                           | the package's skills, `substack-tools:<toolset>`                                      | each profile                           |
+| When Writer saves and releases, and what it settles before       | its operating contract (`agent.system_prompt` in `agents/writer/config.example.yaml`) | Writer                                 |
+| OpenCode                                                         | `opencode/opencode.jsonc` (the npm package)                                           | OpenCode                               |
 
 One implementation serves both harnesses: the Hermes plugin spawns Node on the
 package's built `dist/cli.js`, and the OpenCode plugin uses the same state.
@@ -76,8 +76,8 @@ confirm that it is them. The tool then fails as `unauthenticated` with
 `details.reason` `reauthentication` and names the command; the session itself
 still reads and writes drafts, and signing in again does not clear it. The
 person runs `substack-tools-cli confirm` in their own terminal and types the
-code Substack emails (or an authenticator shows) at its hidden prompt. A
-profile relays the command and never asks for the code, and the guard keeps
+code Substack emails (or an authenticator shows) at its hidden prompt. An
+agent relays the command and never asks for the code, and the guard keeps
 the CLI away from every profile.
 
 ## Reads
@@ -130,13 +130,11 @@ In `plugins.entries.substack-tools.settings` of each profile (the examples are
 | `require_plugins` | `substack-tools-guard`                                                                                                         |
 | `language`        | `ja`                                                                                                                           |
 
-`plugins.enabled` and the `substack-tools-*` toolsets in `toolsets` and
-`platform_toolsets` are in each profile's config. Pacing settings stay at the
-package's defaults. While Hermes has not loaded the guard, the package refuses
-every write before it is approved; the profile validator refuses a config that
-enables the package without the guard or without naming it in
-`require_plugins`. The package reads its settings once, when the gateway loads
-it, so a change takes effect after a gateway restart.
+Pacing settings stay at the package's defaults. While Hermes has not loaded the
+guard, the package refuses every write before it is approved; the profile
+validator refuses a config that enables the package without the guard or without
+naming it in `require_plugins`. The package reads its settings once, when the
+gateway loads it, so a change takes effect after a gateway restart.
 
 ## Writes, approval and standing answers
 

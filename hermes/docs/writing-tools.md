@@ -51,9 +51,10 @@ are the spacing of Latin words and of units.
 
 Writer, the Assistant, Engineer and Marketer enable it: `writing-tools` and
 `writing-tools-guard` in `plugins.enabled`, the toolset `writing-tools-text` in
-`toolsets` and in `platform_toolsets.cli`, Writer's and Marketer's in `cron` too
-(a scheduled text is checked as well). A private overlay may give it to any other agent,
-set up as Writer's: `test_core_agents.py` holds it to that.
+`toolsets` and in `platform_toolsets.cli` and `cron` (a scheduled text is
+checked as well), the Assistant's and Engineer's in `api_server` too. A private
+overlay may give it to any other agent, set up as Writer's:
+`test_core_agents.py` holds it to that.
 
 | Setting (`plugins.entries.writing-tools.settings`) | Value                   |
 | -------------------------------------------------- | ----------------------- |

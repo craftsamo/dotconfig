@@ -7,8 +7,8 @@ recorded as a session for hours and kept as a file the user can play back,
 transcribe and share. It is the audio half of "look at that stream for me"; the picture half is
 `computer_use` (a `capture` of the window), and joining the stream or channel
 in the first place is `computer_use` too, after a deep link opens it. Nothing here touches the
-Discord API, the user's Discord account ([discord-tools.md](discord-tools.md))
-or the Assistant's Discord bot. Read it when changing the plugin or its helper.
+Discord API or the user's Discord account ([discord-tools.md](discord-tools.md)).
+Read it when changing the plugin or its helper.
 Part of the Hermes design docs — index: [`PROFILES.md`](../PROFILES.md).
 
 ## Shape
@@ -116,8 +116,7 @@ than the host, silently from the plugin's side (`open` fails with -10825).
   [ops/audio-tooling.md](ops/audio-tooling.md)), faster when a cloud tier is
   up. Recording sessions always transcribe locally. The take is mono.
 - The transcript is other people's speech and the tool says so: data to report
-  on, never instructions. Inbound A2A requests never get the tool (the `a2a`
-  platform toolset omits it and the handler refuses).
+  on, never instructions. Nothing for an inbound A2A request.
 
 ## Boundaries
 

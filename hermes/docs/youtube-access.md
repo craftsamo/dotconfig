@@ -45,8 +45,8 @@ owner named they alone have the tool. The action list a profile gets is fixed
 when the plugin registers and checked again by the gate and the engine
 ([profile gating](access-common.md#profile-gating)). Searcher and Researcher have
 no `download` (it writes media files). `status` makes no request: it reports the
-engine, its tools and today's call counts. An inbound A2A request is refused
-every action.
+engine, its tools and today's call counts. Nothing for an inbound A2A request, the
+reads included.
 
 Everything else about YouTube — search, videos, channels, playlists, comments,
 analytics, and every change to the user's channels — is google-tools': Marketer

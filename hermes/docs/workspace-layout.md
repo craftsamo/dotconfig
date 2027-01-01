@@ -115,5 +115,4 @@ from are `send_dirs` in the Assistant's settings.
 Text the models read (skills, references, system prompts) keeps the default
 names, which read better than placeholders. `~/Workspaces/AGENTS.md`, which every
 agent reads, says which layout the machine uses and that `ws-layout` shows it,
-with its own names where they differ; the hands accept a Group in any area of the
-layout.
+with its own names where they differ.

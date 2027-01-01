@@ -55,10 +55,8 @@ OpenRouter tail (see "Codex" below).
 - **`default` stays off Fable deliberately** — every `--clone` inherits its
   chain, and a neutral starting point should not lead with the model that has
   the tightest sub-cap.
-- **Creator leads on Opus 5.6 for all it makes**
-  ([decision](./decisions/one-creator.md)). Sonnet makes pictures and sounds as
-  well for about 0.6x the tokens but is clearly behind on a film that is drawn
-  as a page, and one agent has one lead. It keeps `openrouter` /
+- **Creator leads on one model, Opus 5.6, for all media**
+  ([decision](./decisions/one-creator.md)). It keeps `openrouter` /
   `minimax/minimax-m3` as the tail, which can see what it made. A film makes
   hundreds of `vision_analyze` calls, so concurrent Opus jobs hit a 429
   concurrency limit, not the usage cap. A silent drop to the Sonnet or minimax
@@ -199,8 +197,8 @@ These facts govern the paired Claude tiers:
    applies while the agent-level fallback cooldown is only 60 s: once such a
    weekly cap is hit, that costs **one wasted request per turn until the week
    rolls over**.
-   Low-turn profiles absorb that. The **assistant** is the latency-sensitive
-   front door: when its T1's weekly cap is reached, switch the topic with
+   Low-turn profiles absorb that. The **assistant** is latency-sensitive:
+   when its T1's weekly cap is reached, switch the chat with
    **`/model <model> --provider <provider> --session`**; that manual escape is
    what makes a capped Claude T1 acceptable there. **The switch sticks.** It
    is stored as the route's `model_override` (root `state.db`,
@@ -208,7 +206,7 @@ These facts govern the paired Claude tiers:
    gateway restarts, and becomes the session's primary, so fallback restores
    to it, never to T1. Undo it the same way, naming the profile's T1
    (`/model claude-opus-5-6 --provider <subscription provider id> --session`), or start
-   the topic over with `/new`. The override pins the provider id too, so one
+   the chat over with `/new`. The override pins the provider id too, so one
    that names `anthropic` bills the Console lane. Clearing every route's
    override at once needs the gateway stopped (`uninstall`, edit, `install`):
    a running gateway keeps its routes in memory and can write them back.
@@ -407,6 +405,5 @@ environment. A later successful read does not start an adapter that found no
 token when the gateway started: that still takes a gateway restart. Rules for
 editing the helper live in `AGENTS.md`.
 
-Worker sessions need no unique secret (see [`topology.md`](./topology.md)
-"Topology"); the gateway launcher's own `PATH` and keystow launch are in
+The gateway launcher's own `PATH` and keystow launch are in
 [`operations.md`](./operations.md) "Gateway as a persistent service".

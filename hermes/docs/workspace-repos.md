@@ -1,7 +1,7 @@
 # Workspace repos
 
 Read-only view of the repositories under `~/Workspaces` — their local Git state
-and their open GitHub work — for the Assistant and people. Read it when changing
+and their open GitHub work — for Engineer and people. Read it when changing
 the scanner or its `/repos` command. Part of the Hermes design docs — index:
 [`PROFILES.md`](../PROFILES.md).
 
@@ -17,7 +17,7 @@ above `github/`; the GitHub repository is the one `origin` points at.
 | Piece                                   | Home                                            | Reader       |
 | --------------------------------------- | ----------------------------------------------- | ------------ |
 | Scanner, GitHub query, text output, CLI | `plugins/workspace/workspace-repos/repos.py`    | all          |
-| `workspace_repos` tool and `/repos`     | `plugins/workspace/workspace-repos/__init__.py` | Assistant    |
+| `workspace_repos` tool and `/repos`     | `plugins/workspace/workspace-repos/__init__.py` | Engineer     |
 | Launcher                                | `../bin/ws-repos`                               | people, cron |
 
 Stdlib plus the `git` and `gh` binaries, loaded by path, so the tool, the
@@ -57,21 +57,23 @@ launcher and cron run the same code.
   failed read. Every result carries `source`, `status` and `diagnostics`.
 
 Discussions stay a count: there are too few to list. GitHub Projects boards
-and an issue's relations are not read here; the Assistant reads them with
+and an issue's relations are not read here; Engineer reads them with
 `github_project_read` and `github_issue_read` ([github-tools.md](./github-tools.md)).
 
 ## Everyday use
 
-- `ws-repos` (per-Group summary) and `ws-repos prs|issues|commits` with a
-  period and `--group`; `--help` lists the options.
+- `ws-repos`, the person's command: a per-Group summary, and
+  `ws-repos prs|issues|commits` with a period and `--group`; `--help` lists the
+  options.
 - `/repos [prs|issues|commits] [today|week|month|N] [<group>]`, words in any
   order; `commits` alone means today, and a period without `commits`, `prs` or
-  `issues` answers with those three. In Assistant sessions (a gateway chat
+  `issues` answers with those three. In Engineer sessions (a gateway chat
   command, which a Hermes app chat runs like any plugin command) it answers without a model turn as plain Markdown: a per-Group
   table, the repos needing attention folded, and for `prs` / `issues` /
   `commits` one folded section per repository with linked items. A Group name
   matches case-insensitively by name, then prefix, then substring; an unknown
   name answers with the choices, and every answer folds the next commands to
   copy.
-- Enabled per profile: plugin `workspace-repos`, toolset `workspace_repos`
-  (never on `a2a`); registration is limited to the Assistant in code.
+- Enabled per profile: plugin `workspace-repos`, toolset `workspace_repos`;
+  registration is limited in code to the owner, Engineer
+  (`settings.owner: engineer`). Nothing for an inbound A2A request.

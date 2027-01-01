@@ -41,7 +41,7 @@ does not undo the work.
 ## OpenCode reader
 
 It reads OpenCode's own sessions across every project and never touches the
-execution side (session bindings, `opencode`).
+execution side.
 
 - **Official API first.** It asks the person's shared OpenCode 2 service through
   the documented `opencode api` command (which finds or starts the service and
@@ -71,7 +71,8 @@ execution side (session bindings, `opencode`).
 ## Hermes reader
 
 It reads every profile's `state.db` under the Hermes root (`HERMES_ROOT`, else
-derived from `HERMES_HOME`, else `~/.hermes`), including `default`.
+derived from `HERMES_HOME`, else `~/.hermes`): the root's own, which is
+`default`, and those of the homes under `profiles/` (a link is not followed).
 
 - **Hermes' own store first.** list/get/children open each profile through
   `SessionDB(read_only=True)`, the attach Hermes provides for cross-profile
@@ -82,7 +83,7 @@ derived from `HERMES_HOME`, else `~/.hermes`), including `default`.
   and disclosed (`profile-unreadable`, partial); the others still answer.
 - A compression continuation is the same conversation, so it is kind `root`;
   only branch, delegate and tool children are `child`.
-- An inbound A2A request is refused in code as well as by toolset.
+- Nothing for an inbound A2A request, the reads included.
 - **usage reads scalar columns directly**, because Hermes has no windowed usage
   API: message role, timestamp and tool name, and `session_model_usage`.
 - **Activity** is the gap before each model reply or tool result (the agent
@@ -91,17 +92,18 @@ derived from `HERMES_HOME`, else `~/.hermes`), including `default`.
   tail into the continuation with its original timestamps; duplicates and
   synthetic compression-summary rows count once. A day either side of the window
   is read so gaps crossing its edges are clipped, not lost. `clarify` results are
-  waits. `opencode_request_reply` and `specialist_call` waits (and those of the
-  retired OpenCode plugin's run tools) stay in activity (the caller did wait) and are also reported as
-  `opencode_wait_seconds` / `specialist_wait_seconds`, because the callee's own
-  session counts the same time; the cross-tool summary's union removes that
-  overlap. `opencode_call` must stay readable here: past sessions still carry
-  it. `opencode_run_read` counts as work: a result does not say whether it
-  waited or only read.
+  waits. A wait for another session stays in activity (the caller did wait) and is
+  also reported as `opencode_wait_seconds` / `specialist_wait_seconds`, because
+  the callee's own session counts the same time; the cross-tool summary's union
+  removes that overlap. The calls that waited are `opencode_request_reply` and, in
+  past sessions, those of tools that no longer exist (`specialist_call`,
+  `opencode_call`, `opencode_request` and `opencode_run_<role>`).
+  `opencode_run_read` counts as work: a result does not say whether it waited or
+  only read.
 - **Tokens** come from per-model usage records (`first_seen`..`last_seen`). A
   record spanning a window edge cannot be split, so it is excluded and disclosed
-  (`usage-crosses-window`, with its output tokens) — long resident sessions make
-  this common for short windows.
+  (`usage-crosses-window`, with its output tokens) — long sessions make this
+  common for short windows.
 
 ## Everyday use
 
@@ -116,5 +118,11 @@ derived from `HERMES_HOME`, else `~/.hermes`), including `default`.
   each tool's breakdown and the notes folded in `<details>`. `/history` is a
   Hermes built-in, hence the name.
 - The tools are enabled per profile: plugin `session-history`, toolset
-  `session_history` (never on `a2a`). Registration is limited to the Assistant in
-  code as well.
+  `session_history`. Registration is limited to the Assistant in code as well.
+- A `/new` or reset starts a fresh context and deletes nothing. The words of an
+  earlier chat are read with Hermes' own `session_search`, as a record and not
+  as an instruction or an approval; `hermes_history` and `ai-history` give
+  times, counts and titles only.
+- `HERMES_ROOT` points `ai-history` at a copy of another root. A home that is
+  put away is never put back under the live root to be read, since the gateway
+  would serve it.
