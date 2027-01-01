@@ -8,19 +8,16 @@ to answer the card" to Hermes, which approves a card unasked under YOLO, ``appro
 ``hermes -z``. This plugin stays separate so that a plugin update never touches the policy, and it adds what
 that plugin does not do:
 
-- a ``google_*`` write is refused where nobody can answer a card (``human_gate``), to an inbound A2A
-  request and to a delegated child; the reads stay open in all three (a profile's ``platform_toolsets`` decide
-  whether a specialist serves them over A2A), bar the YouTube read below. A new Gmail draft in a Kanban run is
-  let on where the person kept an answer for one (``card_saves``). The reads are named one by one, never by a
-  ``_read`` suffix, and a ``google_*`` tool that is not a named read counts as a write, so a tool the plugin adds
-  later fails closed.
+- every ``google_*`` tool, reads included, is refused to an inbound A2A request. A write is also refused where
+  nobody can answer a card (``human_gate``) and to a delegated child; the reads stay open in both, bar the
+  YouTube read below. A new Gmail draft in a Kanban run is let on where the person kept an answer for one
+  (``card_saves``). The reads are named one by one, never by a ``_read`` suffix, and a ``google_*`` tool that is
+  not a named read counts as a write, so a tool the plugin adds later fails closed.
 - ``google_youtube_read`` is judged per profile, by the turn's home (the folder under ``profiles/``, read at each
-  call, since a multiplex gateway serves every profile in one process). The Assistant and the Marketer read
-  every method; the Searcher, the Researcher and any other profile, the root home and one whose home cannot be
-  told included, read public YouTube only (search, videos, channels, playlist, comments), and ``comments`` with
-  a ``held`` argument other than ``false`` (the channel's own review queue) is refused them. A method outside
-  the profile's set, or no method, is refused. An inbound A2A request reads it only through the Marketer in its
-  own home.
+  call, since a multiplex gateway serves every profile in one process). The Marketer reads every method; any
+  other profile, the root home and one whose home cannot be told included, reads public YouTube only (search,
+  videos, channels, playlist, comments), and ``comments`` with a ``held`` argument other than ``false`` (the
+  channel's own review queue) is refused them. A method outside the profile's set, or no method, is refused.
 - a file of a sensitive Workspaces area never leaves in the clear, nor does a record of a person or of a
   project (``Layout.closed``). ``google_drive_upload`` encrypts a file
   with age only when it lies under an ``encrypt_dirs`` directory of the profile's settings and sends anything
@@ -112,19 +109,12 @@ METHODS = {
                             "captions", "analytics"),
 }
 
-# `google_youtube_read` per profile: the Assistant and the Marketer read every method, the Searcher, the
-# Researcher and any other profile (the root home, one this table does not name, one whose home cannot be told)
-# only the public ones.
+# `google_youtube_read` per profile: one profile reads every method, any other (the root home and one whose home
+# cannot be told included) only the public ones.
 YOUTUBE_READ = "google_youtube_read"
 YOUTUBE_PUBLIC_READS = frozenset({"search", "videos", "channels", "playlist", "comments"})
 YOUTUBE_ALL_READS = frozenset(METHODS[YOUTUBE_READ])
-YOUTUBE_PROFILE_READS = {
-    "assistant": YOUTUBE_ALL_READS,
-    "marketer": YOUTUBE_ALL_READS,
-    "searcher": YOUTUBE_PUBLIC_READS,
-    "researcher": YOUTUBE_PUBLIC_READS,
-}
-YOUTUBE_A2A_PROFILE = "marketer"        # the one profile an inbound A2A request may read YouTube through
+YOUTUBE_OWN_CHANNEL_PROFILE = "marketer"    # the one profile that reads the channel's own data
 PROFILES_DIR = "profiles"               # a named profile's home is <root>/profiles/<name>
 HELD_METHOD = "comments"                # the method whose `held` argument reads the channel's own review queue
 HELD_ARG = "held"
@@ -300,10 +290,6 @@ YOUTUBE_HELD_MESSAGE = (
     "available here."
 )
 YOUTUBE_UNKNOWN_MESSAGE = "google_youtube_read has no method {method!r} for this profile (methods: {allowed})."
-YOUTUBE_A2A_MESSAGE = (
-    "google_youtube_read is not available to inbound A2A requests here: only the Marketer serves them, and only "
-    "in its own home."
-)
 
 logger = logging.getLogger(__name__)
 
@@ -412,15 +398,15 @@ def _setting_dirs(settings: dict, key: str) -> list[str]:
 
 def _home_key() -> str:
     """The running profile's home as ``register`` keys its snapshot: the resolved ``get_hermes_home()``, which
-    a multiplex gateway answers per turn (as ``specialist-call`` keys its registration)."""
+    a multiplex gateway answers per turn."""
     return str(_hermes_home().resolve())
 
 
 def _profile_name() -> str | None:
-    """The profile the running turn belongs to: the folder name of its home under ``profiles/`` (as
-    ``specialist-call`` reads it), taken per call from the same home ``_home_key`` uses, which a multiplex
-    gateway answers per turn. None for the root home, a home outside ``profiles/`` or one that cannot be read,
-    which no table names: such a turn is treated as an unknown profile, never as one with more rights."""
+    """The profile the running turn belongs to: the folder name of its home under ``profiles/``, taken per call
+    from the same home ``_home_key`` uses, which a multiplex gateway answers per turn. None for the root home, a
+    home outside ``profiles/`` or one that cannot be read: such a turn is treated as an unknown profile, never as
+    one with more rights."""
     try:
         home = _hermes_home().resolve()
     except Exception as exc:  # noqa: BLE001 - an unknown profile gets the narrowest rules
@@ -432,16 +418,12 @@ def _profile_name() -> str | None:
 
 
 def _youtube_read_refusal(args) -> str | None:
-    """Why this ``google_youtube_read`` may not run: a method outside the profile's set (a profile the table
-    does not name reads the public ones only), the review queue's ``held`` threads for a public-only profile,
-    or an inbound A2A request anywhere but in the Marketer's own home (the profile is the home's, so the
-    one comparison covers both)."""
-    profile = _profile_name()
-    if human_gate.inbound_peer() and profile != YOUTUBE_A2A_PROFILE:
-        return YOUTUBE_A2A_MESSAGE
+    """Why this ``google_youtube_read`` may not run: a method outside the profile's set (every profile but
+    ``YOUTUBE_OWN_CHANNEL_PROFILE`` reads the public ones only), or the review queue's ``held`` threads for a
+    public-only profile."""
     args = args if isinstance(args, dict) else {}
     method = args.get("method")
-    allowed = YOUTUBE_PROFILE_READS.get(profile, YOUTUBE_PUBLIC_READS)
+    allowed = YOUTUBE_ALL_READS if _profile_name() == YOUTUBE_OWN_CHANNEL_PROFILE else YOUTUBE_PUBLIC_READS
     if not isinstance(method, str) or method not in allowed:
         if isinstance(method, str) and method in YOUTUBE_ALL_READS:
             public = ", ".join(name for name in METHODS[YOUTUBE_READ] if name in YOUTUBE_PUBLIC_READS)
@@ -760,9 +742,9 @@ def _block(message: str) -> dict[str, str]:
 
 
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
+    if tool.startswith(PREFIX) and human_gate.inbound_peer():
+        return _block(f"{tool} is not available to inbound A2A requests")
     if _is_write(tool):
-        if human_gate.inbound_peer():
-            return _block(f"{tool} is not available to inbound A2A requests")
         refused = card_saves.write_refusal(tool)
         if refused:
             return _block(refused)
@@ -783,8 +765,8 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for a google_* write nobody can answer or a delegated child makes, for a write of
-    an inbound A2A request, for a file of a sensitive area sent in the clear, for a YouTube read the profile may
+    """pre_tool_call: a block for any google_* call of an inbound A2A request, for a write nobody can answer or a
+    delegated child makes, for a file of a sensitive area sent in the clear, for a YouTube read the profile may
     not make, and for ways around the tools. Where the check itself fails, a write, a YouTube read, the terminal and
     the file tools are blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""

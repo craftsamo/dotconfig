@@ -53,13 +53,17 @@ def test_the_reads_are_exactly_the_two_named_ones():
     assert plugin.READS == READ_TOOLS
 
 
-def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
+def test_every_read_passes_with_no_human(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="inspect", text=MANUSCRIPT) is None
+
+
+@pytest.mark.parametrize("tool", sorted(READ_TOOLS))
+def test_reads_are_blocked_for_an_inbound_peer(monkeypatch, tool):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="inspect", text=MANUSCRIPT) is None
+    assert gate(tool, method="inspect", text=MANUSCRIPT) == block_with(
+        f"{tool} is not available to inbound A2A requests")
 
 
 @pytest.mark.parametrize("tool", WRITES)

@@ -290,8 +290,10 @@ The guard (`opencode-tools-guard`) adds:
 
 - **No card where no person can answer.** Every `opencode_*` tool that is not
   a named read is refused under YOLO, `approvals.mode: off`, cron, a single
-  query and the unattended platforms (`plugins/_shared/human_gate.py`), and
-  for an inbound A2A request. A tool a later release adds counts as a write.
+  query and the unattended platforms (`plugins/_shared/human_gate.py`). A
+  tool a later release adds counts as a write.
+- **Nothing for inbound A2A.** Every call of the package's tools, reads
+  included, is refused for an inbound A2A request.
 - **Only the person's input and a run's own notice write.** Hermes also starts
   turns in Engineer's own chat, where an answer kept in `command_allowlist`
   would let a write through with nobody asked. `wakes.py` refuses every write

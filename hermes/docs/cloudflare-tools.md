@@ -35,11 +35,11 @@ credential. Building and deploying code stays with each project's own tooling
 
 ## Profiles and toolsets
 
-| Profile    | Settings          | Inbound A2A |
-| ---------- | ----------------- | ----------- |
-| Assistant  | reads and writes  | none        |
-| Researcher | `read_only: true` | reads       |
-| Marketer   | `read_only: true` | none        |
+| Profile    | Settings          |
+| ---------- | ----------------- |
+| Assistant  | reads and writes  |
+| Researcher | `read_only: true` |
+| Marketer   | `read_only: true` |
 
 The Assistant and Researcher have every toolset but `grants`: `account`, `zones`,
 `dns`, `rules`, `analytics`, `workers`, `pages`, `storage`, `tunnels`, `email`,
@@ -48,8 +48,8 @@ Marketer has `account`, `zones` and `analytics`, which show who comes to the
 person's own sites.
 `read_only` registers no write tool and no write procedure, so Researcher and
 Marketer never see one. The Assistant's toolsets are in its `cli` list
-(which a Hermes app chat uses), never `a2a`; Researcher's are in `cli` and
-`a2a`, Marketer's in `cli` and `cron`. OpenCode loads the same toolsets as the
+(which a Hermes app chat uses), never `a2a`; Researcher's are in `cli`,
+Marketer's in `cli` and `cron`. OpenCode loads the same toolsets as the
 Assistant; the plan, design, review and debug agents keep the reads only.
 
 `require_plugins` names `cloudflare-tools-guard`: while Hermes has not loaded
@@ -107,9 +107,8 @@ The guard (`cloudflare-tools-guard`) adds, for every `cloudflare_*` tool:
   delegated child, which sees none of its parent's rules. A tool the package
   adds later is held too. A block from any plugin beats an approve, so the
   package's card is never drawn there.
-- **Reads only for inbound A2A.** Every write is refused for an inbound A2A
-  request; the reads stay open for the Researcher and the Marketer of the old tree
-  (`profiles/`), which answer peers.
+- **Nothing for inbound A2A.** Every call of the package's tools, reads
+  included, is refused for an inbound A2A request.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `wrangler`, `cloudflared`, `flarectl` or the package's CLI, call the
   API by hand or import a Cloudflare SDK, name a token's shape or variable,

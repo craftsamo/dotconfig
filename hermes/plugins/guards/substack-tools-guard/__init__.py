@@ -8,16 +8,11 @@ to answer the card" to Hermes, which approves a card unasked under YOLO, ``appro
 ``hermes -z``. This plugin stays separate so that a plugin update never touches the policy, and it adds what
 that plugin does not do:
 
-- a ``substack-tools`` write is refused where nobody can answer a card (``human_gate``), to an inbound A2A
-  request and to a delegated child. A new draft in a Kanban run is let on where the person kept an answer for one
-  (``card_saves``). The reads are named one by one, never by a ``_read`` suffix, and a ``substack_*`` tool that is
-  not a named read counts as a write, so a tool the plugin adds later fails closed.
-- a read stays open wherever a person is not needed, but an inbound A2A request may read only through the
-  profile ``A2A_READER`` (the Marketer, in its own home): the reads go through the user's own session, so a paid
-  post, the inbox, the drafts and the statistics come back as the user sees them, and only the Marketer
-  answers a peer's question with them. The profile is the turn's home, read at each call (a multiplex gateway
-  serves every profile in one process); a home that cannot be told (the root home, one outside ``profiles/``,
-  an unreadable one) is an unknown profile and gets the refusal, never more rights.
+- every ``substack_*`` tool, reads included, is refused to an inbound A2A request. A write is also refused where
+  nobody can answer a card (``human_gate``) and to a delegated child; the reads stay open wherever a person is not
+  needed. A new draft in a Kanban run is let on where the person kept an answer for one (``card_saves``). The
+  reads are named one by one, never by a ``_read`` suffix, and a ``substack_*`` tool that is not a named read
+  counts as a write, so a tool the plugin adds later fails closed.
 - the terminal and file tools may not reach Substack around the tools: the plugin's CLI
   (``substack-tools-cli``: signing in and confirming with a code are the user's), its install and state (the
   account's cookies, the record of writes, the grants), Substack's API from a shell, the session cookie as
@@ -61,10 +56,6 @@ RESOLVE_MAX = 4096          # a longer argument is not a path worth resolving
 STATE_NAME = "substack-tools"
 STATE_ENV = "SUBSTACK_TOOLS_STATE_DIR"
 GRANTS_ENV = "SUBSTACK_TOOLS_GRANTS_DIR"
-# The one profile an inbound A2A request may read Substack through. The reads use the user's own session (paid
-# posts, the inbox, drafts and statistics as the user sees them), and only the Marketer serves a peer with them.
-A2A_READER = "marketer"
-PROFILES_DIR = "profiles"   # a named profile's home is <root>/profiles/<name>
 
 # Progress lines: the declared choices of a tool's `method`, and a fixed label for each other tool.
 METHODS = {
@@ -144,10 +135,6 @@ CWD_MESSAGE = (
     "Substack is reached only through the substack_* tools. Run commands with a workdir outside that directory."
 )
 UNCHECKED_MESSAGE = "The substack-tools guard could not check this call, so it was not run."
-A2A_MESSAGE = (
-    "{tool} is not available to inbound A2A requests here: only the Marketer serves them, and only in its "
-    "own home."
-)
 
 logger = logging.getLogger(__name__)
 
@@ -170,27 +157,6 @@ human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 def _is_write(tool: str) -> bool:
     """A substack-tools tool that is not a named read: any ``substack_*`` tool bar the named reads."""
     return tool.startswith(PREFIX) and tool not in READS
-
-
-def _hermes_home() -> Path:
-    """The running profile's home, the directory its ``config.yaml`` is in."""
-    from hermes_constants import get_hermes_home
-    return Path(get_hermes_home())
-
-
-def _profile_name() -> str | None:
-    """The profile the running turn belongs to: the folder name of its home under ``profiles/``, taken per call
-    since a multiplex gateway answers per turn. None for the root home, a home outside ``profiles/`` or one that
-    cannot be read, which no rule names: such a turn is treated as an unknown profile, never as one with more
-    rights."""
-    try:
-        home = _hermes_home().resolve()
-    except Exception as exc:  # noqa: BLE001 - an unknown profile gets the narrowest rules
-        logger.warning("substack-tools-guard could not tell the profile of this turn: %s", exc)
-        return None
-    if home.parent.name == PROFILES_DIR and not home.name.startswith("."):
-        return home.name
-    return None
 
 
 def _strings(value):
@@ -423,14 +389,9 @@ def _block(message: str) -> dict[str, str]:
 
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if tool.startswith(PREFIX):
-        write = _is_write(tool)
-        # A read depends on this answer too, so a turn that cannot be read must count as a peer's, as it does here.
         if human_gate.inbound_peer():
-            if write:
-                return _block(f"{tool} is not available to inbound A2A requests")
-            if _profile_name() != A2A_READER:
-                return _block(A2A_MESSAGE.format(tool=tool))
-        if write:
+            return _block(f"{tool} is not available to inbound A2A requests")
+        if _is_write(tool):
             refused = card_saves.write_refusal(tool)
             if refused:
                 return _block(refused)
@@ -447,10 +408,9 @@ def _check(tool: str, args, task_id: str = "", session_id: str = ""):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for a substack-tools write nobody can answer, for a write of an inbound A2A
-    request or a delegated child, for a read of such a request outside the Marketer, and for ways around the tools.
-    Where the check itself fails, every ``substack_*`` tool, the terminal and the file tools are blocked and every
-    other call goes on."""
+    """pre_tool_call: a block for any substack-tools call of an inbound A2A request, for a write nobody can
+    answer or a delegated child makes, and for ways around the tools. Where the check itself fails, every
+    ``substack_*`` tool, the terminal and the file tools are blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:
         return _check(tool, args, str(kwargs.get("task_id") or ""), str(kwargs.get("session_id") or ""))

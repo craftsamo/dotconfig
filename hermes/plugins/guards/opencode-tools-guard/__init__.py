@@ -9,10 +9,11 @@ the a2a, api_server and webhook surfaces, and leaves "is a person there to answe
 approves a card unasked under YOLO, ``approvals.mode: off``, cron and ``hermes -z``. This plugin stays
 separate so that a plugin update never touches the policy, and it adds what that plugin does not do:
 
-- an ``opencode-tools`` write is refused where nobody can answer a card or a turn an automatic door started
-  (``human_gate``: another agent's delivery, a group chat, Kanban, a card's report, cron, a webhook) and to an
-  inbound A2A request, forwarded ones included; the reads stay open to all of them. The reads are named one by one,
-  and any other ``opencode_*`` tool counts as a write, so a tool the plugin adds later fails closed.
+- every ``opencode_*`` tool, reads included, is refused to an inbound A2A request, forwarded ones included. A
+  write is also refused where nobody can answer a card or a turn an automatic door started (``human_gate``:
+  another agent's delivery, a group chat, Kanban, a card's report, cron, a webhook); the reads stay open there.
+  The reads are named one by one, and any other ``opencode_*`` tool counts as a write, so a tool the plugin
+  adds later fails closed.
 - a write is refused in a turn Hermes started by itself in the agent's own chat (``wakes.py``: a delivered
   cron report, ``/loop``, ``/goal``, a heartbeat, a Kanban event, a background process's notification and with
   it a teammate's reply, a delegation's result), and in one a hidden prompt or a spoken request started.
@@ -102,11 +103,13 @@ def _block(message: str) -> dict[str, str]:
 
 
 def _check(tool: str):
-    if not _is_write(tool):
+    if not tool.startswith(PREFIX):
         return None
     # The other automatic doors are left to the checks below.
     if human_gate.inbound_peer():
         return _block(f"{tool} is not available to inbound A2A requests")
+    if not _is_write(tool):
+        return None
     reason = human_gate.automatic_turn()
     if reason:
         return _block(human_gate.refusal(tool, reason))
@@ -121,8 +124,8 @@ def _check(tool: str):
 
 
 def gate(tool_name="", args=None, **kwargs):
-    """pre_tool_call: a block for an opencode-tools write nobody can answer, for a write of an inbound A2A
-    request and for a write in a turn neither the person typed nor a run's notice started. Where the check itself
+    """pre_tool_call: a block for any opencode-tools call of an inbound A2A request, for a write nobody can
+    answer and for a write in a turn neither the person typed nor a run's notice started. Where the check itself
     fails, a write is blocked and every other call goes on."""
     tool = tool_name if isinstance(tool_name, str) else ""
     try:

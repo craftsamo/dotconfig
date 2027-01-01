@@ -97,12 +97,12 @@ are not read, and no subscriber's address is.
 
 ## Profiles and toolsets
 
-| Profile    | Toolsets                                                                    | Writes                | Platforms     | Inbound A2A   |
-| ---------- | --------------------------------------------------------------------------- | --------------------- | ------------- | ------------- |
-| Writer     | `account`, `posts`, `inbox`, `publication`, `drafts`, `publishing`, `notes` | on the package's card | `cli`, `cron` | refused       |
-| Marketer   | `account`, `posts`, `publication`, `read_only: true`                        | none                  | `cli`, `cron` | not served    |
-| Searcher   | `account`, `posts`, `read_only: true`                                       | none                  | `cli`, `cron` | refused       |
-| Researcher | `account`, `posts`, `read_only: true`                                       | none                  | `cli`, `cron` | refused       |
+| Profile    | Toolsets                                                                    | Writes                | Platforms     |
+| ---------- | --------------------------------------------------------------------------- | --------------------- | ------------- |
+| Writer     | `account`, `posts`, `inbox`, `publication`, `drafts`, `publishing`, `notes` | on the package's card | `cli`, `cron` |
+| Marketer   | `account`, `posts`, `publication`, `read_only: true`                        | none                  | `cli`, `cron` |
+| Searcher   | `account`, `posts`, `read_only: true`                                       | none                  | `cli`, `cron` |
+| Researcher | `account`, `posts`, `read_only: true`                                       | none                  | `cli`, `cron` |
 
 A toolset is `substack-tools-<toolset>` in Hermes. `grants` stays off and
 `unattended` unset: no job writes to Substack unattended, and Writer's scheduled
@@ -186,20 +186,15 @@ records each unsettled write (tool, publication, draft) for 30 days, and
   (`substack_account_read`, `substack_post_read`, `substack_inbox_read`,
   `substack_publication_read`, `substack_draft_read`, `substack_grant_read`)
   is refused under YOLO, `approvals.mode: off`, cron, a single query and the
-  unattended platforms (`plugins/_shared/human_gate.py`), for an inbound A2A
-  request and in a delegated child, which sees none of its parent's rules. A new
-  tool fails closed as a write. A Kanban run is refused too, but for
+  unattended platforms (`plugins/_shared/human_gate.py`), and in a delegated
+  child, which sees none of its parent's rules. A new tool fails closed as a
+  write. A Kanban run is refused too, but for
   `substack_draft_create` where an answer for it is kept and the runtime's gate
   would refuse any other publication (`plugins/_shared/card_saves.py`); that
   gate then compares the target.
-- **Inbound A2A reads only through the Marketer.** The profile is the folder of
-  the turn's home under `profiles/`, read at each call, because one multiplex
-  gateway serves every profile; any other profile, the root home or a home that
-  cannot be told is refused. The reads go through the user's own session (paid
-  posts, the inbox, drafts, statistics). A session that cannot be read, so
-  that nobody knows whether a peer asks, blocks every `substack_*` tool. This
-  serves the old tree (`profiles/`) alone: no agent of the team lists the
-  package's toolsets for `a2a`.
+- **Nothing for inbound A2A.** Every call of the package's tools, reads
+  included, is refused for an inbound A2A request. A session that cannot be read,
+  so that nobody knows whether a peer asks, counts as a peer's.
 - **No way around the tools.** Terminal and file-tool calls are blocked when
   they run `substack-tools-cli`, name the package's state or install, a
   `SUBSTACK_TOOLS_` variable, the session cookie as text (`substack.sid`),

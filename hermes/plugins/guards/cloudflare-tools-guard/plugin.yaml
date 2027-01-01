@@ -1,9 +1,10 @@
 name: cloudflare-tools-guard
 version: 1.0.0
 description: >-
-  Guard for the third-party cloudflare-tools plugin. Blocks its writes where no
-  person can answer an approval card, for inbound A2A requests and for a
-  delegated child, and blocks the terminal and file tools from reaching
-  Cloudflare around its tools (the Cloudflare CLIs and API, the tokens in a
-  session's environment and the Keychain, the package's CLI, state and install).
+  Guard for the third-party cloudflare-tools plugin. Blocks every one of its
+  tools, reads included, for inbound A2A requests, blocks its writes where no
+  person can answer an approval card and for a delegated child, and blocks the
+  terminal and file tools from reaching Cloudflare around its tools (the
+  Cloudflare CLIs and API, the tokens in a session's environment and the
+  Keychain, the package's CLI, state and install).
 kind: standalone

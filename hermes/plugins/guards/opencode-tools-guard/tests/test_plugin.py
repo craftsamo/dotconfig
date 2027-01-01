@@ -79,13 +79,16 @@ def test_the_reads_are_exactly_the_six_named_ones():
     assert plugin.READS == READ_TOOLS
 
 
-def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
+def test_every_read_passes_with_no_human(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(READ_TOOLS):
         assert gate(tool, method="list", query=PRIVATE) is None
+
+
+@pytest.mark.parametrize("tool", sorted(READ_TOOLS))
+def test_reads_are_blocked_for_an_inbound_peer(monkeypatch, tool):
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="list", query=PRIVATE) is None
+    assert gate(tool, method="list", query=PRIVATE) == block_with(f"{tool} is not available to inbound A2A requests")
 
 
 @pytest.mark.parametrize("tool", WRITES)
@@ -131,10 +134,8 @@ def test_the_adapter_lane_and_the_forwarded_lane_are_both_an_inbound_peer(monkey
     monkeypatch.setattr(plugin.human_gate, "_read_doors", lambda: [door])
     assert REAL_INBOUND_PEER() is True
     monkeypatch.setattr(plugin.human_gate, "inbound_peer", REAL_INBOUND_PEER)
-    for tool in WRITES:
+    for tool in (*WRITES, *sorted(READ_TOOLS)):
         assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests")
-    for tool in sorted(READ_TOOLS):
-        assert gate(tool, method="list") is None
 
 
 @pytest.mark.parametrize("reason", ["another agent's message_agent request started this turn",
