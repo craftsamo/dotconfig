@@ -322,15 +322,7 @@ tool_preview = _load("hermes_tool_preview", PLUGINS / "_shared" / "tool_preview.
 shell_commands = _load("hermes_shell_commands", PLUGINS / "_shared" / "shell_commands.py")
 project_place = _load("hermes_project_place", PLUGINS / "_shared" / "project_place.py")
 workspace_layout = _load("hermes_workspace_layout", PLUGINS / "_shared" / "workspace_layout.py")
-
-
-def _inbound_peer() -> bool:
-    """A peer agent's A2A request never changes the user's Google account."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
+human_gate = _load("hermes_human_gate", PLUGINS / "_shared" / "human_gate.py")
 
 
 def _is_write(tool: str) -> bool:
@@ -445,7 +437,7 @@ def _youtube_read_refusal(args) -> str | None:
     or an inbound A2A request anywhere but in the Marketer's own home (the profile is the home's, so the
     one comparison covers both)."""
     profile = _profile_name()
-    if _inbound_peer() and profile != YOUTUBE_A2A_PROFILE:
+    if human_gate.inbound_peer() and profile != YOUTUBE_A2A_PROFILE:
         return YOUTUBE_A2A_MESSAGE
     args = args if isinstance(args, dict) else {}
     method = args.get("method")
@@ -769,7 +761,7 @@ def _block(message: str) -> dict[str, str]:
 
 def _check(tool: str, args, task_id: str = "", session_id: str = ""):
     if _is_write(tool):
-        if _inbound_peer():
+        if human_gate.inbound_peer():
             return _block(f"{tool} is not available to inbound A2A requests")
         refused = card_saves.write_refusal(tool)
         if refused:

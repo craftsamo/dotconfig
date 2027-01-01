@@ -35,7 +35,7 @@ def isolated(monkeypatch, tmp_path):
         return {"ok": True, "account": "work", "mode": fields.get("mode"), "requests": 1, "fingerprint": "f" * 12,
                 "data": data}
     monkeypatch.setattr(sta, "bridge", fake_bridge)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_home", lambda: None)
     monkeypatch.setattr(plugin, "_call_id", lambda: "call-1")
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)   # a person is there to answer cards
@@ -144,7 +144,7 @@ def test_an_action_outside_the_schema_is_refused_by_gate_and_handler(isolated):
 
 
 def test_inbound_a2a_reads_only_on_the_profile_it_is_bound_to(monkeypatch, isolated):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     args = {"action": "balance", "mode": "live"}
     handler, gate = handler_and_gate("assistant")
     directive = gate(tool_name="stripe", args=args)

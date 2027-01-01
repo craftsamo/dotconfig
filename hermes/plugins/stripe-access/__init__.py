@@ -210,15 +210,6 @@ def schema_parts(actions) -> tuple[str, dict]:
     return WRITE_DESCRIPTION, properties
 
 
-def _inbound_peer():
-    """Whether this call serves a peer agent's A2A request."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 def _call_id() -> str:
     """The id of the tool call being executed. Hermes binds it for the handler's run and hands the
     same id to pre_tool_call, so an approval record belongs to one call, never to a concurrent
@@ -247,7 +238,7 @@ def _refusal(profile: str, args, profiles: dict | None = None) -> str | None:
     action = args.get("action") if isinstance(args, dict) else None
     if action not in allowed:
         return sta.not_allowed(action, allowed)
-    if _inbound_peer():
+    if human_gate.inbound_peer():
         if not A2A.get(profile):
             return f"{TOOL} is not available to inbound A2A requests"
         if action not in A2A[profile]:

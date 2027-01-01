@@ -16,7 +16,7 @@ card_spec.loader.exec_module(cards)
 human_gate = plugin.card_saves.human_gate
 REAL_CHILD_REFUSAL = human_gate.child_refusal     # ``isolated`` stands in for it
 REAL_TRACKED_CWD = plugin._tracked_cwd
-REAL_INBOUND_PEER = plugin._inbound_peer
+REAL_INBOUND_PEER = plugin.human_gate.inbound_peer
 SESSION_READER = "gateway.session_context"
 READ_TOOLS = {
     "substack_account_read", "substack_post_read", "substack_inbox_read", "substack_publication_read",
@@ -48,7 +48,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     for name in ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin, "_hermes_home", lambda: tmp_path / "home" / ".hermes")
     monkeypatch.setattr(human_gate, "no_human", lambda: None)     # a person is there to answer cards
@@ -73,7 +73,7 @@ def no_human(monkeypatch, reason="yolo mode is on"):
 
 
 def inbound(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
 
 
 def tracked(monkeypatch, cwd):
@@ -707,7 +707,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert gate("substack_grant_create", reason="a reason") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("substack_future_write") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("substack_post_read", method="view") is None        # a read never asks the human gate
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("substack_grant_revoke") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("substack_post_read", method="view") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("substack_inbox_read") == block_with(plugin.UNCHECKED_MESSAGE)
@@ -716,20 +716,27 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
 
 @pytest.mark.parametrize("name", ["HERMES_SESSION_PLATFORM", "HERMES_SESSION_SOURCE"])
 def test_the_session_names_an_inbound_peer(monkeypatch, name):
-    reader = types.ModuleType(SESSION_READER)
-    reader.get_session_env = lambda key, default="": "a2a" if key == name else default
-    monkeypatch.setitem(sys.modules, SESSION_READER, reader)
+    reader = pytest.importorskip(SESSION_READER, reason="needs the Hermes runtime")
+
+    def session(value):
+        # The shared check takes the platform from what the turn bound, the source from either.
+        for accessor in ("bound_session_env", "get_session_env"):
+            monkeypatch.setattr(reader, accessor, lambda key, default="": value if key == name else default)
+
+    session("a2a")
     assert REAL_INBOUND_PEER() is True
-    reader.get_session_env = lambda key, default="": "local" if key == name else default
+    session("local")
     assert REAL_INBOUND_PEER() is False
 
 
 def test_a_session_that_cannot_be_read_blocks_every_substack_tool(monkeypatch):
-    """Nobody then knows whether a peer asks, and a read depends on that answer too."""
-    monkeypatch.setattr(plugin, "_inbound_peer", REAL_INBOUND_PEER)
+    """Nobody then knows whether a peer asks, so the turn counts as a peer's, and a read depends on that too."""
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", REAL_INBOUND_PEER)
     monkeypatch.setitem(sys.modules, SESSION_READER, None)      # the import raises ImportError
-    for tool in sorted(READ_TOOLS) + list(WRITES):
-        assert gate(tool) == block_with(plugin.UNCHECKED_MESSAGE), tool
+    for tool in sorted(READ_TOOLS):
+        assert gate(tool) == refused(tool), tool
+    for tool in WRITES:
+        assert gate(tool) == block_with(f"{tool} is not available to inbound A2A requests"), tool
     assert gate("web_search", query="x") is None
 
 
@@ -740,7 +747,7 @@ def test_a_failing_profile_check_blocks_a_read_of_an_inbound_peer(monkeypatch):
     inbound(monkeypatch)
     monkeypatch.setattr(plugin, "_profile_name", boom)
     assert gate("substack_post_read", method="view") == block_with(plugin.UNCHECKED_MESSAGE)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     assert gate("substack_post_read", method="view") is None
 
 

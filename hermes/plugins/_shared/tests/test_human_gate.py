@@ -278,6 +278,7 @@ def test_an_author_that_is_not_a_mapping_fails_closed(monkeypatch, author):
     pytest.param({"platform": "a2a"}, id="by-platform"),
     pytest.param({"policy_platform": "a2a"}, id="by-policy"),
     pytest.param({"policy_platform": "local", "forward": True}, id="handed-on"),
+    pytest.param({"env": {"HERMES_SESSION_PLATFORM": "a2a"}, "launched": True}, id="by-a-command-of-one"),
 ])
 def test_a_peers_request_is_told_apart_however_it_came(monkeypatch, signals):
     turn(monkeypatch, **signals)

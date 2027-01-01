@@ -35,7 +35,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     for name in ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
     return tmp_path
@@ -70,7 +70,7 @@ def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(plugin.READS):
         assert gate(tool, method="view") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in sorted(plugin.READS):
         assert gate(tool, method="view") is None
 
@@ -84,7 +84,7 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
 
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, tool):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, url="https://x.com/example/status/1") == block_with(
         f"{tool} is not available to inbound A2A requests")
 
@@ -112,7 +112,7 @@ def test_hermes_x_search_is_left_alone_entirely(monkeypatch):
     assert gate("x_search", query="private words") is None
     no_human(monkeypatch)
     assert gate("x_search", query="private words") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate("x_search", query="private words") is None
 
 
@@ -121,13 +121,13 @@ def test_x_search_passes_when_the_check_fails(monkeypatch):
         raise RuntimeError("boom")
 
     monkeypatch.setattr(plugin.human_gate, "no_human", boom)
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("x_search", query="x") is None
 
 
 def test_other_tools_are_untouched(monkeypatch):
     no_human(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate("web_search", query="x-tools-cli") is None
     assert gate("browser_click", ref="x_media_download") is None
     assert gate("x") is None
@@ -592,7 +592,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert gate("x_future_write") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("x_post_read", method="view") is None
     assert gate("x_search", query="x") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("x_grant_revoke") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("x_user_read", method="view") is None
     assert gate("web_search", query="x") is None

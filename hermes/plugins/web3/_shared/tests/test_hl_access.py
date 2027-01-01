@@ -45,7 +45,7 @@ def isolated(monkeypatch, tmp_path):
     python.write_text("")
     monkeypatch.setattr(access, "VENV_PYTHON", python)
     monkeypatch.setattr(access, "_home", lambda: tmp_path / "assistant")
-    monkeypatch.setattr(access, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(access, "_platform", lambda: "telegram")
     monkeypatch.setattr(access, "_no_human", lambda: None)
     monkeypatch.setattr(access, "_automatic_turn", lambda allow=(): None)
@@ -161,7 +161,7 @@ def test_a_timed_out_read_says_nothing_moved(monkeypatch):
 
 
 def test_inbound_a2a_reads_only_on_the_a2a_specialists(monkeypatch, tmp_path):
-    monkeypatch.setattr(access, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
     args = {"action": "markets", "network": "mainnet"}
     assert "inbound A2A" in hl_access.refused("assistant", args)
     monkeypatch.setattr(access, "_home", lambda: tmp_path / "researcher")
@@ -223,7 +223,7 @@ def test_only_the_assistant_trades(monkeypatch):
 
 def test_inbound_a2a_never_trades(monkeypatch):
     seen = fake_engine(monkeypatch)
-    monkeypatch.setattr(access, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
     for args in ({"action": "quote", "network": "testnet"}, submit()):
         assert "trading is not available to inbound A2A" in hl_access.refused("assistant", args)
         assert hl_access.check("assistant", tool_name="hyperliquid", args=args)["action"] == "block"

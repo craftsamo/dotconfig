@@ -39,7 +39,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     for name in ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
     monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
@@ -96,14 +96,14 @@ def test_a_tool_added_later_fails_closed(monkeypatch):
 
 
 def test_inbound_a2a_blocks_reads_and_writes(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in (*sorted(plugin.READS), *WRITES):
         assert gate(tool) == {"action": "block", "message": f"{tool} is not available to inbound A2A requests"}
 
 
 def test_other_tools_are_untouched(monkeypatch):
     no_human(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate("web_search", query="whatsapp-tools-cli") is None
     assert gate("browser_click", ref="whatsapp_message_send") is None
     assert gate("signal_message_send", text="hi") is None
@@ -506,7 +506,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     }
     assert gate("whatsapp_chat_mark", chat="1") == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
     assert gate("whatsapp_chat_read", **CHAT_READS) is None
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("whatsapp_file_send", files=["a"]) == {"action": "block", "message": plugin.UNCHECKED_MESSAGE}
     assert gate("whatsapp_account_read") is None
     assert gate("web_search", query="x") is None

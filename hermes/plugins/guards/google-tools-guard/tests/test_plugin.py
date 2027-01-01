@@ -74,7 +74,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     for name in ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin, "_hermes_home", lambda: tmp_path / "home" / ".hermes")
     monkeypatch.setattr(plugin, "_SNAPSHOTS", {})                        # no profile has registered yet
@@ -136,7 +136,7 @@ def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch, isolated):
     no_human(monkeypatch)
     for tool in sorted(plugin.READS):
         assert gate(tool, method="search" if tool == YOUTUBE_READ else "list") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in sorted(plugin.READS):
         assert gate(tool, method="search" if tool == YOUTUBE_READ else "list") is None
 
@@ -149,7 +149,7 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
 
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, tool):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, spreadsheet="abc") == block_with(f"{tool} is not available to inbound A2A requests")
 
 
@@ -273,7 +273,7 @@ def test_the_profile_is_taken_from_the_home_at_each_call(monkeypatch, isolated):
 
 
 def test_an_inbound_peer_reads_youtube_only_through_the_marketer_in_its_own_home(monkeypatch, isolated):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     as_profile(monkeypatch, isolated, "marketer")
     for method in (*YOUTUBE_PUBLIC, *YOUTUBE_OWN):
         assert gate(YOUTUBE_READ, method=method) is None, method
@@ -293,7 +293,7 @@ def test_an_inbound_peer_is_refused_in_a_home_that_is_not_the_marketers(monkeypa
     # a Marketer registration is not enough: the turn's own home must be the Marketer's
     path = isolated / home
     monkeypatch.setattr(plugin, "_hermes_home", lambda: path)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(YOUTUBE_READ, method="search") == block_with(plugin.YOUTUBE_A2A_MESSAGE)
     assert gate(YOUTUBE_READ, method="analytics") == block_with(plugin.YOUTUBE_A2A_MESSAGE)
 
@@ -303,12 +303,12 @@ def test_an_inbound_peer_in_an_unreadable_home_is_refused(monkeypatch):
         raise RuntimeError("no home")
 
     monkeypatch.setattr(plugin, "_hermes_home", boom)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(YOUTUBE_READ, method="search") == block_with(plugin.YOUTUBE_A2A_MESSAGE)
 
 
 def test_the_other_google_reads_are_not_judged_by_profile(monkeypatch, isolated):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for profile in ("assistant", "marketer", "searcher", "worker"):
         as_profile(monkeypatch, isolated, profile)
         for tool in sorted(plugin.READS - {YOUTUBE_READ}):
@@ -319,19 +319,19 @@ def test_the_other_google_reads_are_not_judged_by_profile(monkeypatch, isolated)
 def test_the_youtube_writes_are_not_changed_by_the_read_rule(monkeypatch, isolated):
     as_profile(monkeypatch, isolated, "searcher")
     assert gate("google_youtube_video_edit", video="abc") is None          # with a person there, as before
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate("google_youtube_video_edit", video="abc") == block_with(
         "google_youtube_video_edit is not available to inbound A2A requests")
 
 
-@pytest.mark.parametrize("failing", ("_youtube_read_refusal", "_inbound_peer"))
-def test_a_failing_youtube_read_check_blocks(monkeypatch, isolated, failing):
+@pytest.mark.parametrize("module, failing", ((plugin, "_youtube_read_refusal"), (plugin.human_gate, "inbound_peer")))
+def test_a_failing_youtube_read_check_blocks(monkeypatch, isolated, module, failing):
     as_profile(monkeypatch, isolated, "assistant")
 
     def boom(*args, **kwargs):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(plugin, failing, boom)
+    monkeypatch.setattr(module, failing, boom)
     assert gate(YOUTUBE_READ, method="search") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("google_sheets_read", method="list") is None               # other reads still go on
 
@@ -350,7 +350,7 @@ def test_a_bare_google_tool_name_counts_as_a_write(monkeypatch, tool):
     no_human(monkeypatch)
     assert gate(tool, action="send", to=["a@example.com"]) == block_with(
         human_gate.refusal(tool, "yolo mode is on"))
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, action="send") == block_with(f"{tool} is not available to inbound A2A requests")
 
 
@@ -361,7 +361,7 @@ def test_the_writes_listed_are_exactly_the_labelled_ones():
 
 def test_other_tools_are_untouched(monkeypatch):
     no_human(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate("web_search", query="google-tools-cli") is None
     assert gate("browser_click", ref="google_sheets_edit") is None
     assert gate("google") is None
@@ -1056,7 +1056,7 @@ def test_the_upload_check_runs_after_the_human_and_peer_checks(workspaces, isola
     configure(isolated)
     no_human(monkeypatch)
     assert upload(files["personal"]) == block_with(human_gate.refusal("google_drive_upload", "yolo mode is on"))
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert upload(files["personal"]) == block_with("google_drive_upload is not available to inbound A2A requests")
 
 
@@ -1283,7 +1283,7 @@ def test_the_youtube_file_check_runs_after_the_human_and_peer_checks(workspaces,
     configure(isolated)
     no_human(monkeypatch)
     assert send_to_youtube(tool, files["personal"]) == block_with(human_gate.refusal(tool, "yolo mode is on"))
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert send_to_youtube(tool, files["personal"]) == block_with(f"{tool} is not available to inbound A2A requests")
 
 
@@ -1349,7 +1349,7 @@ def test_a_child_and_a_peer_make_no_draft_in_a_card_whatever_is_kept(monkeypatch
     card_run(monkeypatch, CARD_DRAFT, child=True)
     assert blocked(gate(CARD_DRAFT, body="hello"))
     card_run(monkeypatch, CARD_DRAFT)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(CARD_DRAFT, body="hello") == block_with(f"{CARD_DRAFT} is not available to inbound A2A requests")
 
 
@@ -1369,7 +1369,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert gate("google_grant_create", reason="a reason") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("google_future_write") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("google_sheets_read", method="list") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("google_gmail_trash") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("google_drive_read", method="search") is None
     assert gate("web_search", query="x") is None

@@ -54,7 +54,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(record, "_alive", lambda pid: int(pid) in LIVE)
     monkeypatch.setattr(record.os, "kill", lambda pid, sig: SIGNALS.append((pid, sig)))
     monkeypatch.setattr(plugin, "_home", lambda: None)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     return tmp_path
 
 

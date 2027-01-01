@@ -298,7 +298,7 @@ def test_command_parses_subcommand_and_group(ws, monkeypatch):
 
 
 def test_tool_refuses_inbound_a2a(monkeypatch):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert "A2A" in json.loads(plugin.workspace_repos({"action": "summary"}))["error"]
 
 

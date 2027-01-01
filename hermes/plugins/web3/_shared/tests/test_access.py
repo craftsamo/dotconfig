@@ -55,7 +55,7 @@ def isolated(monkeypatch, tmp_path):
     python.write_text("")
     monkeypatch.setattr(access, "VENV_PYTHON", python)
     monkeypatch.setattr(access, "_home", lambda: tmp_path / "assistant")
-    monkeypatch.setattr(access, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(access, "_platform", lambda: "telegram")
     monkeypatch.setattr(access, "_no_human", lambda: None)
     monkeypatch.setattr(access, "_automatic_turn", lambda allow=(): None)
@@ -214,7 +214,7 @@ def test_a_missing_engine_and_oversized_results_are_reported(monkeypatch, tmp_pa
 
 def test_inbound_a2a_reads_only_on_the_specialists_and_never_sends(monkeypatch, tmp_path):
     seen = fake_engine(monkeypatch)
-    monkeypatch.setattr(access, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
     reply = json.loads(tool("evm")({"action": "gas", "chain": "base"}))
     assert reply["ok"] is False and "inbound A2A" in reply["error"]
     assert gate(tool_name="evm", args=transfer())["action"] == "block"
@@ -563,7 +563,7 @@ def test_only_the_assistant_and_never_an_inbound_peer_creates_wallets(monkeypatc
         assert json.loads(tool("evm", profile)(NEW))["ok"] is False
     props = access.schema_for("solana", "assistant")["parameters"]["properties"]
     assert {"name", "purpose", "project", "words"} <= set(props) and "scope" not in props
-    monkeypatch.setattr(access, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(access.human_gate, "inbound_peer", lambda: True)
     assert gate(tool_name="evm", args=NEW)["action"] == "block" and seen == []
 
 

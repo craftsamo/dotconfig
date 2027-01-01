@@ -25,6 +25,7 @@ def _load(name, path):
 
 repos = _load("hermes_workspace_repos", Path(__file__).resolve().parent / "repos.py")
 owner = _load("hermes_plugin_owner", Path(__file__).resolve().parents[2] / "_shared" / "owner.py")
+human_gate = _load("hermes_human_gate", Path(__file__).resolve().parents[2] / "_shared" / "human_gate.py")
 # Today's sole user; ``settings.owner`` names another profile at registration (``owner.is_owner``).
 PROFILES = {"assistant"}
 ALIASES = {"prs": "prs", "pr": "prs", "pulls": "prs", "pullrequests": "prs", "pull-requests": "prs",
@@ -52,18 +53,9 @@ PROPERTIES = {
 }
 
 
-def _inbound_peer():
-    """An A2A turn (a peer agent's request) never reads this machine's repositories."""
-    try:
-        from gateway.session_context import get_session_env
-    except Exception:
-        return False
-    return "a2a" in (get_session_env("HERMES_SESSION_PLATFORM", ""), get_session_env("HERMES_SESSION_SOURCE", ""))
-
-
 def workspace_repos(args, **kwargs):
     try:
-        if _inbound_peer():
+        if human_gate.inbound_peer():
             raise ValueError("workspace_repos is not available to inbound A2A requests")
         return json.dumps(repos.run(args), ensure_ascii=False)
     except Exception as exc:

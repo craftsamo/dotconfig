@@ -49,7 +49,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     for name in ("CLOUDFLARE_TOOLS_GRANTS_DIR", "XDG_STATE_HOME"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: False)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: False)
     monkeypatch.setattr(plugin, "_tracked_cwd", lambda task_id="", session_id="": None)   # no terminal record
     monkeypatch.setattr(plugin.human_gate, "no_human", lambda: None)     # a person is there to answer cards
     monkeypatch.setattr(plugin.human_gate, "child_refusal", lambda tool: None)        # the agent's own call
@@ -81,7 +81,7 @@ def test_every_read_passes_with_no_human_and_for_a_peer(monkeypatch):
     no_human(monkeypatch)
     for tool in sorted(plugin.READS):
         assert gate(tool, method="list") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     for tool in sorted(plugin.READS):
         assert gate(tool, method="list") is None
 
@@ -94,7 +94,7 @@ def test_writes_are_blocked_with_no_human(monkeypatch, tool):
 
 @pytest.mark.parametrize("tool", WRITES)
 def test_writes_are_blocked_for_an_inbound_peer(monkeypatch, tool):
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate(tool, zone="example.com") == block_with(f"{tool} is not available to inbound A2A requests")
 
 
@@ -124,7 +124,7 @@ def test_the_writes_listed_are_exactly_the_labelled_ones():
 
 def test_other_tools_are_untouched(monkeypatch):
     no_human(monkeypatch)
-    monkeypatch.setattr(plugin, "_inbound_peer", lambda: True)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", lambda: True)
     assert gate("web_search", query="cloudflare-tools-cli") is None
     assert gate("browser_click", ref="cloudflare_dns_record_add") is None
     assert gate("cloudflare", action="zones") is None      # the retired plugin's own tool
@@ -662,7 +662,7 @@ def test_a_failing_check_blocks_what_it_guards(monkeypatch):
     assert gate("cloudflare_zone_cache_purge_all", zone="example.com") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("cloudflare_future_write") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("cloudflare_dns_read", method="list") is None
-    monkeypatch.setattr(plugin, "_inbound_peer", boom)
+    monkeypatch.setattr(plugin.human_gate, "inbound_peer", boom)
     assert gate("cloudflare_rules_delete") == block_with(plugin.UNCHECKED_MESSAGE)
     assert gate("cloudflare_zone_read", method="list") is None
     assert gate("web_search", query="x") is None
