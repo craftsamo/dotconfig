@@ -68,8 +68,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
-# The agent that makes speech, and the two of the old tree (``profiles/``) that did.
-SPEAKERS = ("creator", "audio-creator", "video-creator")
+# The agent that makes speech.
+SPEAKERS = ("creator",)
 
 
 def _shared(name, filename):
