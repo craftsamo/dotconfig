@@ -2,7 +2,8 @@ name: teamwork
 version: 1.0.0
 description: >-
   Tells an agent when to ask a teammate and when to finish alone, in a short
-  section of its system prompt. Refuses a message_agent call in a turn a
-  teammate's message started (taking back its own request goes on) and one that
-  names the root agent. Takes no setting and registers no tool.
+  section of its system prompt, and in a group chat how to lead a request and how
+  to answer when asked. Refuses a message_agent call in a turn a teammate's
+  message started (taking back its own request goes on) and one that names the
+  root agent. Takes no setting and registers no tool.
 kind: standalone

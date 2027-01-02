@@ -614,6 +614,16 @@ model_catalog:
   url: https://hermes-agent.nousresearch.com/docs/api/model-catalog.json
 network:
   force_ipv4: false
+# One member leads each request in a Group Chat, and what a member makes opens there
+# (docs/ops/rooms.md). Local patches of the runtime read `routing`, `led` and `member_files`;
+# stock Hermes passes over them without a word.
+hosted_rooms:
+  routing: auto
+  member_files: true
+  discussion:
+    led: true
+    max_rounds: 11
+    max_messages: 20
 gateway:
   message_timestamps:
     enabled: false

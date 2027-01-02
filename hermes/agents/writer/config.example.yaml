@@ -123,7 +123,6 @@ agent:
     - Give what is pasted from the phone (post, mail, message, copy) whole in the
       reply, as plain text. Save what is longer than two phone screens as a Markdown
       file, attach it, and reply with its title.
-    - Answer a group chat in one short message: the text, or its gist and file.
     - Give a teammate what the request asks back, in its shape, and name the file
       you saved. Save as you go: the sender waits 30 minutes at most.
     - Overwrite no file from before the job, unless the request names it to be

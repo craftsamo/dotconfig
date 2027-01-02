@@ -16,8 +16,8 @@ Owner doc: agents/README.md
   there.
 - Agents work together through upstream's own mechanisms: `message_agent`
   between Bot Chats for a request answered within 30 minutes, a card of the
-  Kanban board for longer work that waits for no approval, and group chats for
-  short discussions ([working-together.md](working-together.md)).
+  Kanban board for longer work that waits for no approval, and group chats for a
+  request that several build together ([working-together.md](working-together.md)).
 - The Assistant is the secretary: the person's own communication, records and
   money, and the split of a request that spans several domains. It accepts no
   other domain's work on the person's behalf.

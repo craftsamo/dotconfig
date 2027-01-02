@@ -145,7 +145,6 @@ CONTRACT_SECTIONS = {
         "Take a side, unless the evidence cannot tell the options apart",
         "Keep a reply to the person to one phone screen",
         "Put the rest (the other options, tables, further sources) in a file, and attach it",
-        "Answer a group chat in one short message",
         "Give a teammate in the reply what the request asks back, whole and with its dates, and name the file you saved",
         "the sender waits 30 minutes at most",
         "read it back before you name it",

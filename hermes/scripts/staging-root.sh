@@ -12,11 +12,11 @@
 # refuse or report it. What `install` makes, all under STAGING_HOME:
 #
 #   config.yaml        the root's, written only when absent (Hermes rewrites it on load). It holds
-#                      the root example's model chain, the Webapp on loopback at STAGING_PORT with
-#                      STAGING_PUBLIC_URL, `gateway.multiplex_profiles` so the named homes are
-#                      served, the webhook listener off, the Kanban dispatcher off (`kanban.
-#                      dispatch_in_gateway`), the built-in cron provider named, and a neutral
-#                      conversation toolset. The gateway runs sessions-only, which starts no
+#                      the root example's model chain and its settings of group chats, the Webapp on
+#                      loopback at STAGING_PORT with STAGING_PUBLIC_URL, `gateway.multiplex_profiles`
+#                      so the named homes are served, the webhook listener off, the Kanban dispatcher
+#                      off (`kanban.dispatch_in_gateway`), the built-in cron provider named, and a
+#                      neutral conversation toolset. The gateway runs sessions-only, which starts no
 #                      platform and no ticker anyway; these keys keep a later full gateway on this
 #                      home from starting them.
 #   plugins/           a real directory of links to this tree's plugins and the overlay's, in the
@@ -420,6 +420,7 @@ root_config() {
   cat <<EOF
 gateway:
   multiplex_profiles: true
+$(example_blocks hosted_rooms)
 webapp:
   enabled: true
   host: 127.0.0.1

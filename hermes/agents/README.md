@@ -178,7 +178,7 @@ starts without a skill.
 | An answer or a small piece from another agent         | `message_agent` from the Bot Chat, with what the answer must respect and what is needed back; the sender waits up to 30 minutes |
 | Work that runs past 30 minutes or takes several steps | a card of the Kanban board ([kanban](../docs/ops/kanban.md)); the asker's chat stays free, and each report starts a turn in it  |
 | A change of code, whatever it takes                   | a card of the board: its run takes its time and is checked afterwards, and the asker need not wait for it                       |
-| Several agents deciding together                      | a group chat ([rooms](../docs/ops/rooms.md)); nobody can `clarify` there, and a write it decides waits for the owner's own chat |
+| A result several fields build together                | a group chat one of them leads ([rooms](../docs/ops/rooms.md)); nobody can `clarify` there, a write waits for the owner's chat  |
 | A write in another domain                             | the owner's own chat, where the person answers its card                                                                         |
 
 - `message_agent` is available only in an agent's canonical Bot Chat, on a
@@ -196,9 +196,8 @@ starts without a skill.
   says, and a section of the prompt on how to work with them
   ([plugins](../docs/ops/plugins.md#guards)).
 - The Assistant splits a request that spans domains into one request per owner
-  and reports the combined result. It leads a group chat when the person wants
-  one lead; who answers otherwise is the room's routing
-  ([rooms](../docs/ops/rooms.md#setting-one-up)).
+  and reports the combined result. In a group chat the member that answers for
+  what a request is for leads it ([rooms](../docs/ops/rooms.md#who-speaks)).
 - Each owner checks what it made against its own acceptance rules. An agent
   that receives a piece checks only that it fits its own work.
 
