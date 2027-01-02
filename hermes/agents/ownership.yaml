@@ -56,6 +56,7 @@ agents:
 capabilities:
   # Engineering
   repo-shell: { owner: engineer, users: [] }
+  opencode-tools: { owner: engineer, users: [] }
   github-tools: { owner: engineer, users: [] }
   workspace-repos: { owner: engineer, users: [] }
   cloudflare-tools: { owner: engineer, users: [marketer] }
@@ -155,4 +156,3 @@ support:
 
 dropped:
   - a2a
-  - opencode-tools

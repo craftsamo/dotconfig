@@ -1279,7 +1279,7 @@ def test_a_delivery_says_what_its_change_touches(world, agent, touches):
     folder, _ = ready(engineer)
     before = all_asked(world)
     error = engineer.call(tools.DELIVER, path=folder, **WORDS, touches=touches)["error"]
-    assert "touches: access, money, stored data, concurrency, or none." in error
+    assert "touches: access, money, stored data, concurrency, unknown cause, or none." in error
     assert all_asked(world) == before and not on_github(world, OWN, "fix/hello")
 
 
@@ -1289,8 +1289,9 @@ def test_a_delivery_says_what_its_change_touches(world, agent, touches):
     ("money", "money"),
     (["stored data"], "stored data"),
     (["concurrency"], "concurrency"),
+    (["unknown cause"], "unknown cause"),
     (["none", "concurrency", "stored data"], "stored data, concurrency"),
-), ids=("access", "money as one string", "stored data", "concurrency", "beside none"))
+), ids=("access", "money as one string", "stored data", "concurrency", "unknown cause", "beside none"))
 def test_a_risk_goes_out_only_with_its_review_which_is_sent_nowhere(world, agent, turn, door, touches, named):
     turn.door = door
     engineer = agent()
@@ -1298,7 +1299,7 @@ def test_a_risk_goes_out_only_with_its_review_which_is_sent_nowhere(world, agent
     before = all_asked(world)
     for blank in ({}, {"review": "  "}):
         error = engineer.call(tools.DELIVER, path=folder, **WORDS, touches=touches, **blank)["error"]
-        assert f"no review is named, and the change touches {named}." in error and "the `review` route" in error
+        assert f"no review is named, and this change needs one ({named})." in error and "the role `review`" in error
     assert all_asked(world) == before and not on_github(world, OWN, "fix/hello")
     told = engineer.call(tools.DELIVER, path=folder, **WORDS, touches=touches, review=REVIEW)
     assert told["result"] == "opened" and on_github(world, OWN, "fix/hello") == head

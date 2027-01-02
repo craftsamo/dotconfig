@@ -50,7 +50,7 @@ WIDE_ROOM = re.compile(r"[^\S\n]{9,}")
 # it sent last.
 OWN_BRANCHES = "own-branches"
 # What a model of another maker reads before it leaves, and the word for a change that touches none of it.
-RISKS, NO_RISK = ("access", "money", "stored data", "concurrency"), "none"
+RISKS, NO_RISK = ("access", "money", "stored data", "concurrency", "unknown cause"), "none"
 
 OPEN_SCHEMA = {
     "name": OPEN,
@@ -84,8 +84,9 @@ DELIVER_SCHEMA = {
         "a new title or body. Commit first: what is not committed stays. On the person's own repositories this needs "
         "no approval; on any other one a card shows the person the words. A branch rewritten by a rebase goes out if "
         "you made it. Never sends the default branch, never merges. Refused: a secret in any commit, a change to "
-        "access, money, stored data or concurrency without its review, and in a turn the person did not start a "
-        "mention of somebody in the title or the body. Returns the pull request's address."),
+        "access, money, stored data or concurrency and a fix whose cause had to be found without their review, and in "
+        "a turn the person did not start a mention of somebody in the title or the body. Returns the pull request's "
+        "address."),
     "parameters": {
         "type": "object",
         "properties": {
@@ -93,11 +94,12 @@ DELIVER_SCHEMA = {
             "touches": {"type": "array", "items": {"type": "string", "enum": [*RISKS, NO_RISK]}, "minItems": 1,
                         "description": "What the change touches: access (who may do or see what), money, stored data "
                                        "(what a program writes to read it back later, a small file of its own too), "
-                                       "concurrency (two runs at once, a lock), or none of these"},
+                                       "concurrency (two runs at once, a lock), unknown cause (it mends a fault whose "
+                                       "cause had to be found), or none of these"},
             "review": {"type": "string",
-                       "description": "What a child on the `review` route found in this change and what you did about "
-                                      "it. Needed where the change touches one of the four. It is sent nowhere: tell "
-                                      "the person in your answer too"},
+                       "description": "What a run in the role `review` found in this change and what you did about "
+                                      "it. Needed unless the change touches none. It is sent nowhere: tell the "
+                                      "person in your answer too"},
             "title": {"type": "string", "description": "The pull request's title (needed for a new one)"},
             "body": {"type": "string", "description": "The pull request's body in Markdown (needed for a new one)"},
             "base": {"type": "string", "description": "The branch it goes into (default: the default branch)"},
@@ -167,8 +169,8 @@ def _review_missing(args: dict) -> str:
     named = [risk for risk in RISKS if risk in touches]
     if not named or _text(args, "review"):
         return ""
-    return (f"no review is named, and the change touches {', '.join(named)}. Give the request, the diff and the copy to "
-            "a child on the `review` route, judge what it finds, and say in `review` what that was.")
+    return (f"no review is named, and this change needs one ({', '.join(named)}). Give the request and the diff to a "
+            "run in the role `review` in this copy, judge what it finds, and say in `review` what that was.")
 
 
 def _unattended() -> str | None:

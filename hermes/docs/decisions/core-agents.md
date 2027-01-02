@@ -54,7 +54,7 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   one, and a delegated child never does. One write goes
   without a card, whoever asked: a branch of Engineer's with its pull request on
   the person's own repositories
-  ([engineer-works-itself.md](engineer-works-itself.md)).
+  ([engineer-commissions-opencode.md](engineer-commissions-opencode.md)).
 - **What acts on the machine works in the person's own turns.** The Assistant
   keeps the terminal, computer use and a browser signed in as the person, since
   records, repositories and pages are read with them. In a turn another party or

@@ -22,9 +22,10 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   | A note in the person's own tracker or account: an issue, a comment, a board item, a draft                                                                                                                                                                                                      | its package's card in the person's turn, a kept answer in a Kanban run          |
   | What lands, reaches other people or costs money: a merge, a release, a deploy, a rewrite of history that has landed or that others hold, a repository's creation or visibility, a production change in Cloudflare or Cloud Run, a paid service, any write to a repository not the person's own | its card, every time                                                            |
 
-- **Engineer works up to the pull request by itself**, whoever asked
-  ([engineer-works-itself.md](engineer-works-itself.md)). Creator holds the same
-  rule and needs no card: nothing it makes costs money by itself or leaves for
+- **Engineer goes up to the pull request without asking**, in the person's chat, a
+  scheduled job and a card's run
+  ([engineer-commissions-opencode.md](engineer-commissions-opencode.md)). Creator holds
+  the same rule whoever asked: nothing it makes costs money by itself or leaves for
   other people, and a number a day holds it.
 - **A check is not an approval.** A step that asks nothing of the person is
   still inspected and still follows its procedure, and a check comes before

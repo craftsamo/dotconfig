@@ -30,7 +30,7 @@ lies, and how a change of one is tried: [`build.md`](build.md).
   automatic turn uses it. Engineer sends a branch of its own with its pull
   request to the person's own repositories whoever asked, a number of times a
   day: nothing lands by it
-  ([decision](../docs/decisions/engineer-works-itself.md)). And a Kanban run
+  ([decision](../docs/decisions/engineer-commissions-opencode.md)). And a Kanban run
   makes [a few saves](../docs/access-common.md#approval-gate) of something new,
   a private draft or a note in the person's own tracker, where the person
   answered "always" for one in that agent's chat beforehand
@@ -95,20 +95,23 @@ starts without a skill.
   of projects and people ([desk tools](../docs/desk-tools.md)).
 - **Engineer.** It takes any engineering, whoever asks: a question about code, a bug, a change, a
   review, a script or a command run for its result, CI, a release, an alert, DNS or
-  hosting. It does the work itself
-  ([decision](../docs/decisions/engineer-works-itself.md)), in a shell that macOS's
-  sandbox holds on every way in (`terminal/repo-shell`): there it reads the person's
-  checkouts, changes its own copies of repositories alone (`repository_open`), and
-  reaches no network but the hosts packages come from. What it made goes out as a
-  branch with its pull request (`repository_deliver`), on the person's own
-  repositories without a card and a number of times a day, on any other behind one. So
-  a teammate, a group chat, a schedule, a webhook and a Kanban run get finished work
-  too: an alert comes back as a pull request. A merge, a release, a deploy and a change
-  in production ask on their card every time, in the person's own turn, and so does a
-  command its shell cannot run (`run_outside`). The person merges, and works out a
-  design in OpenCode, which no agent drives. Engineer and the Assistant write and send
-  their own issues, mail and chat. It keeps the files a request leaves in the Group's
-  `.agent/`.
+  hosting. It finds out what is true in a shell that macOS's sandbox holds on every way
+  in (`terminal/repo-shell`): there it reads the person's checkouts, works in its own
+  copies of repositories alone (`repository_open`), and reaches no network but the hosts
+  packages come from. Every change to a repository it has made by a run of OpenCode in
+  such a copy, held by the same sandbox
+  ([decision](../docs/decisions/engineer-commissions-opencode.md),
+  [OpenCode tools](../docs/opencode-tools.md)): it says what is wanted, answers the run,
+  reads the diff and runs what it can break. The person can open a run in OpenCode
+  while it works and write into it. What was made goes out as a branch with its pull
+  request (`repository_deliver`), on the person's own repositories without a card and a
+  number of times a day, on any other behind one. A schedule, a webhook and a Kanban run
+  get finished work too: an alert comes back as a pull request. A teammate and a group
+  chat get what it found out, and a change of code they need goes on a card. A merge, a
+  release, a deploy and a change in production ask on their card every time, in the
+  person's own turn, and so does a command its shell cannot run (`run_outside`). The
+  person merges. Engineer and the Assistant write and send their own issues, mail and
+  chat. It keeps the files a request leaves in the Group's `.agent/`.
 - **Writer.** It writes, edits and judges any text, whoever puts it out: mail and messages are still
   the Assistant's to send, and a pull request Engineer's to open. It writes the
   whole text in the turn that asked, with no outline or tone agreed first,

@@ -9,8 +9,8 @@ Owner doc: docs/ops/plugins.md "Shell and files of an agent that makes files" an
 - **An agent whose work is done in a shell has it in macOS's sandbox**, the same on
   every way in: the person's chat, a teammate's message, a group chat and a scheduled
   job. What a command may read, write and reach is fixed there, and no command asks
-  for an approval. Creator makes files in `terminal/job-shell`, Engineer changes code
-  in `terminal/repo-shell`.
+  for an approval. Creator makes files in `terminal/job-shell`. Engineer works in
+  `terminal/repo-shell`, and so do the runs of OpenCode that make its changes.
 - **It reads its material and writes on its own ground.** Open to both are the
   workspace outside its sensitive areas, the drafts and what a chat of theirs brought,
   and both write in job folders. Engineer reads the person's checkouts as well, and

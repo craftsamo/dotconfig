@@ -59,7 +59,7 @@ Owner doc: agents/README.md
   automatic turn uses it. Engineer sends a branch of its own with its pull request
   to the person's own repositories whoever asked: nothing lands by it, the tool reads
   what leaves, and a number a day holds it
-  ([engineer-works-itself.md](engineer-works-itself.md)). And an agent makes
+  ([engineer-commissions-opencode.md](engineer-commissions-opencode.md)). And an agent makes
   [a few saves](../access-common.md#approval-gate) in a Kanban run that no other door
   started, itself and not through a delegated child, where the person answered "always"
   for such a save on its approval in their own chat with it: each makes something new

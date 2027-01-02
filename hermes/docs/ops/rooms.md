@@ -53,8 +53,9 @@ room. The root's config names the router's model.
   file writes are shut ([plugins.md "Guards"](plugins.md#guards)). Make such a
   write in the owner's own chat.
 - Still allowed: pictures, clips, listening and watching within a number a day
-  ([plugins.md "Guards"](plugins.md#guards)) and Engineer's pull request
-  ([decision](../decisions/engineer-works-itself.md)).
+  ([plugins.md "Guards"](plugins.md#guards)). Engineer answers what it finds out, and a
+  change of code goes on a card
+  ([decision](../decisions/engineer-commissions-opencode.md)).
 
 A member that a room on **another** gateway seats takes its `api_server` list
 instead.

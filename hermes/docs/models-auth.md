@@ -44,11 +44,11 @@ OpenRouter tail (see "Codex" below).
   inherits no fallback, so `delegation.fallback_providers` repeats the chain's
   tiers after Sonnet. `writer` and `assistant` do the same for a source or a
   history too long to read alone, and `writer` leaves its chain's Opus tier out
-  of that list. `engineer`'s route (`review`) is GPT-6 Astra with a chain of its
-  own that has no Claude tier: it reads what Claude wrote, and a reviewer of the
-  maker's own kind shares its blind spots
-  ([decision](./decisions/engineer-works-itself.md)). **`assistant` and
-  `engineer` carry GPT-6 Astra between Fable and Sonnet**
+  of that list. `engineer` has no route: runs of OpenCode make its changes, on
+  OpenCode's own models and logins, and its role `review` is GPT-6.3 Astra. That
+  one reads what Claude wrote, and a reviewer of the maker's own kind shares its
+  blind spots ([decision](./decisions/engineer-commissions-opencode.md)).
+  **`assistant` and `engineer` carry GPT-6 Astra between Fable and Sonnet**
   ([decision](./decisions/researcher-fable-assistant-astra.md)): the one tier of
   their chains that runs on a ChatGPT model before the Claude tiers are
   exhausted. The profile configs own the exact chains.
