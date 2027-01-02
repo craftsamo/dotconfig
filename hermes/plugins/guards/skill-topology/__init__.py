@@ -76,7 +76,6 @@ MANAGED_ROOT = Path(__file__).resolve().parents[3]  # <repo>/hermes
 # Private overlay counterpart: the sibling ghq checkout the real config.yaml files
 # name in skills.external_dirs (nothing links it into this tree).
 PRIVATE_ROOT = Path.home() / "ghq" / "github.com" / "craftsamo" / "private-dotconfig" / "hermes"
-SANDBOXED_TERMINALS = ("job_shell", "repo_shell")  # each a ``terminal.backend``, of the plugin of that name
 _MUTATORS = {"cp", "mv", "rm", "chmod", "truncate", "tee", "sed"}
 _SHELL_OPERATOR = re.compile(r"(?:\d*(?:<<<|<<-|<<|>>|>\||>&|<&|<>|>|<)|&>>|&>|&&|\|\||\|&|;;|;&|[;|&\n()])")
 _ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z_0-9]*=")
@@ -122,6 +121,7 @@ def _load(name: str, path: Path):
 
 
 file_targets = _load("hermes_file_targets", PLUGINS / "_shared" / "file_targets.py")
+sandboxed_terminal = _load("hermes_sandboxed_terminal", PLUGINS / "_shared" / "sandboxed_terminal.py")
 
 
 def _shell_tokens(command: str, grouping: bool = False) -> list[_ShellToken]:
@@ -635,15 +635,6 @@ def _guard_opaque_home_writes(command: str, workdir: Path | None) -> dict[str, s
     return None
 
 
-def _terminal_is_sandboxed() -> bool:
-    """Whether this turn's terminal is the sandbox that reaches no skill; False where that cannot be told."""
-    try:
-        from terminal_backends.terminal_scope import terminal_env
-        return terminal_env("TERMINAL_ENV", "").strip().lower() in SANDBOXED_TERMINALS
-    except Exception:  # noqa: BLE001 - an unknown terminal is read as an open one.
-        return False
-
-
 def _guard_terminal(command: str, args: Mapping) -> dict[str, str] | None:
     # A persistent terminal need not share the plugin process's working directory.
     # ``cwd`` is forgotten after a ``cd``; ``workdir`` stays as the call gave it, for the opaque fallback.
@@ -876,7 +867,7 @@ def _guard_managed_skill_writes(**kwargs: Any) -> dict[str, str] | None:
 
     if tool_name == "terminal":
         command = args.get("command")
-        if isinstance(command, str) and not _terminal_is_sandboxed():
+        if isinstance(command, str) and not sandboxed_terminal.in_use():
             return _guard_terminal(command, args)
     return None
 

@@ -474,8 +474,10 @@ silently otherwise):
   change. A folder that commands write in stays under `sandbox_rules.kept`: once a
   command can put a link in its place, the next command's rules open what the link
   leads to.
-- **A sandboxed shell's name goes into `guards/skill-topology`** (`SANDBOXED_TERMINALS`)
-  with the plugin, or the guard refuses harmless commands it cannot place.
+- **A sandboxed shell's name goes into `plugins/_shared/sandboxed_terminal.py`** with the
+  plugin. `guards/skill-topology` and `guards/keystow-interactive` go by it: without the
+  name they refuse harmless commands they cannot place, and a shell named there that can
+  reach the keychain or a skill is open to both.
 
 ## OpenCode integration
 

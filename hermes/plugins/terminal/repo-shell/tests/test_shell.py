@@ -187,6 +187,23 @@ def test_the_network_comes_with_writing_in_that_folder_alone(run, world):
 
 
 @kernel
+def test_the_keychain_gives_nothing(run):
+    listing = "/usr/bin/security list-keychains"
+    outside = subprocess.run(listing.split(), capture_output=True, text=True, timeout=60)
+    # Flags only, here and below, so a failure never prints what a keychain holds.
+    status, named = outside.returncode, ".keychain" in outside.stdout
+    del outside
+    assert status == 0 and named
+    for word in ("", "online "):
+        listed = run(f"{word}{listing}")
+        found = run(f"{word}/usr/bin/security find-generic-password -s keystow")
+        failed = bool(listed.code and found.code)
+        named = any(part in done.said for done in (listed, found) for part in (".keychain", "attributes:", "<blob>"))
+        del listed, found
+        assert failed and not named, word
+
+
+@kernel
 def test_a_secret_is_brought_into_the_copy_under_no_name(run, world):
     secret = world / "ghq/github.com/person/app/.env"
     run(f"ln {quoted(secret)} hard; ln -s {quoted(secret)} soft; cp {quoted(secret)} copied; "

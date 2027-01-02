@@ -274,8 +274,10 @@ input).
 Every profile enables `guards/keystow-interactive`. It blocks `keystow` and
 `keystow --` in the terminal tool: either can open an interface that changes
 items, and a wrapper can supply a terminal. The guard checks foreground and
-background calls alike, with or without a pty. It uses `shell_commands.py`
-to find commands and falls back to matching the name if parsing fails.
+background calls alike, with or without a pty. It lets every command of a
+shell held by macOS's sandbox through, since that reaches no keychain.
+Elsewhere it uses `shell_commands.py` to find commands and falls back to
+matching the name if parsing fails.
 On a parsed line, data (`grep keystow notes.md`), metadata and help
 (`keystow ls`, `keystow --help`) pass this check. Each plugin's own checks
 still apply. The guard cannot inspect scripts, later input to a running
