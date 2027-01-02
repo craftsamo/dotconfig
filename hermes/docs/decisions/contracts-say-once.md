@@ -9,10 +9,10 @@ Owner doc: AGENTS.md "Profiles and config"; the contracts themselves
 - **A contract holds what no other text gives the conversation.** Beside it
   Hermes injects the persona, its own guidance, the app's platform hint, the
   tools' descriptions, the skills index, the agent's memory and the lines kept in
-  Git beside it, the section on working with the other agents, or in a group chat
-  the one on that ([working-together.md](working-together.md)), the workspace's
-  `AGENTS.md` and, in a Bot Chat, the roster and how to write to a teammate. A rule
-  that one of those states stays out.
+  Git beside it, the section on working with the other agents
+  ([working-together.md](working-together.md)), the workspace's `AGENTS.md` and,
+  in a Bot Chat, the roster and how to write to a teammate. A rule that one of
+  those states stays out.
 - **What only some conversations get is not given.** Hermes sends some of its
   blocks to some models only (`_model_gate` in its `agent/system_prompt.py`),
   and a skill that is read on demand is not there before it is opened, nor
@@ -30,9 +30,9 @@ Owner doc: AGENTS.md "Profiles and config"; the contracts themselves
   private goes into no contract.
 
 `scripts/tests/test_contracts.py` holds every contract to it, the overlay's
-too: the form, a length, no run of eight words shared with the persona, the two
-sections on working with the other agents, `~/Workspaces/AGENTS.md` or Hermes'
-own guidance, and no word on group chats.
+too: the form, a length, and no run of eight words shared with the persona, the
+section on working with the other agents, `~/Workspaces/AGENTS.md` or Hermes'
+own guidance.
 
 ## Why
 

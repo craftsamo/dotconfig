@@ -98,8 +98,7 @@ live Webapp's.
    `--dry-run` makes them. It never writes through a link and, `profile.yaml`
    apart ("The tree"), writes a file only when it is absent, so it can be run
    again after the branch changes: it prunes links to what the tree no longer
-   holds, and leaves `config.yaml` and everything Hermes wrote alone (enter there by
-   hand what the tree's example has changed since), except the
+   holds, and leaves `config.yaml` and everything Hermes wrote alone, except the
    secrets helper a configuration names, which it points at the tree in use.
    Run from another tree (the next candidate's worktree, or the live checkout
    once this one is gone), it repoints the links, the helper and the LaunchAgent;

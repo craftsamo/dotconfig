@@ -2,7 +2,6 @@ import importlib.util
 import json
 import logging
 from pathlib import Path
-import re
 import sys
 
 import pytest
@@ -18,10 +17,8 @@ UNREADABLE = "unreadable"
 OTHER_DOORS = (doors.BOT_ROOM, doors.CRON, doors.KANBAN, doors.KANBAN_WAKE, doors.A2A, "webhook", "msgraph_webhook",
                "api_server")
 REASONS = {**doors.AUTOMATIC_LABELS, TEAMMATE: "another agent's message_agent request started this turn"}
-# The most each section may ever grow to.
+# The most the section may ever grow to.
 SECTION_LIMIT = 1_200
-GROUP_SECTION_LIMIT = 2_500
-AGENTS = ROOT.parents[2] / "agents"
 ROOT_TITLE = "Front Desk"
 ROOT_DISPLAY_NAME = "Dr. Foo"
 
@@ -100,24 +97,7 @@ def test_the_section_is_whole_and_below_its_limit():
     assert lines[:2] == ["# Working with the other agents", ""]
     assert lines[2:] and all(line.startswith("- ") and line.endswith(".") for line in lines[2:])
     assert lines[-1] == "- `hermes` owns no work. Ask it for nothing."
-    assert len(text) <= SECTION_LIMIT <= plugin.MAX_CHARS
-
-
-def test_a_group_chat_gets_a_section_of_its_own_in_place_of_that_one():
-    text = plugin.render({"platform": plugin.GROUP})
-    assert text == plugin.GROUP_SECTION
-    assert [line for line in text.splitlines() if line.startswith("#")] == [
-        "# Working in a group chat", "## When you lead", "## When you were asked", "## In every message"]
-    assert all(line.endswith(".") for line in text.splitlines() if line.startswith("- "))
-    assert len(text) <= GROUP_SECTION_LIMIT <= plugin.MAX_CHARS
-
-
-def test_the_section_on_group_chats_holds_for_any_agent_and_any_request():
-    """A name in it would grow into a list of who does what and with which tool, which goes stale."""
-    words = {word.lower() for word in re.findall(r"[A-Za-z]+", plugin.GROUP_SECTION)}
-    agents = {path.name for path in AGENTS.iterdir() if path.is_dir()}
-    assert agents and not agents & words
-    assert "`" not in plugin.GROUP_SECTION and "@" not in plugin.GROUP_SECTION
+    assert len(text) <= plugin.MAX_CHARS < SECTION_LIMIT
 
 
 def test_a_delegated_child_gets_no_section():

@@ -1,6 +1,6 @@
 """Every operating contract is short instructions under a heading, and says nothing a conversation is given anyway.
 
-Hermes adds ``agent.system_prompt`` whole to every conversation of an agent, beside the persona, its own guidance, a
+Hermes adds ``agent.system_prompt`` whole to every conversation of an agent, beside the persona, its own guidance, the
 section of ``teamwork``, the tools' descriptions and the workspace's ``AGENTS.md``
 (docs/decisions/contracts-say-once.md). The overlay's real configurations are held to the same when
 ``HERMES_PRIVATE_ROOT`` names a checkout of it. What a contract of its own decides is checked by its agent's tests.
@@ -39,7 +39,6 @@ GIVEN_ELSEWHERE = {
     "[SILENT]": "Hermes says it to every scheduled run",
     "skill_view": "the skills index says how a skill is loaded",
     "teammate nothing": "the section of `teamwork` says how a teammate's request is taken",
-    "group chat": "the section of `teamwork` on group chats says how to lead a request there and how to answer",
 }
 # As many words in a row as the contract and a text beside it may not share: more than an idiom, less than a rule.
 COPY_WORDS = 8
@@ -82,7 +81,7 @@ def given_beside(config: Path) -> dict[str, str]:
         files["~/Workspaces/AGENTS.md"] = overlay().parent / "workspaces" / "AGENTS.md"
     texts = {name: path.read_text(encoding="utf-8") for name, path in files.items()}
     if is_agent(config):
-        texts |= {"the section of teamwork": teamwork.SECTION, "its section on group chats": teamwork.GROUP_SECTION}
+        texts["the section of teamwork"] = teamwork.SECTION
     return texts
 
 

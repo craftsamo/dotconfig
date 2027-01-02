@@ -415,7 +415,6 @@ def test_the_root_configuration_serves_the_webapp_on_loopback_and_nothing_else(i
     assert "hooks" not in config and "telegram" not in config and "discord" not in config
     example = load_yaml(HERMES / "config.example.yaml")
     assert config["model"] == example["model"] and config["fallback_providers"] == example["fallback_providers"]
-    assert config["hosted_rooms"] == example["hosted_rooms"]
     assert config["_config_version"] == example["_config_version"]
     assert config["secrets"]["command"]["command"] == f'"{SCRIPTS}/profile-secrets.sh" default'
     assert config_path.stat().st_mode & 0o077 == 0
