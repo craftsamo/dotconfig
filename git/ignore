@@ -4,3 +4,6 @@
 # Python writes these beside the sources it runs, with the machine's own paths
 # in them.
 __pycache__/
+# Claude Code makes these for its writes while its sandbox is in use, in any
+# directory it works in, not only at the top of a repository.
+**/.claude/.cc-writes/
