@@ -9,6 +9,10 @@ export const OPENCODE = process.env.OPENCODE_BIN ?? "/opt/homebrew/bin/opencode"
 export const AVAILABLE = existsSync(OPENCODE)
 const PASSWORD = "probe"
 const WAIT_MS = 60_000
+const MODEL = {
+  capabilities: { tools: true, input: ["text"], output: ["text"] },
+  limit: { context: 200000, output: 8000 },
+}
 
 export type Call = { name: string; args: unknown }
 export type Turn = { text?: string; calls?: Call[] }
@@ -150,16 +154,11 @@ export async function start(
             [
               ["stub", "stub"],
               ["gpt", "gpt-5.2"],
-            ].map(([id, modelID]) => [
-              id,
-              {
-                name: id,
-                modelID,
-                capabilities: { tools: true, input: ["text"], output: ["text"] },
-                limit: { context: 200000, output: 8000 },
-              },
-            ]),
+            ].map(([id, modelID]) => [id, { ...MODEL, name: id, modelID }]),
           ),
+        },
+        "claude-agent": {
+          models: { claude: { ...MODEL, name: "claude", modelID: "claude" } },
         },
       },
       ...config,
@@ -221,15 +220,21 @@ export async function start(
     name: string,
     turns: Turn[],
     {
+      provider = "stub",
       model = "stub",
       agent,
       permissions,
-    }: { model?: string; agent?: string; permissions?: object[] } = {},
+    }: {
+      provider?: string
+      model?: string
+      agent?: string
+      permissions?: object[]
+    } = {},
   ) => {
     stub.cases.set(name, turns)
     const made = await call("POST", "/api/session", {
       location: { directory },
-      model: { providerID: "stub", id: model },
+      model: { providerID: provider, id: model },
       agent,
       permissions,
     })

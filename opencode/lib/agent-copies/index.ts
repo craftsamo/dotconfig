@@ -1,5 +1,6 @@
 import { type AgentHost, Agents } from "./agents"
 import { changes, type VcsDefinition } from "./changes"
+import { retell } from "./claude"
 import { Copy } from "./copy"
 import { type Reach, refusal } from "./decide"
 import { Direct } from "./direct"
@@ -28,6 +29,7 @@ type SessionEvent = {
   sessionID: string
   system: SystemPart[]
   messages: RequestMessage[]
+  options?: Record<string, unknown>
   tools?: Record<string, unknown>
 }
 
@@ -180,7 +182,7 @@ export async function setup(ctx: Context): Promise<void> {
     let settled: Promise<void> | undefined
     await ctx.session.hook("prompt", () => (settled = settle()))
 
-    const tell = async ({ system, messages }: SessionEvent) => {
+    const tell = async ({ system, messages, options }: SessionEvent) => {
       // A resumed turn has no prompt, and its first system prompt is built by now.
       await (settled ??= settle())
       const reason = stopped()
@@ -197,6 +199,7 @@ export async function setup(ctx: Context): Promise<void> {
               (error: unknown) => unready(message(error)),
             ),
       )
+      retell(system, options)
     }
     await ctx.session.hook("context", async (event) => {
       for (const name of Object.keys(event.tools ?? {}))

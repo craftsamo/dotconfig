@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -53,6 +54,8 @@ export function makeWorld() {
     ".hermes/profiles/engineer/plugin-data/repo-shell/bash",
   )
   const log = join(base, "launches")
+  const claude = join(base, "claude")
+  const asked = join(base, "claude-asked")
   const env = {
     HOME: home,
     TMPDIR: join(base, "tmp"),
@@ -60,8 +63,9 @@ export function makeWorld() {
     XDG_DATA_HOME: join(home, ".local/share"),
     XDG_STATE_HOME: join(home, ".local/state"),
     XDG_CACHE_HOME: join(home, ".cache"),
+    OPENCODE_CLAUDE_PATH: claude,
   }
-  for (const folder of [env.TMPDIR, scratch, env.XDG_CONFIG_HOME])
+  for (const folder of [env.TMPDIR, scratch, env.XDG_CONFIG_HOME, asked])
     mkdirSync(folder, { recursive: true })
 
   /** Git as a person who has none of the settings of this setup. */
@@ -122,6 +126,17 @@ export function makeWorld() {
     `(deny file-read-data (literal "${home}"))`,
     `(deny file-read* (subpath "${home}/.agents") (subpath "${env.XDG_DATA_HOME}") (subpath "${env.TMPDIR}"))`,
   ].join(" ")
+  // OpenCode's provider for Claude asks the program one thing first, and tells it
+  // the instructions with that.
+  write(
+    claude,
+    `#!/bin/bash
+IFS= read -r line
+printf '%s' "$line" >'${asked}/'$$.part && mv '${asked}/'$$.part '${asked}/'$$.json
+exit 1
+`,
+    0o755,
+  )
   const install = () =>
     write(
       launcher,
@@ -158,6 +173,14 @@ exec /usr/bin/sandbox-exec -D COPY="$copy" -D CONFIG="$copy/.git/config" -p '${p
       existsSync(log)
         ? readFileSync(log, "utf8").split("\n").filter(Boolean)
         : [],
+    /** The instructions each start of Claude for a session was given. */
+    toldClaude: () =>
+      readdirSync(asked)
+        .filter((name) => name.endsWith(".json"))
+        .flatMap((name): string[] => {
+          const { request } = JSON.parse(readFileSync(join(asked, name), "utf8"))
+          return request.appendSystemPrompt ? [request.appendSystemPrompt] : []
+        }),
     remove: () => rmSync(base, { recursive: true, force: true }),
   }
 }
