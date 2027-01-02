@@ -20,16 +20,16 @@ Owner doc: agents/README.md "Principles"; each agent's operating contract
   stands in the child's route or the agent writes it into their context or
   prompt.
 - **It finishes by itself, whichever way the request comes in**: an app chat,
-  another agent's `message_agent` or a scheduled job. In a group chat it finishes
-  a request together with the others there. The request is the approval
+  another agent's `message_agent`, a group chat or a scheduled job. The request
+  is the approval
   ([approvals-by-reversibility.md](approvals-by-reversibility.md)), and it asks
   only when a person's own request does not say what is wanted.
-- **It reaches every source it needs by itself.** Outside a group chat another
-  agent can be asked only in the Bot Chat, not in a turn a teammate started
+- **It reaches every source it needs by itself.** Another agent can be asked
+  only in the Bot Chat, not in a turn a teammate started
   ([working-together.md](working-together.md)), and answers in a later one: a
   step that waits for it leaves the job undone in every other chat, and for a
-  teammate and a schedule. So two core agents may hold the same read-only access,
-  and stay apart by what they are asked for.
+  teammate, a group and a schedule. So two core agents may hold the same
+  read-only access, and stay apart by what they are asked for.
 - **It stops on the evidence**, not at a number it sets itself. Its contract may
   say how much most questions take. A cap on what a service is read for belongs
   to the tool's package, where every agent shares it.

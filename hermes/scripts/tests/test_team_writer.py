@@ -161,6 +161,7 @@ CONTRACT_SECTIONS = {
         "close with no question",
         "Give what is pasted from the phone (post, mail, message, copy) whole in the reply",
         "Save what is longer than two phone screens as a Markdown file, attach it",
+        "Answer a group chat in one short message",
         "Give a teammate what the request asks back, in its shape, and name the file you saved",
         "the sender waits 30 minutes at most",
         "Overwrite no file from before the job",
