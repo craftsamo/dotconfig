@@ -93,3 +93,4 @@ def register(ctx) -> None:
     ctx.register_hook("pre_tool_call", doors.ask)
     ctx.register_hook("transform_tool_result", sandbox_shell.name_closed)
     ctx.register_hook("transform_tool_result", shell.explain_closed)
+    ctx.register_hook("transform_tool_result", sandbox_shell.explain_kill)
