@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -684,7 +685,115 @@ def test_a_link_in_the_way_leads_no_copy_out(world, agent, where):
 def test_a_repository_that_is_not_there_leaves_no_gate(world, agent):
     told = agent().call(tools.OPEN, repository="person/nothing")
     assert "not appear to be a git repository" in told["error"] or "does not exist" in told["error"]
-    assert not list(world.home.glob("plugin-data/repo-shell/gates/person/*.git"))
+    assert not [path for path in world.home.glob("plugin-data/repo-shell/gates/person/*") if path.is_dir()]
+
+
+def gate_of(world):
+    return gates.Gate(world.home / f"plugin-data/repo-shell/gates/{OWN}.git", f"file://{world.remote}/{OWN}.git")
+
+
+def begun(world):
+    """A gate as ``git init`` leaves it, without its ``origin``."""
+    gate = gate_of(world)
+    gate.folder.mkdir(parents=True)
+    git(gate.folder, "init", "--quiet", "--bare", "--initial-branch=main")
+    return gate
+
+
+@pytest.mark.parametrize("cut_off", (
+    lambda folder: None,
+    lambda folder: (folder / "config.lock").touch(),
+    lambda folder: shutil.rmtree(folder / "objects"),
+    lambda folder: (folder / "HEAD").rename(folder / "HEAD.lock"),
+    lambda folder: ((folder / "HEAD").unlink(), (folder / "config").rename(folder / "config.lock")),
+    lambda folder: (folder / "HEAD").write_text(""),
+    lambda folder: (folder / "config").write_text(""),
+    lambda folder: (shutil.rmtree(folder), folder.mkdir()),
+), ids=("no origin", "no origin and a lock", "no objects", "HEAD locked", "config locked", "HEAD empty", "config empty",
+        "nothing"))
+def test_a_repository_survives_what_a_first_preparation_cut_off_has_left(world, agent, cut_off):
+    cut_off(begun(world).folder)
+    engineer = agent()
+    assert engineer.call(tools.OPEN, repository=OWN, branch="fix/hello").get("result") == "new"
+    assert engineer.call(tools.OPEN, repository=OWN, branch="fix/other").get("result") == "new"
+
+
+@pytest.mark.parametrize("step", ("init", "remote", "fetch", "ls-remote", "symbolic-ref"))
+def test_a_repository_survives_a_kill_after_any_step_of_its_first_preparation(world, monkeypatch, step):
+    gate, run = gate_of(world), gates._git
+
+    def killed_after(folder, *words, **more):
+        said = run(folder, *words, **more)
+        if words[0] == step:
+            raise KeyboardInterrupt
+        return said
+
+    with monkeypatch.context() as killed, gate.held():
+        killed.setattr(gates, "_git", killed_after)
+        killed.setattr(gates, "shutil", types.SimpleNamespace(rmtree=lambda *_, **__: None))  # nobody tidies up
+        with pytest.raises(KeyboardInterrupt):
+            gate.refresh()
+    with gate.held():
+        gate.refresh()
+    assert gate.tip("refs/heads/main") == on_github(world, OWN, "main")
+    assert [path.name for path in gate.folder.parent.iterdir() if path.is_dir()] == ["app.git"]
+
+
+def in_use(world, engineer):
+    """A gate with a copy's notes and a commit that GitHub never had, which the copy borrows from it, and that copy."""
+    folder = Path(engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")["path"])
+    gate, unpublished = gate_of(world), commit(folder)
+    gate.take(folder, "fix/hello", ["/usr/bin/git-upload-pack"])
+    shutil.rmtree(folder / ".git/objects" / unpublished[:2])
+    assert git(folder, "log", "-1", "--format=%s") == "Say hello"
+    return gate, folder
+
+
+def test_a_gate_in_use_survives_the_loss_of_its_origin_and_gets_it_back(world, agent):
+    engineer = agent()
+    gate, folder = in_use(world, engineer)
+    noted = gate.noted(gates.COPIES, {})
+    git(gate.folder, "remote", "remove", "origin")
+    assert "was there" in engineer.call(tools.OPEN, repository=OWN, branch="fix/hello").get("result", "")
+    assert gate.noted(gates.COPIES, {}) == noted
+    assert git(folder, "log", "-1", "--format=%s") == "Say hello"
+
+
+def test_a_gate_in_use_survives_a_fetch_that_fails_while_it_is_made_whole(world, agent):
+    gate, folder = in_use(world, agent())
+    noted = gate.noted(gates.COPIES, {})
+    git(gate.folder, "remote", "remove", "origin")
+    (gate.folder / "HEAD").unlink()
+    (world.remote / f"{OWN}.git").rename(world.remote / "away.git")
+    with pytest.raises(gates.Failed), gate.held():
+        gate.refresh()
+    assert gate.noted(gates.COPIES, {}) == noted
+    assert git(folder, "log", "-1", "--format=%s") == "Say hello"
+
+
+@pytest.mark.parametrize("trace", ("copies.json", "own-branches.json", "settings/fix-hello.gitconfig",
+                                   "objects/pack/pack-1.pack", "refs/heads/main", "packed-refs", "unknown"))
+def test_a_gate_with_any_trace_of_use_survives_where_it_cannot_be_made_whole(world, trace):
+    gate = begun(world)
+    for name in (trace, "config.lock"):
+        (gate.folder / name).parent.mkdir(exist_ok=True)
+        (gate.folder / name).write_text("")
+    there = files_below(gate.folder)
+    with pytest.raises(gates.Failed), gate.held():
+        gate.refresh()
+    assert files_below(gate.folder) == there
+
+
+def test_an_empty_repositorys_gate_survives_a_fetch_that_fails(world):
+    bare = world.remote / f"{OWN}.git"
+    git(bare, "update-ref", "-d", "refs/heads/main")
+    gate = gate_of(world)
+    with gate.held():
+        gate.refresh()
+    bare.rename(world.remote / "away.git")
+    with pytest.raises(gates.Failed), gate.held():
+        gate.refresh()
+    assert gate.is_empty()
 
 
 def left_alone(folder):
@@ -726,7 +835,7 @@ def test_a_copy_with_work_that_github_never_had_stays_without_its_dependencies(w
 
 
 def forget_that_settings_are_closed(world):
-    gate = gates.Gate(world.home / f"plugin-data/repo-shell/gates/{OWN}.git", f"file://{world.remote}/{OWN}.git")
+    gate = gate_of(world)
     noted = gate.noted(gates.COPIES, {})
     gate.note(gates.COPIES, {name: {key: value for key, value in entry.items() if key != "closed"}
                              for name, entry in noted.items()})

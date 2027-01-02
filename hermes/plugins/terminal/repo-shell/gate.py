@@ -61,6 +61,8 @@ MIRRORED = ("+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*")
 SETTINGS = ("core.hooksPath=/dev/null", "gc.pruneExpire=never", "protocol.allow=never", "protocol.https.allow=always",
             "protocol.file.allow=always", "credential.helper=",
             "credential.https://github.com.helper=!gh auth git-credential")
+# The files that ``git init`` makes in a bare repository, and the locks it leaves where it is killed.
+INITIAL = re.compile(r"(?:HEAD|config)(?:\.lock)?|description|info/exclude|hooks/[^/]+\.sample")
 UNPUBLISHED = ("--not", f"--glob={HEADS}*")  # a gate has every branch that is on GitHub
 PUSHED_BY = "repository_deliver sends it"  # no place, and what git names where a copy is pushed by hand
 # What is said of a copy that is not noted as closed, by whoever meets one.
@@ -219,6 +221,15 @@ def _settle_top(folder: Path, repository: places.Repository, entries: Sequence[t
             own.mkdir()
 
 
+def _files_below(folder: Path) -> Iterator[Path]:
+    """Each file and link below ``folder``. A folder that cannot be read raises, where ``rglob`` would pass it over."""
+    for entry in folder.iterdir():
+        if entry.is_dir() and not entry.is_symlink():
+            yield from _files_below(entry)
+        else:
+            yield entry
+
+
 class Commit(NamedTuple):
     sha: str
     subject: str
@@ -241,27 +252,47 @@ class Gate:
             fcntl.flock(lock, fcntl.LOCK_EX)
             yield
 
+    def _has_origin(self) -> bool:
+        return bool(self._git("config", "--file", "config", "--default", "", "--get", "remote.origin.url").strip())
+
+    def _was_never_used(self) -> bool:
+        """Whether the gate is not there, or is what an interruption left of a first ``make``: no ``origin``, and no
+        file but those of ``git init``. With an object, a branch, a note or a copy's settings in it, it was used."""
+        if not self.folder.exists():
+            return True
+        return (all(INITIAL.fullmatch(str(file.relative_to(self.folder))) for file in _files_below(self.folder))
+                and not self._has_origin())
+
     def make(self) -> None:
-        """Make the bare repository with its ``origin`` where it is not there yet; nothing is fetched."""
+        """Make what is not there yet of the bare repository and its ``origin``; nothing is fetched."""
         if not (self.folder / "HEAD").is_file():
             self.folder.mkdir(parents=True, exist_ok=True)
             self._git("init", "--quiet", "--bare", "--initial-branch=main")  # as GitHub names it in an empty one
+        if not self._has_origin():
             self._git("remote", "add", "origin", self.address)
 
     def refresh(self) -> None:
-        """Bring the gate to what GitHub has now."""
-        new = not (self.folder / "HEAD").is_file()
-        self.make()
+        """Bring the gate to what GitHub has now. A new one is made beside its place and moved there once it is whole:
+        one that brought nothing would pass for an empty repository, and one cut off halfway would never open."""
+        if not self._was_never_used():
+            self._bring()
+            return
+        making = Gate(self.folder.with_suffix(".making"), self.address)
+        for left in (self.folder, making.folder):
+            if left.exists():
+                shutil.rmtree(left)
         try:
-            self._git("fetch", "--quiet", "--prune", "--no-write-fetch-head", "origin", *MIRRORED,
-                      seconds=FETCH_SECONDS)
-            # Which branch is the default one is changed on GitHub without a commit, and a fetch does not tell.
-            if named := re.match(r"ref: (\S+)\tHEAD", self._git("ls-remote", "--symref", "origin", "HEAD")):
-                self._git("symbolic-ref", "HEAD", named[1])
-        except Failed:
-            if new:
-                shutil.rmtree(self.folder)  # one that brought nothing would pass for an empty repository
-            raise
+            making._bring()
+            os.rename(making.folder, self.folder)
+        finally:
+            shutil.rmtree(making.folder, ignore_errors=True)
+
+    def _bring(self) -> None:
+        self.make()
+        self._git("fetch", "--quiet", "--prune", "--no-write-fetch-head", "origin", *MIRRORED, seconds=FETCH_SECONDS)
+        # Which branch is the default one is changed on GitHub without a commit, and a fetch does not tell.
+        if named := re.match(r"ref: (\S+)\tHEAD", self._git("ls-remote", "--symref", "origin", "HEAD")):
+            self._git("symbolic-ref", "HEAD", named[1])
 
     def noted(self, name: str, empty: list | dict) -> list | dict:
         """What the plugin noted about this repository under ``name``, where no command of the shell writes."""
