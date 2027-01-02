@@ -713,9 +713,13 @@ def begun(world):
         "nothing"))
 def test_a_repository_survives_what_a_first_preparation_cut_off_has_left(world, agent, cut_off):
     cut_off(begun(world).folder)
-    engineer = agent()
-    assert engineer.call(tools.OPEN, repository=OWN, branch="fix/hello").get("result") == "new"
-    assert engineer.call(tools.OPEN, repository=OWN, branch="fix/other").get("result") == "new"
+    engineer, newest = agent(), on_github(world, OWN, "main")
+    for branch in ("fix/hello", "fix/other"):
+        opened = engineer.call(tools.OPEN, repository=OWN, branch=branch)
+        assert (opened.get("result"), opened.get("head")) == ("new", newest)  # an empty gate says "new" as well
+        assert gate_of(world).tip("refs/heads/main") == newest
+        assert git(opened["path"], "rev-parse", "HEAD") == newest
+        assert Path(opened["path"], "README.md").read_text() == "an app\n"
 
 
 @pytest.mark.parametrize("step", ("init", "remote", "fetch", "ls-remote", "symbolic-ref"))
