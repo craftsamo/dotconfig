@@ -842,6 +842,107 @@ def test_what_the_agent_sent_may_be_rewritten_and_nobody_elses_commit_goes(world
     assert on_github(world, OWN, "theirs") == theirs
 
 
+def noted(world, folder):
+    """The commits the plugin's own notes name for ``fix/hello``: the one sent last, and GitHub's last of the copy."""
+    gate = gates.Gate(world.home / f"plugin-data/repo-shell/gates/{OWN}.git", "")
+    return (gate.noted(tools.OWN_BRANCHES, {})["fix/hello"],
+            gate.noted(gates.COPIES, {})[Path(folder).name]["on_github"][-1])
+
+
+def after_its_look(engineer, monkeypatch, act):
+    """Have ``act`` happen once, after the next delivery looked at the branch and before it sends anything."""
+    look = engineer.doors._look
+
+    def look_then_act(args):
+        monkeypatch.setattr(engineer.doors, "_look", look)
+        found = look(args)
+        act()
+        return found
+
+    monkeypatch.setattr(engineer.doors, "_look", look_then_act)
+
+
+@pytest.mark.parametrize("amend", (False, True), ids=("one commit more", "a rewritten commit"))
+def test_new_words_overtaken_by_a_commit_leave_the_notes_at_what_github_has(world, agent, monkeypatch, amend):
+    engineer = agent(deliveries_per_day=9)
+    folder, _ = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+
+    def send_a_commit():
+        if amend:
+            git(folder, "commit", "--quiet", "--amend", "-m", "Greet")
+        else:
+            commit(folder, "more.txt")
+        assert engineer.call(tools.DELIVER, path=folder)["result"] == "updated"
+
+    after_its_look(engineer, monkeypatch, send_a_commit)
+    told = engineer.call(tools.DELIVER, path=folder, title="Say hello again")
+    assert (told["result"], told["pushed"]) == ("updated", [])
+    assert asked(world, "PATCH") == [(f"repos/{OWN}/pulls/7", {"title": "Say hello again"})]
+    newest = git(folder, "rev-parse", "HEAD")
+    assert on_github(world, OWN, "fix/hello") == newest and noted(world, folder) == (newest, newest)
+    git(folder, "commit", "--quiet", "--amend", "-m", "Greet all")
+    assert engineer.call(tools.DELIVER, path=folder)["result"] == "updated"
+    assert on_github(world, OWN, "fix/hello") == git(folder, "rev-parse", "HEAD")
+
+
+def test_new_words_overtaken_by_somebody_else_do_not_make_their_commit_the_agents(world, agent, monkeypatch):
+    engineer, seed, bare = agent(deliveries_per_day=9), world.base / "seed" / OWN, str(world.remote / f"{OWN}.git")
+    folder, sent = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+
+    def somebody_else_pushes():
+        git(seed, "fetch", "--quiet", bare, "fix/hello:fix/hello")
+        git(seed, "switch", "--quiet", "fix/hello")
+        commit(seed, "theirs.txt")
+        git(seed, "push", "--quiet", bare, "fix/hello")
+        engineer.call(tools.OPEN, repository=OWN, branch="fix/hello")  # so the gate has their commit as well
+
+    after_its_look(engineer, monkeypatch, somebody_else_pushes)
+    assert engineer.call(tools.DELIVER, path=folder, title="Say hello again")["result"] == "updated"
+    theirs = git(seed, "rev-parse", "HEAD")
+    assert noted(world, folder) == (sent, sent)
+    git(folder, "commit", "--quiet", "--amend", "-m", "Greet")
+    assert "somebody else put on this branch" in engineer.call(tools.DELIVER, path=folder)["error"]
+    assert on_github(world, OWN, "fix/hello") == theirs
+
+
+@pytest.mark.parametrize("first", (True, False), ids=("the first delivery", "a later one"))
+def test_what_was_pushed_is_noted_without_asking_the_gate_again(world, agent, monkeypatch, first):
+    engineer = agent()
+    folder, head = ready(engineer)
+    if not first:
+        engineer.call(tools.DELIVER, path=folder, **WORDS)
+        head = commit(folder, "more.txt")
+
+    def fail(gate, reference):
+        raise gates.Failed("git did not answer within 120 seconds.")
+
+    after_its_look(engineer, monkeypatch, lambda: monkeypatch.setattr(gates.Gate, "tip", fail))
+    told = engineer.call(tools.DELIVER, path=folder, **WORDS)
+    assert told.get("result") == ("opened" if first else "updated"), told
+    assert on_github(world, OWN, "fix/hello") == head and noted(world, folder) == (head, head)
+
+
+def test_what_went_out_without_its_words_is_noted_by_the_next_delivery(world, agent, monkeypatch):
+    engineer = agent(deliveries_per_day=9)
+    folder, first = ready(engineer)
+    engineer.call(tools.DELIVER, path=folder, **WORDS)
+    second, github = commit(folder, "more.txt"), gates.github
+
+    def refuse_words(method, path, **fields):
+        if method == "PATCH":
+            raise gates.Failed("GitHub: it is down.")
+        return github(method, path, **fields)
+
+    with monkeypatch.context() as down:
+        down.setattr(gates, "github", refuse_words)
+        assert "the branch is on GitHub" in engineer.call(tools.DELIVER, path=folder, title="Say more")["error"]
+    assert on_github(world, OWN, "fix/hello") == second and noted(world, folder) == (first, first)
+    assert engineer.call(tools.DELIVER, path=folder, title="Say more")["pushed"] == []
+    assert noted(world, folder) == (second, second)
+
+
 def test_work_put_on_top_of_somebody_elses_commit_goes_out(world, agent):
     engineer, seed, bare = agent(), world.base / "seed" / OWN, str(world.remote / f"{OWN}.git")
     folder, _ = ready(engineer)
