@@ -366,11 +366,16 @@ class Doors:
         elif shown != delivery.digest_of(found):
             raise Failed("the branch or GitHub changed after the card was shown. Call it again for a new one.")
         with found.gate.held():
+            # The lock was let go since the look, and the branch may have moved. A push learns that by its lease. Where
+            # there is nothing to push the gate tells it: what was seen is old then, and the notes stay as they are. It
+            # is asked before the sending: a read that fails after it would keep what reached GitHub out of the notes.
+            is_current = found.commit != found.there or found.gate.tip(f"{gates.HEADS}{found.branch}") == found.commit
             told = delivery.send(found)
-            own = found.gate.noted(OWN_BRANCHES, {})
-            if not found.there or found.branch in own:
-                found.gate.note(OWN_BRANCHES, {**own, found.branch: found.commit})
-            self._note_copy(found.gate, found.copy.folder, found.branch, found.commit)
+            if is_current:
+                own = found.gate.noted(OWN_BRANCHES, {})
+                if not found.there or found.branch in own:
+                    found.gate.note(OWN_BRANCHES, {**own, found.branch: found.commit})
+                self._note_copy(found.gate, found.copy.folder, found.branch, found.commit)
         return told
 
     def _goes_without_card(self, args: dict) -> bool:
