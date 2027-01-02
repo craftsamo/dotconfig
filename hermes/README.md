@@ -53,7 +53,7 @@ runtime is the `local` branch of a hermes-agent checkout (remote `fork`): a
 pinned upstream snapshot plus every local `fix/*` and `feat/*` branch, merged.
 `setup.sh` clones stock upstream only, so on a fresh machine add the `fork`
 remote and check out `local` before relying on this repo. Without the patches
-the configs still load, but some parts fail silently or not at all:
+the configs still load, but some parts fail silently or do not work at all:
 
 - the family plan-window cooldown, which benches only the model whose window
   a 429 names, for a subscription provider plugin too, where one is installed
@@ -173,9 +173,9 @@ Run from `~/.config/hermes`.
 - `../install.sh` — create the `~/.hermes/` symlinks (after adding files).
 - `hermes update` — update (not `setup.sh`), then follow the post-update steps in
   [`AGENTS.md`](./AGENTS.md) "After `hermes update`".
-- `./scripts/check-local-patches.sh [hermes-agent-dir]` — every local `fix/*`
-  branch of the hermes-agent checkout must still be merged into `local`; exit 1
-  names what is missing ([Runtime dependency: local patches](#runtime-dependency-local-patches)).
+- `./scripts/check-local-patches.sh [hermes-agent-dir]` — every local
+  `fix/*` / `feat/*` branch of the hermes-agent checkout must still be merged
+  into `local`; exit 1 names what is missing ([Runtime dependency: local patches](#runtime-dependency-local-patches)).
 - `hermes doctor` — validate providers and model tiers.
 - `../bin/hermes-python scripts/claude-code-suppression.py [--fix]` — every
   home whose `auth.json` does not suppress the Claude Code Keychain row on
